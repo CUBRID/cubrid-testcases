@@ -14,7 +14,7 @@
  *    Case 6: Ordered DISTINCT GROUP_CONCAT MD5
  *    Case 7: Empty input
  *    Case 8: Complete ordered non-DISTINCT string on bounded data
- *    Case 9: Serial partition appends real values after an empty pass
+ *    Case 9: Serial partition appends real values after a non-empty parallel partition
  */
 
 drop table if exists td;
@@ -107,7 +107,7 @@ show trace;
 -- an append of zero rows cannot tell a correct reopen from a skipped one.
 -- These 5 rows make the serial partition actually append values.
 insert into td select 1000000+rownum, 5000+rownum, 's' from db_class aa, db_class bb limit 5;
-evaluate 'Case 9: Serial partition appends real values after an empty pass; result = NO_PARALLEL_SCAN';
+evaluate 'Case 9: Serial partition appends real values after a non-empty parallel partition; result = NO_PARALLEL_SCAN';
 select /*+ recompile */ count(*), count(distinct v), sum(distinct v), cast(median(v) as numeric(20,6)) from td;
 show trace;
 select /*+ recompile no_parallel_scan */ count(*), count(distinct v), sum(distinct v), cast(median(v) as numeric(20,6)) from td;

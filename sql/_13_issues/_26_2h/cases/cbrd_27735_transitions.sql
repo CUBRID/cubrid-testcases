@@ -83,10 +83,12 @@ show trace;
 drop table td;
 
 
--- td above ends its scan on a parallel partition (p_last); the engine's
--- reopen-for-append only runs between a parallel partition and the next
--- one, so this table ends on a serial partition instead (big, small, big,
--- small) to also cover a scan whose last pass is the serial append itself.
+-- td above ends its scan on a parallel partition (p_last); the engine
+-- reopens a nonempty list whenever its parallel partitions finish, p_last
+-- included, not only when another partition follows. What td does not
+-- cover is a scan that ends on the serial partition which appends to that
+-- reopened list, so this table scans big, small, big, small instead, to
+-- end on the serial append itself.
 -- pa_big and pc_big: 16,384 rows each, about 261 heap pages, above the
 -- 32-page floor. pb_small and pd_small: 100 rows each, 1 heap page, below it.
 drop table if exists td_ends;
@@ -99,7 +101,6 @@ insert into td_ends select 1000000+rownum, 5000+rownum, 's' from db_class aa, db
 insert into td_ends select id+1000100, mod(id+1000100-1000100,1000), pad from td_ends where id <= 16384;
 insert into td_ends select 2000000+rownum, 15000+rownum, 's' from db_class aa, db_class bb limit 100;
 update statistics on td_ends with fullscan;
-set system parameters 'group_concat_max_len=4194304';
 
 evaluate 'Case 8: Parallel, serial, parallel, serial - scan ends on the serial append; result = NO_PARALLEL_SCAN';
 select /*+ recompile */ count(*), count(distinct v), sum(distinct v), cast(median(v) as numeric(20,6)), md5(group_concat(distinct v order by v separator ',')) as concat_md5 from td_ends;
