@@ -16,6 +16,10 @@
  *             hint, with the pairs of the nested loop join
  *    Case 4:  MULTISET - a join on a derived table by a host variable expression bound to NULL returns no row
  *    Case 5:  MULTISET - CONNECT BY a host variable expression bound to NULL returns the START WITH row only
+ *    Case 6:  MULTISET - a join on a derived table by COALESCE or NVL with a bound scalar fails to coerce the
+ *             collection, for each of two bound values
+ *    Case 7:  MULTISET - a join on a derived table by COALESCE or NVL with a bound scalar under a hash join hint
+ *             fails to coerce the collection, for each of two bound values
  */
 
 set trace on;
@@ -94,6 +98,28 @@ evaluate 'Case 5: MULTISET - CONNECT BY a host variable expression bound to NULL
 prepare st_connect_by from 'SELECT ca FROM t_multiset_int START WITH ca = 71 CONNECT BY PRIOR cb = cb + ? ORDER BY 1';
 execute st_connect_by using NULL;
 deallocate prepare st_connect_by;
+
+evaluate 'Case 6: MULTISET - a join on a derived table by COALESCE or NVL with a bound scalar fails to coerce the collection, for each of two bound values';
+-- t_multiset_int.cb against COALESCE (b.cb, ?) of a scalar type: the planner checks whether a collection and a scalar
+-- can be hashed alike
+prepare st_coalesce from 'SELECT /*+ ORDERED USE_NL NO_PARALLEL_SUBQUERY */ a.ca FROM t_multiset_int a JOIN (SELECT cb FROM t_multiset_int LIMIT 3) b ON a.cb = COALESCE (b.cb, ?) ORDER BY 1';
+execute st_coalesce using 1;
+execute st_coalesce using 'a';
+deallocate prepare st_coalesce;
+prepare st_nvl from 'SELECT /*+ ORDERED USE_NL NO_PARALLEL_SUBQUERY */ a.ca FROM t_multiset_int a JOIN (SELECT cb FROM t_multiset_int LIMIT 3) b ON a.cb = NVL (b.cb, ?) ORDER BY 1';
+execute st_nvl using 1;
+execute st_nvl using 'a';
+deallocate prepare st_nvl;
+
+evaluate 'Case 7: MULTISET - a join on a derived table by COALESCE or NVL with a bound scalar under a hash join hint fails to coerce the collection, for each of two bound values';
+prepare st_coalesce from 'SELECT /*+ USE_HASH ORDERED NO_PARALLEL_HASH_JOIN NO_PARALLEL_SUBQUERY */ a.ca FROM t_multiset_int a JOIN (SELECT cb FROM t_multiset_int LIMIT 3) b ON a.cb = COALESCE (b.cb, ?) ORDER BY 1';
+execute st_coalesce using 1;
+execute st_coalesce using 'a';
+deallocate prepare st_coalesce;
+prepare st_nvl from 'SELECT /*+ USE_HASH ORDERED NO_PARALLEL_HASH_JOIN NO_PARALLEL_SUBQUERY */ a.ca FROM t_multiset_int a JOIN (SELECT cb FROM t_multiset_int LIMIT 3) b ON a.cb = NVL (b.cb, ?) ORDER BY 1';
+execute st_nvl using 1;
+execute st_nvl using 'a';
+deallocate prepare st_nvl;
 
 -- cleanup
 DROP TABLE IF EXISTS t_multiset_varchar, t_multiset_int;
