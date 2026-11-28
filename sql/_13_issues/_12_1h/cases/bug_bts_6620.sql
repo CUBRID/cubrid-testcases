@@ -8,7 +8,7 @@ insert into t2 select rownum from db_class limit 48;
 
 select * FROM t1 LEFT JOIN t2 ON t1.a=t2.a WHERE t1.a=25;
 update statistics on all classes;
-select /*+ recompile use_nl */ * FROM t1 LEFT JOIN t2 ON t1.a=t2.a ;
+select /*+ recompile use_nl */ * FROM t1 LEFT JOIN t2 ON t1.a=t2.a order by 1;
 
 drop table t1,t2;
 

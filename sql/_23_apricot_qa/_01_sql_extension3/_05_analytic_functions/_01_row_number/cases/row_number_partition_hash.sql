@@ -33,11 +33,11 @@ insert into rownum_p_hash values(date'1888-09-09', '11:11:11', '2009-1-1 11:11:1
 
 
 --TEST: select from partition
-select col1, col2, row_number() over(partition by col1 order by col2) from rownum_p_hash__p__p0 order by 1, 2, 3;
+select col1, col2, row_number() over(partition by col1 order by col2) from rownum_p_hash__p__p2 order by 1, 2, 3;
 select col1, col2, col3, row_number() over(partition by col2 order by col3) from rownum_p_hash__p__p1 order by 1, 2, 3, 4;
 select col3, col4, row_number() over(partition by col3 order by col4) from rownum_p_hash__p__p2 order by 1, 2, 3;
 select col4, col1, row_number() over(partition by col4 order by col1) from rownum_p_hash__p__p3 order by 1, 2, 3;
-select col1, col2, col3, col4, row_number() over(partition by col3 order by col1) from rownum_p_hash__p__p4 order by 1, 2, 3, 4, 5;
+select col1, col2, col3, col4, row_number() over(partition by col3 order by col1) from rownum_p_hash__p__p2 order by 1, 2, 3, 4, 5;
 
 
 --TEST: OVER() clause
