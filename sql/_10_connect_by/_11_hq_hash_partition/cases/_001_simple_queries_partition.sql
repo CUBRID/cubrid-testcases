@@ -8,7 +8,7 @@ create table hash_test(id int,
 insert into hash_test values(1,null,'A');
 insert into hash_test values(2,null,'B');
 insert into hash_test values(3,1,'AA');
-insert into hash_test values(4,1,'AB');
+insert into hash_test values(21,1,'AB');
 insert into hash_test values(5,2,'BA');
 insert into hash_test values(6,2,'BB');
 insert into hash_test values(7,6,'BBA');
