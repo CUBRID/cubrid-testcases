@@ -1,17 +1,15 @@
 /**
- *  This test case verifies CBRD-27483: Join graph has no edge to the tables that the ON clause of an outer, semi
- *  or anti join depends on, so the query fails or returns a wrong result
+ *  This test case verifies CBRD-27483: Join graph has no edge to the tables an outer, semi or anti join's ON clause
+ *  depends on, so the query fails or returns a wrong result
  *
  *  The cases run a RIGHT JOIN after a CROSS JOIN or after a comma. A RIGHT JOIN preserves its table against the
- *  whole join expression before it. A CROSS JOIN keeps that expression, and a comma closes it. With the fix, the
- *  parser and the planner follow the expression through a CROSS JOIN. The parser then neither merges a view that
- *  the RIGHT JOIN NULL-pads nor folds IS NOT NULL on its columns, and the planner orders the RIGHT JOIN after every
- *  table of the expression. The rewriter keeps IS NULL on a derived table that the RIGHT JOIN NULL-pads in the outer
- *  query, and an UPDATE skips the NULL-padded row.
+ *  whole join expression before it. A CROSS JOIN continues that expression, and a comma closes it. With the fix,
+ *  the parser and the planner follow the expression through a CROSS JOIN. The parser then does not merge a view
+ *  that the RIGHT JOIN NULL-pads, and the rewriter does not fold IS NOT NULL on a NOT NULL column that the RIGHT
+ *  JOIN NULL-pads. The planner orders the RIGHT JOIN after every table of the expression. The rewriter does not
+ *  copy IS NULL into a derived table that the RIGHT JOIN NULL-pads, and an UPDATE skips the NULL-padded row.
  *  Each case prints the result that its query defines. A case that repeats another case with a hint or in another
  *  form prints the same result.
- *  A case taken from an attached file names it at the end of its label: scenario N is scenario N of the Jira
- *  attachment cbrd-27483_test_scenarios_20260929_1945.md.
  *  The SELECT statements with a join that fail or return a wrong result without the fix also print their plan. The
  *  plan of a RIGHT JOIN puts the whole join before it on the inner side. The cases with a join order hint print
  *  their plan too, which shows whether the planner applied the hint. The queries with a plan carry RECOMPILE
@@ -31,9 +29,9 @@
  *    Case 10:  the rows of ta after the UPDATE of Case 9
  *    Case 11:  UPDATE through the join of Case 1, which assigns NULL to a NOT NULL column on the NULL-padded row
  *    Case 12:  the rows of ta after the UPDATE of Case 11
- *    Case 13:  a RIGHT JOIN after a comma, joined to the table before the comma in the WHERE (scenario 11)
- *    Case 14:  Case 13 with the ORDERED hint, which the planner ignores (scenario 12)
- *    Case 15:  Case 13 with a LEADING hint, which the planner ignores (scenario 13)
+ *    Case 13:  a RIGHT JOIN after a comma, joined to the table before the comma in the WHERE
+ *    Case 14:  Case 13 with the ORDERED hint, which the planner ignores
+ *    Case 15:  Case 13 with a LEADING hint, which the planner ignores
  */
 -- Cases 3, 4 and 6 make hundreds of rows, so Cases 1 - 7 print counts
 -- td.ca 3 matches no row of tc, so each RIGHT JOIN after a CROSS JOIN NULL-pads one row
@@ -127,14 +125,14 @@ UPDATE STATISTICS ON ta, tb, tc;
 
 -- Cases 13 - 15 are controls: they return the same result without the fix
 -- a join order hint must not add a join edge that the query does not ask for
-evaluate 'Case 13: a RIGHT JOIN after a comma, joined to the table before the comma in the WHERE (scenario 11); result = 2 rows';
+evaluate 'Case 13: a RIGHT JOIN after a comma, joined to the table before the comma in the WHERE; result = 2 rows';
 SELECT tb.cb, tc.cb FROM ta, tc RIGHT OUTER JOIN tb ON tc.ca = tb.ca WHERE tb.cb = ta.cb ORDER BY 1, 2;
 
-evaluate 'Case 14: Case 13 with the ORDERED hint, which the planner ignores (scenario 12); result = same rows as Case 13';
+evaluate 'Case 14: Case 13 with the ORDERED hint, which the planner ignores; result = same rows as Case 13';
 --@queryplan
 SELECT /*+ RECOMPILE ORDERED */ tb.cb, tc.cb FROM ta, tc RIGHT OUTER JOIN tb ON tc.ca = tb.ca WHERE tb.cb = ta.cb ORDER BY 1, 2;
 
-evaluate 'Case 15: Case 13 with a LEADING hint, which the planner ignores (scenario 13); result = same rows as Case 13';
+evaluate 'Case 15: Case 13 with a LEADING hint, which the planner ignores; result = same rows as Case 13';
 --@queryplan
 SELECT /*+ RECOMPILE LEADING(ta,tb,tc) */ tb.cb, tc.cb FROM ta, tc RIGHT OUTER JOIN tb ON tc.ca = tb.ca WHERE tb.cb = ta.cb ORDER BY 1, 2;
 

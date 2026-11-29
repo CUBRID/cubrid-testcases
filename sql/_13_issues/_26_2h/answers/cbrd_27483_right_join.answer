@@ -355,7 +355,7 @@ ca    cb
 0
 ===================================================
     
-Case 13: a RIGHT JOIN after a comma, joined to the table before the comma in the WHERE (scenario 11); result = 2 rows     
+Case 13: a RIGHT JOIN after a comma, joined to the table before the comma in the WHERE; result = 2 rows     
 
 ===================================================
 cb    cb    
@@ -364,7 +364,7 @@ cb    cb
 
 ===================================================
     
-Case 14: Case 13 with the ORDERED hint, which the planner ignores (scenario 12); result = same rows as Case 13     
+Case 14: Case 13 with the ORDERED hint, which the planner ignores; result = same rows as Case 13     
 
 ===================================================
 cb    cb    
@@ -397,7 +397,7 @@ Query stmt: [Warning: HINT ignored]
 select tb.cb, tc.cb from ta ta, tc tc right outer join tb tb on tc.ca=tb.ca where tb.cb=ta.cb order by ?, ?
 ===================================================
     
-Case 15: Case 13 with a LEADING hint, which the planner ignores (scenario 13); result = same rows as Case 13     
+Case 15: Case 13 with a LEADING hint, which the planner ignores; result = same rows as Case 13     
 
 ===================================================
 cb    cb    

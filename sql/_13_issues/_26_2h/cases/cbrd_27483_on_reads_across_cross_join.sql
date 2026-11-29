@@ -1,6 +1,6 @@
 /**
- *  This test case verifies CBRD-27483: Join graph has no edge to the tables that the ON clause of an outer, semi
- *  or anti join depends on, so the query fails or returns a wrong result
+ *  This test case verifies CBRD-27483: Join graph has no edge to the tables an outer, semi or anti join's ON clause
+ *  depends on, so the query fails or returns a wrong result
  *
  *  The cases run a LEFT, INNER or RIGHT JOIN after a CROSS JOIN, with an ON that reads a table on the other side of
  *  the CROSS JOIN. An outer join comes after every table that its ON reads. The CROSS JOIN can leave such a table
@@ -9,8 +9,7 @@
  *  Each case prints the result that its query defines. A case that repeats another case with a hint or in another
  *  form prints the same result.
  *  A case taken from an attached file names it at the end of its label: i17 case N is case N of the Jira attachment
- *  i17-outer-join-after-cross-join.sql, SQLancer defect 17 of CBRD-28029, and scenario N is scenario N of the Jira
- *  attachment cbrd-27483_test_scenarios_20260929_1945.md.
+ *  i17-outer-join-after-cross-join.sql, SQLancer defect 17 of CBRD-28029.
  *  The SELECT statements with a join that fail or return a wrong result without the fix also print their plan. The
  *  plan of a LEFT JOIN puts its inner table after every table that its ON reads, and the plan of a RIGHT JOIN puts
  *  the whole join before it on the inner side. The cases with a join order hint print their plan too, which shows
@@ -31,7 +30,7 @@
  *    Case 10:  a second LEFT JOIN whose ON reads the table before the CROSS JOIN (i17 case 10)
  *    Case 11:  Case 1 with a derived table in place of ta (i17 case 11)
  *    Case 12:  Case 1 with a filtered derived table in place of ta (i17 case 12)
- *    Case 13:  a RIGHT JOIN whose ON reads the second table of the CROSS JOIN (i17 case 20, scenario 3)
+ *    Case 13:  a RIGHT JOIN whose ON reads the second table of the CROSS JOIN (i17 case 20)
  *    Case 14:  Case 1 with the ORDERED hint (i17 case 13)
  *    Case 15:  Case 1 with a LEADING hint on the second table (i17 case 14)
  *    Case 16:  Case 13 with the ORDERED hint (i17 case 21)
@@ -107,7 +106,7 @@ evaluate 'Case 12: Case 1 with a filtered derived table in place of ta (i17 case
 SELECT /*+ RECOMPILE */ a.ca, b.ca, c.ca FROM (SELECT ca, cb FROM ta WHERE ca > 0) a CROSS JOIN tb b LEFT JOIN tb c ON a.cb = 1 AND c.ca = '1' ORDER BY 1, 2, 3;
 
 -- Case 13: a RIGHT JOIN after a CROSS JOIN
-evaluate 'Case 13: a RIGHT JOIN whose ON reads the second table of the CROSS JOIN (i17 case 20, scenario 3); result = 3 rows';
+evaluate 'Case 13: a RIGHT JOIN whose ON reads the second table of the CROSS JOIN (i17 case 20); result = 3 rows';
 --@queryplan
 SELECT /*+ RECOMPILE */ a.ca, b.ca, c.ca FROM ta a CROSS JOIN tb b RIGHT JOIN tc c ON b.ca = c.ca ORDER BY 1, 2, 3;
 

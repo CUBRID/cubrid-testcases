@@ -1,12 +1,12 @@
 /**
- *  This test case verifies CBRD-27483: Join graph has no edge to the tables that the ON clause of an outer, semi
- *  or anti join depends on, so the query fails or returns a wrong result
+ *  This test case verifies CBRD-27483: Join graph has no edge to the tables an outer, semi or anti join's ON clause
+ *  depends on, so the query fails or returns a wrong result
  *
- *  The cases need a join edge that no condition of the query makes. The fix adds a dummy join term for it: between
- *  the tables that an ON reads when no join edge connects them, and at a CROSS JOIN or a comma, between its table
- *  and the nearest table before it that a later condition already connects to it, when the planner cannot visit
- *  every table of the query that the conditions connect without it. A dummy join term stands for no condition, so it
- *  must not change the join type of an outer join.
+ *  The cases need a join edge that no condition of the query makes, and the fix adds a dummy join term for it in
+ *  two places. One joins the tables that an ON reads when no join edge connects them. The other is at a CROSS JOIN
+ *  or a comma: it joins the table after it to the nearest table before it that a later condition connects to that
+ *  table, when the planner cannot visit every table that the conditions connect without the term. A dummy join
+ *  term stands for no condition, so it must not change the join type of an outer join.
  *  Each case prints the result that its query defines. A case that repeats another case with a hint or in another
  *  form prints the same result.
  *  The SELECT statements with a join that fail or return a wrong result without the fix also print their plan. The

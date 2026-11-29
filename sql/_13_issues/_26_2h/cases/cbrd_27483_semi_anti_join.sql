@@ -1,6 +1,6 @@
 /**
- *  This test case verifies CBRD-27483: Join graph has no edge to the tables that the ON clause of an outer, semi
- *  or anti join depends on, so the query fails or returns a wrong result
+ *  This test case verifies CBRD-27483: Join graph has no edge to the tables an outer, semi or anti join's ON clause
+ *  depends on, so the query fails or returns a wrong result
  *
  *  The cases run a SEMI or ANTI JOIN after a CROSS JOIN, written out or made by the rewriter from an IN or EXISTS
  *  subquery. A SEMI or ANTI JOIN comes after every table that its ON reads. The CROSS JOIN can leave such a table

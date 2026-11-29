@@ -30,7 +30,7 @@
 0
 ===================================================
     
-Case 1: a LEFT JOIN whose ON reads only the two tables of the CROSS JOIN (scenario 1); result = 10 rows     
+Case 1: a LEFT JOIN whose ON reads only the two tables of the CROSS JOIN; result = 10 rows     
 
 ===================================================
 ca    ca    ca    
@@ -68,7 +68,7 @@ Query stmt:
 select ta.ca, tb.ca, tc.ca from ta ta cross join tb tb left outer join tc tc on ta.ca=tb.ca order by ?, ?, ?
 ===================================================
     
-Case 2: a LEFT JOIN whose ON joins the inner table to the second table and filters the first (scenario 2); result = 6 rows     
+Case 2: a LEFT JOIN whose ON joins the inner table to the second table and filters the first; result = 6 rows     
 
 ===================================================
 ca    ca    ca    
@@ -103,7 +103,7 @@ Query stmt:
 select ta.ca, tb.ca, tc.ca from ta ta cross join tb tb left outer join tc tc on ta.ca= ?:?  and tc.ca=tb.ca order by ?, ?, ?
 ===================================================
     
-Case 3: two CROSS JOINs before a LEFT JOIN whose ON reads the first and the last table (scenario 4); result = 18 rows     
+Case 3: two CROSS JOINs before a LEFT JOIN whose ON reads the first and the last table; result = 18 rows     
 
 ===================================================
 ca    ca    ca    ca    
@@ -155,7 +155,7 @@ Query stmt:
 select ta.ca, tb.ca, tc.ca, td.ca from ta ta cross join tb tb cross join tc tc left outer join td td on ta.ca= ?:?  and td.ca=tc.ca order by ?, ?, ?, ?
 ===================================================
     
-Case 4: two LEFT JOINs, each after a CROSS JOIN, the second ON reads both CROSS JOINs (scenario 8); result = 18 rows     
+Case 4: two LEFT JOINs, each after a CROSS JOIN, the second ON reads both CROSS JOINs; result = 18 rows     
 
 ===================================================
 ca    ca    ca    ca    ca    
@@ -216,7 +216,7 @@ Query stmt:
 select ta.ca, tb.ca, tc.ca, td.ca, te.ca from ta ta cross join tb tb left outer join tc tc on tc.ca=ta.ca cross join td td left outer join te te on te.cb=td.cb and te.ca=tb.ca order by ?, ?, ?, ?, ?
 ===================================================
     
-Case 5: two LEFT JOINs whose ONs read the same two tables of the CROSS JOIN (scenario 9); result = 6 rows     
+Case 5: two LEFT JOINs whose ONs read the same two tables of the CROSS JOIN; result = 6 rows     
 
 ===================================================
 ca    ca    ca    ca    
@@ -257,7 +257,7 @@ Query stmt:
 select ta.ca, tb.ca, tc.ca, td.ca from ta ta cross join tb tb left outer join tc tc on tc.cb=tb.cb and tc.ca=ta.ca left outer join td td on td.cb=tb.cb and td.ca=ta.ca order by ?, ?, ?, ?
 ===================================================
     
-Case 6: three LEFT JOINs whose ONs read the same two tables of the CROSS JOIN (scenario 10); result = 6 rows     
+Case 6: three LEFT JOINs whose ONs read the same two tables of the CROSS JOIN; result = 6 rows     
 
 ===================================================
 ca    ca    ca    ca    ca    
@@ -381,7 +381,7 @@ Query stmt:
 select ta.ca, tb.ca, tc.ca, d.x from ta ta cross join tb tb left outer join tc tc on tc.ca=tb.ca and tc.ca=ta.ca, table({tc.ca+?}) d (x) where (ta.ca<d.x) and (tb.ca<d.x) order by ?, ?, ?, ?
 ===================================================
     
-Case 9: a LEFT JOIN whose ON reads both tables of a merged comma-join view (scenario 5); result = 4 rows     
+Case 9: a LEFT JOIN whose ON reads both tables of a merged comma-join view; result = 4 rows     
 
 ===================================================
 ca    cc    ca    ca    
@@ -421,7 +421,7 @@ Query stmt:
 select va.ca, b.ca, tb.ca, tc.ca from ta va, tb b inner join tb tb on tb.ca=va.ca left outer join tc tc on va.cb= ?:?  and tc.ca=b.ca order by ?, ?, ?, ?
 ===================================================
     
-Case 10: a merged comma-join view and a CROSS JOIN before the LEFT JOIN (scenario 6); result = 12 rows     
+Case 10: a merged comma-join view and a CROSS JOIN before the LEFT JOIN; result = 12 rows     
 
 ===================================================
 ca    cc    ca    ca    
@@ -593,7 +593,7 @@ Query stmt:
 select ta.ca, tb.ca, tc.ca, td.ca from ta ta cross join tb tb left outer join tc tc on tc.ca=tb.ca right outer join td td on td.ca=ta.ca order by ?, ?, ?, ?
 ===================================================
     
-Case 14: a LEFT JOIN whose ON reads both tables of a merged view with an inner join (scenario 7); result = 2 rows     
+Case 14: a LEFT JOIN whose ON reads both tables of a merged view with an inner join; result = 2 rows     
 
 ===================================================
 ca    cc    ca    ca    
