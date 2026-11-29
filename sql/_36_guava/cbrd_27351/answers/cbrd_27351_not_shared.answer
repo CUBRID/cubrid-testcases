@@ -520,6 +520,55 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (a)
 
+  rewritten query: (select a.l_suppkey from [dba.t_?_li] a group by a.l_suppkey)
+
+  SORT (group by)
+    TABLE SCAN (b)
+
+  rewritten query: (select b.l_suppkey, ( cast(sum(b.l_price) as double)+ drandom()) from [dba.t_?_li] b group by b.l_suppkey)
+
+  SORT (group by)
+    TABLE SCAN (c)
+
+  rewritten query: (select c.l_suppkey, ( cast(sum(c.l_price) as double)+ drandom()) from [dba.t_?_li] c group by c.l_suppkey)
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (a)
+      TABLE SCAN (b)
+    TABLE SCAN (c)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*) from (select a.l_suppkey from [dba.t_?_li] a group by a.l_suppkey) a (k), (select b.l_suppkey, ( cast(sum(b.l_price) as double)+ drandom()) from [dba.t_?_li] b group by b.l_suppkey) b (k, r), (select c.l_suppkey, ( cast(sum(c.l_price) as double)+ drandom()) from [dba.t_?_li] c group by c.l_suppkey) c (k, r) where a.k=b.k and b.k=c.k and b.r=c.r
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (a)
+
   rewritten query: (select a.l_suppkey, (serial_next_value([dba.s_?], ?)) from [dba.t_?_li] a group by a.l_suppkey)
 
   SORT (group by)

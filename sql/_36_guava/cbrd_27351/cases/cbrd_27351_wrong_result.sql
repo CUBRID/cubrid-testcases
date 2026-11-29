@@ -36,9 +36,14 @@
  *              references must still not share, and the values must be right.
  *              R13: a CTE with the INLINE hint read twice whose body reads a view, also as an object; the copies of
  *              the CTE body must translate (before: System error, class spec not found).
+ *              R14: a view with analytic functions read three times, the first reference reading none of them and
+ *              the others each another one. The sort keys of a function point at the select list of its own
+ *              reference; the shared result must rank the rows as each reference alone (before: sort spec is out
+ *              of range, or the rows ranked by another column).
  * Coverage: ORDER BY view, parallel subquery execution of a statement that shares a view, error of a view executed
  *           first, subqueries run again by the workers of a parallel scan, XASL cache, SQL PREPARE, constants
- *           pushed into references, a statement that is not prepared, QUERY_CACHE subquery, INLINE CTE over a view
+ *           pushed into references, a statement that is not prepared, QUERY_CACHE subquery, INLINE CTE over a view,
+ *           analytic functions read by other references
  */
 
 --
@@ -55,6 +60,7 @@ drop view if exists v_27351_pv;
 drop view if exists v_27351_qc;
 drop view if exists v_27351_kv;
 drop view if exists v_27351_cl;
+drop view if exists v_27351_an;
 drop table if exists t_27351_cl;
 drop table if exists t_27351_qc;
 drop table if exists t_27351_miss;
@@ -101,6 +107,11 @@ update statistics on t_27351_pt, t_27351_pu with fullscan;
 create view v_27351_pv (k, s) as select k, sum(y) from t_27351_pu group by k;
 
 create view v_27351_kv (a) as select a from t_27351_ord;
+
+create view v_27351_an (k, g, rn, rk) as
+  select s_suppkey, mod(s_suppkey, 3), row_number() over (order by s_name desc),
+         rank() over (partition by mod(s_suppkey, 3) order by s_suppkey desc)
+  from t_27351_su where s_suppkey <= 12;
 
 create table t_27351_qc (id int, a int, b int, c int);
 insert into t_27351_qc values (1, 10, 200, 3000), (2, 11, 201, 3001);
@@ -245,6 +256,17 @@ with c as (select /*+ INLINE */ a from v_27351_kv) select count(*) from c x, c y
 with c as (select /*+ INLINE */ a from v_27351_kv) select a from c union all select a from c order by 1;
 with c as (select /*+ INLINE */ a, v_27351_kv from v_27351_kv) select count(*) from c x, c y where x.a = y.a;
 
+evaluate 'R14: analytic functions read only by references other than the first (expected the rows of the last query)';
+set trace on;
+select /*+ recompile parallel(0) */ a.k, b.rn, c.rn from v_27351_an a, v_27351_an b, v_27351_an c
+where a.k = b.k and b.k = c.k order by a.k;
+show trace;
+select /*+ recompile parallel(0) */ a.k, b.rn, c.rk from v_27351_an a, v_27351_an b, v_27351_an c
+where a.k = b.k and b.k = c.k order by a.k;
+show trace;
+set trace off;
+select k, rn, rk from v_27351_an order by k;
+
 --
 -- clean up test data
 --
@@ -259,6 +281,7 @@ drop view v_27351_pv;
 drop view v_27351_qc;
 drop view v_27351_kv;
 drop view v_27351_cl;
+drop view v_27351_an;
 drop table t_27351_cl;
 drop table t_27351_qc;
 drop table t_27351_miss;

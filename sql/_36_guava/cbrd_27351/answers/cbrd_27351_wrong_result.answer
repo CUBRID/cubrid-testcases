@@ -41,6 +41,8 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
 3
 ===================================================
 0
@@ -78,6 +80,8 @@
 0
 ===================================================
 300000
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -750,6 +754,124 @@ a
 count(*)    
 3     
 
+===================================================
+    
+R14: analytic functions read only by references other than the first (expected the rows of the last query)     
+
+===================================================
+0
+===================================================
+k    rn    rn    
+1     12     12     
+2     8     8     
+3     7     7     
+4     6     6     
+5     5     5     
+6     4     4     
+7     3     3     
+8     2     2     
+9     1     1     
+10     11     11     
+11     10     10     
+12     9     9     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (a.pk_t_?_su_s_suppkey) (key range: (a.s_suppkey<= ?:? ))
+
+  rewritten query: (select a.s_suppkey, row_number() over (order by ? desc ) from [dba.t_?_su] a where (a.s_suppkey<= ?:? ))
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (a)
+        TABLE SCAN (b)
+      TABLE SCAN (c)
+
+  rewritten query: select /*+ PARALLEL(?) */ a.k, b.rn, c.rn from (select a.s_suppkey from [dba.t_?_su] a where (a.s_suppkey<= ?:? )) a (k), (select row_number() over (order by b.s_name desc ), b.s_suppkey from [dba.t_?_su] b where (b.s_suppkey<= ?:? )) b (rn, k), (select row_number() over (order by c.s_name desc ), c.s_suppkey from [dba.t_?_su] c where (c.s_suppkey<= ?:? )) c (rn, k) where a.k=b.k and b.k=c.k order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+k    rn    rk    
+1     12     4     
+2     8     4     
+3     7     4     
+4     6     3     
+5     5     3     
+6     4     3     
+7     3     2     
+8     2     2     
+9     1     2     
+10     11     1     
+11     10     1     
+12     9     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (a.pk_t_?_su_s_suppkey) (key range: (a.s_suppkey<= ?:? ))
+
+  rewritten query: (select a.s_suppkey, row_number() over (order by ? desc ), rank() over (partition by ? order by ? desc ), ( mod(a.s_suppkey, ?)) from [dba.t_?_su] a where (a.s_suppkey<= ?:? ))
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (a)
+        TABLE SCAN (b)
+      TABLE SCAN (c)
+
+  rewritten query: select /*+ PARALLEL(?) */ a.k, b.rn, c.rk from (select a.s_suppkey from [dba.t_?_su] a where (a.s_suppkey<= ?:? )) a (k), (select row_number() over (order by b.s_name desc ), b.s_suppkey from [dba.t_?_su] b where (b.s_suppkey<= ?:? )) b (rn, k), (select rank() over (partition by ? order by ? desc ), c.s_suppkey, ( mod(c.s_suppkey, ?)) from [dba.t_?_su] c where (c.s_suppkey<= ?:? )) c (rk, k) where a.k=b.k and b.k=c.k order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+          ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+k    rn    rk    
+1     12     4     
+2     8     4     
+3     7     4     
+4     6     3     
+5     5     3     
+6     4     3     
+7     3     2     
+8     2     2     
+9     1     2     
+10     11     1     
+11     10     1     
+12     9     1     
+
+===================================================
+0
 ===================================================
 0
 ===================================================

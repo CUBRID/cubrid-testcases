@@ -8,7 +8,7 @@
  *              N5-N9: a reference is not counted (in a correlated subquery, inside the body of another view that
  *              is not merged, an inline view, ALL over a view hierarchy, VALUES).
  *              N10: running the view once would change what each reference reads or the database state (random
- *              value, serial, stored function, BENCHMARK).
+ *              value, also when only references other than the first read it, serial, stored function, BENCHMARK).
  *              N11-N12: the statement is not shared (a PL/CSQL static SQL while it is compiled, statements other
  *              than SELECT). The result is unchanged.
  * Coverage: share group decision, references not counted, unsafe view bodies, statements not shared
@@ -114,6 +114,9 @@ show trace;
 
 evaluate 'N10: views whose values differ at each execution, that change the database state or whose run is their result';
 select /*+ recompile parallel(0) */ count(*) from v_27351_drandom a, v_27351_drandom b where a.k = b.k and a.r = b.r;
+show trace;
+select /*+ recompile parallel(0) */ count(*) from v_27351_drandom a, v_27351_drandom b, v_27351_drandom c
+where a.k = b.k and b.k = c.k and b.r = c.r;
 show trace;
 select /*+ recompile parallel(0) */ count(*) from v_27351_next a, v_27351_next b where a.k = b.k and a.n = b.n;
 show trace;
