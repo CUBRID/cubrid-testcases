@@ -145,7 +145,8 @@ select vclass_name, vclass_def from db_vclass where vclass_name in ('v28224_d1',
 select x = 1e0/3e0 from v28224_d1;
 select x = 2e0/3e0 from v28224_d2;
 select x from v28224_d3;
-select x from v28224_d4;
+-- compare instead of printing: the CCI run prints a NUMERIC of this precision in another form
+select x = 1.0/3 from v28224_d4;
 select x from v28224_d5;
 select x from v28224_d6;
 
