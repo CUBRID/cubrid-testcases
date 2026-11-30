@@ -5,7 +5,7 @@
  *              ALTER ... ADD of such a column over the maximum record size (16236 bytes, 16K page) fail.
  *           2) dropping a superclass whose attribute a subclass chose with INHERIT ... OF makes the subclass inherit
  *              the same-named attribute of another superclass; the DROP fails if that one makes the subclass too large.
- * Description: the DDL fails with ER_SM_FIXED_PART_EXCEEDS_MAX_RECORD_SIZE (-1425) and the schema does not change.
+ * Description: the DDL fails with ER_SM_FIXED_PART_EXCEEDS_MAX_RECORD_SIZE (-1426) and the schema does not change.
  */
 
 drop table if exists t_self, t_self_ok, t_self2, c_sub, a_sup, b_sup;
