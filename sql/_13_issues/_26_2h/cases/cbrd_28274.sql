@@ -153,6 +153,7 @@ select count(*) from t8 where y = 8 using index none;
 update t8 set v = 'u' || id where id < 10;
 delete from t8 where id = 1;
 select count(*), sum(id), sum(length(v)) from t8;
+select count(*) from t8 where v is null or v <> (case when id < 10 then 'u' else 'v' end) || id;
 
 
 evaluate 'Case 9: RANGE, REMOVE PARTITIONING of overflow rows that are still overflow rows after DROP COLUMN';
