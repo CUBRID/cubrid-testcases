@@ -26,3 +26,17 @@ Case 3: string to DOUBLE - a subnormal value converts to it, not to an overflow 
 above_zero    below_normal    
 1     1     
 
+===================================================
+    
+Case 4: string, DOUBLE and MONETARY to FLOAT - a value that rounds to FLT_MAX converts to it, the midpoint past FLT_MAX is an overflow error     
+
+===================================================
+string_shortest    double_shortest    monetary_shortest    double_negative    double_below_midpoint    string_below_midpoint    
+1     1     1     1     1     1     
+
+===================================================
+Error:-427
+===================================================
+Error:-427
+===================================================
+Error:-427
