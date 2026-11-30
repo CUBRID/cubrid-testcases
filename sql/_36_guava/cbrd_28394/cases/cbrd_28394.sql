@@ -8,7 +8,8 @@
  *  not have (assertion failure in a debug build, "There are more attributes in class z than columns in the query
  *  specification." in 11.2 to 11.4).
  *
- *  Fix: the hidden ORDER BY column is kept in the new select list and stays hidden.
+ *  Fix: the hidden ORDER BY column is kept in the new select list and stays hidden. When the select is an operand
+ *  of UNION, DIFFERENCE or INTERSECTION, its hidden columns are dropped so that the operands have the same columns.
  *
  *  ta has 100 rows; 20 rows have a > 7 (a = 8 for ids 8, 18, ..., 98 and a = 9 for ids 9, 19, ..., 99), v = id * 3.
  *
@@ -18,6 +19,9 @@
  *    Q5: the same order dependent select without a derived table (guard)
  *    Q6: descending hidden sort key, Q7: expression sort key, Q8: hidden column between two select columns
  *    Q9: two nested derived tables, Q10: UNION ALL, Q11: prepared statement, Q12: INSERT ... SELECT
+ *    Q13 to Q19: the order dependent select as an operand of DIFFERENCE, INTERSECTION or UNION (top level, in a
+ *    derived table, in an IN subquery); a hidden column left in an operand broke the set operation (assertion
+ *    failure, or UNION not removing duplicates: 10 instead of 5 in Q19)
  */
 drop table if exists ta, tr;
 
@@ -80,5 +84,34 @@ insert into tr select @r := @r + 1, a from ta where a > 7 order by v desc;
 select count(*), max(x) from tr;
 select x, a from tr order by x limit 3;
 
-drop variable @r;
+-- Q13
+set @r = 0;
+(select @r := @r + 1 as x from ta where a > 8 order by v desc limit 5) difference (select 1 from db_root);
+
+-- Q14
+set @r = 0;
+(select @r := @r + 1 as x from ta where a > 8 order by v desc limit 5) intersection (select 1 from db_root);
+
+-- Q15
+set @r = 0;
+select count(*) from ((select (@r := @r + 1) * 0 as x from ta where a > 8 order by v desc limit 5) union (select 0 from db_root)) z;
+
+-- Q16
+set @r = 0;
+(select (@r := @r + 1) * 0 as x from ta where a > 8 order by v desc limit 5) union (select 0 from db_root);
+
+-- Q17
+set @r = 0;
+select count(*) from ((select @r := @r + 1 as x from ta where a > 8 order by v desc) difference (select 1 from db_root)) z;
+
+-- Q18
+set @r = 0;
+select count(*) from ta where id in ((select @r := @r + 1 as x from ta where a > 8 order by v desc limit 5) intersection (select id from ta where id < 4));
+
+-- Q19
+set @r = 0;
+set @s = 0;
+select count(*) from ((select @r := @r + 1 as x from ta where a > 8 order by v desc limit 5) union (select @s := @s + 1 from ta where a > 8 order by v limit 5)) z;
+
+drop variable @r, @s;
 drop table ta, tr;
