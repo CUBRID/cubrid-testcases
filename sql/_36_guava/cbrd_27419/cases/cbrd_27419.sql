@@ -15,11 +15,11 @@
  *    Case 5:  DROP removes only the name it names
  *    Case 6:  LEVEL takes 1 to 2147483647 in CREATE and ALTER, and an error
  *             changes nothing
- *    Case 7:  CREATE or RENAME AS to a registered name fails with -1403
- *    Case 8:  CREATE or ALTER to a level another grade holds fails with -1406
+ *    Case 7:  CREATE or RENAME AS to a registered name fails
+ *    Case 8:  CREATE or ALTER to a level another grade holds fails
  *    Case 9:  ALTER GRADE with neither LEVEL nor COMMENT, and ALTER INFO_TYPE or
  *             SOURCE without COMMENT or with LEVEL, fail
- *    Case 10: ALTER, RENAME AS or DROP of a name not registered fails with -1404
+ *    Case 10: ALTER, RENAME AS or DROP of a name not registered fails
  *    Case 11: names are stored in lowercase
  *    Case 12: a name matches whatever its letter case
  *    Case 13: a name is 1 to 254 bytes
@@ -130,7 +130,7 @@ select name, grade_level from db_sensitivity_label_grade where left (name, 3) = 
 alter sensitivity label grade 'c06_alter' level 2147483647;
 select name, grade_level from db_sensitivity_label_grade where left (name, 3) = 'c06' order by name;
 
-evaluate 'Case 7: CREATE or RENAME AS to a registered name fails with -1403';
+evaluate 'Case 7: CREATE or RENAME AS to a registered name fails';
 create sensitivity label grade 'c07_g1' level 701;
 create sensitivity label grade 'c07_g2' level 702;
 create sensitivity label info_type 'c07_i1';
@@ -148,7 +148,7 @@ union all select 'INFO_TYPE', name, null, comment from db_sensitivity_label_info
 union all select 'SOURCE', name, null, comment from db_sensitivity_label_source where left (name, 3) = 'c07'
 order by 1, 2;
 
-evaluate 'Case 8: CREATE or ALTER to a level another grade holds fails with -1406';
+evaluate 'Case 8: CREATE or ALTER to a level another grade holds fails';
 create sensitivity label grade 'c08_a' level 801;
 create sensitivity label grade 'c08_b' level 802;
 create sensitivity label grade 'c08_c' level 801;
@@ -169,7 +169,7 @@ union all select 'INFO_TYPE', name, null, comment from db_sensitivity_label_info
 union all select 'SOURCE', name, null, comment from db_sensitivity_label_source where left (name, 3) = 'c09'
 order by 1, 2;
 
-evaluate 'Case 10: ALTER, RENAME AS or DROP of a name not registered fails with -1404';
+evaluate 'Case 10: ALTER, RENAME AS or DROP of a name not registered fails';
 create sensitivity label grade 'c10_g' level 1001 comment 'g';
 alter sensitivity label grade 'c10_none' comment 'x';
 alter sensitivity label grade 'c10_none' rename as 'c10_new';
