@@ -11,14 +11,14 @@
  *    Case 1:  a view whose later operand does not name its column: column x, 3 rows
  *    Case 2:  a view whose later operand names its column otherwise: column x, 3 rows
  *    Case 3:  a view whose later operand selects unnamed expressions: columns x and k, 3 rows
- *    Case 4:  views over nested set operations: column x each
+ *    Case 4:  views over nested set operations, one folded twice: column x each
  *    Case 5:  the first operand selects "*": columns s and n for a view, a statement and a table made from it
  *    Case 6:  a view over a set operation with ORDER BY and LIMIT: column x, 2 rows
  *    Case 7:  CREATE OR REPLACE VIEW and ALTER VIEW: columns x2 and x4
  *    Case 8:  unchanged ones: operands with the same name, a fold to the first operand, UNION without ALL,
  *             a statement, a derived table and a CTE
  */
-drop view if exists y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11;
+drop view if exists y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12;
 drop table if exists ts, td, tc1;
 create table ts (s varchar(10), n int);
 insert into ts values ('a', 1);
@@ -41,7 +41,7 @@ create view y6 as (select s x, n k from ts where 1 = 0) union all (select s || '
 desc y6;
 select x, k from y6 order by 1;
 
-evaluate 'Case 4: views over nested set operations: column x each';
+evaluate 'Case 4: views over nested set operations, one folded twice: column x each';
 create view y7 as (select s x from ts where 1 = 0) union all ((select s y from ts where 1 = 0) union all (select s z from td));
 desc y7;
 select x from y7 order by 1;
@@ -50,6 +50,9 @@ desc y8;
 create view y9 as (select s x from ts where 1 = 0) union all ((select s y from td) union all (select s z from td));
 desc y9;
 select x from y9 order by 1;
+create view y12 as ((select s x from ts where 1 = 0) union all ((select s y from td) union all (select s z from td))) union (select s w from ts where 1 = 0);
+desc y12;
+select x from y12 order by 1;
 
 evaluate 'Case 5: the first operand selects "*": columns s and n for a view, a statement and a table made from it';
 create view y10 as (select * from ts where 1 = 0) union all (select s a, n b from td);
@@ -84,5 +87,5 @@ select x from y5 order by 1;
 select x from (select s x from ts where 1 = 0 union all select s from td) d order by 1;
 with c as ((select s x from ts where 1 = 0) union all (select s y from td)) select x from c order by 1;
 
-drop view if exists y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11;
+drop view if exists y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12;
 drop table if exists ts, td, tc1;
