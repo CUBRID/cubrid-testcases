@@ -1,6 +1,8 @@
 /**
  *  This test case verifies CBRD-27735: aggregate-list partition boundaries.
  *  Large, small and large partitions test repeated BUILDVALUE passes.
+ *  Case 8 uses a second table, large/small/large/small, ending on a
+ *  serial partition instead.
  *  Result twins use NO_PARALLEL_SCAN, and traces identify the scan paths.
  *  Empty and all-NULL lists must not lose later serial-partition values.
  *  Coverage:

@@ -22,11 +22,11 @@
 drop table if exists td;
 set trace on;
 
--- Large partition: 2048 rows doubled three times (16,384 rows), with
--- 192-byte hash padding, about 261 heap pages - well above the test-mode
--- 32-page parallel-scan floor.
--- Small partition: at most 100 rows and short padding, 1 heap page - well
--- below the floor
+-- Small partition (scanned first): at most 100 rows and short padding, 1
+-- heap page - well below the test-mode 32-page parallel-scan floor.
+-- Large partition (scanned second): 2048 rows doubled three times
+-- (16,384 rows), with 192-byte hash padding, about 261 heap pages - well
+-- above the floor
 create table td (id int, v int, pad varchar(200)) partition by range(id) (partition p_small values less than (1000000), partition p_big values less than maxvalue);
 insert into td select 1000000+rownum, mod(rownum,1000), concat(sha2(cast(rownum as varchar),512),sha2(cast(rownum as varchar),256)) from db_class aa, db_class bb, db_class cc limit 2048;
 insert into td select id+2048, mod(id+2048-1000000,1000), pad from td;
