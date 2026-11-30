@@ -60,7 +60,7 @@ group by c_id, c_name, n_name order by rev desc, c_id limit 10;
 
 -- T5: no GROUP BY, over rows and over no row
 --@queryplan
-select count(o_id), count(*), sum(o_amount), avg(o_amount) from t_cust, t_ord where c_id = o_cust and c_nat <> 3;
+select count(o_id), count(*), sum(o_amount), cast(avg(o_amount) as numeric(12,4)) from t_cust, t_ord where c_id = o_cust and c_nat <> 3;
 --@queryplan
 select count(o_id), count(*), sum(o_amount), avg(o_amount) from t_cust, t_ord where c_id = o_cust and c_nat <> 3 and o_cmt = 'none';
 
@@ -143,15 +143,22 @@ create table t_key (k_id int primary key);
 insert into t_key values (16777216), (16777217);
 update statistics on t_key with fullscan;
 --@queryplan
-select v_f, sum(v_cust) from t_val, t_key where v_f = v_i and v_i = k_id group by v_f order by 2 desc;
+select cast(v_f as bigint), sum(v_cust) from t_val, t_key where v_f = v_i and v_i = k_id group by v_f order by 2 desc;
 
 -- T13: an ORDERBY_NUM () condition on a column, and a LIMIT over the groups in key order keep the block
 --@queryplan
-select c_id, sum(o_amount) from t_cust, t_ord where c_id = o_cust group by c_id order by 2 desc for orderby_num() <= 5 and c_id > 0;
+select c_id, sum(o_amount) from t_cust, t_ord where c_id = o_cust group by c_id order by 2 desc, 1 for orderby_num() <= 5 and c_id > 0;
 --@queryplan
 select c_id, sum(o_amount) from t_cust, t_ord where c_id = o_cust group by c_id order by c_id limit 5;
 --@queryplan
 select c_id, sum(o_amount) from t_cust, t_ord where c_id = o_cust group by c_id limit 5;
+
+-- T14: a null-supplying table is not grouped alone when an aggregate argument is not NULL on its NULL-extended rows
+-- (sum(1) counts 1 for a customer without order)
+--@queryplan
+select c_o, s, count(*)
+from (select c_id, count(o_id) as c_o, sum(1) as s from t_cust left outer join t_ord on c_id = o_cust group by c_id) x
+group by c_o, s order by 1, 2;
 
 drop table t_li, t_val, t_key;
 drop table t_ord, t_cust, t_nat;

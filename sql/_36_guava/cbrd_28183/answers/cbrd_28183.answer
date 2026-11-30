@@ -205,8 +205,8 @@ temp(order by)
 Query stmt:
 select t_cust.c_id, t_cust.c_name,  cast(gbp_?.gbp_a_? as integer), t_nat.n_name from t_cust t_cust, (select t_ord.o_cust, sum( cast(t_ord.o_amount as bigint)) from t_ord t_ord where t_ord.o_cmt= ?:?  group by t_ord.o_cust) gbp_? (gbp_a_?, gbp_a_?), t_nat t_nat where t_cust.c_id=gbp_?.gbp_a_? and t_cust.c_nat=t_nat.n_id order by ? desc , ? for orderby_num()<= ?:? 
 ===================================================
-count(o_id)    count(*)    sum(o_amount)    avg(o_amount)    
-48000     48000     2046787     49.74812240235277     
+count(o_id)    count(*)    sum(o_amount)    cast(avg(o_amount) as numeric(12,4))    
+48000     48000     2046787     49.7481     
 
 Query plan:
 temp(group by)
@@ -229,7 +229,7 @@ idx-join (inner join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select  cast(nvl(sum(nvl(gbp_?.gbp_a_?, ?)), ?) as bigint),  cast(nvl(sum(nvl(gbp_?.gbp_a_?, ?)), ?) as bigint),  cast(sum(gbp_?.gbp_a_?) as integer),  cast(sum(gbp_?.gbp_a_?) as double)/ cast(nullif(sum(gbp_?.gbp_a_?),  cast(? as bigint)) as double) from t_cust t_cust, (select t_ord.o_cust, sum( cast(t_ord.o_amount as bigint)), count(t_ord.o_amount), sum( cast(t_ord.o_amount as bigint)), count(*), count(*) from t_ord t_ord group by t_ord.o_cust) gbp_? (gbp_a_?, gbp_a_?, gbp_a_?, gbp_a_?, gbp_a_?, gbp_a_?) where t_cust.c_id=gbp_?.gbp_a_? and t_cust.c_nat<>?
+select  cast(nvl(sum(nvl(gbp_?.gbp_a_?, ?)), ?) as bigint),  cast(nvl(sum(nvl(gbp_?.gbp_a_?, ?)), ?) as bigint),  cast(sum(gbp_?.gbp_a_?) as integer),  cast( cast(sum(gbp_?.gbp_a_?) as double)/ cast(nullif(sum(gbp_?.gbp_a_?),  cast(? as bigint)) as double) as numeric(?,?)) from t_cust t_cust, (select t_ord.o_cust, sum( cast(t_ord.o_amount as bigint)), count(t_ord.o_amount), sum( cast(t_ord.o_amount as bigint)), count(*), count(*) from t_ord t_ord group by t_ord.o_cust) gbp_? (gbp_a_?, gbp_a_?, gbp_a_?, gbp_a_?, gbp_a_?, gbp_a_?) where t_cust.c_id=gbp_?.gbp_a_? and t_cust.c_nat<>?
 ===================================================
 count(o_id)    count(*)    sum(o_amount)    avg(o_amount)    
 0     0     null     null     
@@ -1457,8 +1457,8 @@ select t_cust.c_nat, min(t_val.v_m), max(t_val.v_d), min(t_val.v_vn) from t_cust
 ===================================================
 0
 ===================================================
-v_f    sum(v_cust)    
-1.6777216E7     5344     
+cast(v_f as bigint)    sum(v_cust)    
+16777216     5344     
 
 Query plan:
 temp(order by)
@@ -1478,7 +1478,7 @@ temp(order by)
     sort:  ? desc
     cost:  ? card ?
 Query stmt:
-select t_val.v_f, sum(t_val.v_cust) from t_val t_val, t_key t_key where t_val.v_f=t_val.v_i and t_val.v_i=t_key.k_id group by t_val.v_f order by ? desc 
+select  cast(t_val.v_f as bigint), sum(t_val.v_cust) from t_val t_val, t_key t_key where t_val.v_f=t_val.v_i and t_val.v_i=t_key.k_id group by t_val.v_f order by ? desc 
 ===================================================
 c_id    sum(o_amount)    
 500     3465     
@@ -1501,10 +1501,10 @@ temp(order by)
                               cost:  ? card ?
                  sort:  ? asc
                  cost:  ? card ?
-    sort:  ? desc
+    sort:  ? desc, ? asc
     cost:  ? card ?
 Query stmt:
-select t_cust.c_id, sum(t_ord.o_amount) from t_cust t_cust, t_ord t_ord where t_cust.c_id=t_ord.o_cust group by t_cust.c_id order by ? desc  for orderby_num()<= ?:?  and t_cust.c_id> ?:? 
+select t_cust.c_id, sum(t_ord.o_amount) from t_cust t_cust, t_ord t_ord where t_cust.c_id=t_ord.o_cust group by t_cust.c_id order by ? desc , ? for orderby_num()<= ?:?  and t_cust.c_id> ?:? 
 ===================================================
 c_id    sum(o_amount)    
 1     0     
@@ -1551,6 +1551,35 @@ idx-join (inner join)
 Query stmt:
 select t_cust.c_id, sum(t_ord.o_amount) from t_cust t_cust, t_ord t_ord where t_cust.c_id=t_ord.o_cust group by t_cust.c_id having groupby_num()<=?
 /* ---> skip GROUP BY */
+===================================================
+c_o    s    count(*)    
+0     1     500     
+40     40     1500     
+
+Query plan:
+temp(group by)
+    subplan: idx-join (left outer join)
+                 outer: sscan
+                            class: t_cust node[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: t_ord node[?]
+                            index: fk_t_ord_o_cust term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select count(t_ord.o_id), sum(?) from t_cust t_cust left outer join t_ord t_ord on t_cust.c_id=t_ord.o_cust group by t_cust.c_id)
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: x node[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select x.c_o, x.s, count(*) from (select count(t_ord.o_id) as [c_o], sum(?) as [s] from t_cust t_cust left outer join t_ord t_ord on t_cust.c_id=t_ord.o_cust group by t_cust.c_id) x (c_o, s) group by x.c_o, x.s
 ===================================================
 0
 ===================================================
