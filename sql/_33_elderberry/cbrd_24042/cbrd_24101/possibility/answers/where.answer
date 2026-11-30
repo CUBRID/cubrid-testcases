@@ -18,7 +18,7 @@ nl-join (inner join)
     edge:  term[?]
     outer: sscan
                class: a node[?]
-               sargs: term[?] AND term[?]
+               sargs: term[?]
                cost:  ? card ?
     inner: sscan
                class: b node[?]
@@ -26,15 +26,20 @@ nl-join (inner join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-(select a.col_a from t_a a, t_b b where (a.col_a=b.col_a) and (a.col_a> ?:?  and a.col_a< ?:? ) and (b.col_a> ?:? ) and a.col_a=aa.col_a limit ?)
+(select a.col_a from t_a a, t_b b where (a.col_a=b.col_a) and (a.col_a> ?:?  and a.col_a< ?:? ) and (b.col_a> ?:? ))
 Query plan:
-sscan
-    class: aa node[?]
-    sargs: term[?]
-    subqs: ?
+nl-join (semi join)
+    edge:  term[?]
+    outer: sscan
+               class: aa node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: av? node[?]
+               sargs: term[?]
+               cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select aa.col_a from t_a aa where  exists (select a.col_a from t_a a, t_b b where (a.col_a=b.col_a) and (a.col_a> ?:?  and a.col_a< ?:? ) and (b.col_a> ?:? ) and a.col_a=aa.col_a limit ?)
+select aa.col_a from t_a aa semi join (select a.col_a from t_a a, t_b b where (a.col_a=b.col_a) and (a.col_a> ?:?  and a.col_a< ?:? ) and (b.col_a> ?:? )) av? (av_?) on av?.av_?=aa.col_a
 ===================================================
 col_a    
 2     
@@ -45,7 +50,7 @@ nl-join (inner join)
     edge:  term[?]
     outer: sscan
                class: a node[?]
-               sargs: term[?] AND term[?]
+               sargs: term[?]
                cost:  ? card ?
     inner: sscan
                class: b node[?]
@@ -53,15 +58,20 @@ nl-join (inner join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-(select a.col_a from t_a a, t_b b where (a.col_a=b.col_a) and (a.col_a> ?:?  and a.col_a< ?:? ) and (b.col_a> ?:? ) and a.col_a=aa.col_a limit ?)
+(select a.col_a from t_a a, t_b b where (a.col_a=b.col_a) and (a.col_a> ?:?  and a.col_a< ?:? ) and (b.col_a> ?:? ))
 Query plan:
-sscan
-    class: aa node[?]
-    sargs: term[?]
-    subqs: ?
+nl-join (semi join)
+    edge:  term[?]
+    outer: sscan
+               class: aa node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: av? node[?]
+               sargs: term[?]
+               cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select aa.col_a from t_a aa where  exists (select a.col_a from t_a a, t_b b where (a.col_a=b.col_a) and (a.col_a> ?:?  and a.col_a< ?:? ) and (b.col_a> ?:? ) and a.col_a=aa.col_a limit ?)
+select aa.col_a from t_a aa semi join (select a.col_a from t_a a, t_b b where (a.col_a=b.col_a) and (a.col_a> ?:?  and a.col_a< ?:? ) and (b.col_a> ?:? )) av? (av_?) on av?.av_?=aa.col_a
 ===================================================
 col_a    
 2     
