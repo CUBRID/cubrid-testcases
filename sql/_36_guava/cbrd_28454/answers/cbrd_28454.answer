@@ -182,6 +182,138 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+count(*)    min(s.src_nm)    max(s.src_nm)    
+10     DATASRC_000000000001     DATASRC_000000000010     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      INDEX SCAN (a.pk_t?_dbm_src_nm) ()
+      INDEX SCAN (c.pk_t?_code) (key range: a.sttus=c.codekey range: c.code_id= ?:? , covered: true)
+    INDEX SCAN (b.pk_t?_code) (key range: a.dbms_knd=b.codekey range: b.code_id= ?:? , covered: true)
+  skip order by: true
+
+  rewritten query: (select a.src_nm from [dba.t?_dbm] a, [dba.t?_code] b, [dba.t?_code] c where a.dbms_knd=b.code and a.sttus=c.code and c.code_id= ?:?  and b.code_id= ?:?  order by ? for orderby_num()<= ?:? )
+
+  TABLE SCAN (s)
+
+  rewritten query: select count(*), min(s.src_nm), max(s.src_nm) from (select a.src_nm from [dba.t?_dbm] a, [dba.t?_code] b, [dba.t?_code] c where a.dbms_knd=b.code and a.sttus=c.code and c.code_id= ?:?  and b.code_id= ?:?  order by ? for orderby_num()<= ?:? ) s (src_nm)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t?_dbm.pk_t?_dbm_src_nm), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SCAN (index: dba.t?_code.pk_t?_code), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+            SCAN (index: dba.t?_code.pk_t?_code), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+            MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+src_nm    knd_nm    sttus_nm    
+DATASRC_000000000001     code name 378     code name 362     
+DATASRC_000000000002     code name 379     code name 361     
+DATASRC_000000000003     code name 380     code name 362     
+DATASRC_000000000004     code name 377     code name 361     
+DATASRC_000000000005     code name 378     code name 362     
+DATASRC_000000050000     x     y     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      INDEX SCAN (a.pk_t?_dbm_src_nm) ()
+      INDEX SCAN (c.pk_t?_code) (key range: a.sttus=c.codekey range: c.code_id= ?:? )
+    INDEX SCAN (b.pk_t?_code) (key range: a.dbms_knd=b.codekey range: b.code_id= ?:? )
+  skip order by: true
+
+  rewritten query: (select a.src_nm,  cast(b.code_nm as varchar),  cast(c.code_nm as varchar) from [dba.t?_dbm] a, [dba.t?_code] b, [dba.t?_code] c where a.dbms_knd=b.code and a.sttus=c.code and c.code_id= ?:?  and b.code_id= ?:?  order by ? for orderby_num()<= ?:? )
+
+  INDEX SCAN (dba.t?_dbm.pk_t?_dbm_src_nm) (key range: [dba.t?_dbm].src_nm= ?:? , covered: true)
+
+  rewritten query: select [dba.t?_dbm].src_nm,  cast( cast('x' as varchar) as varchar),  cast( cast('y' as varchar) as varchar) from [dba.t?_dbm] [dba.t?_dbm] where [dba.t?_dbm].src_nm= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t?_dbm.pk_t?_dbm_src_nm), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.t?_code.pk_t?_code), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+          SCAN (index: dba.t?_code.pk_t?_code), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t?_dbm.pk_t?_dbm_src_nm), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+7     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      INDEX SCAN (a.pk_t?_dbm_src_nm) ()
+      INDEX SCAN (c.pk_t?_code) (key range: a.sttus=c.codekey range: c.code_id= ?:? , covered: true)
+    INDEX SCAN (b.pk_t?_code) (key range: a.dbms_knd=b.codekey range: b.code_id= ?:? , covered: true)
+  skip order by: true
+
+  rewritten query: (select a.src_nm from [dba.t?_dbm] a, [dba.t?_code] b, [dba.t?_code] c where a.dbms_knd=b.code and a.sttus=c.code and c.code_id= ?:?  and b.code_id= ?:?  order by ? for orderby_num()<= ?:? )
+
+  SORT (distinct)
+    TABLE SCAN (u)
+
+  rewritten query: (select distinct u.src_nm from (select a.src_nm from [dba.t?_dbm] a, [dba.t?_code] b, [dba.t?_code] c where a.dbms_knd=b.code and a.sttus=c.code and c.code_id= ?:?  and b.code_id= ?:?  order by ? for orderby_num()<= ?:? ) u (src_nm))
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (av?)
+    INDEX SCAN (d.pk_t?_dbm_src_nm) (key range: d.src_nm=av?.av_?, covered: true)
+
+  rewritten query: select count(*) from [dba.t?_dbm] d, (select distinct u.src_nm from (select a.src_nm from [dba.t?_dbm] a, [dba.t?_code] b, [dba.t?_code] c where a.dbms_knd=b.code and a.sttus=c.code and c.code_id= ?:?  and b.code_id= ?:?  order by ? for orderby_num()<= ?:? ) u (src_nm)) av? (av_?) where d.src_nm=av?.av_?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t?_dbm.pk_t?_dbm_src_nm), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.t?_dbm.pk_t?_dbm_src_nm), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+              SCAN (index: dba.t?_code.pk_t?_code), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+              MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+                SCAN (index: dba.t?_code.pk_t?_code), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
 0
 ===================================================
 Error:-539

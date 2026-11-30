@@ -53,12 +53,31 @@ execute s4 using 5;
 show trace;
 deallocate prepare s4;
 
+--test: Case 5. a LIMIT host variable only in a derived table the outer aggregate keeps unmerged: the statement that
+--test: holds the subquery is planned again too, so the subquery reads the primary key in order and stops at the LIMIT
+prepare s5 from 'select count(*), min(s.src_nm), max(s.src_nm) from (select a.src_nm, b.code_nm knd_nm, c.code_nm sttus_nm from t28454_dbm a, t28454_code b, t28454_code c where a.dbms_knd = b.code and a.sttus = c.code and b.code_id = ''COM048'' and c.code_id = ''COM046'' order by a.src_nm asc limit ?) s';
+execute s5 using 10;
+show trace;
+deallocate prepare s5;
+
+--test: Case 6. a LIMIT host variable in a member of a set operation
+prepare s6 from '(select a.src_nm, b.code_nm knd_nm, c.code_nm sttus_nm from t28454_dbm a, t28454_code b, t28454_code c where a.dbms_knd = b.code and a.sttus = c.code and b.code_id = ''COM048'' and c.code_id = ''COM046'' order by a.src_nm asc limit ?) union all (select src_nm, ''x'', ''y'' from t28454_dbm where src_nm = ?)';
+execute s6 using 5, 'DATASRC_000000050000';
+show trace;
+deallocate prepare s6;
+
+--test: Case 7. a LIMIT host variable in an IN subquery
+prepare s7 from 'select count(*) from t28454_dbm d where d.src_nm in (select u.src_nm from (select a.src_nm, b.code_nm knd_nm, c.code_nm sttus_nm from t28454_dbm a, t28454_code b, t28454_code c where a.dbms_knd = b.code and a.sttus = c.code and b.code_id = ''COM048'' and c.code_id = ''COM046'' order by a.src_nm asc limit ?) u)';
+execute s7 using 7;
+show trace;
+deallocate prepare s7;
+
 set trace off;
 
---test: Case 5. a bound that fails to evaluate is no compilation error: the execution reports the division by zero
-prepare s5 from 'select * from (select rownum rn, tb.* from (select a.src_nm from t28454_dbm a order by a.src_nm) tb) z where rn <= ? / ?';
-execute s5 using 10, 0;
-deallocate prepare s5;
+--test: Case 8. a bound that fails to evaluate is no compilation error: the execution reports the division by zero
+prepare s8 from 'select * from (select rownum rn, tb.* from (select a.src_nm from t28454_dbm a order by a.src_nm) tb) z where rn <= ? / ?';
+execute s8 using 10, 0;
+deallocate prepare s8;
 
 drop table t28454_nums, t28454_dbm, t28454_code;
 commit;
