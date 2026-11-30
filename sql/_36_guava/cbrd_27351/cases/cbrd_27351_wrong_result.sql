@@ -43,10 +43,15 @@
  *              R15: a view whose first column is of a class type, with an analytic function, read by two references
  *              for other columns. The class column is a column of the query, not the OID of a class, so the sort key
  *              positions of the producer count it (before: rows ranked by another column, or sort spec out of range).
+ *              R16: an inline view whose first column is of a class type, with an analytic function, whose columns
+ *              the outer query does not all read. When the unread columns are removed, the class column is a column
+ *              of the query, not the OID of a class, so the sort key positions count it (before: rows ranked by
+ *              another column).
  * Coverage: ORDER BY view, parallel subquery execution of a statement that shares a view, error of a view executed
  *           first, subqueries run again by the workers of a parallel scan, XASL cache, SQL PREPARE, constants
  *           pushed into references, a statement that is not prepared, QUERY_CACHE subquery, INLINE CTE over a view,
- *           analytic functions read by other references, a class-type first column with an analytic function
+ *           analytic functions read by other references, a class-type first column with an analytic function in a
+ *           view and in an inline view
  */
 
 --
@@ -289,6 +294,11 @@ select /*+ recompile */
   (select count(obj) + max(k) from v_27351_objan v1),
   (select group_concat(cast(rn as varchar) order by 1) from v_27351_objan v2)
 from db_root;
+
+evaluate 'R16: inline view with a class-type first column and an analytic function (expected rn = k)';
+select k, rn from (select obj, k, x, row_number() over (order by k) rn from t_27351_obj) d order by k;
+select d.k, d.rn, d.x from (select obj, k, x, row_number() over (order by k) rn from t_27351_obj) d order by d.k;
+select d.k, d.rn, d.obj.id from (select obj, k, x, row_number() over (order by k) rn from t_27351_obj) d order by d.k;
 
 --
 -- clean up test data
