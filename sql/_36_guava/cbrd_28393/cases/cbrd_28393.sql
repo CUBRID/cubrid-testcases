@@ -7,7 +7,8 @@
  *  each class. A nested-loop inner read class by class also runs the outer scan again
  *  for each class, which repeats the outer key order. XASL generation now keeps the
  *  sort in both cases. A partitioned inner walked per outer row and a non-partitioned
- *  scan keep skipping the sort.
+ *  scan keep skipping the sort. The same repeat broke an ORDER BY skipped on the outer
+ *  index order of a nested-loop join over a hierarchy inner (section 12).
  *
  *  Data: id 1..1000, a = mod (id, 10), 100 rows per value of a. For "a >= 7" the rank by
  *  a is (a - 7) * 100 + 1. Every check prints OK or NOK by itself.
@@ -30,11 +31,16 @@
  *  11. one outer row joined to rows in several partitions of a partitioned inner
  *      (non-unique join key, two partitioned inners, left outer, with a semi join to
  *      a hierarchy)
+ *  12. ORDER BY over a nested-loop join: the sort was skipped on the outer index order
+ *      while a hierarchy inner ran the outer scan again for each class. The planner now
+ *      keeps the sort for such an inner (asc, desc, two keys, LIMIT, orderby_num (),
+ *      no join index, two inners, multi range optimization). Plain, partitioned
+ *      (walked per outer row), temp list, semi and anti inners keep skipping the sort.
  */
 
 drop table if exists t_chd;
 drop table if exists t_par;
-drop table if exists t_dg, t_pn, t_ph, t_pr, t_pl, t_pa, t_sm, t_ph2, t_phd, t_pk, t_uq;
+drop table if exists t_dg, t_pn, t_ph, t_pr, t_pl, t_pa, t_sm, t_ph2, t_phd, t_pk, t_uq, t_pc;
 
 create table t_dg (i int);
 insert into t_dg values (0),(1),(2),(3),(4),(5),(6),(7),(8),(9);
@@ -186,6 +192,46 @@ select 'C40 nl, two partitioned inners', if (count(*) = 300 and sum (if (r = (a 
 select 'C41 nl, left outer partitioned inner, non-unique join key', if (count(*) = 30000 and sum (if (r = (a - 7) * 10000 + 1, 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, rank() over (order by o.a) r from t_pn o left join t_ph i on o.a = i.a where o.a >= 7 using index i_pn_a(+)) z;
 select 'C42 nl, partitioned inner and semi join to a hierarchy', if (count(*) = 300 and sum (if (r = (a - 7) * 100 + 1, 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, rank() over (order by o.a) r from t_pn o, t_ph i where o.id = i.id and o.a >= 7 and exists (select 1 from all t_par p where p.id = o.id) using index i_pn_a(+)) z;
 
+-- ===== 12. ORDER BY below nested loops: a hierarchy inner read class by class runs the outer index scan again for
+-- each class, so the ORDER BY sort is kept; a plain inner, a partitioned inner walked per outer row, an inner read
+-- from a temp list and a semi / anti inner keep skipping it =====
+create table t_pc (id int, a int, c int);
+insert into t_pc select id, a, mod(id, 37) from t_pn;
+create index i_pc_a_c_id on t_pc (a, c, id);
+update statistics on t_pc with fullscan;
+select 'O01 order by a, plain inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, t_sm s where o.a = s.k and o.a >= 7 using index i_pn_a(+) order by o.a) z;
+select 'O02 order by a, partitioned inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, t_ph i where o.id = i.id and o.a >= 7 using index i_pn_a(+) order by o.a) z;
+select 'O03 order by a, hierarchy inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, all t_par i where o.id = i.id and o.a >= 7 using index i_pn_a(+) order by o.a) z;
+select 'O04 order by a desc, hierarchy inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a > z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a > z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, all t_par i where o.id = i.id and o.a >= 7 using index i_pn_a(+) order by o.a desc) z;
+select 'O05 order by a, id, hierarchy inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a and x.id < z.id))) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a and x.id < z.id) or (x.a = z.a and x.id = z.id))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, all t_par i where o.id = i.id and o.a >= 7 using index i_pn_a_id(+) order by o.a, o.id) z;
+select 'O06 order by a limit 150, hierarchy inner', if (count(*) = 150 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, all t_par i where o.id = i.id and o.a >= 7 using index i_pn_a(+) order by o.a limit 150) z;
+select 'O07 order by a for orderby_num() <= 150, hierarchy inner', if (count(*) = 150 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, all t_par i where o.id = i.id and o.a >= 7 using index i_pn_a(+) order by o.a for orderby_num() <= 150) z;
+select 'O08 order by a desc limit 150, hierarchy inner', if (count(*) = 150 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a > z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a > z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, all t_par i where o.id = i.id and o.a >= 7 using index i_pn_a(+) order by o.a desc limit 150) z;
+select 'O09 order by a, hierarchy inner, no join index', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, all t_par i where o.id + 0 = i.id + 0 and o.a >= 7 using index i_pn_a(+) order by o.a) z;
+select 'O10 order by a, parent only inner', if (count(*) = 150 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.id + 0) <= 500 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.id + 0) <= 500 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, t_par i where o.id = i.id and o.a >= 7 using index i_pn_a(+) order by o.a) z;
+select 'O11 order by a, left outer, hierarchy inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o left join all t_par i on o.id = i.id where o.a >= 7 using index i_pn_a(+) order by o.a) z;
+select 'O12 order by a, semi, hierarchy inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o where o.a >= 7 and exists (select 1 from all t_par i where i.id = o.id) using index i_pn_a(+) order by o.a) z;
+select 'O13 order by a, anti, hierarchy inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o where o.a >= 7 and not exists (select 1 from all t_par i where i.id = o.id + 5000) using index i_pn_a(+) order by o.a) z;
+select 'O14 order by a, partitioned inner then hierarchy inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, t_ph i, all t_par j where o.id = i.id and o.id = j.id and o.a >= 7 using index i_pn_a(+) order by o.a) z;
+select 'O15 order by a, hierarchy inner then partitioned inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, all t_par j, t_ph i where o.id = i.id and o.id = j.id and o.a >= 7 using index i_pn_a(+) order by o.a) z;
+select 'O16 order by a, semi plain inner and hierarchy inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, all t_par j where o.id = j.id and o.a >= 7 and exists (select 1 from t_sm s where s.k = o.a) using index i_pn_a(+) order by o.a) z;
+select 'O17 order by a, plain inner then hierarchy inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, t_sm s, all t_par j where o.a = s.k and o.id = j.id and o.a >= 7 using index i_pn_a(+) order by o.a) z;
+select 'O18 order by a, hash join, hierarchy inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_hash */ o.a, o.id, orderby_num() r from t_pn o, all t_par i where o.id = i.id and o.a >= 7 using index i_pn_a(+) order by o.a) z;
+select 'O19 multi range limit, hierarchy inner', if (count(*) = 5 and sum (if (id = (r - 1 - mod (r - 1, 3)) / 3 * 10 + 7 + mod (r - 1, 3), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, all t_par i where o.id = i.id and o.a in (9, 7, 8) using index i_pn_a_id(+) order by o.id limit 5) z;
+select 'O20 multi range limit desc, hierarchy inner', if (count(*) = 5 and min (id) = 988 and max (id) = 999 and sum (if (r = 1 and id <> 999, 1, 0)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, o.id, orderby_num() r from t_pn o, all t_par i where o.id = i.id and o.a in (9, 7, 8) using index i_pn_a_id(+) order by o.id desc limit 5) z;
+select 'O21 multi range opt join, hierarchy inner, limit 6', if (count(*) = 6 and sum (if (r > 2 * (select count(*) from t_pc x where (x.a + 0) in (7, 8, 9) and (x.c < z.c or (x.c = z.c and x.id < z.oid))) and r <= 2 * (select count(*) from t_pc x where (x.a + 0) in (7, 8, 9) and (x.c < z.c or (x.c = z.c and x.id < z.oid))) + 2, 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.id oid, o.c, i.id iid, orderby_num() r from t_pc o, all t_par i where o.a in (7, 8, 9) and i.id in (5, 600) using index i_pc_a_c_id(+) order by o.c, o.id limit 6) z;
+select 'O22 multi range opt join, hierarchy inner, desc limit 17', if (count(*) = 17 and sum (if (r > 2 * (select count(*) from t_pc x where (x.a + 0) in (7, 8, 9) and (x.c > z.c or (x.c = z.c and x.id > z.oid))) and r <= 2 * (select count(*) from t_pc x where (x.a + 0) in (7, 8, 9) and (x.c > z.c or (x.c = z.c and x.id > z.oid))) + 2, 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.id oid, o.c, i.id iid, orderby_num() r from t_pc o, all t_par i where o.a in (7, 8, 9) and i.id in (5, 600) using index i_pc_a_c_id(+) order by o.c desc, o.id desc limit 17) z;
+select 'O23 multi range opt join vs NO_MULTI_RANGE_OPT, limit 18', if ((select count(*) from (select /*+ ordered use_nl */ o.id oid, o.c, i.id iid, orderby_num() r from t_pc o, all t_par i where o.a in (7, 8, 9) and i.id in (5, 600) using index i_pc_a_c_id(+) order by o.c, o.id limit 18) z where exists (select 1 from (select /*+ ordered use_nl NO_MULTI_RANGE_OPT */ o.id oid, o.c, i.id iid, orderby_num() r from t_pc o, all t_par i where o.a in (7, 8, 9) and i.id in (5, 600) using index i_pc_a_c_id(+) order by o.c, o.id limit 18) y where y.oid = z.oid and ((y.r - 1) div 2) = ((z.r - 1) div 2))) = 18, 'OK', 'NOK');
+
+set trace on;
+-- nl, plain inner: skip order by: true
+select /*+ recompile */ count(*), max(r) from (select /*+ ordered use_nl */ o.a, orderby_num() r from t_pn o, t_sm s where o.a = s.k and o.a >= 7 using index i_pn_a(+) order by o.a) z;
+show trace;
+-- nl, hierarchy inner: ORDERBY sort: true
+select /*+ recompile */ count(*), max(r) from (select /*+ ordered use_nl */ o.a, orderby_num() r from t_pn o, all t_par i where o.id = i.id and o.a >= 7 using index i_pn_a(+) order by o.a) z;
+show trace;
+set trace off;
+
 drop table if exists t_chd;
 drop table if exists t_par;
-drop table if exists t_dg, t_pn, t_ph, t_pr, t_pl, t_pa, t_sm, t_ph2, t_phd, t_pk, t_uq;
+drop table if exists t_dg, t_pn, t_ph, t_pr, t_pl, t_pa, t_sm, t_ph2, t_phd, t_pk, t_uq, t_pc;
