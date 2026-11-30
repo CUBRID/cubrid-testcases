@@ -478,7 +478,7 @@ PASS
 
 ===================================================
     
-Case 19: (d1, sqrt(d1)) raw argument projected and filtered with the expression, covered     
+Case 19: (d1, sqrt(d1)) raw argument and expression projected, covered, mod(d1, 32) = 0 on the argument a key filter     
 
 ===================================================
 d1    r    
@@ -576,7 +576,7 @@ PASS
 
 ===================================================
     
-Case 24: merge join over the (i1, sqrt(d1)) scan, expression only projected, same rows as NO_COVERING_IDX     
+Case 24: merge join input (i1, sqrt(d1)) not covered, sqrt(t.d1) > 2 a key filter, same rows as NO_COVERING_IDX     
 
 ===================================================
 x    r    
@@ -618,7 +618,7 @@ PASS
 
 ===================================================
     
-Case 25: hash join over the (i1, sqrt(d1)) scan, both build orders, same rows as NO_COVERING_IDX     
+Case 25: hash join input (i1, sqrt(d1)) not covered, sqrt(t.d1) > 2 a key filter, same rows as NO_COVERING_IDX in both build orders     
 
 ===================================================
 x    r    
@@ -1167,7 +1167,7 @@ x    r
 
 ===================================================
     
-Case 46: loose index scan under a hash or merge join with the expression projected, same rows as NO_COVERING_IDX     
+Case 46: INDEX_LS under a hash join with the expression projected, neither covered nor loose, same rows under a merge join and NO_COVERING_IDX     
 
 ===================================================
 a    r    
@@ -1393,7 +1393,7 @@ p9
 
 ===================================================
     
-Case 52: (c1, abs(c2), c3) with c4 outside the key, function and plain column key filters     
+Case 52: (c1, abs(c2), c3) not covered (c4 read from the heap), the plain column c3 = -3 a key filter with and without abs(c2) > 1 in the key range     
 
 ===================================================
 0
@@ -1952,7 +1952,7 @@ PASS
 
 ===================================================
     
-Case 61: ceil over NUMERIC and sqrt over DOUBLE, -0 only for a -0 argument, stay covered     
+Case 61: ceil over NUMERIC and sqrt over DOUBLE, -0 only for a -0 argument, are covered, unlike Case 60     
 
 ===================================================
 i    r    

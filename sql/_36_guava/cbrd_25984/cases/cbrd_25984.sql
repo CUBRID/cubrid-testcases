@@ -14,11 +14,13 @@
  *       argument is missing from the key. A function index that covers a query without the expression
  *       anywhere in it, such as max(d1) with the index (d1, sqrt(d1)), is covered without the result attribute.
  *
- *  Each case checks its rows against a twin of the same query under the NO_COVERING_IDX hint or
+ *  Most cases check their rows against a twin of the same query under the NO_COVERING_IDX hint or
  *  USING INDEX NONE, against values computed from the row (4 * i1, 4 * (1000 - j)) or against a row
- *  count, and prints the plan where the plan shape is the contract. Results over fi_d are also checked
- *  against its heap-only copy fi_dh. A case marked (control) prints the same output on a build without
- *  the fix: it guards a result or a plan that the fix must not change.
+ *  count, and print the plan where the plan shape is the contract. Cases 14, 16 and 61 have no twin
+ *  and no count: they print rows whose values follow from the data (sqrt(d1) = 4 * i1 in fi_t, and
+ *  ceil(n) and sqrt(q) of the fi_nz rows). Results over fi_d are also checked against its heap-only
+ *  copy fi_dh. A case marked (control) prints the same output on a build without the fix: it guards
+ *  a result or a plan that the fix must not change.
  *  Sizing: 20 rows are enough, every scan is a short key range and no parallelism is involved. Case 58
  *  uses 3000 rows of 200 bytes so that the heap fetches of the index scan outweigh the heap scan.
  *  Cases 49, 50 and 55 change the timezone or intl_date_lang parameter and set it back right after.
@@ -43,13 +45,13 @@
  *    Case 16: SELECT ... FOR UPDATE with the indexed expression, not covered (control)
  *    Case 17: (d1, sqrt(d1)) expression projected over a key range on the argument, covered
  *    Case 18: (d1, sqrt(d1)) key filter on the expression, covered
- *    Case 19: (d1, sqrt(d1)) raw argument projected and filtered with the expression, covered
+ *    Case 19: (d1, sqrt(d1)) raw argument and expression projected, covered, mod(d1, 32) = 0 on the argument a key filter
  *    Case 20: (d1, sqrt(d1)) ORDER BY the argument or the expression in descending order, with LIMIT (control)
  *    Case 21: CONNECT BY over (i1, sqrt(d1)) forced by USING INDEX, same rows and levels as NO_COVERING_IDX (control)
  *    Case 22: CONNECT BY over (d1, sqrt(d1)), raw argument and expression at every level, same rows as NO_COVERING_IDX (control)
  *    Case 23: CONNECT BY over (d1, sqrt(d1)), expression only with a filter on it, same rows as NO_COVERING_IDX (control)
- *    Case 24: merge join over the (i1, sqrt(d1)) scan, expression only projected, same rows as NO_COVERING_IDX
- *    Case 25: hash join over the (i1, sqrt(d1)) scan, both build orders, same rows as NO_COVERING_IDX
+ *    Case 24: merge join input (i1, sqrt(d1)) not covered, sqrt(t.d1) > 2 a key filter, same rows as NO_COVERING_IDX
+ *    Case 25: hash join input (i1, sqrt(d1)) not covered, sqrt(t.d1) > 2 a key filter, same rows as NO_COVERING_IDX in both build orders
  *    Case 26: USE_MERGE and USE_HASH over the (d1, sqrt(d1)) scan joined on the argument, same rows as NO_COVERING_IDX (control)
  *    Case 27: click counter on the other table of a join, function index table first, sqrt(d1) matches 4 * i1 (control)
  *    Case 28: click counter on the other table of a join, function index table second, each counter row incremented once (control)
@@ -70,13 +72,13 @@
  *    Case 43: (n, s collate utf8_en_ci) case-insensitive equal keys are not read from the key (control)
  *    Case 44: outer join, expression in the ON condition of the preserved side (during join), same rows as NO_COVERING_IDX (control)
  *    Case 45: outer join, expression in the WHERE clause of the null-supplying side (after join), same rows as NO_COVERING_IDX (control)
- *    Case 46: loose index scan under a hash or merge join with the expression projected, same rows as NO_COVERING_IDX (control)
+ *    Case 46: INDEX_LS under a hash join with the expression projected, neither covered nor loose, same rows under a merge join and NO_COVERING_IDX (control)
  *    Case 47: single-column function index over two arguments, mod(a, b) read from the key
  *    Case 48: single-column function index over two arguments, left(s, n) read from the key
  *    Case 49: (i, date_format(ts, %H)) over a TIMESTAMP stored in another session time zone is not read from the key (control)
  *    Case 50: (i, date_format(d, %W)) in another session date language is not read from the key (control)
  *    Case 51: non-covered (i, sqrt(d)) scan, the expression is a key filter while p is read from the heap
- *    Case 52: (c1, abs(c2), c3) with c4 outside the key, function and plain column key filters
+ *    Case 52: (c1, abs(c2), c3) not covered (c4 read from the heap), the plain column c3 = -3 a key filter with and without abs(c2) > 1 in the key range
  *    Case 53: key filter of a merged derived table (parenthesized expression)
  *    Case 54: key filter next to a raw argument term, d < 5000 stays a data filter
  *    Case 55: (i, date_format(d, %W)) in another session date language stays a data filter (control)
@@ -85,7 +87,7 @@
  *    Case 58: hash and merge join over the whole range of (k, sqrt(d)) take the heap scan input
  *    Case 59: (i, ceil(d)) -0 and 0 are equal keys, each row keeps its own result (control)
  *    Case 60: round, trunc, mod over DOUBLE, ceil over FLOAT, round over MONETARY are not read from the key (control)
- *    Case 61: ceil over NUMERIC and sqrt over DOUBLE, -0 only for a -0 argument, stay covered
+ *    Case 61: ceil over NUMERIC and sqrt over DOUBLE, -0 only for a -0 argument, are covered, unlike Case 60
  */
 
 drop table if exists fi_t, fi_u, fi_m, fi_c, fi_d, fi_dh, fi_w, fi_k, fi_r, fi_s, fi_p, fi_q, fi_z, fi_e, fi_g, fi_h, fi_v, fi_n, fi_l, fi_mo, fi_ls,
@@ -295,7 +297,7 @@ from (select /*+ NO_MERGE */ sqrt(d1) r from fi_d where d1 > 0 and sqrt(d1) > 20
      join (select /*+ NO_MERGE NO_COVERING_IDX */ sqrt(d1) r from fi_d where d1 > 0 and sqrt(d1) > 20 and sqrt(d1) < 60) s
      on p.r <=> s.r;
 
-evaluate 'Case 19: (d1, sqrt(d1)) raw argument projected and filtered with the expression, covered';
+evaluate 'Case 19: (d1, sqrt(d1)) raw argument and expression projected, covered, mod(d1, 32) = 0 on the argument a key filter';
 --@queryplan
 select d1, sqrt(d1) r from fi_d where d1 between 16 and 1600 and mod(d1, 32) = 0 order by 1;
 select case when count(*) = 5 then 'PASS' else 'FAIL' end as result
@@ -339,7 +341,7 @@ from (select sqrt(d1) r, level lv from fi_d where d1 between 16 and 1600 and sqr
            start with d1 = 16 connect by prior sqrt(d1) + 4 = sqrt(d1) using index idx_fi_d(+)) s
      on p.r <=> s.r and p.lv = s.lv;
 
-evaluate 'Case 24: merge join over the (i1, sqrt(d1)) scan, expression only projected, same rows as NO_COVERING_IDX';
+evaluate 'Case 24: merge join input (i1, sqrt(d1)) not covered, sqrt(t.d1) > 2 a key filter, same rows as NO_COVERING_IDX';
 --@queryplan
 select /*+ USE_MERGE */ w.x, sqrt(t.d1) r from fi_t t, fi_w w where t.i1 = w.x and t.i1 between 1 and 5 and sqrt(t.d1) > 2 order by 1;
 select /*+ ordered use_nl */ case when count(*) = 5 then 'PASS' else 'FAIL' end as result
@@ -347,7 +349,7 @@ from (select /*+ NO_MERGE USE_MERGE */ w.x, sqrt(t.d1) r from fi_t t, fi_w w whe
      join (select /*+ NO_MERGE USE_MERGE NO_COVERING_IDX */ w.x, sqrt(t.d1) r from fi_t t, fi_w w where t.i1 = w.x and t.i1 between 1 and 5 and sqrt(t.d1) > 2) s
      on p.x = s.x and p.r <=> s.r;
 
-evaluate 'Case 25: hash join over the (i1, sqrt(d1)) scan, both build orders, same rows as NO_COVERING_IDX';
+evaluate 'Case 25: hash join input (i1, sqrt(d1)) not covered, sqrt(t.d1) > 2 a key filter, same rows as NO_COVERING_IDX in both build orders';
 --@queryplan
 select /*+ USE_HASH */ w.x, sqrt(t.d1) r from fi_t t, fi_w w where t.i1 = w.x and t.i1 between 1 and 5 and sqrt(t.d1) > 2 order by 1;
 select /*+ ordered use_nl */ case when count(*) = 5 then 'PASS' else 'FAIL' end as result
@@ -490,7 +492,7 @@ evaluate 'Case 45: outer join, expression in the WHERE clause of the null-supply
 select o.x, sqrt(i.d) r from fi_v o left join fi_n i on o.x = i.k where sqrt(i.d) is null order by 1;
 select /*+ NO_COVERING_IDX */ o.x, sqrt(i.d) r from fi_v o left join fi_n i on o.x = i.k where sqrt(i.d) is null order by 1;
 
-evaluate 'Case 46: loose index scan under a hash or merge join with the expression projected, same rows as NO_COVERING_IDX';
+evaluate 'Case 46: INDEX_LS under a hash join with the expression projected, neither covered nor loose, same rows under a merge join and NO_COVERING_IDX';
 --@queryplan
 select /*+ INDEX_LS USE_HASH */ distinct o.a, sqrt(o.d) r from fi_l o, fi_h i where o.a = i.k and o.a > 0 order by 1;
 select /*+ INDEX_LS USE_MERGE */ distinct o.a, sqrt(o.d) r from fi_l o, fi_h i where o.a = i.k and o.a > 0 order by 1;
@@ -543,7 +545,7 @@ select p from fi_a where i between 1 and 2 and sqrt(d) > 20 using index idx_fi_a
 select /*+ NO_COVERING_IDX */ p from fi_a where i between 1 and 2 and sqrt(d) > 20 using index idx_fi_a order by 1;
 select p from fi_a where i between 1 and 2 and sqrt(d) > 20 using index none order by 1;
 
-evaluate 'Case 52: (c1, abs(c2), c3) with c4 outside the key, function and plain column key filters';
+evaluate 'Case 52: (c1, abs(c2), c3) not covered (c4 read from the heap), the plain column c3 = -3 a key filter with and without abs(c2) > 1 in the key range';
 create table fi_b (c1 int, c2 int, c3 int, c4 varchar(10));
 insert into fi_b values (1, 1, -1, 'a'), (1, 2, -2, 'b'), (1, 3, -3, 'c'), (1, -4, -3, 'd'), (1, 0, -3, 'e'), (2, 3, -3, 'f');
 create index idx_fi_b on fi_b (c1, abs(c2), c3);
@@ -663,7 +665,7 @@ select i, cast(round(m) as varchar(30)) r from fi_nz where i = 1 using index non
 select case when count(*) = 1 then 'PASS' else 'FAIL' end as result
 from (select i from fi_nz where i = 1 and cast(round(m) as varchar(30)) = '$0' using index idx_fi_nz_y) x;
 
-evaluate 'Case 61: ceil over NUMERIC and sqrt over DOUBLE, -0 only for a -0 argument, stay covered';
+evaluate 'Case 61: ceil over NUMERIC and sqrt over DOUBLE, -0 only for a -0 argument, are covered, unlike Case 60';
 --@queryplan
 select i, ceil(n) r from fi_nz where i = 1 using index idx_fi_nz_n order by 2;
 --@queryplan
