@@ -8,8 +8,9 @@
  *  not have (assertion failure in a debug build, "There are more attributes in class z than columns in the query
  *  specification." in 11.2 to 11.4).
  *
- *  Fix: the hidden ORDER BY column is kept in the new select list and stays hidden. When the select is an operand
- *  of UNION, DIFFERENCE or INTERSECTION, its hidden columns are dropped so that the operands have the same columns.
+ *  Fix: when the query of a derived table has been wrapped this way, the hidden attributes of the derived table
+ *  that the wrapped query no longer returns are dropped. Set operation operands, scalar subqueries and INCR() keep
+ *  the code path they had before.
  *
  *  ta has 100 rows; 20 rows have a > 7 (a = 8 for ids 8, 18, ..., 98 and a = 9 for ids 9, 19, ..., 99), v = id * 3.
  *
@@ -22,8 +23,12 @@
  *    Q13 to Q19: the order dependent select as an operand of DIFFERENCE, INTERSECTION or UNION (top level, in a
  *    derived table, in an IN subquery); a hidden column left in an operand broke the set operation (assertion
  *    failure, or UNION not removing duplicates: 10 instead of 5 in Q19)
+ *    Q20 to Q22: scalar subqueries whose hidden ORDER BY expression has no resolved type (select list, derived
+ *    table, INSERT VALUES; expected 2)
+ *    Q23 to Q25: INCR(), DECR() and WITH INCREMENT FOR in an operand of UNION ALL or DIFFERENCE still update the
+ *    counter (guards)
  */
-drop table if exists ta, tr;
+drop table if exists ta, tr, tb, tv;
 
 create table ta (id int primary key, a int, v int);
 insert into ta select rownum, mod(rownum, 10), rownum * 3 from db_class x, db_class y limit 100;
@@ -113,5 +118,33 @@ set @r = 0;
 set @s = 0;
 select count(*) from ((select @r := @r + 1 as x from ta where a > 8 order by v desc limit 5) union (select @s := @s + 1 from ta where a > 8 order by v limit 5)) z;
 
-drop variable @r, @s;
-drop table ta, tr;
+-- Q20
+set @a = 1;
+select (select @a := @a + 1 from db_root order by @a + 1) as y;
+
+-- Q21
+set @a = 1;
+select * from (select (select @a := @a + 1 from db_root order by @a + 2) as y from db_root) q;
+
+-- Q22
+create table tv (y int);
+set @a = 1;
+insert into tv values ((select @a := @a + 1 from db_root order by @a + 2));
+select y from tv;
+
+-- Q23
+create table tb (id int primary key, nm varchar(10), cnt int);
+insert into tb values (1, 'a', 0), (2, 'b', 0), (3, 'c', 0);
+(select nm, incr(cnt) from tb where id = 1) union all (select 'z', 0 from db_root);
+select id, cnt from tb order by id;
+
+-- Q24
+(select nm, decr(cnt) from tb where id = 1) difference (select 'z', 0 from db_root);
+select id, cnt from tb order by id;
+
+-- Q25
+(select nm, cnt from tb where id = 2 with increment for cnt) union all (select 'z', 0 from db_root);
+select id, cnt from tb order by id;
+
+drop variable @r, @s, @a;
+drop table ta, tr, tb, tv;
