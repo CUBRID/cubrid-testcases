@@ -83,6 +83,7 @@
  *    Case 92:    Case 83 with BIND_SENSITIVE, executed after the DDL with a value that makes it plan again
  *    Case 93:    Case 92 prepared while the transaction has an uncommitted trigger on the primary key table,
  *                rolled back before the subclass is created
+ *    Case 94:    Case 93 with a savepoint rolled back between the trigger and the prepare
  *
  *  A plan with the primary key table eliminated did not read that table, so it was not dropped from the plan
  *  cache when the table changed, and a prepared statement or the same statement run again kept the elimination
@@ -97,7 +98,7 @@ drop view if exists t28205_v89;
 drop table if exists t28205_c83, t28205_s83, t28205_p83, t28205_c84, t28205_o84, t28205_p84, t28205_c85, t28205_s85, t28205_p85;
 drop table if exists t28205_c86, t28205_s86, t28205_p86, t28205_c87, t28205_s87, t28205_p87, t28205_c88, t28205_s88, t28205_p88;
 drop table if exists t28205_c89, t28205_s89, t28205_p89, t28205_c90, t28205_s90, t28205_p90, t28205_q90, t28205_c91, t28205_p91;
-drop table if exists t28205_c92, t28205_s92, t28205_p92, t28205_c93, t28205_s93, t28205_p93;
+drop table if exists t28205_c92, t28205_s92, t28205_p92, t28205_c93, t28205_s93, t28205_p93, t28205_c94, t28205_s94, t28205_p94;
 
 create table t28205_m (a int);
 create table t28205_n (a int, b int);
@@ -608,6 +609,33 @@ deallocate prepare s93;
 commit;
 autocommit on;
 
+evaluate 'Case 94: Case 93 with a savepoint rolled back between the trigger and the prepare; expected (1) before and after';
+autocommit off;
+create table t28205_p94 (id int primary key);
+create table t28205_c94 (id int, pid int, foreign key (pid) references t28205_p94 (id));
+insert into t28205_p94 values (1);
+insert into t28205_c94 values (1, 1), (4, null);
+insert into t28205_c94 select rownum + 100, null from db_class a, db_class b limit 2000;
+create index t28205_i94 on t28205_c94 (id);
+update statistics on t28205_c94 with fullscan;
+update statistics on t28205_p94 with fullscan;
+commit;
+create trigger t28205_g94 before insert on t28205_p94 execute print 'x';
+savepoint sp94;
+rollback to savepoint sp94;
+prepare s94 from 'select /*+ BIND_SENSITIVE */ c.id from t28205_c94 c, t28205_p94 p where c.pid = p.id and c.id < ? order by 1';
+execute s94 using 50;
+execute s94 using 60;
+rollback;
+create table t28205_s94 under t28205_p94 (z int);
+insert into t28205_s94 (id, z) values (7, 7);
+insert into t28205_c94 values (7, 7);
+commit;
+execute s94 using 3000;
+deallocate prepare s94;
+commit;
+autocommit on;
+
 drop table if exists t28205_m, t28205_n, t28205_o, t28205_x, t28205_y, t28205_z, t28205_a, t28205_b, t28205_c, t28205_d, t28205_bi;
 drop table if exists t28205_hf, t28205_hc, t28205_hp, t28205_hq, t28205_hs, t28205_hd, t28205_hu, t28205_ht, t28205_he, t28205_hl, t28205_hn, t28205_pc, t28205_pp;
 drop table if exists t28205_a2, t28205_km, t28205_ka, t28205_kan, t28205_kan2, t28205_kc2, t28205_kb, t28205_kb2, t28205_kc, t28205_kd;
@@ -615,4 +643,4 @@ drop view if exists t28205_v89;
 drop table if exists t28205_c83, t28205_s83, t28205_p83, t28205_c84, t28205_o84, t28205_p84, t28205_c85, t28205_s85, t28205_p85;
 drop table if exists t28205_c86, t28205_s86, t28205_p86, t28205_c87, t28205_s87, t28205_p87, t28205_c88, t28205_s88, t28205_p88;
 drop table if exists t28205_c89, t28205_s89, t28205_p89, t28205_c90, t28205_s90, t28205_p90, t28205_q90, t28205_c91, t28205_p91;
-drop table if exists t28205_c92, t28205_s92, t28205_p92, t28205_c93, t28205_s93, t28205_p93;
+drop table if exists t28205_c92, t28205_s92, t28205_p92, t28205_c93, t28205_s93, t28205_p93, t28205_c94, t28205_s94, t28205_p94;
