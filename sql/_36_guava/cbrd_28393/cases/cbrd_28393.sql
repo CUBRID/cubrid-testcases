@@ -8,7 +8,8 @@
  *  for each class, which repeats the outer key order. XASL generation now keeps the
  *  sort in both cases. A partitioned inner walked per outer row and a non-partitioned
  *  scan keep skipping the sort. The same repeat broke an ORDER BY skipped on the outer
- *  index order of a nested-loop join over a hierarchy inner (section 12).
+ *  index order or on a merge join order below a nested-loop join over a hierarchy inner
+ *  (section 12).
  *
  *  Data: id 1..1000, a = mod (id, 10), 100 rows per value of a. For "a >= 7" the rank by
  *  a is (a - 7) * 100 + 1. Every check prints OK or NOK by itself.
@@ -192,9 +193,9 @@ select 'C40 nl, two partitioned inners', if (count(*) = 300 and sum (if (r = (a 
 select 'C41 nl, left outer partitioned inner, non-unique join key', if (count(*) = 30000 and sum (if (r = (a - 7) * 10000 + 1, 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, rank() over (order by o.a) r from t_pn o left join t_ph i on o.a = i.a where o.a >= 7 using index i_pn_a(+)) z;
 select 'C42 nl, partitioned inner and semi join to a hierarchy', if (count(*) = 300 and sum (if (r = (a - 7) * 100 + 1, 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.a, rank() over (order by o.a) r from t_pn o, t_ph i where o.id = i.id and o.a >= 7 and exists (select 1 from all t_par p where p.id = o.id) using index i_pn_a(+)) z;
 
--- ===== 12. ORDER BY below nested loops: a hierarchy inner read class by class runs the outer index scan again for
--- each class, so the ORDER BY sort is kept; a plain inner, a partitioned inner walked per outer row, an inner read
--- from a temp list and a semi / anti inner keep skipping it =====
+-- ===== 12. ORDER BY below nested loops: a hierarchy inner read class by class runs the outer index scan (or the
+-- merge join) again for each class, so the ORDER BY sort is kept; a plain inner, a partitioned inner walked per outer
+-- row, an inner read from a temp list and a semi / anti inner keep skipping it =====
 create table t_pc (id int, a int, c int);
 insert into t_pc select id, a, mod(id, 37) from t_pn;
 create index i_pc_a_c_id on t_pc (a, c, id);
@@ -222,6 +223,12 @@ select 'O20 multi range limit desc, hierarchy inner', if (count(*) = 5 and min (
 select 'O21 multi range opt join, hierarchy inner, limit 6', if (count(*) = 6 and sum (if (r > 2 * (select count(*) from t_pc x where (x.a + 0) in (7, 8, 9) and (x.c < z.c or (x.c = z.c and x.id < z.oid))) and r <= 2 * (select count(*) from t_pc x where (x.a + 0) in (7, 8, 9) and (x.c < z.c or (x.c = z.c and x.id < z.oid))) + 2, 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.id oid, o.c, i.id iid, orderby_num() r from t_pc o, all t_par i where o.a in (7, 8, 9) and i.id in (5, 600) using index i_pc_a_c_id(+) order by o.c, o.id limit 6) z;
 select 'O22 multi range opt join, hierarchy inner, desc limit 17', if (count(*) = 17 and sum (if (r > 2 * (select count(*) from t_pc x where (x.a + 0) in (7, 8, 9) and (x.c > z.c or (x.c = z.c and x.id > z.oid))) and r <= 2 * (select count(*) from t_pc x where (x.a + 0) in (7, 8, 9) and (x.c > z.c or (x.c = z.c and x.id > z.oid))) + 2, 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_nl */ o.id oid, o.c, i.id iid, orderby_num() r from t_pc o, all t_par i where o.a in (7, 8, 9) and i.id in (5, 600) using index i_pc_a_c_id(+) order by o.c desc, o.id desc limit 17) z;
 select 'O23 multi range opt join vs NO_MULTI_RANGE_OPT, limit 18', if ((select count(*) from (select /*+ ordered use_nl */ o.id oid, o.c, i.id iid, orderby_num() r from t_pc o, all t_par i where o.a in (7, 8, 9) and i.id in (5, 600) using index i_pc_a_c_id(+) order by o.c, o.id limit 18) z where exists (select 1 from (select /*+ ordered use_nl NO_MULTI_RANGE_OPT */ o.id oid, o.c, i.id iid, orderby_num() r from t_pc o, all t_par i where o.a in (7, 8, 9) and i.id in (5, 600) using index i_pc_a_c_id(+) order by o.c, o.id limit 18) y where y.oid = z.oid and ((y.r - 1) div 2) = ((z.r - 1) div 2))) = 18, 'OK', 'NOK');
+-- ORDER BY skipped on the merge join order below a nested loop: a hierarchy inner runs the merge join again for each class
+set system parameters 'optimizer_enable_merge_join=yes';
+select 'O24 order by a, merge join, hierarchy inner', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_merge(s) use_nl(i) */ o.a, o.id, orderby_num() r from t_pn o, t_sm s, all t_par i where o.a = s.k and i.id = o.id order by o.a) z;
+select 'O25 order by a, merge join, hierarchy inner, cross join', if (count(*) = 600 and sum (if (r > 2 * (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= 2 * (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_merge(s) use_nl(i) */ o.a, o.id, i.id iid, orderby_num() r from t_pn o, t_sm s, all t_par i where o.a = s.k and (i.id + 0) in (5, 600) order by o.a) z;
+select 'O26 order by a, merge join, partitioned inner walked per outer row', if (count(*) = 300 and sum (if (r > (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a)) and r <= (select count(*) from t_pn x where (x.a + 0) >= 7 and (x.a < z.a or (x.a = z.a))), 0, 1)) = 0, 'OK', 'NOK') from (select /*+ ordered use_merge(s) use_nl(i) */ o.a, o.id, orderby_num() r from t_pn o, t_sm s, t_ph i where o.a = s.k and i.id = o.id order by o.a) z;
+set system parameters 'optimizer_enable_merge_join=no';
 
 set trace on;
 -- nl, plain inner: skip order by: true

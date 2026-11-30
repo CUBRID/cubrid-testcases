@@ -559,6 +559,22 @@ O23 multi range opt join vs NO_MULTI_RANGE_OPT, limit 18     OK
 ===================================================
 0
 ===================================================
+'O24 order by a, merge join, hierarchy inner'    if(count(*)=300 and sum( if(r>(select count(*) from t_pn x where (x.a+0)>=7 and (x.a<z.a)) and r<=(select count(*) from t_pn x where (x.a+0)>=7 and (x.a<z.a or (x.a=z.a))), 0, 1))=0, 'OK', 'NOK')    
+O24 order by a, merge join, hierarchy inner     OK     
+
+===================================================
+'O25 order by a, merge join, hierarchy inner, cross join'    if(count(*)=600 and sum( if(r>2*(select count(*) from t_pn x where (x.a+0)>=7 and (x.a<z.a)) and r<=2*(select count(*) from t_pn x where (x.a+0)>=7 and (x.a<z.a or (x.a=z.a))), 0, 1))=0, 'OK', 'NOK')    
+O25 order by a, merge join, hierarchy inner, cross join     OK     
+
+===================================================
+'O26 order by a, merge join, partitioned inner walked per outer row'    if(count(*)=300 and sum( if(r>(select count(*) from t_pn x where (x.a+0)>=7 and (x.a<z.a)) and r<=(select count(*) from t_pn x where (x.a+0)>=7 and (x.a<z.a or (x.a=z.a))), 0, 1))=0, 'OK', 'NOK')    
+O26 order by a, merge join, partitioned inner walked per outer row     OK     
+
+===================================================
+0
+===================================================
+0
+===================================================
 count(*)    max(r)    
 300     300     
 
