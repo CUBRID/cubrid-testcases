@@ -1,40 +1,61 @@
-/* CBRD-26659 Ticket03: representation and the strict serialized profitability floor.
- * SQL verifies logical values only; delivered shell observes separate physical fixtures.
- * VARBIT serialized length is ALIGN(prefix + CEIL(bits/8),4), prefix1 below255 bits,
- * otherwise prefix5. Stub/chunk header are24B; FORCE_OUTLINE retains the strict >24B floor.
- * Independently derived answers: no captured engine output. Default JDBC autocommit.
- * Unequal 3000/1200B candidates require only the 3008B serialized value to demote.
- * The comparator is1000/500B; both layouts are away from CBRD-27057's disputed band.
+/**
+ *  This test case verifies CBRD-26659: OOS placement by serialized value size, and the 24-byte floor of STORAGE FORCE_OUTLINE
+ *
+ *  A record larger than the inline target of 4060 bytes on a 16 KB page moves its largest
+ *  variable-length value out of row (OOS) first, and stops as soon as the record fits.
+ *  An OOS value leaves a 24-byte stub in the row, so the engine moves a value only when its
+ *  serialized size, which DISK_SIZE returns, is above 24 bytes. STORAGE FORCE_OUTLINE moves
+ *  every such value whatever the record size, and keeps NULL and values of up to 24 bytes in the row.
+ *  Each case prints the disk size and the MD5 of each value, so that a value changed by the move
+ *  shows in the answer file, and the HAS_OOS flag of the record header, which the
+ *  SELECT_RECORD_INFO hint returns as the value 8 in t_flags. Cases 1 and 2 also print the size
+ *  of the record with the full MVCC header, which tells which values the record keeps in the row.
+ *  The same floor for a FORCE_OUTLINE VARCHAR value is checked in cbrd_26659_oos_storage_policy.sql.
+ *
+ *  Coverage:
+ *    Case 1:  a record with VARBIT values of 3008 and 1208 disk bytes is above 4060 bytes, moves the larger value out of row and keeps the smaller one in the row
+ *    Case 2:  a record with VARBIT values of 1008 and 508 disk bytes keeps both values in the row
+ *    Case 3:  FORCE_OUTLINE moves VARBIT values of 28 and 4208 disk bytes out of row and keeps NULL and values of up to 24 bytes in the row
+ *    Case 4:  DROP TABLE removes the three tables of this file from the catalog
  */
 
-drop table if exists t03_largest;
-drop table if exists t03_inline;
-drop table if exists t03_floor;
-drop table if exists t03_text_floor;
-create table t03_largest (id int primary key, larger bit varying, smaller bit varying);
-insert into t03_largest values (1,cast(repeat('a1',3000) as bit varying),cast(repeat('b2',1200) as bit varying));
-select id, disk_size(larger) as larger_disk, disk_size(smaller) as smaller_disk, md5(larger) as larger_md5, md5(smaller) as smaller_md5, larger=cast(repeat('a1',3000) as bit varying) as larger_ok, smaller=cast(repeat('b2',1200) as bit varying) as smaller_ok from t03_largest order by id;
-create table t03_inline (id int primary key, larger bit varying, smaller bit varying);
-insert into t03_inline values (1,cast(repeat('a1',1000) as bit varying),cast(repeat('b2',500) as bit varying));
-select id, disk_size(larger) as larger_disk, disk_size(smaller) as smaller_disk, md5(larger) as larger_md5, md5(smaller) as smaller_md5, larger=cast(repeat('a1',1000) as bit varying) as larger_ok, smaller=cast(repeat('b2',500) as bit varying) as smaller_ok from t03_inline order by id;
-create table t03_floor (id int primary key, payload bit varying storage force_outline);
-insert into t03_floor values
-  (1,NULL),
-  (2,X''),
-  (3,cast(repeat('31',19) as bit varying)),
-  (4,cast(repeat('42',20) as bit varying)),
-  (5,cast(repeat('53',23) as bit varying)),
-  (6,cast(repeat('64',24) as bit varying)),
-  (7,B'10101'),
-  (8,cast(concat(repeat('a1',4200),'a') as bit varying(33603)));
-select id, bit_length(payload) as payload_bits, disk_size(payload) as payload_disk, case when payload is null then 1 else 0 end as is_null from t03_floor order by id;
-select count(*) as row_count, sum(case when id=1 and payload is null then 1 when id=2 and payload=X'' then 1 when id=3 and payload=cast(repeat('31',19) as bit varying) then 1 when id=4 and payload=cast(repeat('42',20) as bit varying) then 1 when id=5 and payload=cast(repeat('53',23) as bit varying) then 1 when id=6 and payload=cast(repeat('64',24) as bit varying) then 1 when id=7 and payload=B'10101' then 1 when id=8 and payload=cast(concat(repeat('a1',4200),'a') as bit varying(33603)) then 1 else 0 end) as value_ok from t03_floor;
-create table t03_text_floor (id int primary key, payload varchar(100) storage force_outline);
-insert into t03_text_floor values (1,repeat('z',22)),(2,repeat('w',23)),(3,NULL),(4,'');
-select id, char_length(payload) as payload_chars, disk_size(payload) as payload_disk from t03_text_floor order by id;
-select count(*) as row_count, sum(case when (id=1 and payload=repeat('z',22)) or (id=2 and payload=repeat('w',23)) or (id=3 and payload is null) or (id=4 and payload='') then 1 else 0 end) as value_ok from t03_text_floor;
-drop table t03_largest;
-drop table t03_inline;
-drop table t03_floor;
-drop table t03_text_floor;
-select count(*) as fixture_tables from db_class where class_name in ('t03_largest','t03_inline','t03_floor','t03_text_floor');
+drop table if exists t_rep_two, t_rep_small, t_rep_bits;
+
+evaluate 'Case 1: a record with VARBIT values of 3008 and 1208 disk bytes is above 4060 bytes, moves the larger value out of row and keeps the smaller one in the row; result = full_len 1280';
+-- SELECT_RECORD_INFO returns in t_length the record without the MVCC fields that it does not hold: the insert id, the delete id
+-- and the previous-version LSA take 8 bytes each and are bits 0, 1 and 2 of t_flags, and vacuum removes the insert id at a time
+-- of its own, so full_len, which is t_length + 8 * (3 - bit_count(t_flags & 7)), is the stable size of the record with the full
+-- 32-byte MVCC header, the size that the engine compares with the inline target of 4060 bytes
+-- a record of t_rep_two and t_rep_small takes the 32-byte header, 3 offsets of 2 bytes aligned to 8 bytes, 4 bytes of bound bits, the 4-byte id,
+-- the disk size of each value in the row, and a 24-byte stub for each value out of row
+-- values of 3000 and 1200 bytes put the record above the inline target of 4060 bytes,
+-- and moving the larger value alone brings it below the target, so the smaller value does not have to move
+create table t_rep_two (id int primary key, larger bit varying, smaller bit varying);
+insert into t_rep_two values (1, cast(repeat('a1', 3000) as bit varying), cast(repeat('b2', 1200) as bit varying));
+select /*+ SELECT_RECORD_INFO */ id, disk_size(larger) as larger_disk, disk_size(smaller) as smaller_disk, md5(larger) as larger_md5, md5(smaller) as smaller_md5, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos, t_length + 8 * (3 - bit_count(t_flags & 7)) as full_len from t_rep_two order by id;
+
+evaluate 'Case 2: a record with VARBIT values of 1008 and 508 disk bytes keeps both values in the row; result = full_len 1564';
+-- unlike Case 1, values of 1000 and 500 bytes keep the record far below the inline target of 4060 bytes
+create table t_rep_small (id int primary key, larger bit varying, smaller bit varying);
+insert into t_rep_small values (1, cast(repeat('a1', 1000) as bit varying), cast(repeat('b2', 500) as bit varying));
+select /*+ SELECT_RECORD_INFO */ id, disk_size(larger) as larger_disk, disk_size(smaller) as smaller_disk, md5(larger) as larger_md5, md5(smaller) as smaller_md5, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos, t_length + 8 * (3 - bit_count(t_flags & 7)) as full_len from t_rep_small order by id;
+
+evaluate 'Case 3: FORCE_OUTLINE moves VARBIT values of 28 and 4208 disk bytes out of row and keeps NULL and values of up to 24 bytes in the row';
+-- every record of t_rep_bits is far below the inline target, so only FORCE_OUTLINE moves a value;
+-- a VARBIT value takes a 1-byte length below 255 bits and a 5-byte length from 255 bits, padded to 4 bytes,
+-- so NULL, an empty value, 19, 20, 23, and 24 bytes, 5 bits, and 33603 bits fall on both sides of the 24-byte stub
+create table t_rep_bits (id int primary key, payload bit varying storage force_outline);
+insert into t_rep_bits values
+  (1, NULL),
+  (2, X''),
+  (3, cast(repeat('31', 19) as bit varying)),
+  (4, cast(repeat('42', 20) as bit varying)),
+  (5, cast(repeat('53', 23) as bit varying)),
+  (6, cast(repeat('64', 24) as bit varying)),
+  (7, B'10101'),
+  (8, cast(concat(repeat('a1', 4200), 'a') as bit varying(33603)));
+select /*+ SELECT_RECORD_INFO */ id, bit_length(payload) as payload_bits, disk_size(payload) as payload_disk, md5(payload) as payload_md5, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_rep_bits order by id;
+
+evaluate 'Case 4: DROP TABLE removes the three tables of this file from the catalog';
+drop table t_rep_two, t_rep_small, t_rep_bits;
+select count(*) as fixture_tables from db_class where class_name in ('t_rep_two', 't_rep_small', 't_rep_bits');

@@ -1,54 +1,103 @@
--- JIRA4774943 logical schema regression through JDBC. Physical placement is observed
--- separately by schema_sa/schema_cs. Literal DEFAULT is not ALTER rewrite evidence.
--- Expected values/catalog and lower-case hex-string MD5s are independently authored.
--- The rejected ALTER uses PREFER_INLINE on a fixed type: STORAGE DEFAULT is accepted on a fixed type since CBRD-27259,
--- so it would no longer reach the storage rule and would fail on the unsupported VARBIT-to-INT domain change instead.
+/**
+ *  This test case verifies CBRD-26659: ALTER TABLE on a table whose row holds two values out of row keeps the values
+ *
+ *  A record larger than the inline target of 4060 bytes on a 16 KB page moves its large
+ *  variable-length values out of row (OOS), largest first, until the record fits the target.
+ *  Each ALTER below adds, drops, moves or changes columns around two out-of-row BIT VARYING values.
+ *  The cases print the length and the MD5 of each value, the other columns, the HAS_OOS flag of the
+ *  record header, which the SELECT_RECORD_INFO hint returns as the value 8 in t_flags, and the
+ *  attributes of the table from db_attribute, so that a value or a column that an ALTER lost or
+ *  changed shows in the answer file. An ADD with a DEFAULT writes no record: a record written before
+ *  the ADD reads the default, and the next write of the record stores it. ADD of a NOT NULL
+ *  column without DEFAULT, which add_column_update_hard_default controls, is checked in
+ *  cbrd_26659_oos_schema_materialize.sql.
+ *
+ *  Coverage:
+ *    Case 1:  the row holds its 5000-byte and 4600-byte values out of row
+ *    Case 2:  CHANGE moves b first and a after note, and the values stay
+ *    Case 3:  ADD of a VARCHAR column after id and its DROP keep the values
+ *    Case 4:  ADD of a BIT VARYING column after b, an UPDATE that fills it, and its DROP keep the values
+ *    Case 5:  MODIFY of a to BIT VARYING(50000) NOT NULL and of note to VARCHAR(40) keeps the values
+ *    Case 6:  MODIFY of a to INT is rejected with an error, by the storage rule with PREFER_INLINE and by the type change with DEFAULT, and a keeps its type and value
+ *    Case 7:  ADD of an INT NOT NULL DEFAULT 77 column reads 77 in the row and keeps the values
+ *    Case 8:  DROP of b keeps a and the other columns
+ *    Case 9:  ADD of a BIT VARYING NOT NULL column with a 2500-byte DEFAULT reads the default and leaves the 3000-byte record in the row
+ *    Case 10: an UPDATE that writes the default value makes the record hold a value out of row
+ */
 
-drop table if exists oos08_schema;
-drop table if exists oos08_grow;
-create table oos08_schema (id int primary key,a bit varying,b bit varying,note varchar(20),keep_col int);
-insert into oos08_schema values(1,cast(repeat('a1',5000) as bit varying),cast(repeat('b2',4600) as bit varying),'base',10);
-select count(*) as n, min(case when id=1 and a=cast(repeat('a1',5000) as bit varying) and b=cast(repeat('b2',4600) as bit varying) and note='base' and keep_col=10 then 1 else 0 end) as exact_ok, min(md5(a)) as a_md5, min(md5(b)) as b_md5 from oos08_schema;
-alter table oos08_schema change b b bit varying first;
-alter table oos08_schema change a a bit varying after note;
-select count(*) as n, min(case when id=1 and a=cast(repeat('a1',5000) as bit varying) and b=cast(repeat('b2',4600) as bit varying) and note='base' and keep_col=10 then 1 else 0 end) as exact_ok, min(md5(a)) as a_md5, min(md5(b)) as b_md5 from oos08_schema;
-select attr_name,def_order from db_attribute where class_name='oos08_schema' order by def_order;
-alter table oos08_schema add meta_only varchar(20) after id;
-select count(*) as meta_catalog from db_attribute where class_name='oos08_schema' and attr_name='meta_only' and def_order=2 and data_type='STRING' and prec=20 and is_nullable='YES';
-select count(*) as n, min(case when id=1 and a=cast(repeat('a1',5000) as bit varying) and b=cast(repeat('b2',4600) as bit varying) and note='base' and keep_col=10 and meta_only is null then 1 else 0 end) as exact_ok, min(md5(a)) as a_md5, min(md5(b)) as b_md5 from oos08_schema;
-alter table oos08_schema drop meta_only;
-select count(*) as removed_meta from db_attribute where class_name='oos08_schema' and attr_name='meta_only';
-select count(*) as n, min(case when id=1 and a=cast(repeat('a1',5000) as bit varying) and b=cast(repeat('b2',4600) as bit varying) and note='base' and keep_col=10 then 1 else 0 end) as exact_ok, min(md5(a)) as a_md5, min(md5(b)) as b_md5 from oos08_schema;
-alter table oos08_schema add rewrite_data bit varying after b;
-select count(*) as data_catalog from db_attribute where class_name='oos08_schema' and attr_name='rewrite_data' and def_order=1 and data_type='VARBIT' and is_nullable='YES';
-update oos08_schema set rewrite_data=cast(repeat('c3',1200) as bit varying),note='rewrite' where id=1;
-select count(*) as n, min(case when id=1 and a=cast(repeat('a1',5000) as bit varying) and b=cast(repeat('b2',4600) as bit varying) and note='rewrite' and keep_col=10 and rewrite_data=cast(repeat('c3',1200) as bit varying) then 1 else 0 end) as exact_ok, min(md5(a)) as a_md5, min(md5(b)) as b_md5 from oos08_schema;
-alter table oos08_schema drop rewrite_data;
-select count(*) as removed_data from db_attribute where class_name='oos08_schema' and attr_name='rewrite_data';
-select count(*) as n, min(case when id=1 and a=cast(repeat('a1',5000) as bit varying) and b=cast(repeat('b2',4600) as bit varying) and note='rewrite' and keep_col=10 then 1 else 0 end) as exact_ok, min(md5(a)) as a_md5, min(md5(b)) as b_md5 from oos08_schema;
-alter table oos08_schema modify a bit varying(50000) not null;
-alter table oos08_schema modify note varchar(40);
-select count(*) as n, min(case when id=1 and a=cast(repeat('a1',5000) as bit varying) and b=cast(repeat('b2',4600) as bit varying) and note='rewrite' and keep_col=10 then 1 else 0 end) as exact_ok, min(md5(a)) as a_md5, min(md5(b)) as b_md5 from oos08_schema;
-select attr_name,prec,is_nullable from db_attribute where class_name='oos08_schema' and attr_name in ('a','note') order by attr_name;
-alter table oos08_schema modify a int storage prefer_inline;
-select count(*) as n, min(case when id=1 and a=cast(repeat('a1',5000) as bit varying) and b=cast(repeat('b2',4600) as bit varying) and note='rewrite' and keep_col=10 then 1 else 0 end) as exact_ok, min(md5(a)) as a_md5, min(md5(b)) as b_md5 from oos08_schema;
-select count(*) as schema_ok from db_attribute where class_name='oos08_schema' and attr_name='a' and prec=50000 and is_nullable='NO' and data_type='VARBIT';
-set system parameters 'add_column_update_hard_default=yes';
-alter table oos08_schema add default_col int not null default 77 after keep_col;
-select count(*) as literal_catalog from db_attribute where class_name='oos08_schema' and attr_name='default_col' and def_order=5 and data_type='INTEGER' and is_nullable='NO' and default_value='77';
-select count(*) as n, min(case when id=1 and a=cast(repeat('a1',5000) as bit varying) and b=cast(repeat('b2',4600) as bit varying) and note='rewrite' and keep_col=10 and default_col=77 then 1 else 0 end) as exact_ok, min(md5(a)) as a_md5, min(md5(b)) as b_md5 from oos08_schema;
-alter table oos08_schema drop b;
-select count(*) as n,min(case when id=1 and a=cast(repeat('a1',5000) as bit varying) and note='rewrite' and keep_col=10 and default_col=77 then 1 else 0 end) as exact_ok,min(md5(a)) as a_md5 from oos08_schema;
-select count(*) as dropped_attribute from db_attribute where class_name='oos08_schema' and attr_name='b';
-select count(*) as surviving_attributes,sum(case when (attr_name='id' and data_type='INTEGER' and is_nullable='NO') or (attr_name='a' and data_type='VARBIT' and prec=50000 and is_nullable='NO') or (attr_name='note' and data_type='STRING' and prec=40 and is_nullable='YES') or (attr_name='keep_col' and data_type='INTEGER' and is_nullable='YES') or (attr_name='default_col' and data_type='INTEGER' and default_value='77' and is_nullable='NO') then 1 else 0 end) as surviving_metadata from db_attribute where class_name='oos08_schema';
-create table oos08_grow(id int primary key,a bit varying);
-insert into oos08_grow values(1,cast(repeat('d4',3000) as bit varying));
-select count(*) as n,min(case when id=1 and a=cast(repeat('d4',3000) as bit varying) then 1 else 0 end) as exact_ok from oos08_grow;
-alter table oos08_grow add grow_data bit varying not null default cast(repeat('e5',2500) as bit varying);
-select count(*) as n,min(case when id=1 and a=cast(repeat('d4',3000) as bit varying) and grow_data=cast(repeat('e5',2500) as bit varying) then 1 else 0 end) as exact_ok,min(md5(a)) as a_md5,min(md5(grow_data)) as grow_md5 from oos08_grow;
--- Separate later UPDATE: this is the write that materializes the literal value.
-update oos08_grow set grow_data=cast(repeat('e5',2500) as bit varying) where id=1;
-select count(*) as n,min(case when id=1 and a=cast(repeat('d4',3000) as bit varying) and grow_data=cast(repeat('e5',2500) as bit varying) then 1 else 0 end) as exact_ok,min(md5(a)) as a_md5,min(md5(grow_data)) as grow_md5 from oos08_grow;
-set system parameters 'add_column_update_hard_default=no';
-drop table oos08_grow;
-drop table oos08_schema;
+drop table if exists t_sch_rows, t_sch_grow;
+
+-- a cast to BIT VARYING reads two hex digits per byte: a and b hold 5000 and 4600 bytes, each one alone more than
+-- 500 bytes above the inline target of 4060 bytes, so both go out of row
+create table t_sch_rows (id int primary key, a bit varying, b bit varying, note varchar(20), keep_col int);
+
+evaluate 'Case 1: the row holds its 5000-byte and 4600-byte values out of row';
+insert into t_sch_rows values (1, cast(repeat('a1', 5000) as bit varying), cast(repeat('b2', 4600) as bit varying), 'base', 10);
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), octet_length(b), md5(b), note, keep_col, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_rows order by id;
+select attr_name, def_order, data_type, prec, is_nullable, default_value from db_attribute where class_name = 't_sch_rows' order by def_order;
+
+evaluate 'Case 2: CHANGE moves b first and a after note, and the values stay';
+alter table t_sch_rows change b b bit varying first;
+alter table t_sch_rows change a a bit varying after note;
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), octet_length(b), md5(b), note, keep_col, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_rows order by id;
+select attr_name, def_order, data_type, prec, is_nullable, default_value from db_attribute where class_name = 't_sch_rows' order by def_order;
+
+evaluate 'Case 3: ADD of a VARCHAR column after id and its DROP keep the values';
+alter table t_sch_rows add meta_only varchar(20) after id;
+select attr_name, def_order, data_type, prec, is_nullable, default_value from db_attribute where class_name = 't_sch_rows' order by def_order;
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), octet_length(b), md5(b), note, keep_col, meta_only, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_rows order by id;
+alter table t_sch_rows drop meta_only;
+select attr_name, def_order, data_type, prec, is_nullable, default_value from db_attribute where class_name = 't_sch_rows' order by def_order;
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), octet_length(b), md5(b), note, keep_col, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_rows order by id;
+
+evaluate 'Case 4: ADD of a BIT VARYING column after b, an UPDATE that fills it, and its DROP keep the values';
+alter table t_sch_rows add rewrite_data bit varying after b;
+select attr_name, def_order, data_type, prec, is_nullable, default_value from db_attribute where class_name = 't_sch_rows' order by def_order;
+-- the UPDATE rewrites the record with a 1200-byte value in rewrite_data beside the two out-of-row values
+update t_sch_rows set rewrite_data = cast(repeat('c3', 1200) as bit varying), note = 'rewrite' where id = 1;
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), octet_length(b), md5(b), note, keep_col, octet_length(rewrite_data), md5(rewrite_data), case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_rows order by id;
+alter table t_sch_rows drop rewrite_data;
+select attr_name, def_order, data_type, prec, is_nullable, default_value from db_attribute where class_name = 't_sch_rows' order by def_order;
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), octet_length(b), md5(b), note, keep_col, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_rows order by id;
+
+evaluate 'Case 5: MODIFY of a to BIT VARYING(50000) NOT NULL and of note to VARCHAR(40) keeps the values';
+alter table t_sch_rows modify a bit varying(50000) not null;
+alter table t_sch_rows modify note varchar(40);
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), octet_length(b), md5(b), note, keep_col, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_rows order by id;
+select attr_name, def_order, data_type, prec, is_nullable, default_value from db_attribute where class_name = 't_sch_rows' order by def_order;
+
+-- PREFER_INLINE needs a variable-size type, and ALTER checks the STORAGE clause before the type change.
+-- Since CBRD-27259 a fixed-size type accepts STORAGE DEFAULT, so the second MODIFY reaches the type change from
+-- BIT VARYING to INT, which ALTER does not support
+evaluate 'Case 6: MODIFY of a to INT is rejected with an error, by the storage rule with PREFER_INLINE and by the type change with DEFAULT, and a keeps its type and value';
+alter table t_sch_rows modify a int storage prefer_inline;
+alter table t_sch_rows modify a int storage default;
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), octet_length(b), md5(b), note, keep_col, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_rows order by id;
+select attr_name, def_order, data_type, prec, is_nullable, default_value from db_attribute where class_name = 't_sch_rows' order by def_order;
+
+evaluate 'Case 7: ADD of an INT NOT NULL DEFAULT 77 column reads 77 in the row and keeps the values';
+alter table t_sch_rows add default_col int not null default 77 after keep_col;
+select attr_name, def_order, data_type, prec, is_nullable, default_value from db_attribute where class_name = 't_sch_rows' order by def_order;
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), octet_length(b), md5(b), note, keep_col, default_col, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_rows order by id;
+
+evaluate 'Case 8: DROP of b keeps a and the other columns';
+alter table t_sch_rows drop b;
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), note, keep_col, default_col, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_rows order by id;
+select attr_name, def_order, data_type, prec, is_nullable, default_value from db_attribute where class_name = 't_sch_rows' order by def_order;
+
+-- the 3000-byte value of a is below the inline target of 4060 bytes, and a record that also stores the 2500-byte
+-- default of grow_data holds 5500 bytes, more than 1400 bytes above it
+create table t_sch_grow (id int primary key, a bit varying);
+insert into t_sch_grow values (1, cast(repeat('d4', 3000) as bit varying));
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_grow order by id;
+
+evaluate 'Case 9: ADD of a BIT VARYING NOT NULL column with a 2500-byte DEFAULT reads the default and leaves the 3000-byte record in the row';
+alter table t_sch_grow add grow_data bit varying not null default cast(repeat('e5', 2500) as bit varying);
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), octet_length(grow_data), md5(grow_data), case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_grow order by id;
+
+-- the UPDATE assigns the value that the default already supplies; it is the first write of the record since the ADD
+evaluate 'Case 10: an UPDATE that writes the default value makes the record hold a value out of row';
+update t_sch_grow set grow_data = cast(repeat('e5', 2500) as bit varying) where id = 1;
+select /*+ SELECT_RECORD_INFO */ id, octet_length(a), md5(a), octet_length(grow_data), md5(grow_data), case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_sch_grow order by id;
+
+drop table t_sch_grow, t_sch_rows;
