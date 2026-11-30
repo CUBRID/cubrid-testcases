@@ -391,6 +391,43 @@ null     null     300
 null     null     400     
 null     null     600     
 
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: UNORDERED
+                 subplan: m-join (right outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: v[?]
+                                         subplan: m-join (inner join)
+                                                      edge:  term[?]
+                                                      outer: temp
+                                                                 order: v[?]
+                                                                 subplan: sscan
+                                                                              class: b node[?]
+                                                                              sargs: term[?]
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      inner: temp
+                                                                 order: v[?]
+                                                                 subplan: sscan
+                                                                              class: a node[?]
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: v[?]
+                                         subplan: sscan
+                                                      class: c node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ a.id, b.id, c.id from t?_b b inner join t?_a a on b.v=a.v right outer join t?_c c on b.f= ?:?  and c.v=a.v order by ?, ?, ?
 ===================================================
     
 Case 20: indexed padded table, RIGHT JOIN ON b.id is null; expected as Case 7     
@@ -1629,7 +1666,7 @@ Case 88: Case 83 with the join in a scalar subquery; expected (1) before and aft
 ===================================================
 0
 ===================================================
-(select count(*) from t28205_c98 c, t28205_p98 p where c.pid=p.id)    
+(select count(*) from t28205_c88 c, t28205_p88 p where c.pid=p.id)    
 1     
 
 ===================================================
@@ -1639,7 +1676,7 @@ Case 88: Case 83 with the join in a scalar subquery; expected (1) before and aft
 ===================================================
 1
 ===================================================
-(select count(*) from t28205_c98 c, t28205_p98 p where c.pid=p.id)    
+(select count(*) from t28205_c88 c, t28205_p88 p where c.pid=p.id)    
 1     
 
 ===================================================
@@ -1783,6 +1820,58 @@ id
 id    
 1     
 
+===================================================
+0
+===================================================
+    
+Case 93: Case 92 prepared under an uncommitted trigger on the primary key table, rolled back before the subclass is created and committed; expected (1) before and after     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+2
+===================================================
+2000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+id    
+1     
+
+===================================================
+id    
+1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+1
+===================================================
+0
+===================================================
+id    
+1     
+
+===================================================
+0
 ===================================================
 0
 ===================================================

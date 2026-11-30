@@ -81,6 +81,8 @@
  *                same shape as the rewritten join, scalar subquery, view, two primary key tables, and a control
  *                with DDL and DML that keep the result
  *    Case 92:    Case 83 with BIND_SENSITIVE, executed after the DDL with a value that makes it plan again
+ *    Case 93:    Case 92 prepared while the transaction has an uncommitted trigger on the primary key table,
+ *                rolled back before the subclass is created
  *
  *  A plan with the primary key table eliminated did not read that table, so it was not dropped from the plan
  *  cache when the table changed, and a prepared statement or the same statement run again kept the elimination
@@ -91,11 +93,11 @@
 drop table if exists t28205_m, t28205_n, t28205_o, t28205_x, t28205_y, t28205_z, t28205_a, t28205_b, t28205_c, t28205_d, t28205_bi;
 drop table if exists t28205_hf, t28205_hc, t28205_hp, t28205_hq, t28205_hs, t28205_hd, t28205_hu, t28205_ht, t28205_he, t28205_hl, t28205_hn, t28205_pc, t28205_pp;
 drop table if exists t28205_a2, t28205_km, t28205_ka, t28205_kan, t28205_kan2, t28205_kc2, t28205_kb, t28205_kb2, t28205_kc, t28205_kd;
-drop view if exists t28205_v99;
-drop table if exists t28205_c93, t28205_s93, t28205_p93, t28205_c94, t28205_o94, t28205_p94, t28205_c95, t28205_s95, t28205_p95;
-drop table if exists t28205_c96, t28205_s96, t28205_p96, t28205_c97, t28205_s97, t28205_p97, t28205_c98, t28205_s98, t28205_p98;
-drop table if exists t28205_c99, t28205_s99, t28205_p99, t28205_c100, t28205_s100, t28205_p100, t28205_q100, t28205_c101, t28205_p101;
-drop table if exists t28205_c102, t28205_s102, t28205_p102;
+drop view if exists t28205_v89;
+drop table if exists t28205_c83, t28205_s83, t28205_p83, t28205_c84, t28205_o84, t28205_p84, t28205_c85, t28205_s85, t28205_p85;
+drop table if exists t28205_c86, t28205_s86, t28205_p86, t28205_c87, t28205_s87, t28205_p87, t28205_c88, t28205_s88, t28205_p88;
+drop table if exists t28205_c89, t28205_s89, t28205_p89, t28205_c90, t28205_s90, t28205_p90, t28205_q90, t28205_c91, t28205_p91;
+drop table if exists t28205_c92, t28205_s92, t28205_p92, t28205_c93, t28205_s93, t28205_p93;
 
 create table t28205_m (a int);
 create table t28205_n (a int, b int);
@@ -222,6 +224,7 @@ evaluate 'Case 18: padded by a preceding RIGHT JOIN, RIGHT JOIN ON b.id is null;
 select a.id, b.id, c.id from t28205_b b right join t28205_a a on b.v = a.v right join t28205_c c on c.v = a.v and b.id is null order by 3, 1, 2;
 
 evaluate 'Case 19: the joins of Case 18 with USE_MERGE, RIGHT JOIN ON b.f = 1, the RIGHT JOIN that pads b becomes INNER; expected (1, 10, 100) (2, 21, 200) (2, 21, 201) (NULL, NULL, 300) (NULL, NULL, 400) (NULL, NULL, 600)';
+--@queryplan
 select /*+ USE_MERGE */ a.id, b.id, c.id from t28205_b b right join t28205_a a on b.v = a.v right join t28205_c c on c.v = a.v and b.f = 1 order by 3, 1, 2;
 
 evaluate 'Case 20: indexed padded table, RIGHT JOIN ON b.id is null; expected as Case 7';
@@ -442,149 +445,174 @@ evaluate 'Case 82: partitioned primary key table, eliminated; expected (1) (2) (
 select c.id from t28205_pc c, t28205_pp p where c.pid = p.id order by 1;
 
 evaluate 'Case 83: prepared join with the primary key table eliminated, then CREATE TABLE ... UNDER the primary key table with a value only in the subclass; expected (1) before and after';
+create table t28205_p83 (id int primary key);
+create table t28205_c83 (id int, pid int, foreign key (pid) references t28205_p83 (id));
+insert into t28205_p83 values (1);
+insert into t28205_c83 values (1, 1), (4, null);
+prepare s83 from 'select c.id from t28205_c83 c, t28205_p83 p where c.pid = p.id order by 1';
+execute s83;
+create table t28205_s83 under t28205_p83 (z int);
+insert into t28205_s83 (id, z) values (7, 7);
+insert into t28205_c83 values (7, 7);
+execute s83;
+deallocate prepare s83;
+
+evaluate 'Case 84: Case 83 with ALTER TABLE ... ADD SUPERCLASS the primary key table; expected (1) before and after';
+create table t28205_p84 (id int primary key);
+create table t28205_c84 (id int, pid int, foreign key (pid) references t28205_p84 (id));
+insert into t28205_p84 values (1);
+insert into t28205_c84 values (1, 1), (4, null);
+create table t28205_o84 (z int);
+prepare s84 from 'select c.id from t28205_c84 c, t28205_p84 p where c.pid = p.id order by 1';
+execute s84;
+alter table t28205_o84 add superclass t28205_p84;
+insert into t28205_o84 (id, z) values (7, 7);
+insert into t28205_c84 values (7, 7);
+execute s84;
+deallocate prepare s84;
+
+evaluate 'Case 85: multi-table UPDATE with the primary key table eliminated, run again after the primary key table gets a subclass; expected (1, 2) (4, 0) (7, 0)';
+create table t28205_p85 (id int primary key);
+create table t28205_c85 (id int, pid int, v int, foreign key (pid) references t28205_p85 (id));
+insert into t28205_p85 values (1);
+insert into t28205_c85 values (1, 1, 0), (4, null, 0);
+update t28205_c85 c, t28205_p85 p set c.v = c.v + 1 where c.pid = p.id;
+create table t28205_s85 under t28205_p85 (z int);
+insert into t28205_s85 (id, z) values (7, 7);
+insert into t28205_c85 values (7, 7, 0);
+update t28205_c85 c, t28205_p85 p set c.v = c.v + 1 where c.pid = p.id;
+select id, v from t28205_c85 order by 1;
+
+evaluate 'Case 86: multi-table DELETE with the primary key table eliminated, run again after the primary key table gets a subclass; expected (1) (4) (7)';
+create table t28205_p86 (id int primary key);
+create table t28205_c86 (id int, pid int, v int, foreign key (pid) references t28205_p86 (id));
+insert into t28205_p86 values (1);
+insert into t28205_c86 values (1, 1, 0), (4, null, 0);
+delete c from t28205_c86 c, t28205_p86 p where c.pid = p.id and c.v = 9;
+create table t28205_s86 under t28205_p86 (z int);
+insert into t28205_s86 (id, z) values (7, 7);
+insert into t28205_c86 values (7, 7, 9);
+delete c from t28205_c86 c, t28205_p86 p where c.pid = p.id and c.v = 9;
+select id from t28205_c86 order by 1;
+
+evaluate 'Case 87: a user query of the same shape as the rewritten join is cached first, then Case 83; expected (1) (1) before and (1) after';
+create table t28205_p87 (id int primary key);
+create table t28205_c87 (id int, pid int, foreign key (pid) references t28205_p87 (id));
+insert into t28205_p87 values (1);
+insert into t28205_c87 values (1, 1), (4, null);
+select c.id from t28205_c87 c where c.pid is not null order by 1;
+prepare s87 from 'select c.id from t28205_c87 c, t28205_p87 p where c.pid = p.id order by 1';
+execute s87;
+create table t28205_s87 under t28205_p87 (z int);
+insert into t28205_s87 (id, z) values (7, 7);
+insert into t28205_c87 values (7, 7);
+execute s87;
+deallocate prepare s87;
+
+evaluate 'Case 88: Case 83 with the join in a scalar subquery; expected (1) before and after';
+create table t28205_p88 (id int primary key);
+create table t28205_c88 (id int, pid int, foreign key (pid) references t28205_p88 (id));
+insert into t28205_p88 values (1);
+insert into t28205_c88 values (1, 1), (4, null);
+prepare s88 from 'select (select count(*) from t28205_c88 c, t28205_p88 p where c.pid = p.id) from db_root';
+execute s88;
+create table t28205_s88 under t28205_p88 (z int);
+insert into t28205_s88 (id, z) values (7, 7);
+insert into t28205_c88 values (7, 7);
+execute s88;
+deallocate prepare s88;
+
+evaluate 'Case 89: Case 83 through a view over the join; expected (1) before and after';
+create table t28205_p89 (id int primary key);
+create table t28205_c89 (id int, pid int, foreign key (pid) references t28205_p89 (id));
+insert into t28205_p89 values (1);
+insert into t28205_c89 values (1, 1), (4, null);
+create view t28205_v89 as select c.id from t28205_c89 c, t28205_p89 p where c.pid = p.id;
+prepare s89 from 'select id from t28205_v89 order by 1';
+execute s89;
+create table t28205_s89 under t28205_p89 (z int);
+insert into t28205_s89 (id, z) values (7, 7);
+insert into t28205_c89 values (7, 7);
+execute s89;
+deallocate prepare s89;
+
+evaluate 'Case 90: two primary key tables eliminated, the second one gets a subclass; expected (1) before and after';
+create table t28205_p90 (id int primary key);
+create table t28205_q90 (id int primary key);
+create table t28205_c90 (id int, pid int, qid int, foreign key (pid) references t28205_p90 (id), foreign key (qid) references t28205_q90 (id));
+insert into t28205_p90 values (1);
+insert into t28205_q90 values (1);
+insert into t28205_c90 values (1, 1, 1), (4, null, null);
+prepare s90 from 'select c.id from t28205_c90 c, t28205_p90 p, t28205_q90 q where c.pid = p.id and c.qid = q.id order by 1';
+execute s90;
+create table t28205_s90 under t28205_q90 (z int);
+insert into t28205_s90 (id, z) values (7, 7);
+insert into t28205_c90 values (7, 1, 7);
+execute s90;
+deallocate prepare s90;
+
+evaluate 'Case 91: control, UPDATE STATISTICS, a new column and a new value in the primary key table; expected (1) before and (1) (2) after';
+create table t28205_p91 (id int primary key);
+create table t28205_c91 (id int, pid int, foreign key (pid) references t28205_p91 (id));
+insert into t28205_p91 values (1);
+insert into t28205_c91 values (1, 1), (4, null);
+prepare s91 from 'select c.id from t28205_c91 c, t28205_p91 p where c.pid = p.id order by 1';
+execute s91;
+update statistics on t28205_p91;
+alter table t28205_p91 add column w int;
+insert into t28205_p91 (id) values (2);
+insert into t28205_c91 values (2, 2);
+execute s91;
+deallocate prepare s91;
+
+evaluate 'Case 92: Case 83 with BIND_SENSITIVE, executed after the DDL with a value in another histogram bucket; expected (1) before and after';
+create table t28205_p92 (id int primary key);
+create table t28205_c92 (id int, pid int, foreign key (pid) references t28205_p92 (id));
+insert into t28205_p92 values (1);
+insert into t28205_c92 values (1, 1), (4, null);
+insert into t28205_c92 select rownum + 100, null from db_class a, db_class b limit 2000;
+create index t28205_i92 on t28205_c92 (id);
+update statistics on t28205_c92 with fullscan;
+update statistics on t28205_p92 with fullscan;
+prepare s92 from 'select /*+ BIND_SENSITIVE */ c.id from t28205_c92 c, t28205_p92 p where c.pid = p.id and c.id < ? order by 1';
+execute s92 using 50;
+execute s92 using 60;
+create table t28205_s92 under t28205_p92 (z int);
+insert into t28205_s92 (id, z) values (7, 7);
+insert into t28205_c92 values (7, 7);
+execute s92 using 3000;
+deallocate prepare s92;
+
+evaluate 'Case 93: Case 92 prepared under an uncommitted trigger on the primary key table, rolled back before the subclass is created and committed; expected (1) before and after';
+autocommit off;
 create table t28205_p93 (id int primary key);
 create table t28205_c93 (id int, pid int, foreign key (pid) references t28205_p93 (id));
 insert into t28205_p93 values (1);
 insert into t28205_c93 values (1, 1), (4, null);
-prepare s93 from 'select c.id from t28205_c93 c, t28205_p93 p where c.pid = p.id order by 1';
-execute s93;
+insert into t28205_c93 select rownum + 100, null from db_class a, db_class b limit 2000;
+create index t28205_i93 on t28205_c93 (id);
+update statistics on t28205_c93 with fullscan;
+update statistics on t28205_p93 with fullscan;
+commit;
+create trigger t28205_g93 before insert on t28205_p93 execute print 'x';
+prepare s93 from 'select /*+ BIND_SENSITIVE */ c.id from t28205_c93 c, t28205_p93 p where c.pid = p.id and c.id < ? order by 1';
+execute s93 using 50;
+execute s93 using 60;
+rollback;
 create table t28205_s93 under t28205_p93 (z int);
 insert into t28205_s93 (id, z) values (7, 7);
 insert into t28205_c93 values (7, 7);
-execute s93;
+commit;
+execute s93 using 3000;
 deallocate prepare s93;
-
-evaluate 'Case 84: Case 83 with ALTER TABLE ... ADD SUPERCLASS the primary key table; expected (1) before and after';
-create table t28205_p94 (id int primary key);
-create table t28205_c94 (id int, pid int, foreign key (pid) references t28205_p94 (id));
-insert into t28205_p94 values (1);
-insert into t28205_c94 values (1, 1), (4, null);
-create table t28205_o94 (z int);
-prepare s94 from 'select c.id from t28205_c94 c, t28205_p94 p where c.pid = p.id order by 1';
-execute s94;
-alter table t28205_o94 add superclass t28205_p94;
-insert into t28205_o94 (id, z) values (7, 7);
-insert into t28205_c94 values (7, 7);
-execute s94;
-deallocate prepare s94;
-
-evaluate 'Case 85: multi-table UPDATE with the primary key table eliminated, run again after the primary key table gets a subclass; expected (1, 2) (4, 0) (7, 0)';
-create table t28205_p95 (id int primary key);
-create table t28205_c95 (id int, pid int, v int, foreign key (pid) references t28205_p95 (id));
-insert into t28205_p95 values (1);
-insert into t28205_c95 values (1, 1, 0), (4, null, 0);
-update t28205_c95 c, t28205_p95 p set c.v = c.v + 1 where c.pid = p.id;
-create table t28205_s95 under t28205_p95 (z int);
-insert into t28205_s95 (id, z) values (7, 7);
-insert into t28205_c95 values (7, 7, 0);
-update t28205_c95 c, t28205_p95 p set c.v = c.v + 1 where c.pid = p.id;
-select id, v from t28205_c95 order by 1;
-
-evaluate 'Case 86: multi-table DELETE with the primary key table eliminated, run again after the primary key table gets a subclass; expected (1) (4) (7)';
-create table t28205_p96 (id int primary key);
-create table t28205_c96 (id int, pid int, v int, foreign key (pid) references t28205_p96 (id));
-insert into t28205_p96 values (1);
-insert into t28205_c96 values (1, 1, 0), (4, null, 0);
-delete c from t28205_c96 c, t28205_p96 p where c.pid = p.id and c.v = 9;
-create table t28205_s96 under t28205_p96 (z int);
-insert into t28205_s96 (id, z) values (7, 7);
-insert into t28205_c96 values (7, 7, 9);
-delete c from t28205_c96 c, t28205_p96 p where c.pid = p.id and c.v = 9;
-select id from t28205_c96 order by 1;
-
-evaluate 'Case 87: a user query of the same shape as the rewritten join is cached first, then Case 83; expected (1) (1) before and (1) after';
-create table t28205_p97 (id int primary key);
-create table t28205_c97 (id int, pid int, foreign key (pid) references t28205_p97 (id));
-insert into t28205_p97 values (1);
-insert into t28205_c97 values (1, 1), (4, null);
-select c.id from t28205_c97 c where c.pid is not null order by 1;
-prepare s97 from 'select c.id from t28205_c97 c, t28205_p97 p where c.pid = p.id order by 1';
-execute s97;
-create table t28205_s97 under t28205_p97 (z int);
-insert into t28205_s97 (id, z) values (7, 7);
-insert into t28205_c97 values (7, 7);
-execute s97;
-deallocate prepare s97;
-
-evaluate 'Case 88: Case 83 with the join in a scalar subquery; expected (1) before and after';
-create table t28205_p98 (id int primary key);
-create table t28205_c98 (id int, pid int, foreign key (pid) references t28205_p98 (id));
-insert into t28205_p98 values (1);
-insert into t28205_c98 values (1, 1), (4, null);
-prepare s98 from 'select (select count(*) from t28205_c98 c, t28205_p98 p where c.pid = p.id) from db_root';
-execute s98;
-create table t28205_s98 under t28205_p98 (z int);
-insert into t28205_s98 (id, z) values (7, 7);
-insert into t28205_c98 values (7, 7);
-execute s98;
-deallocate prepare s98;
-
-evaluate 'Case 89: Case 83 through a view over the join; expected (1) before and after';
-create table t28205_p99 (id int primary key);
-create table t28205_c99 (id int, pid int, foreign key (pid) references t28205_p99 (id));
-insert into t28205_p99 values (1);
-insert into t28205_c99 values (1, 1), (4, null);
-create view t28205_v99 as select c.id from t28205_c99 c, t28205_p99 p where c.pid = p.id;
-prepare s99 from 'select id from t28205_v99 order by 1';
-execute s99;
-create table t28205_s99 under t28205_p99 (z int);
-insert into t28205_s99 (id, z) values (7, 7);
-insert into t28205_c99 values (7, 7);
-execute s99;
-deallocate prepare s99;
-
-evaluate 'Case 90: two primary key tables eliminated, the second one gets a subclass; expected (1) before and after';
-create table t28205_p100 (id int primary key);
-create table t28205_q100 (id int primary key);
-create table t28205_c100 (id int, pid int, qid int, foreign key (pid) references t28205_p100 (id), foreign key (qid) references t28205_q100 (id));
-insert into t28205_p100 values (1);
-insert into t28205_q100 values (1);
-insert into t28205_c100 values (1, 1, 1), (4, null, null);
-prepare s100 from 'select c.id from t28205_c100 c, t28205_p100 p, t28205_q100 q where c.pid = p.id and c.qid = q.id order by 1';
-execute s100;
-create table t28205_s100 under t28205_q100 (z int);
-insert into t28205_s100 (id, z) values (7, 7);
-insert into t28205_c100 values (7, 1, 7);
-execute s100;
-deallocate prepare s100;
-
-evaluate 'Case 91: control, UPDATE STATISTICS, a new column and a new value in the primary key table; expected (1) before and (1) (2) after';
-create table t28205_p101 (id int primary key);
-create table t28205_c101 (id int, pid int, foreign key (pid) references t28205_p101 (id));
-insert into t28205_p101 values (1);
-insert into t28205_c101 values (1, 1), (4, null);
-prepare s101 from 'select c.id from t28205_c101 c, t28205_p101 p where c.pid = p.id order by 1';
-execute s101;
-update statistics on t28205_p101;
-alter table t28205_p101 add column w int;
-insert into t28205_p101 (id) values (2);
-insert into t28205_c101 values (2, 2);
-execute s101;
-deallocate prepare s101;
-
-evaluate 'Case 92: Case 83 with BIND_SENSITIVE, executed after the DDL with a value in another histogram bucket; expected (1) before and after';
-create table t28205_p102 (id int primary key);
-create table t28205_c102 (id int, pid int, foreign key (pid) references t28205_p102 (id));
-insert into t28205_p102 values (1);
-insert into t28205_c102 values (1, 1), (4, null);
-insert into t28205_c102 select rownum + 100, null from db_class a, db_class b limit 2000;
-create index t28205_i102 on t28205_c102 (id);
-update statistics on t28205_c102 with fullscan;
-update statistics on t28205_p102 with fullscan;
-prepare s102 from 'select /*+ BIND_SENSITIVE */ c.id from t28205_c102 c, t28205_p102 p where c.pid = p.id and c.id < ? order by 1';
-execute s102 using 50;
-execute s102 using 60;
-create table t28205_s102 under t28205_p102 (z int);
-insert into t28205_s102 (id, z) values (7, 7);
-insert into t28205_c102 values (7, 7);
-execute s102 using 3000;
-deallocate prepare s102;
+commit;
+autocommit on;
 
 drop table if exists t28205_m, t28205_n, t28205_o, t28205_x, t28205_y, t28205_z, t28205_a, t28205_b, t28205_c, t28205_d, t28205_bi;
 drop table if exists t28205_hf, t28205_hc, t28205_hp, t28205_hq, t28205_hs, t28205_hd, t28205_hu, t28205_ht, t28205_he, t28205_hl, t28205_hn, t28205_pc, t28205_pp;
 drop table if exists t28205_a2, t28205_km, t28205_ka, t28205_kan, t28205_kan2, t28205_kc2, t28205_kb, t28205_kb2, t28205_kc, t28205_kd;
-drop view if exists t28205_v99;
-drop table if exists t28205_c93, t28205_s93, t28205_p93, t28205_c94, t28205_o94, t28205_p94, t28205_c95, t28205_s95, t28205_p95;
-drop table if exists t28205_c96, t28205_s96, t28205_p96, t28205_c97, t28205_s97, t28205_p97, t28205_c98, t28205_s98, t28205_p98;
-drop table if exists t28205_c99, t28205_s99, t28205_p99, t28205_c100, t28205_s100, t28205_p100, t28205_q100, t28205_c101, t28205_p101;
-drop table if exists t28205_c102, t28205_s102, t28205_p102;
+drop view if exists t28205_v89;
+drop table if exists t28205_c83, t28205_s83, t28205_p83, t28205_c84, t28205_o84, t28205_p84, t28205_c85, t28205_s85, t28205_p85;
+drop table if exists t28205_c86, t28205_s86, t28205_p86, t28205_c87, t28205_s87, t28205_p87, t28205_c88, t28205_s88, t28205_p88;
+drop table if exists t28205_c89, t28205_s89, t28205_p89, t28205_c90, t28205_s90, t28205_p90, t28205_q90, t28205_c91, t28205_p91;
+drop table if exists t28205_c92, t28205_s92, t28205_p92, t28205_c93, t28205_s93, t28205_p93;
