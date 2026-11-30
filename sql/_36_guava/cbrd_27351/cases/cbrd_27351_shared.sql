@@ -17,7 +17,11 @@
  *              S24: a view with ORDER BY 1 DESC LIMIT whose later columns are subqueries with constants, read by two
  *              references for other columns: the ORDER BY key compared is the expression alone, not the columns
  *              after it (before: the view was executed for each reference).
- * Coverage: reference positions, share group decision, columns of the shared result
+ *              S25-S30: references merged into their query that leave one derived table each in their place, which
+ *              makes the result of the view (an aggregation split from a correlated subquery of its select list or
+ *              HAVING, a nested view over it, a derived table of the view merged in turn, a WITH clause read twice
+ *              or inlined); before: the view was executed for each reference.
+ * Coverage: reference positions, share group decision, columns of the shared result, merged references
  */
 
 --
@@ -32,6 +36,12 @@ drop view if exists v_27351_rownum;
 drop view if exists v_27351_uall;
 drop view if exists v_27351_wide;
 drop view if exists v_27351_ordsub;
+drop view if exists v_27351_corrnest;
+drop view if exists v_27351_corr;
+drop view if exists v_27351_hav;
+drop view if exists v_27351_dtm;
+drop view if exists v_27351_withm;
+drop view if exists v_27351_withi;
 drop table if exists t_27351_li;
 drop table if exists t_27351_su;
 
@@ -59,6 +69,23 @@ create view v_27351_ordsub (k, a, b) as
   select l_suppkey, (select count(*) from t_27351_su u where u.s_suppkey = 1),
          (select count(*) from t_27351_su u where u.s_suppkey = 2)
   from t_27351_li group by l_suppkey order by 1 desc limit 10;
+create view v_27351_corr (k, r, c) as
+  select l_suppkey, sum(l_price), (select count(*) from t_27351_su u where u.s_suppkey = t_27351_li.l_suppkey * 2)
+  from t_27351_li group by l_suppkey;
+create view v_27351_hav (k, r) as
+  select l_suppkey, sum(l_price) from t_27351_li group by l_suppkey
+  having count(*) > (select count(*) from t_27351_su u where u.s_suppkey = t_27351_li.l_suppkey * 2) * 90;
+create view v_27351_corrnest (k, r) as select k, r from v_27351_corr where k > 5;
+create view v_27351_dtm (k, c) as
+  select x.k, x.c
+  from (select l_suppkey k, (select count(*) from t_27351_su u where u.s_suppkey = t_27351_li.l_suppkey * 2) c
+        from t_27351_li group by l_suppkey) x;
+create view v_27351_withm (k, r) as
+  with w as (select l_suppkey k, sum(l_price) r from t_27351_li group by l_suppkey)
+  select w1.k, w2.r from w w1, w w2 where w1.k = w2.k;
+create view v_27351_withi (k, r) as
+  with w as (select l_suppkey k, sum(l_price) r from t_27351_li group by l_suppkey)
+  select k, r from w;
 
 set trace on;
 
@@ -204,6 +231,36 @@ select /*+ recompile parallel(0) */ (select max(k) + max(a) from v_27351_ordsub 
 from db_root;
 show trace;
 
+evaluate 'S25: aggregate view with a correlated subquery in its select list, merged leaving its aggregation';
+select /*+ recompile parallel(0) */ count(*), sum(a.r), sum(b.c)
+from v_27351_corr a, v_27351_corr b where a.k = b.k;
+show trace;
+
+evaluate 'S26: aggregate view with a correlated subquery only in its HAVING clause';
+select /*+ recompile parallel(0) */ count(*), sum(a.r)
+from v_27351_hav a, v_27351_hav b where a.k = b.k;
+show trace;
+
+evaluate 'S27: a view merged into its query over the view of S25';
+select /*+ recompile parallel(0) */ count(*), sum(a.r)
+from v_27351_corrnest a, v_27351_corrnest b where a.k = b.k;
+show trace;
+
+evaluate 'S28: a view whose derived table with a correlated subquery is merged in turn';
+select /*+ recompile parallel(0) */ count(*), sum(a.c)
+from v_27351_dtm a, v_27351_dtm b where a.k = b.k;
+show trace;
+
+evaluate 'S29: a view with a WITH clause whose CTE is read twice';
+select /*+ recompile parallel(0) */ count(*), sum(a.r)
+from v_27351_withm a, v_27351_withm b where a.k = b.k;
+show trace;
+
+evaluate 'S30: a view with a WITH clause whose CTE is inlined';
+select /*+ recompile parallel(0) */ count(*), sum(a.r)
+from v_27351_withi a, v_27351_withi b where a.k = b.k;
+show trace;
+
 set trace off;
 
 --
@@ -218,5 +275,11 @@ drop view v_27351_rownum;
 drop view v_27351_uall;
 drop view v_27351_wide;
 drop view v_27351_ordsub;
+drop view v_27351_corrnest;
+drop view v_27351_corr;
+drop view v_27351_hav;
+drop view v_27351_dtm;
+drop view v_27351_withm;
+drop view v_27351_withi;
 drop table t_27351_li;
 drop table t_27351_su;

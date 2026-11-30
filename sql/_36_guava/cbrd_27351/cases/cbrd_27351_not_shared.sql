@@ -10,7 +10,10 @@
  *              N10: running the view once would change what each reference reads or the database state (random
  *              value, also when only references other than the first read it, serial, stored function, BENCHMARK).
  *              N11-N12: the statement is not shared (a PL/CSQL static SQL while it is compiled, statements other
- *              than SELECT). The result is unchanged.
+ *              than SELECT).
+ *              N13-N14: a derived table left by a merged view is not counted when it is not alone in the view's FROM
+ *              clause, nor when two derived tables of the same text are in the body of one reference.
+ *              The result is unchanged.
  * Coverage: share group decision, references not counted, unsafe view bodies, statements not shared
  */
 
@@ -29,6 +32,8 @@ drop view if exists v_27351_bench;
 drop view if exists v_27351_val;
 drop view if exists v_27351_nestg;
 drop view if exists v_27351_wide;
+drop view if exists v_27351_dtjoin;
+drop view if exists v_27351_dttwo;
 drop serial if exists s_27351;
 drop table if exists t_27351_ins;
 drop table if exists t_27351_li;
@@ -65,6 +70,18 @@ create view v_27351_bench (k, m) as select l_suppkey, benchmark (1, md5 ('x')) f
 create view v_27351_val (a, b) as values (1, 2), (3, 4);
 create view v_27351_nestg (k, t) as select supplier_no, max(total_revenue) from v_27351_rev group by supplier_no;
 create view v_27351_wide (k, s, cd) as select l_suppkey, sum(l_price), count(distinct l_disc) from t_27351_li group by l_suppkey;
+create view v_27351_dtjoin (k, c, n) as
+  select x.k, x.c, s.s_name
+  from (select l_suppkey k, (select count(*) from t_27351_su u where u.s_suppkey = t_27351_li.l_suppkey * 2) c
+        from t_27351_li group by l_suppkey) x, t_27351_su s
+  where x.k = s.s_suppkey;
+create view v_27351_dttwo (k, c) as
+  select x.k, y.c
+  from (select l_suppkey k, (select count(*) from t_27351_su u where u.s_suppkey = t_27351_li.l_suppkey * 2) c
+        from t_27351_li group by l_suppkey) x,
+       (select l_suppkey k, (select count(*) from t_27351_su u where u.s_suppkey = t_27351_li.l_suppkey * 2) c
+        from t_27351_li group by l_suppkey) y
+  where x.k = y.k;
 create or replace function f_27351_wide () return bigint as v bigint; begin select sum(a.s) + count(b.cd) into v from v_27351_wide a, v_27351_wide b where a.k = b.k; return v; end;
 
 set trace on;
@@ -140,6 +157,15 @@ where a in (select a.supplier_no from v_27351_rev a, v_27351_rev b
             where a.supplier_no = b.supplier_no and a.total_revenue >= (select avg(total_revenue) from v_27351_rev));
 show trace;
 
+evaluate 'N13: a merged view whose FROM clause has a derived table and a table';
+select /*+ recompile parallel(0) */ count(*), sum(a.c)
+from v_27351_dtjoin a, v_27351_dtjoin b where a.k = b.k;
+show trace;
+
+evaluate 'N14: one reference to a view with two derived tables of the same text';
+select /*+ recompile parallel(0) */ count(*), sum(c) from v_27351_dttwo;
+show trace;
+
 set trace off;
 
 select count(*) from t_27351_ins where b = 0;
@@ -151,6 +177,8 @@ select count(*) from t_27351_ins where b = 0;
 drop view v_27351_nestg;
 drop function f_27351_wide;
 drop view v_27351_wide;
+drop view v_27351_dtjoin;
+drop view v_27351_dttwo;
 drop view v_27351_rev;
 drop view v_27351_child;
 drop view v_27351_parent;

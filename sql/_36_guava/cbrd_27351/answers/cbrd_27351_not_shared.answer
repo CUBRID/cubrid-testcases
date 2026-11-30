@@ -31,11 +31,19 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
 20
 ===================================================
 0
 ===================================================
 2000
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -801,11 +809,119 @@ Trace Statistics:
      
 
 ===================================================
+    
+N13: a merged view whose FROM clause has a derived table and a table     
+
+===================================================
+count(*)    sum(a.c)    
+20     10     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_li)
+
+  rewritten query: (select [dba.t_?_li].l_suppkey from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey)
+
+  SORT (group by)
+    TABLE SCAN (dba.t_?_li)
+
+  rewritten query: (select [dba.t_?_li].l_suppkey from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey)
+
+  INDEX SCAN (u.pk_t_?_su_s_suppkey) (key range: u.s_suppkey=a_?*?, covered: true)
+
+  rewritten query: (select count(*) from [dba.t_?_su] u where u.s_suppkey=a_?*?)
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (a)
+        TABLE SCAN (b)
+      INDEX SCAN (s_?.pk_t_?_su_s_suppkey) (key range: (a_?=s_?.s_suppkey), covered: true)
+    INDEX SCAN (s.pk_t_?_su_s_suppkey) (key range: s.s_suppkey=s_?.s_suppkey, covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum((select count(*) from [dba.t_?_su] u where u.s_suppkey=a_?*?)) from (select [dba.t_?_li].l_suppkey as [k] from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey) a (a_?), [dba.t_?_su] s, (select [dba.t_?_li].l_suppkey as [k] from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey) b (a_?), [dba.t_?_su] s_? where (a_?=a_?) and (a_?=s.s_suppkey) and (a_?=s_?.s_suppkey)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SUBQUERY (correlated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+N14: one reference to a view with two derived tables of the same text     
+
+===================================================
+count(*)    sum(c)    
+20     10     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_li)
+
+  rewritten query: (select [dba.t_?_li].l_suppkey from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey)
+
+  SORT (group by)
+    TABLE SCAN (dba.t_?_li)
+
+  rewritten query: (select [dba.t_?_li].l_suppkey from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey)
+
+  INDEX SCAN (u.pk_t_?_su_s_suppkey) (key range: u.s_suppkey=a_?*?, covered: true)
+
+  rewritten query: (select count(*) from [dba.t_?_su] u where u.s_suppkey=a_?*?)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (dba.v_?_dttwo)
+    TABLE SCAN (y)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum((select count(*) from [dba.t_?_su] u where u.s_suppkey=a_?*?)) from (select [dba.t_?_li].l_suppkey as [k] from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey) [dba.v_?_dttwo] (a_?), (select [dba.t_?_li].l_suppkey as [k] from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey) y (a_?) where (a_?=a_?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (correlated)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
 0
 ===================================================
 count(*)    
 11     
 
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================

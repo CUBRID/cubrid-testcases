@@ -21,11 +21,35 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
 20
 ===================================================
 0
 ===================================================
 2000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -1184,6 +1208,273 @@ Trace Statistics:
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
+===================================================
+    
+S25: aggregate view with a correlated subquery in its select list, merged leaving its aggregation     
+
+===================================================
+count(*)    sum(a.r)    sum(b.c)    
+20     958420     10     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_li)
+
+  rewritten query: (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey)
+
+  INDEX SCAN (u.pk_t_?_su_s_suppkey) (key range: u.s_suppkey=a_?*?, covered: true)
+
+  rewritten query: (select count(*) from [dba.t_?_su] u where u.s_suppkey=a_?*?)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(a_?), sum((select count(*) from [dba.t_?_su] u where u.s_suppkey=a_?*?)) from (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey) a (a_?, a_?), (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey) b (a_?, a_?) where (a_?=a_?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (correlated)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+S26: aggregate view with a correlated subquery only in its HAVING clause     
+
+===================================================
+count(*)    sum(a.r)    
+20     958420     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_li)
+
+  rewritten query: (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price), count(*) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey)
+
+  INDEX SCAN (u.pk_t_?_su_s_suppkey) (key range: u.s_suppkey=a_?*?, covered: true)
+
+  rewritten query: (select count(*) from [dba.t_?_su] u where u.s_suppkey=a_?*?)
+
+  INDEX SCAN (u.pk_t_?_su_s_suppkey) (key range: u.s_suppkey=a_?*?, covered: true)
+
+  rewritten query: (select count(*) from [dba.t_?_su] u where u.s_suppkey=a_?*?)
+
+  HASH JOIN (inner join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(a_?) from (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price), count(*) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey) a (a_?, a_?, a_?), (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price), count(*) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey) b (a_?, a_?, a_?) where (a_?=a_?) and (a_?>(select count(*) from [dba.t_?_su] u where u.s_suppkey=a_?*?)* cast(? as bigint)) and (a_?>(select count(*) from [dba.t_?_su] u where u.s_suppkey=a_?*?)* cast(? as bigint))
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+      HASHJOIN (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        BUILD (time: ?, fetch: ?, ioread: ?, rows: ?, method: memory)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SUBQUERY (correlated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+        PROBE (time: ?, fetch: ?, ioread: ?, readrows: ?, readkeys: ?, rows: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SUBQUERY (correlated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+    
+S27: a view merged into its query over the view of S25     
+
+===================================================
+count(*)    sum(a.r)    
+15     719660     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_li)
+
+  rewritten query: (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] where ([dba.t_?_li].l_suppkey> ?:? ) group by [dba.t_?_li].l_suppkey)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(a_?) from (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] where ([dba.t_?_li].l_suppkey> ?:? ) group by [dba.t_?_li].l_suppkey) a (a_?, a_?), (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] where ([dba.t_?_li].l_suppkey> ?:? ) group by [dba.t_?_li].l_suppkey) b (a_?, a_?) where (a_?=a_?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+S28: a view whose derived table with a correlated subquery is merged in turn     
+
+===================================================
+count(*)    sum(a.c)    
+20     10     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_li)
+
+  rewritten query: (select [dba.t_?_li].l_suppkey from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey)
+
+  INDEX SCAN (u.pk_t_?_su_s_suppkey) (key range: u.s_suppkey=a_?*?, covered: true)
+
+  rewritten query: (select count(*) from [dba.t_?_su] u where u.s_suppkey=a_?*?)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum((select count(*) from [dba.t_?_su] u where u.s_suppkey=a_?*?)) from (select [dba.t_?_li].l_suppkey as [k] from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey) a (a_?), (select [dba.t_?_li].l_suppkey as [k] from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey) b (a_?) where (a_?=a_?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (correlated)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+S29: a view with a WITH clause whose CTE is read twice     
+
+===================================================
+count(*)    sum(a.r)    
+20     958420     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_li)
+
+  rewritten query: select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (w?)
+    TABLE SCAN (w?)
+
+  rewritten query: (with w(k, r) as (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey)select w?.k, w?.r from [dba.w] w?, [dba.w] w? where w?.k=w?.k)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(a.a_?) from (with w(k, r) as (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey)select w?.k, w?.r from [dba.w] w?, [dba.w] w? where w?.k=w?.k) a (a_?, a_?), (with w(k, r) as (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey)select w?.k, w?.r from [dba.w] w?, [dba.w] w? where w?.k=w?.k) b (a_?, a_?) where (a.a_?=b.a_?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            CTE (non_recursive_part)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+S30: a view with a WITH clause whose CTE is inlined     
+
+===================================================
+count(*)    sum(a.r)    
+20     958420     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_li)
+
+  rewritten query: (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(a.r) from (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey) a (k, r), (select [dba.t_?_li].l_suppkey, sum([dba.t_?_li].l_price) from [dba.t_?_li] [dba.t_?_li] group by [dba.t_?_li].l_suppkey) b (k, r) where (a.k=b.k)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
