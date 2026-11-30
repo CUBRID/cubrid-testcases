@@ -27,15 +27,15 @@
 ===================================================
 0
 ===================================================
+1
+===================================================
+0
+===================================================
 300
 ===================================================
 0
 ===================================================
-3000
-===================================================
-0
-===================================================
-1
+2000
 ===================================================
 0
 ===================================================
@@ -118,7 +118,7 @@ Case 3: fl merged at the fan-in floor of 2 reads back as the heap
 0
 ===================================================
     
-Case 4: lk_one, a single long key with no merge, reads back as the heap with the same key     
+Case 4: lk_one, a single long key with no merge, reads back from the index alone as the key of the heap     
 
 ===================================================
 1
@@ -127,12 +127,19 @@ Case 4: lk_one, a single long key with no merge, reads back as the heap with the
 ===================================================
 1
 ===================================================
-id    char_length(s)    md5(s)    
-100     17000     4ca54eb1239d2c5ffa89f0bb9f20f7e1     
+char_length(s)    md5(s)    
+17000     052ddc651e5662ae226e81faa079f62c     
 
+Query plan:
+iscan
+    class: lk_one node[?]
+    index: i_one term[?] (covers)
+    cost:  ? card ?
+Query stmt:
+select  char_length(lk_one.s),  md?(lk_one.s) from lk_one lk_one where (lk_one.s>= ?:? ) using index lk_one.i_one
 ===================================================
 id    char_length(s)    md5(s)    
-100     17000     4ca54eb1239d2c5ffa89f0bb9f20f7e1     
+1     17000     052ddc651e5662ae226e81faa079f62c     
 
 ===================================================
     
@@ -142,7 +149,7 @@ Case 5: every build of a table holds the rows of its heap in the same order; res
 tag    builds    sums    min(cnt)    max(cnt)    min(nlong)    max(nlong)    
 f800     2     1     800     800     8     8     
 f850     2     1     850     850     8     8     
-fl     2     1     3000     3000     0     0     
+fl     2     1     2000     2000     0     0     
 one     2     1     1     1     1     1     
 s     5     1     30000     30000     300     300     
 

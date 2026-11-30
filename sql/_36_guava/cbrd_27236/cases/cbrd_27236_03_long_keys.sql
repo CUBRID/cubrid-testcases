@@ -23,18 +23,19 @@
  *    and the short runs before them, as many as the fan-in, which go into the index in one pass. Up to 850
  *    adds the short run after the last long key - 17 runs, so the first pass merges 16 of them and copies the
  *    17th, and a second pass puts the 2 runs. The rows that the filter leaves out make no runs.
- *  - fl, 3000 short keys in 1 heap sector with no OOS file, at 256K. The buffer allows a fan-in of 8 and the
+ *  - fl, 2000 short keys in 1 heap sector with no OOS file, at 128K. The buffer allows a fan-in of 4 and the
  *    sector leaves 1, which a merge cannot take, so the build merges at the floor of 2 - on a release build,
- *    4 runs to 2, then 2.
- *  - lk_one, one row of lk with a long key. The only record of the sort is outside the run, so the build has
- *    no merge, reads the pointer from the run file and the record from where the sort keeps it, and puts it
- *    in the index.
+ *    5 runs to 3, to 2, then 2.
+ *  - lk_one, one row with a long key. The only record of the sort is outside the run, so the build has no
+ *    merge, reads the pointer from the run file and the record from where the sort keeps it, and puts it in
+ *    the index. The key is read back from the index alone, which the plan shows as covers, beside the key of
+ *    the heap.
  *
  *  Coverage:
  *    Case 1:  lk built with 2M, 256K, 512K and 256K with fan-in cap 2 reads back as the heap
  *    Case 2:  filter indexes of 16 runs and of 17 runs at fan-in 16 read back as the heap
  *    Case 3:  fl merged at the fan-in floor of 2 reads back as the heap
- *    Case 4:  lk_one, a single long key with no merge, reads back as the heap with the same key
+ *    Case 4:  lk_one, a single long key with no merge, reads back from the index alone as the key of the heap
  *    Case 5:  every build of a table holds the rows of its heap in the same order
  */
 
@@ -62,18 +63,17 @@ create table lv (id int primary key, v varchar(20000));
 set system parameters 'group_concat_max_len=40000';
 insert into lv select n, substr ((select group_concat (sha2 (n * 1000 + i, 512) order by 1 separator '') from nums), 1, 16994)
   from (select rownum * 100 as n from db_class a, db_class b limit 300) x;
+-- 1 row with a key of 17000 characters made the same way, the only record of its sort
+create table lk_one (id int not null, s varchar(20000) collate utf8_bin);
+insert into lk_one select 1, concat ('000001', substr ((select group_concat (sha2 (100000 + i, 512) order by 1 separator '') from nums), 1, 16994));
 set system parameters 'group_concat_max_len=DEFAULT';
 update lk inner join lv on lk.id = lv.id set lk.s = concat (substr (lk.s, 1, 6), lv.v);
 
--- 3000 rows of 234 characters, below the size that goes to the OOS file: 57 heap pages in 1 sector, and 4 runs
--- at 256K, more than the fan-in floor of 2
+-- 2000 rows of 234 characters, below the size that goes to the OOS file: 41 heap pages in 1 sector, 22 pages
+-- short of a second with the file header page, and 5 runs at 128K, more than the fan-in floor of 2
 create table fl (id int not null, s varchar(300) collate utf8_bin);
 insert into fl select n, concat (lpad (mod (n * 7919, 30011), 6, '0'), sha2 (n, 512), substr (sha2 (n + 100000, 512), 1, 100))
-  from (select rownum as n from db_class a, db_class b, db_class c limit 3000) x;
-
--- 1 row with a key of 17000 characters, the only record of its sort
-create table lk_one (id int not null, s varchar(20000) collate utf8_bin);
-insert into lk_one select id, s from lk where id = 100;
+  from (select rownum as n from db_class a, db_class b, db_class c limit 2000) x;
 
 create table sig (tag varchar(10), cfg varchar(20), cnt int, sg bigint, nlong int);
 
@@ -127,20 +127,21 @@ drop index i_f on lk;
 evaluate 'Case 3: fl merged at the fan-in floor of 2 reads back as the heap';
 insert into sig select 'fl', 'heap', count (*), sum (mod (cast (r as bigint) * id, 1000003)), sum (case when length (s) > 16000 then 1 else 0 end)
   from (select rownum as r, id, s from (select id, s from fl where s >= '' using index none order by s) y) x;
-set system parameters 'index_build_buffer_size=256K';
+set system parameters 'index_build_buffer_size=128K';
 create index i_fl on fl (s);
-insert into sig select 'fl', '256K', count (*), sum (mod (cast (r as bigint) * id, 1000003)), sum (case when length (s) > 16000 then 1 else 0 end)
+insert into sig select 'fl', '128K', count (*), sum (mod (cast (r as bigint) * id, 1000003)), sum (case when length (s) > 16000 then 1 else 0 end)
   from (select rownum as r, id, s from fl where s >= '' using index i_fl) x;
 set system parameters 'index_build_buffer_size=DEFAULT';
 
-evaluate 'Case 4: lk_one, a single long key with no merge, reads back as the heap with the same key';
+evaluate 'Case 4: lk_one, a single long key with no merge, reads back from the index alone as the key of the heap';
 insert into sig select 'one', 'heap', count (*), sum (mod (cast (r as bigint) * id, 1000003)), sum (case when length (s) > 16000 then 1 else 0 end)
   from (select rownum as r, id, s from (select id, s from lk_one where s >= '' using index none order by s) y) x;
 create index i_one on lk_one (s);
 insert into sig select 'one', 'index', count (*), sum (mod (cast (r as bigint) * id, 1000003)), sum (case when length (s) > 16000 then 1 else 0 end)
   from (select rownum as r, id, s from lk_one where s >= '' using index i_one) x;
-select id, length (s), md5 (s) from lk_one where s >= '' using index i_one;
-select id, length (s), md5 (s) from lk where id = 100;
+--@queryplan
+select length (s), md5 (s) from lk_one where s >= '' using index i_one;
+select id, length (s), md5 (s) from lk_one;
 
 evaluate 'Case 5: every build of a table holds the rows of its heap in the same order; result = 1 sum per table';
 select tag, count (*) as builds, count (distinct sg) as sums, min (cnt), max (cnt), min (nlong), max (nlong) from sig group by tag order by tag;
