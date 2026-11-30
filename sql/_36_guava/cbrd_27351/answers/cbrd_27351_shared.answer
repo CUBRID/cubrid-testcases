@@ -19,11 +19,15 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
 20
 ===================================================
 0
 ===================================================
 2000
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -1121,6 +1125,67 @@ Trace Statistics:
           GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
      
 
+===================================================
+    
+S24: ORDER BY 1 DESC LIMIT view whose later columns are subqueries, references reading other columns     
+
+===================================================
+(select max(k)+max(a) from v_27351_ordsub v1)    (select max(k)+max(b) from v_27351_ordsub v2)    
+21     21     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (u.pk_t_?_su_s_suppkey) (key range: u.s_suppkey= ?:? , covered: true)
+
+  rewritten query: (select count(*) from [dba.t_?_su] u where u.s_suppkey= ?:? )
+
+  INDEX SCAN (u.pk_t_?_su_s_suppkey) (key range: u.s_suppkey= ?:? , covered: true)
+
+  rewritten query: (select count(*) from [dba.t_?_su] u where u.s_suppkey= ?:? )
+
+  SORT (order by)
+    SORT (group by)
+      TABLE SCAN (v?)
+
+  rewritten query: (select v?.l_suppkey, (select count(*) from [dba.t_?_su] u where u.s_suppkey= ?:? ), (select count(*) from [dba.t_?_su] u where u.s_suppkey= ?:? ) from [dba.t_?_li] v? group by v?.l_suppkey order by ? desc  for orderby_num()<= ?:? )
+
+  TABLE SCAN (v?)
+
+  rewritten query: (select  cast(max(v?.k) as bigint)+max(v?.b) from (select v?.l_suppkey, (select count(*) from [dba.t_?_su] u where u.s_suppkey= ?:? ) from [dba.t_?_li] v? group by v?.l_suppkey order by ? desc  for orderby_num()<= ?:? ) v? (k, b))
+
+  TABLE SCAN (v?)
+
+  rewritten query: (select  cast(max(v?.k) as bigint)+max(v?.a) from (select v?.l_suppkey, (select count(*) from [dba.t_?_su] u where u.s_suppkey= ?:? ) from [dba.t_?_li] v? group by v?.l_suppkey order by ? desc  for orderby_num()<= ?:? ) v? (k, a))
+
+  TABLE SCAN (db_root)
+
+  rewritten query: select /*+ PARALLEL(?) */ (select  cast(max(v?.k) as bigint)+max(v?.a) from (select v?.l_suppkey, (select count(*) from [dba.t_?_su] u where u.s_suppkey= ?:? ) from [dba.t_?_li] v? group by v?.l_suppkey order by ? desc  for orderby_num()<= ?:? ) v? (k, a)), (select  cast(max(v?.k) as bigint)+max(v?.b) from (select v?.l_suppkey, (select count(*) from [dba.t_?_su] u where u.s_suppkey= ?:? ) from [dba.t_?_li] v? group by v?.l_suppkey order by ? desc  for orderby_num()<= ?:? ) v? (k, b)) from db_root db_root
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+          SUBQUERY (uncorrelated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
 ===================================================
 0
 ===================================================

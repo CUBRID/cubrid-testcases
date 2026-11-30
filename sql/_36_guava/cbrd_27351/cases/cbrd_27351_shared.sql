@@ -14,6 +14,9 @@
  *              S16-S23: the columns of the result (references reading other columns or none, the group key only
  *              with an aggregate read by another, DISTINCT and set operation views, ROWNUM view, analytic function
  *              in the statement).
+ *              S24: a view with ORDER BY 1 DESC LIMIT whose later columns are subqueries with constants, read by two
+ *              references for other columns: the ORDER BY key compared is the expression alone, not the columns
+ *              after it (before: the view was executed for each reference).
  * Coverage: reference positions, share group decision, columns of the shared result
  */
 
@@ -28,6 +31,7 @@ drop view if exists v_27351_union;
 drop view if exists v_27351_rownum;
 drop view if exists v_27351_uall;
 drop view if exists v_27351_wide;
+drop view if exists v_27351_ordsub;
 drop table if exists t_27351_li;
 drop table if exists t_27351_su;
 
@@ -51,6 +55,10 @@ create view v_27351_rownum (k, m) as select l_suppkey, max(l_price) from t_27351
 create view v_27351_uall (k) as select l_suppkey from t_27351_li union all select s_suppkey from t_27351_su;
 create view v_27351_wide (k, s, cd) as select l_suppkey, sum(l_price), count(distinct l_disc) from t_27351_li group by l_suppkey;
 create view v_27351_nest (k, t) as select supplier_no, total_revenue from v_27351_rev;
+create view v_27351_ordsub (k, a, b) as
+  select l_suppkey, (select count(*) from t_27351_su u where u.s_suppkey = 1),
+         (select count(*) from t_27351_su u where u.s_suppkey = 2)
+  from t_27351_li group by l_suppkey order by 1 desc limit 10;
 
 set trace on;
 
@@ -190,6 +198,12 @@ from v_27351_rev a, v_27351_rev b where a.supplier_no = b.supplier_no
 order by 1 limit 3;
 show trace;
 
+evaluate 'S24: ORDER BY 1 DESC LIMIT view whose later columns are subqueries, references reading other columns';
+select /*+ recompile parallel(0) */ (select max(k) + max(a) from v_27351_ordsub v1),
+  (select max(k) + max(b) from v_27351_ordsub v2)
+from db_root;
+show trace;
+
 set trace off;
 
 --
@@ -203,5 +217,6 @@ drop view v_27351_union;
 drop view v_27351_rownum;
 drop view v_27351_uall;
 drop view v_27351_wide;
+drop view v_27351_ordsub;
 drop table t_27351_li;
 drop table t_27351_su;
