@@ -30,6 +30,11 @@
  *  and the term is no key filter. Case 13: an ON condition with a stored function takes the
  *  covering scan from the padded table of its join only, and from no table of an inner join.
  *
+ *  Case 14: the inputs of a hash join or a merge join are blocks of their own, which the block
+ *  of the query ran before its subqueries. An input whose key filter read such a subquery ran it
+ *  at its first key, under the leaf. The subqueries run before the inputs now: with no key in the
+ *  range the subquery still runs once, as it does over a nested loop join (case 2).
+ *
  *  Coverage:
  *    Case 1:  table subquery in a key filter (NOT IN, ALL, SOME, NULL, empty set)
  *    Case 2:  a table subquery runs once when no key reaches the key filter
@@ -44,6 +49,7 @@
  *    Case 11: a select list subquery runs before a serial expression and a variable of its list
  *    Case 12: a table subquery that reads an outer block's table runs when a row reaches it
  *    Case 13: a stored function in an ON condition and the covering scans of the join
+ *    Case 14: a subquery in a key filter of a hash join or merge join input runs before the inputs
  */
 
 drop table if exists t_key, t_left, t_right, t_tree, t_big, t_ref, t_obj;
@@ -52,6 +58,7 @@ drop serial if exists s_bm;
 drop serial if exists s_sel;
 drop serial if exists s_ord;
 drop serial if exists s_lazy;
+drop serial if exists s_join;
 
 -- index (a, b, c): a is 1 to 3, b is 1 to 10 for each a, c is 1 for an odd b and 0 for an even b; 30 rows
 create table t_key (a int, b int, c int, d varchar (10));
@@ -82,6 +89,7 @@ create serial s_bm;
 create serial s_sel;
 create serial s_ord;
 create serial s_lazy;
+create serial s_join;
 create or replace function f_same (x int) return int as begin return x; end;
 update statistics on t_key, t_left, t_right, t_tree, t_big, t_obj, t_ref with fullscan;
 
@@ -206,11 +214,30 @@ select /*+ recompile ordered use_nl */ o.a, o.b, i.b from t_right o inner join t
 select /*+ recompile ordered use_nl */ o.a, o.b, i.b from t_right o, t_right i where i.a = o.a and i.b < f_same (3) and o.a > 0 order by 1;
 select /*+ ordered use_nl */ o.a, o.b, i.b from t_right o, t_right i where i.a = o.a and i.b < 3 and o.a > 0 order by 1;
 
+
+evaluate 'Case 14: a subquery in a key filter of a hash join or merge join input runs before the inputs; result = use_nl; no key reaches the filter: the serial gives 2 next';
+--@queryplan
+select /*+ recompile ordered use_hash */ k.a, k.b, r.b from t_key k left outer join t_right r on k.a = r.a where k.a >= 2 and k.b not in (select b from t_key where c = 1) order by 1, 2, 3;
+select /*+ recompile ordered use_nl */ k.a, k.b, r.b from t_key k left outer join t_right r on k.a = r.a where k.a >= 2 and k.b not in (select b from t_key where c = 1) order by 1, 2, 3;
+--@queryplan
+select /*+ recompile ordered use_hash */ l.a, k.b from t_left l, t_key k where l.a = k.a and k.a >= 2 and k.b + 5 > all (select b from t_key where c = 0) order by 1, 2;
+select /*+ recompile ordered use_nl */ l.a, k.b from t_left l, t_key k where l.a = k.a and k.a >= 2 and k.b + 5 > all (select b from t_key where c = 0) order by 1, 2;
+select /*+ recompile ordered use_hash */ k.a, k.b, r.b from t_key k, t_right r where k.a = r.a and k.a >= 2 and k.b > (select max (b) - 3 from t_key where c = 0) order by 1, 2, 3;
+select /*+ recompile ordered use_nl */ k.a, k.b, r.b from t_key k, t_right r where k.a = r.a and k.a >= 2 and k.b > (select max (b) - 3 from t_key where c = 0) order by 1, 2, 3;
+--@queryplan
+select /*+ recompile ordered use_merge */ k.a, k.b, r.b from t_key k, t_right r where k.a = r.a and k.a >= 2 and k.b not in (select b from t_key where c = 1) order by 1, 2, 3;
+select /*+ recompile ordered use_nl */ k.a, k.b, r.b from t_key k, t_right r where k.a = r.a and k.a >= 2 and k.b not in (select b from t_key where c = 1) order by 1, 2, 3;
+with w as (select b from t_key where c = 1 and b > 3) select /*+ recompile ordered use_hash */ k.a, k.b, r.b from t_key k, t_right r where k.a = r.a and k.a >= 2 and k.b not in (select b from w) order by 1, 2, 3;
+with w as (select b from t_key where c = 1 and b > 3) select /*+ recompile ordered use_nl */ k.a, k.b, r.b from t_key k, t_right r where k.a = r.a and k.a >= 2 and k.b not in (select b from w) order by 1, 2, 3;
+select /*+ recompile ordered use_hash */ k.a, r.b from t_key k, t_right r where k.a = r.a and k.a > 100 and k.b not in (select s_join.next_value from db_root) order by 1, 2;
+select s_join.next_value from db_root;
+
 drop function f_same;
 drop serial s_cnt;
 drop serial s_bm;
 drop serial s_sel;
 drop serial s_ord;
 drop serial s_lazy;
+drop serial s_join;
 drop table t_ref;
 drop table t_key, t_left, t_right, t_tree, t_big, t_obj;
