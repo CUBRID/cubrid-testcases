@@ -1,0 +1,464 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+10
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+500
+===================================================
+500
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+'C01 hash rank (covering)'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C01 hash rank (covering)     OK     
+
+===================================================
+'C02 hash rank (non-covering)'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C02 hash rank (non-covering)     OK     
+
+===================================================
+'C03 hash lag'    if(count(*)=300 and sum( if(p>a, 1, 0))=0, 'OK', 'NOK')    
+C03 hash lag     OK     
+
+===================================================
+'C04 range rank'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C04 range rank     OK     
+
+===================================================
+'C05 list rank'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C05 list rank     OK     
+
+===================================================
+'C06 range on sort column, desc scan'    if(count(*)=300 and sum( if(r=(9-a)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C06 range on sort column, desc scan     OK     
+
+===================================================
+'C07 range on sort column, asc scan'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C07 range on sort column, asc scan     OK     
+
+===================================================
+'C08 range pruned to one partition'    if(count(*)=150 and sum( if(r=(a-7)*50+1, 0, 1))=0, 'OK', 'NOK')    
+C08 range pruned to one partition     OK     
+
+===================================================
+'C09 named partition'    if(count(*)=150 and sum( if(r=(a-7)*50+1, 0, 1))=0, 'OK', 'NOK')    
+C09 named partition     OK     
+
+===================================================
+'C10 list pruned to two partitions'    if(count(*)=200 and sum( if(p>a, 1, 0))=0, 'OK', 'NOK')    
+C10 list pruned to two partitions     OK     
+
+===================================================
+'C11 all parent'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C11 all parent     OK     
+
+===================================================
+'C12 all parent, hinted'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C12 all parent, hinted     OK     
+
+===================================================
+'C13 parent only'    if(count(*)=150 and sum( if(r=(a-7)*50+1, 0, 1))=0, 'OK', 'NOK')    
+C13 parent only     OK     
+
+===================================================
+'C14 nl, partitioned outer'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C14 nl, partitioned outer     OK     
+
+===================================================
+'C15 nl, hierarchy outer'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C15 nl, hierarchy outer     OK     
+
+===================================================
+'C16 nl, partitioned inner (per outer row)'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C16 nl, partitioned inner (per outer row)     OK     
+
+===================================================
+'C17 nl, partitioned inner, no join index'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C17 nl, partitioned inner, no join index     OK     
+
+===================================================
+'C18 nl, left outer partitioned inner'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C18 nl, left outer partitioned inner     OK     
+
+===================================================
+'C19 nl, hierarchy inner'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C19 nl, hierarchy inner     OK     
+
+===================================================
+'C20 nl, partitioned inner then hierarchy inner'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C20 nl, partitioned inner then hierarchy inner     OK     
+
+===================================================
+'C21 nl 3-way, partitioned outer'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C21 nl 3-way, partitioned outer     OK     
+
+===================================================
+'C22 desc index'    if(count(*)=300 and sum( if(r=(9-a)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C22 desc index     OK     
+
+===================================================
+'C23 asc index, desc scan'    if(count(*)=300 and sum( if(r=(9-a)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C23 asc index, desc scan     OK     
+
+===================================================
+'C24 key list'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C24 key list     OK     
+
+===================================================
+'C25 partition by a'    if(count(*)=300 and min(c)=100 and max(c)=100, 'OK', 'NOK')    
+C25 partition by a     OK     
+
+===================================================
+'C26 partition by a order by a'    if(count(*)=300 and max(r)=100 and count(distinct a*1000+r)=300, 'OK', 'NOK')    
+C26 partition by a order by a     OK     
+
+===================================================
+'C27 partition by a order by id'    if(count(*)=300 and sum( if(r= floor(id/10)+1, 0, 1))=0, 'OK', 'NOK')    
+C27 partition by a order by id     OK     
+
+===================================================
+'C28 order by a, id'    if(count(*)=300 and sum( if(r=(a-7)*100+ floor(id/10)+1, 0, 1))=0, 'OK', 'NOK')    
+C28 order by a, id     OK     
+
+===================================================
+'C29 two functions, one sort group'    if(count(*)=300 and sum( if(r=(a-7)*100+1 and c=100, 0, 1))=0, 'OK', 'NOK')    
+C29 two functions, one sort group     OK     
+
+===================================================
+'C30 first_value / running count'    if(count(*)=300 and sum( if(f=7 and s=(a-6)*100, 0, 1))=0, 'OK', 'NOK')    
+C30 first_value / running count     OK     
+
+===================================================
+'C31 limit'    if(count(*)=150 and sum( if(a=7+ floor((r-1)/100), 0, 1))=0, 'OK', 'NOK')    
+C31 limit     OK     
+
+===================================================
+'C32 limit, hierarchy'    if(count(*)=150 and sum( if(a=7+ floor((r-1)/100), 0, 1))=0, 'OK', 'NOK')    
+C32 limit, hierarchy     OK     
+
+===================================================
+'C33 control rank'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C33 control rank     OK     
+
+===================================================
+'C34 control full analytic index scan'    if(count(*)=1000 and sum( if(r=a*100+1, 0, 1))=0, 'OK', 'NOK')    
+C34 control full analytic index scan     OK     
+
+===================================================
+'C35 partitioned, no key range'    if(count(*)=1000 and sum( if(r=a*100+1, 0, 1))=0, 'OK', 'NOK')    
+C35 partitioned, no key range     OK     
+
+===================================================
+'C36 control partition by a order by id'    if(count(*)=300 and sum( if(r= floor(id/10)+1, 0, 1))=0, 'OK', 'NOK')    
+C36 control partition by a order by id     OK     
+
+===================================================
+'X01 primary key, partitioned'    if(count(*)=300 and sum( if(r=id-700, 0, 1))=0, 'OK', 'NOK')    
+X01 primary key, partitioned     OK     
+
+===================================================
+'X02 unique (a, id), partitioned'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+X02 unique (a, id), partitioned     OK     
+
+===================================================
+'X03 two sort groups, first covered'    if(count(*)=300 and sum( if(r=(a-7)*100+1 and q=(select count(*) from t_pn x where x.a>=7 and x.id>=z.id), 0, 1))=0, 'OK', 'NOK')    
+X03 two sort groups, first covered     OK     
+
+===================================================
+'X04 exists hierarchy inner'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+X04 exists hierarchy inner     OK     
+
+===================================================
+'X04b nl semi, hierarchy inner'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+X04b nl semi, hierarchy inner     OK     
+
+===================================================
+'X05 nl semi, partitioned inner'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+X05 nl semi, partitioned inner     OK     
+
+===================================================
+'X06 union all member'    if(count(*)=301 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+X06 union all member     OK     
+
+===================================================
+'X07 hash join, partitioned outer'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+X07 hash join, partitioned outer     OK     
+
+===================================================
+'X08 merge join, partitioned outer'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+X08 merge join, partitioned outer     OK     
+
+===================================================
+'X09 nl anti, partitioned inner'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+X09 nl anti, partitioned inner     OK     
+
+===================================================
+'X09b nl anti, hierarchy inner'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+X09b nl anti, hierarchy inner     OK     
+
+===================================================
+'X10 derived joined to a table'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+X10 derived joined to a table     OK     
+
+===================================================
+'X12 nl left outer, hierarchy inner'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+X12 nl left outer, hierarchy inner     OK     
+
+===================================================
+'X13 nl left outer, hierarchy inner, no match'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+X13 nl left outer, hierarchy inner, no match     OK     
+
+===================================================
+0
+===================================================
+count(*)    max(r)    
+300     201     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_pn.i_pn_a) (key range: ([dba.t_pn].a>= ?:? ), covered: true)
+
+  rewritten query: (select rank() over (order by ?), [dba.t_pn].a from [dba.t_pn] [dba.t_pn] where ([dba.t_pn].a>= ?:? ) using index [dba.t_pn].i_pn_a(+))
+
+  TABLE SCAN (z)
+
+  rewritten query: select count(*), max(z.r) from (select rank() over (order by ?) as [r], [dba.t_pn].a from [dba.t_pn] [dba.t_pn] where ([dba.t_pn].a>= ?:? ) using index [dba.t_pn].i_pn_a(+)) z (r)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_pn.i_pn_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+count(*)    max(r)    
+300     201     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_pn_a) (key range: (o.a>= ?:? ))
+    TABLE SCAN (i)
+
+  rewritten query: (select /*+ ORDERED USE_NL */ rank() over (order by ?), o.a from [dba.t_pn] o, [dba.t_ph] i where o.id=i.id and (o.a>= ?:? ) using index o.i_pn_a(+))
+
+  TABLE SCAN (z)
+
+  rewritten query: select count(*), max(z.r) from (select /*+ ORDERED USE_NL */ rank() over (order by ?) as [r], o.a from [dba.t_pn] o, [dba.t_ph] i where o.id=i.id and (o.a>= ?:? ) using index o.i_pn_a(+)) z (r)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_pn.i_pn_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SCAN (table: dba.t_ph), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 PARTITION (table: dba.t_ph__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 PARTITION (table: dba.t_ph__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 PARTITION (table: dba.t_ph__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+count(*)    max(r)    
+300     201     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_ph.i_ph_a) (key range: ([dba.t_ph].a>= ?:? ), covered: true)
+
+  rewritten query: (select rank() over (order by ?), [dba.t_ph].a from [dba.t_ph] [dba.t_ph] where ([dba.t_ph].a>= ?:? ) using index [dba.t_ph].i_ph_a(+))
+
+  TABLE SCAN (z)
+
+  rewritten query: select count(*), max(z.r) from (select rank() over (order by ?) as [r], [dba.t_ph].a from [dba.t_ph] [dba.t_ph] where ([dba.t_ph].a>= ?:? ) using index [dba.t_ph].i_ph_a(+)) z (r)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_ph.i_ph_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               PARTITION (index: dba.t_ph__p__p?.i_ph_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               PARTITION (index: dba.t_ph__p__p?.i_ph_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               PARTITION (index: dba.t_ph__p__p?.i_ph_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+count(*)    max(r)    
+300     201     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_par.i_par_a) (key range: ([dba.t_par].a>= ?:? ), covered: true)
+
+  rewritten query: (select rank() over (order by ?), [dba.t_par].a from  all [dba.t_par] [dba.t_par] where ([dba.t_par].a>= ?:? ))
+
+  TABLE SCAN (z)
+
+  rewritten query: select count(*), max(z.r) from (select rank() over (order by ?) as [r], [dba.t_par].a from  all [dba.t_par] [dba.t_par] where ([dba.t_par].a>= ?:? )) z (r)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_chd.i_chd_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             (index: dba.t_par.i_par_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+count(*)    max(r)    
+300     201     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_pn_a) (key range: (o.a>= ?:? ))
+    TABLE SCAN (i)
+
+  rewritten query: (select /*+ ORDERED USE_NL */ rank() over (order by ?), o.a from [dba.t_pn] o,  all [dba.t_par] i where o.id=i.id and (o.a>= ?:? ) using index o.i_pn_a(+))
+
+  TABLE SCAN (z)
+
+  rewritten query: select count(*), max(z.r) from (select /*+ ORDERED USE_NL */ rank() over (order by ?) as [r], o.a from [dba.t_pn] o,  all [dba.t_par] i where o.id=i.id and (o.a>= ?:? ) using index o.i_pn_a(+)) z (r)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_pn.i_pn_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SCAN (table: dba.t_chd), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (table: dba.t_par), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+'C38 nl, partitioned inner, non-unique join key'    if(count(*)=30000 and sum( if(r=(a-7)*10000+1, 0, 1))=0, 'OK', 'NOK')    
+C38 nl, partitioned inner, non-unique join key     OK     
+
+===================================================
+'C39 nl, partitioned inner, non-unique join key, no join index'    if(count(*)=30000 and sum( if(r=(a-7)*10000+1, 0, 1))=0, 'OK', 'NOK')    
+C39 nl, partitioned inner, non-unique join key, no join index     OK     
+
+===================================================
+'C40 nl, two partitioned inners'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C40 nl, two partitioned inners     OK     
+
+===================================================
+'C41 nl, left outer partitioned inner, non-unique join key'    if(count(*)=30000 and sum( if(r=(a-7)*10000+1, 0, 1))=0, 'OK', 'NOK')    
+C41 nl, left outer partitioned inner, non-unique join key     OK     
+
+===================================================
+'C42 nl, partitioned inner and semi join to a hierarchy'    if(count(*)=300 and sum( if(r=(a-7)*100+1, 0, 1))=0, 'OK', 'NOK')    
+C42 nl, partitioned inner and semi join to a hierarchy     OK     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
