@@ -2,7 +2,7 @@
 0
 ===================================================
     
-Case 1: CREATE TABLE with a column-level REFERENCES to a non-key column fails with -920     
+Case 1: CREATE TABLE with a table-level foreign key to a non-key column fails with -920     
 
 ===================================================
 Error:-920
@@ -12,7 +12,17 @@ count(*)
 
 ===================================================
     
-Case 2: ALTER TABLE adding a foreign key to a non-key column fails with -920     
+Case 2: CREATE TABLE with a column-level REFERENCES to a non-key column fails with -920     
+
+===================================================
+Error:-920
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 3: ALTER TABLE adding a foreign key to a non-key column fails with -920     
 
 ===================================================
 0
@@ -24,17 +34,17 @@ count(*)
 
 ===================================================
     
-Case 3: CREATE TABLE stores a composite foreign key that pairs x with b and y with c     
+Case 4: CREATE TABLE stores a composite foreign key that pairs x with b and y with c     
 
 ===================================================
 0
 ===================================================
 TABLE    CREATE TABLE    
-dba.t28532_3     CREATE TABLE [t28532_3] ([b] INTEGER NOT NULL, [c] CHARACTER VARYING(10) NOT NULL, [x] INTEGER, [y] CHARACTER VARYING(10),  CONSTRAINT [pk_t28532_3_b_c] PRIMARY KEY  ([b], [c]),  CONSTRAINT [fk_t28532_3_x_y] FOREIGN KEY  ([x], [y]) REFERENCES [dba.t28532_3] ([b], [c]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+dba.t28532_4     CREATE TABLE [t28532_4] ([b] INTEGER NOT NULL, [c] CHARACTER VARYING(10) NOT NULL, [x] INTEGER, [y] CHARACTER VARYING(10),  CONSTRAINT [pk_t28532_4_b_c] PRIMARY KEY  ([b], [c]),  CONSTRAINT [fk_t28532_4_x_y] FOREIGN KEY  ([x], [y]) REFERENCES [dba.t28532_4] ([b], [c]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
 
 ===================================================
     
-Case 4: a row that refers to an existing parent row is inserted     
+Case 5: a row that refers to an existing parent row is inserted     
 
 ===================================================
 1
@@ -47,7 +57,7 @@ b    c    x    y
 
 ===================================================
     
-Case 5: ALTER TABLE stores a composite foreign key that pairs x with b and y with c     
+Case 6: ALTER TABLE stores a composite foreign key that pairs x with b and y with c     
 
 ===================================================
 0
@@ -55,11 +65,11 @@ Case 5: ALTER TABLE stores a composite foreign key that pairs x with b and y wit
 0
 ===================================================
 TABLE    CREATE TABLE    
-dba.t28532_5     CREATE TABLE [t28532_5] ([b] INTEGER NOT NULL, [c] CHARACTER VARYING(10) NOT NULL, [x] INTEGER, [y] CHARACTER VARYING(10),  CONSTRAINT [pk_t28532_5_b_c] PRIMARY KEY  ([b], [c]),  CONSTRAINT [fk_t28532_5_x_y] FOREIGN KEY  ([x], [y]) REFERENCES [dba.t28532_5] ([b], [c]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+dba.t28532_6     CREATE TABLE [t28532_6] ([b] INTEGER NOT NULL, [c] CHARACTER VARYING(10) NOT NULL, [x] INTEGER, [y] CHARACTER VARYING(10),  CONSTRAINT [pk_t28532_6_b_c] PRIMARY KEY  ([b], [c]),  CONSTRAINT [fk_t28532_6_x_y] FOREIGN KEY  ([x], [y]) REFERENCES [dba.t28532_6] ([b], [c]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
 
 ===================================================
     
-Case 6: CREATE TABLE with an INTEGER column referencing a VARCHAR key column fails with -921     
+Case 7: CREATE TABLE with an INTEGER column referencing a VARCHAR key column fails with -921     
 
 ===================================================
 Error:-921
@@ -69,7 +79,7 @@ count(*)
 
 ===================================================
     
-Case 7: ALTER TABLE with an INTEGER column referencing a VARCHAR key column fails with -921     
+Case 8: ALTER TABLE with an INTEGER column referencing a VARCHAR key column fails with -921     
 
 ===================================================
 0
@@ -81,7 +91,7 @@ count(*)
 
 ===================================================
     
-Case 8: CREATE TABLE with a column referencing a key column of another collation fails with -921     
+Case 9: CREATE TABLE with a column referencing a key column of another collation fails with -921     
 
 ===================================================
 Error:-921
@@ -91,13 +101,13 @@ count(*)
 
 ===================================================
     
-Case 9: CREATE TABLE stores a three-column foreign key written in another order in the key order     
+Case 10: CREATE TABLE stores a three-column foreign key that pairs f1 with p1, f2 with p2 and f3 with p3     
 
 ===================================================
 0
 ===================================================
 TABLE    CREATE TABLE    
-dba.t28532_9     CREATE TABLE [t28532_9] ([p1] INTEGER NOT NULL, [p2] CHARACTER VARYING(10) NOT NULL, [p3] DATE NOT NULL, [f1] INTEGER, [f2] CHARACTER VARYING(10), [f3] DATE,  CONSTRAINT [pk_t28532_9_p1_p2_p3] PRIMARY KEY  ([p1], [p2], [p3]),  CONSTRAINT [fk_t28532_9_f3_f1_f2] FOREIGN KEY  ([f1], [f2], [f3]) REFERENCES [dba.t28532_9] ([p1], [p2], [p3]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+dba.t28532_10     CREATE TABLE [t28532_10] ([p1] INTEGER NOT NULL, [p2] CHARACTER VARYING(10) NOT NULL, [p3] DATE NOT NULL, [f1] INTEGER, [f2] CHARACTER VARYING(10), [f3] DATE,  CONSTRAINT [pk_t28532_10_p1_p2_p3] PRIMARY KEY  ([p1], [p2], [p3]),  CONSTRAINT [fk_t28532_10_f3_f1_f2] FOREIGN KEY  ([f1], [f2], [f3]) REFERENCES [dba.t28532_10] ([p1], [p2], [p3]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
 
 ===================================================
 0
