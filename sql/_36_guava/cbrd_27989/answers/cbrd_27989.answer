@@ -122,7 +122,7 @@ inst_num()    rownum+100    a    row_number() over (order by a)    sum(c) over (
 
 ===================================================
     
-Case 7: ROWNUM predicate with LEAD in the sorting group, ROWNUM follows the output order     
+Case 7: ROWNUM <= 5 with LEAD in the sorting group, the first 5 rows keep ROWNUM 1 to 5     
 
 ===================================================
 rownum    a    row_number() over (order by a)    lead(a, 1, null) over (order by b, a)    
@@ -131,6 +131,10 @@ rownum    a    row_number() over (order by a)    lead(a, 1, null) over (order by
 3     9     9     12     
 4     12     12     1     
 5     1     1     4     
+
+===================================================
+    
+Case 8: ROWNUM between 3 and 8 with LEAD in the sorting group, the rows keep ROWNUM 3 to 8 and LEAD comes from all rows (the selected-ROWNUM pair of Case 11)     
 
 ===================================================
 rownum    a    max(a) over (order by a)    lead(a, 1, null) over (order by b, a)    
@@ -143,7 +147,7 @@ rownum    a    max(a) over (order by a)    lead(a, 1, null) over (order by b, a)
 
 ===================================================
     
-Case 8: LIMIT keeps ROWNUM 1 to 4 on the first 4 output rows     
+Case 9: LIMIT keeps ROWNUM 1 to 4 on the first 4 output rows     
 
 ===================================================
 rownum    a    row_number() over (order by a)    sum(c) over (order by b, a)    
@@ -154,7 +158,7 @@ rownum    a    row_number() over (order by a)    sum(c) over (order by b, a)
 
 ===================================================
     
-Case 9: only the first group, which skips its sort, ROWNUM is 1 to 12 as before the fix (control)     
+Case 10: only the first group, which skips its sort, ROWNUM is 1 to 12 as before the fix (control)     
 
 ===================================================
 rownum    a    row_number() over (order by a)    lead(a, 1, null) over (order by a)    
@@ -173,7 +177,7 @@ rownum    a    row_number() over (order by a)    lead(a, 1, null) over (order by
 
 ===================================================
     
-Case 10: ROWNUM range without a selected ROWNUM, LEAD and LAG of the sorting group are computed from all rows     
+Case 11: ROWNUM range without a selected ROWNUM, LEAD and LAG of the sorting group are computed from all rows     
 
 ===================================================
 a    max(a) over (order by a)    lead(a, 1, null) over (order by b, a)    lag(a, 2, null) over (order by b, a)    
@@ -186,7 +190,7 @@ a    max(a) over (order by a)    lead(a, 1, null) over (order by b, a)    lag(a,
 
 ===================================================
     
-Case 11: ROWNUM range without a selected ROWNUM, NTILE, FIRST_VALUE and LAST_VALUE of the sorting group are computed from all rows     
+Case 12: ROWNUM range without a selected ROWNUM, NTILE, FIRST_VALUE and LAST_VALUE of the sorting group are computed from all rows     
 
 ===================================================
 a    max(a) over (order by a)    ntile(4) over (order by b, a)    first_value(a) over (order by b, a)    last_value(a) over (order by b, a)    
@@ -199,7 +203,7 @@ a    max(a) over (order by a)    ntile(4) over (order by b, a)    first_value(a)
 
 ===================================================
     
-Case 12: the trace of the reproduction shows the first group skipping its sort and the second group sorting, ROWNUM is 1 to 12 in output order; result = first ANALYTIC line sort: false, second sort: true     
+Case 13: the trace of Case 1 shows the first group skipping its sort and the second group sorting, ROWNUM is 1 to 12 in output order; result = first ANALYTIC line sort: false, second sort: true     
 
 ===================================================
 0
@@ -237,7 +241,7 @@ Trace Statistics:
 0
 ===================================================
     
-Case 13: the trace of the single group shows that its sort is skipped (control); result = one ANALYTIC line, sort: false     
+Case 14: the trace of the single group shows that its sort is skipped (control); result = one ANALYTIC line, sort: false     
 
 ===================================================
 0
