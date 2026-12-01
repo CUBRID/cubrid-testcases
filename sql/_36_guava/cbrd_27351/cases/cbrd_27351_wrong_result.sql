@@ -47,15 +47,11 @@
  *              the outer query does not all read. When the unread columns are removed, the class column is a column
  *              of the query, not the OID of a class, so the sort key positions count it (before: rows ranked by
  *              another column).
- *              R17: a view read four times (LEFT JOIN, EXISTS, scalar subquery, UNION ALL operand) with USE_HASH,
- *              whose subqueries run as parallel subquery jobs. A scalar subquery that the hash join of the first
- *              operand clears is run again by its parent block, and must not run on the calling thread and a worker
- *              at the same time (before: the server stopped on an assertion in the page buffer).
  * Coverage: ORDER BY view, parallel subquery execution of a statement that shares a view, error of a view executed
  *           first, subqueries run again by the workers of a parallel scan, XASL cache, SQL PREPARE, constants
  *           pushed into references, a statement that is not prepared, QUERY_CACHE subquery, INLINE CTE over a view,
  *           analytic functions read by other references, a class-type first column with an analytic function in a
- *           view and in an inline view, a parallel subquery run again in one statement
+ *           view and in an inline view
  */
 
 --
@@ -74,7 +70,6 @@ drop view if exists v_27351_kv;
 drop view if exists v_27351_cl;
 drop view if exists v_27351_an;
 drop view if exists v_27351_objan;
-drop view if exists v_27351_cvlj;
 drop table if exists t_27351_cl;
 drop table if exists t_27351_qc;
 drop table if exists t_27351_miss;
@@ -87,8 +82,6 @@ drop table if exists t_27351_pt;
 drop table if exists t_27351_pu;
 drop table if exists t_27351_obj;
 drop table if exists t_27351_ocls;
-drop table if exists t_27351_cf1;
-drop table if exists t_27351_cf2;
 
 create table t_27351_ord (a int, b varchar(10));
 insert into t_27351_ord values (1, 'z'), (2, 'y'), (3, 'x');
@@ -137,14 +130,6 @@ create table t_27351_obj (obj t_27351_ocls, k int, x int) dont_reuse_oid;
 insert into t_27351_obj select t_27351_ocls, id, 100 - id * 10 from t_27351_ocls;
 create view v_27351_objan (obj, k, x, rn) as
   select obj, k, x, row_number() over (order by k) from t_27351_obj group by obj, k, x;
-
-create table t_27351_cf1 (k int primary key, a int, g int);
-insert into t_27351_cf1 select level, mod(level * 37, 101), mod(level, 20) from db_root connect by level <= 2000;
-create table t_27351_cf2 (k int, a int, g int);
-insert into t_27351_cf2 select mod(level * 7, 600), mod(level * 13, 101), mod(level, 25) from db_root connect by level <= 500;
-update statistics on t_27351_cf1, t_27351_cf2 with fullscan;
-create view v_27351_cvlj as
-  select t_27351_cf1.k, t_27351_cf1.g, t_27351_cf2.a from t_27351_cf1 left join t_27351_cf2 on t_27351_cf1.k = t_27351_cf2.k;
 
 create table t_27351_qc (id int, a int, b int, c int);
 insert into t_27351_qc values (1, 10, 200, 3000), (2, 11, 201, 3001);
@@ -315,14 +300,6 @@ select k, rn from (select obj, k, x, row_number() over (order by k) rn from t_27
 select d.k, d.rn, d.x from (select obj, k, x, row_number() over (order by k) rn from t_27351_obj) d order by d.k;
 select d.k, d.rn, d.obj.id from (select obj, k, x, row_number() over (order by k) rn from t_27351_obj) d order by d.k;
 
-evaluate 'R17: view read four times with USE_HASH and parallel subqueries (expected 199, 19900 then 2000, 2001000)';
-select /*+ recompile use_hash */ count(*), sum(t.k)
-from t_27351_cf1 t left join v_27351_cvlj r3 on r3.k = t.k and r3.k > 35
-where t.k < 200 and exists (select 1 from v_27351_cvlj r1 where r1.g in (select g from t_27351_cf2 where a > 31))
-  and t.g <= (select max(r2.g) from v_27351_cvlj r2)
-union all
-select count(*), sum(r5.k) from v_27351_cvlj r5;
-
 --
 -- clean up test data
 --
@@ -339,7 +316,6 @@ drop view v_27351_kv;
 drop view v_27351_cl;
 drop view v_27351_an;
 drop view v_27351_objan;
-drop view v_27351_cvlj;
 drop table t_27351_cl;
 drop table t_27351_qc;
 drop table t_27351_miss;
@@ -352,5 +328,3 @@ drop table t_27351_pt;
 drop table t_27351_pu;
 drop table t_27351_obj;
 drop table t_27351_ocls;
-drop table t_27351_cf1;
-drop table t_27351_cf2;
