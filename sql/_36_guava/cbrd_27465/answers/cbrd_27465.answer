@@ -407,12 +407,13 @@ Query Plan:
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.subquery_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      SCAN (hash_probe rows: ?, matched: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
         SCAN (index: dba.subquery_small.idx_col?_col?_col?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
         MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
       SUBQUERY (uncorrelated)
-        HASH BUILD (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, bytes: ?, rtf: ?/?)
-        SCAN (table: dba.subquery_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.subquery_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
 ===================================================

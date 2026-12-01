@@ -9,25 +9,25 @@
  *  named from ta, and drops them afterwards.
  *
  *  Every sub-case is followed by a query that counts, in the trace of the sub-case, the SCAN (temp ...)
- *  lines (temp_scans) and those with readrows: 0 (pass_through). A passed-through result reads no rows, so
- *  the two counts are equal when every scan passes through. Without the change pass_through is 0, except
- *  where the comment of a sub-case says the counts are the same on develop. CTP masks the digits of a
- *  trace, so the counts are read as a result row. The Counts column below is temp_scans / pass_through.
+ *  lines (temp_scans) and those with readrows: 0 (pass_through). Since CBRD-28345 a hash join hands its
+ *  rows on without writing a list file, so the join leaves no SCAN (temp ...) line and has nothing to pass
+ *  through: the counts show only the list files that other nodes of the statement write. CTP masks the
+ *  digits of a trace, so the counts are read as a result row.
  *
  *  A sub-case marked "trace" also shows its trace: the node tree is the same as without the change.
  *
  *  Sub-cases:
- *    Sub-case     Counts         Case
- *    TC-3-02-01   2 / 2          RIGHT OUTER above a join of an empty input
- *    TC-3-02-02   1 / 1          a UNION branch is an empty join
- *    TC-3-02-03   1 / 1          a join of an empty input
- *    TC-3-02-04   1 / 1          an empty join in a derived table
- *    TC-3-02-05   1 / 1          a scalar subquery returns one row
- *    TC-3-02-06   1 / 1          a scalar subquery returns several rows
- *    TC-3-02-07   2 / 2          expression in a derived table
- *    TC-3-02-08   0 / 0          INSERT ... SELECT
- *    TC-3-02-09   0 / 0          CREATE TABLE ... AS SELECT
- *    TC-3-02-10   1 / 1          hash join in a correlated EXISTS subquery
+ *    Sub-case     Case
+ *    TC-3-02-01   RIGHT OUTER above a join of an empty input
+ *    TC-3-02-02   a UNION branch is an empty join
+ *    TC-3-02-03   a join of an empty input
+ *    TC-3-02-04   an empty join in a derived table
+ *    TC-3-02-05   a scalar subquery returns one row
+ *    TC-3-02-06   a scalar subquery returns several rows
+ *    TC-3-02-07   expression in a derived table
+ *    TC-3-02-08   INSERT ... SELECT
+ *    TC-3-02-09   CREATE TABLE ... AS SELECT
+ *    TC-3-02-10   hash join in a correlated EXISTS subquery
  */
 
 set trace on;
@@ -50,7 +50,6 @@ update statistics on ta, tb, tc with fullscan;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-3-02-01: RIGHT OUTER above a join of an empty input
 --
--- expected: temp_scans 2, pass_through 2
 --   The counts are the same on develop. The join of the empty table writes no row, so the scans read 0 rows with or
 --   without pass through. The RIGHT OUTER join above still fills the rows of tc.
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -61,7 +60,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-3-02-02: a UNION branch is an empty join
 --
--- expected: temp_scans 1, pass_through 1
 --   The counts are the same on develop. The empty join writes no row, so its scan reads 0 rows with or without pass
 --   through.
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -82,7 +80,6 @@ update statistics on ta, tb with fullscan;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-3-02-03: a join of an empty input
 --
--- expected: temp_scans 1, pass_through 1
 --   The counts are the same on develop. The join of the empty table writes no row, so its scan reads 0 rows with or
 --   without pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -93,7 +90,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-3-02-04: an empty join in a derived table
 --
--- expected: temp_scans 1, pass_through 1
 --   The counts are the same on develop. The empty join in the derived table writes no row, so its scan reads 0 rows
 --   with or without pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -118,7 +114,6 @@ update statistics on ta, tb, tc, td with fullscan;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-3-02-05: a scalar subquery returns one row
 --
--- expected: temp_scans 1, pass_through 1
 --   The hash join in the scalar subquery passes through to the node of the subquery.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-3-02-05: a scalar subquery returns one row';
@@ -128,7 +123,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-3-02-06: a scalar subquery returns several rows
 --
--- expected: temp_scans 1, pass_through 1
 --   The hash join in the scalar subquery passes through, and the subquery returns several rows, so the statement fails.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-3-02-06: a scalar subquery returns several rows';
@@ -138,7 +132,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-3-02-07: expression in a derived table
 --
--- expected: temp_scans 2, pass_through 2
 --   The hash join in the derived table passes through to the node of the derived table.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-3-02-07: expression in a derived table';
@@ -148,7 +141,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-3-02-08: INSERT ... SELECT
 --
--- expected: temp_scans 0, pass_through 0
 --   The counts are the same on develop. The trace is that of the last SELECT from the target table, which has no join.
 --   The case checks the rows the INSERT wrote.
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -164,7 +156,6 @@ drop table if exists te;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-3-02-09: CREATE TABLE ... AS SELECT
 --
--- expected: temp_scans 0, pass_through 0
 --   The counts are the same on develop. The trace is that of the last SELECT from the new table, which has no join. The
 --   case checks the rows that CREATE TABLE ... AS SELECT wrote.
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -179,7 +170,6 @@ drop table if exists te;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-3-02-10: hash join in a correlated EXISTS subquery
 --
--- expected: temp_scans 1, pass_through 1
 --   The hash join in the correlated EXISTS subquery passes through to the node of the subquery.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-3-02-10: hash join in a correlated EXISTS subquery';

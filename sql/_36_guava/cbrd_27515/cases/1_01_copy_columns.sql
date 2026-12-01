@@ -9,21 +9,21 @@
  *  named from ta, and drops them afterwards.
  *
  *  Every sub-case is followed by a query that counts, in the trace of the sub-case, the SCAN (temp ...)
- *  lines (temp_scans) and those with readrows: 0 (pass_through). A passed-through result reads no rows, so
- *  the two counts are equal when every scan passes through. Without the change pass_through is 0, except
- *  where the comment of a sub-case says the counts are the same on develop. CTP masks the digits of a
- *  trace, so the counts are read as a result row. The Counts column below is temp_scans / pass_through.
+ *  lines (temp_scans) and those with readrows: 0 (pass_through). Since CBRD-28345 a hash join hands its
+ *  rows on without writing a list file, so the join leaves no SCAN (temp ...) line and has nothing to pass
+ *  through: the counts show only the list files that other nodes of the statement write. CTP masks the
+ *  digits of a trace, so the counts are read as a result row.
  *
  *  A sub-case marked "trace" also shows its trace: the node tree is the same as without the change.
  *
  *  Sub-cases:
- *    Sub-case     Counts         Case
- *    TC-1-01-01   3 / 3, trace   select list in the column order of the join
- *    TC-1-01-02   3 / 3          select list in the reverse column order
- *    TC-1-01-03   3 / 3          the same column twice
- *    TC-1-01-04   3 / 3          columns of one table only
- *    TC-1-01-05   3 / 3          join key columns
- *    TC-1-01-06   1 / 1          rows an outer join fills with NULL
+ *    Sub-case     Case
+ *    TC-1-01-01   trace   select list in the column order of the join
+ *    TC-1-01-02   select list in the reverse column order
+ *    TC-1-01-03   the same column twice
+ *    TC-1-01-04   columns of one table only
+ *    TC-1-01-05   join key columns
+ *    TC-1-01-06   rows an outer join fills with NULL
  */
 
 set trace on;
@@ -48,7 +48,6 @@ update statistics on ta, tb, tc, td with fullscan;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-01-01: select list in the column order of the join
 --
--- expected: temp_scans 3, pass_through 3
 --   The select list is columns of the join inputs, which the hash join copies.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-01-01: select list in the column order of the join';
@@ -60,7 +59,6 @@ show trace;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-01-02: select list in the reverse column order
 --
--- expected: temp_scans 3, pass_through 3
 --   The select list is columns of the join inputs, in another order.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-01-02: select list in the reverse column order';
@@ -70,7 +68,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-01-03: the same column twice
 --
--- expected: temp_scans 3, pass_through 3
 --   The select list names the same column twice.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-01-03: the same column twice';
@@ -80,7 +77,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-01-04: columns of one table only
 --
--- expected: temp_scans 3, pass_through 3
 --   The select list is columns of one input.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-01-04: columns of one table only';
@@ -90,7 +86,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-01-05: join key columns
 --
--- expected: temp_scans 3, pass_through 3
 --   The select list is the join key columns.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-01-05: join key columns';
@@ -102,7 +97,6 @@ drop table if exists ta, tb, tc, td;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-01-06: rows an outer join fills with NULL
 --
--- expected: temp_scans 1, pass_through 1
 --   The outer join writes the rows without a match itself, with the columns of tb NULL.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-01-06: rows an outer join fills with NULL';

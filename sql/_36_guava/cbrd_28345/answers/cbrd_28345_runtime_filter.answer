@@ -1,0 +1,330 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+300
+===================================================
+0
+===================================================
+6000
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: three join keys, heap scan, NULL in two keys of every third probe row; result = nested loop join     
+
+===================================================
+grp    count(*)    sum(b.v)    
+0     600     91500     
+1     600     89100     
+2     600     89700     
+3     600     90300     
+4     600     90900     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) */  mod(p.id, ?), count(*), sum(b.v) from [dba.t_prb] p, [dba.t_bld] b where p.ka=b.ka and p.kb=b.kb and p.kc=b.kc group by  mod(p.id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_prb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_bld), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum(b.v)    
+0     600     91500     
+1     600     89100     
+2     600     89700     
+3     600     90300     
+4     600     90900     
+
+===================================================
+    
+Case 2: the same join with the probe rows read through an index; result = nested loop join     
+
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+3000     451500     903000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (p.pk_t_prb_id) (key range: (p.id> ?:? ))
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) */ count(*), sum(b.v), sum( mod(p.id, ?)*b.v) from [dba.t_prb] p, [dba.t_bld] b where (p.id> ?:? ) and p.ka=b.ka and p.kb=b.kb and p.kc=b.kc using index p.pk_t_prb_id(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_prb.pk_t_prb_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+      SCAN (bitmap heap lookup: dba.t_prb), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_bld), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+3000     451500     903000     
+
+===================================================
+    
+Case 3: an INT probe key against a BIGINT build key keeps the filter; result = nested loop join     
+
+===================================================
+grp    count(*)    sum(b.v)    
+0     600     91500     
+1     600     89100     
+2     600     89700     
+3     600     90300     
+4     600     90900     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) */  mod(p.id, ?), count(*), sum(b.v) from [dba.t_prb] p, [dba.t_bld] b where p.ka=b.kbig and p.kc=b.kc group by  mod(p.id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_prb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_bld), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum(b.v)    
+0     600     91500     
+1     600     89100     
+2     600     89700     
+3     600     90300     
+4     600     90900     
+
+===================================================
+    
+Case 4: a filter that drops no row is taken off, heap scan; result = nested loop join     
+
+===================================================
+grp    count(*)    sum(b.v)    
+0     1200     178200     
+1     1200     179400     
+2     1200     180600     
+3     1200     181800     
+4     1200     183000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) */  mod(p.id, ?), count(*), sum(b.v) from [dba.t_prb] p, [dba.t_bld] b where p.km=b.ka and p.km=b.kb group by  mod(p.id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_prb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_bld), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum(b.v)    
+0     1200     178200     
+1     1200     179400     
+2     1200     180600     
+3     1200     181800     
+4     1200     183000     
+
+===================================================
+    
+Case 5: a filter that drops no row is taken off, index scan; result = nested loop join     
+
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+6000     903000     1818000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (p.pk_t_prb_id) (key range: (p.id> ?:? ))
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) */ count(*), sum(b.v), sum( mod(p.id, ?)*b.v) from [dba.t_prb] p, [dba.t_bld] b where (p.id> ?:? ) and p.km=b.ka and p.km=b.kb using index p.pk_t_prb_id(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_prb.pk_t_prb_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+      SCAN (bitmap heap lookup: dba.t_prb), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_bld), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+6000     903000     1818000     
+
+===================================================
+    
+Case 6: a LEFT OUTER JOIN keeps the probe rows with NULL keys and gets no filter; result = nested loop join     
+
+===================================================
+grp    count(*)    count(b.v)    sum(b.v)    
+0     1200     600     91500     
+1     1200     600     89100     
+2     1200     600     89700     
+3     1200     600     90300     
+4     1200     600     90900     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (left outer join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) */  mod(p.id, ?), count(*), count(b.v), sum(b.v) from [dba.t_prb] p left outer join [dba.t_bld] b on p.kb=b.kb and p.ka=b.ka group by  mod(p.id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_prb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          SCAN (table: dba.t_bld), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+grp    count(*)    count(b.v)    sum(b.v)    
+0     1200     600     91500     
+1     1200     600     89100     
+2     1200     600     89700     
+3     1200     600     90300     
+4     1200     600     90900     
+
+===================================================
+    
+Case 7: a probe key that cannot be converted to the key type fails with the error of the nested loop join     
+
+===================================================
+1
+===================================================
+Error:-181
+===================================================
+Error:-181
+===================================================
+    
+Case 8: a table row joined to the rows of a view by object identity, where the key of every row is converted before it is looked up; result = nested loop join     
+
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+ca    cb    ca    cb    
+1     10     1     10     
+2     20     2     20     
+3     30     3     30     
+
+===================================================
+ca    cb    ca    cb    
+1     10     1     10     
+2     20     2     20     
+3     30     3     30     
+
+===================================================
+ca    cb    ca    cb    
+1     100     1     100     
+2     200     2     200     
+
+===================================================
+ca    cb    ca    cb    
+1     100     1     100     
+2     200     2     200     
+
+===================================================
+0
+===================================================
+0

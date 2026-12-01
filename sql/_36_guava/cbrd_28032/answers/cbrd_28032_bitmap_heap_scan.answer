@@ -237,11 +237,13 @@ Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (index: dba.bh_t.i_bh_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
       SCAN (bitmap heap lookup: dba.bh_t), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
-      SCAN (hash_probe rows: ?, matched: ?, exch_workers: ?, exch_serial: ?, exch_queued: ?, exch_bufs: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
       SUBQUERY (uncorrelated)
-        HASH BUILD (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, bytes: ?, rtf: ?/?)
-        SCAN (index: dba.bh_t.i_bh_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
-          SCAN (bitmap heap lookup: dba.bh_t), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (index: dba.bh_t.i_bh_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+            SCAN (bitmap heap lookup: dba.bh_t), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
      
 
 ===================================================

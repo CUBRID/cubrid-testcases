@@ -40,11 +40,13 @@ Trace Statistics:
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.t_agg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
              (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
-          SCAN (hash_probe rows: ?, matched: ?, spilled: ?, p?_rows: ?, p?_chunks: ?, p?_workers: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+               (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           SUBQUERY (uncorrelated)
-            HASH BUILD (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, bytes: ?, spilled: ?, parts: ?, parallel: ?)
-            SCAN (table: dba.t_agg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                          (parallel workers: ?)
+              SCAN (table: dba.t_agg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
      
 
 ===================================================
@@ -76,10 +78,11 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.t_agg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          SCAN (hash_probe rows: ?, matched: ?, spilled: ?, p?_rows: ?, p?_chunks: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+               (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           SUBQUERY (uncorrelated)
-            HASH BUILD (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, bytes: ?, spilled: ?, parts: ?)
-            SCAN (table: dba.t_agg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+              SCAN (table: dba.t_agg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
 ===================================================

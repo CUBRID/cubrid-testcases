@@ -9,22 +9,22 @@
  *  named from ta, and drops them afterwards.
  *
  *  Every sub-case is followed by a query that counts, in the trace of the sub-case, the SCAN (temp ...)
- *  lines (temp_scans) and those with readrows: 0 (pass_through). A passed-through result reads no rows, so
- *  the two counts are equal when every scan passes through. Without the change pass_through is 0, except
- *  where the comment of a sub-case says the counts are the same on develop. CTP masks the digits of a
- *  trace, so the counts are read as a result row. The Counts column below is temp_scans / pass_through.
+ *  lines (temp_scans) and those with readrows: 0 (pass_through). Since CBRD-28345 a hash join hands its
+ *  rows on without writing a list file, so the join leaves no SCAN (temp ...) line and has nothing to pass
+ *  through: the counts show only the list files that other nodes of the statement write. CTP masks the
+ *  digits of a trace, so the counts are read as a result row.
  *
  *  A sub-case marked "trace" also shows its trace: the node tree is the same as without the change.
  *
  *  Sub-cases:
- *    Sub-case     Counts         Case
- *    TC-2-01-01   3 / 2          ORDER BY
- *    TC-2-01-02   3 / 2          LIMIT
- *    TC-2-01-03   3 / 2          GROUP BY
- *    TC-2-01-04   3 / 2          DISTINCT
- *    TC-2-01-05   3 / 2          aggregate functions
- *    TC-2-01-06   3 / 2          FOR UPDATE
- *    TC-2-01-07   0 / 0          click counter
+ *    Sub-case     Case
+ *    TC-2-01-01   ORDER BY
+ *    TC-2-01-02   LIMIT
+ *    TC-2-01-03   GROUP BY
+ *    TC-2-01-04   DISTINCT
+ *    TC-2-01-05   aggregate functions
+ *    TC-2-01-06   FOR UPDATE
+ *    TC-2-01-07   click counter
  */
 
 set trace on;
@@ -49,7 +49,6 @@ update statistics on ta, tb, tc, td with fullscan;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-01: ORDER BY
 --
--- expected: temp_scans 3, pass_through 2
 --   The node above sorts the rows for ORDER BY, while the joins below it pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-01: ORDER BY';
@@ -59,7 +58,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-02: LIMIT
 --
--- expected: temp_scans 3, pass_through 2
 --   The node above counts the rows for LIMIT, while the joins below it pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-02: LIMIT';
@@ -69,7 +67,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-03: GROUP BY
 --
--- expected: temp_scans 3, pass_through 2
 --   The node above groups the rows, while the joins below it pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-03: GROUP BY';
@@ -79,7 +76,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-04: DISTINCT
 --
--- expected: temp_scans 3, pass_through 2
 --   The node above removes duplicate rows, while the joins below it pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-04: DISTINCT';
@@ -89,7 +85,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-05: aggregate functions
 --
--- expected: temp_scans 3, pass_through 2
 --   The node above aggregates the rows, while the joins below it pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-05: aggregate functions';
@@ -99,7 +94,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-06: FOR UPDATE
 --
--- expected: temp_scans 3, pass_through 2
 --   A SELECT ... FOR UPDATE keeps its plan, while the joins below the top pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-06: FOR UPDATE';
@@ -111,7 +105,6 @@ drop table if exists ta, tb, tc, td;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-07: click counter
 --
--- expected: temp_scans 0, pass_through 0
 --   The counts are the same on develop. One table and no hash join, so nothing passes through.
 --   qo_check_pass_through_wrapper () still checks the statement, and a click counter (INCR) must not trip its assert.
 -- ---------------------------------------------------------------------------------------------------------------------

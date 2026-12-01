@@ -43,10 +43,12 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.t_p_overflow), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (oos time: ?, fetch: ?, ioread: ?)
-          SCAN (hash_probe rows: ?, matched: ?, exch_workers: ?, exch_serial: ?, exch_queued: ?, exch_bufs: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+               (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
           SUBQUERY (uncorrelated)
-            HASH BUILD (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, bytes: ?, rtf: ?/?)
-            SCAN (table: dba.t_b_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+              SCAN (table: dba.t_b_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
 ===================================================

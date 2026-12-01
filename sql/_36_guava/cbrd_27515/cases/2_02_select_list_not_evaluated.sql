@@ -9,21 +9,21 @@
  *  named from ta, and drops them afterwards.
  *
  *  Every sub-case is followed by a query that counts, in the trace of the sub-case, the SCAN (temp ...)
- *  lines (temp_scans) and those with readrows: 0 (pass_through). A passed-through result reads no rows, so
- *  the two counts are equal when every scan passes through. Without the change pass_through is 0, except
- *  where the comment of a sub-case says the counts are the same on develop. CTP masks the digits of a
- *  trace, so the counts are read as a result row. The Counts column below is temp_scans / pass_through.
+ *  lines (temp_scans) and those with readrows: 0 (pass_through). Since CBRD-28345 a hash join hands its
+ *  rows on without writing a list file, so the join leaves no SCAN (temp ...) line and has nothing to pass
+ *  through: the counts show only the list files that other nodes of the statement write. CTP masks the
+ *  digits of a trace, so the counts are read as a result row.
  *
  *  A sub-case marked "trace" also shows its trace: the node tree is the same as without the change.
  *
  *  Sub-cases:
- *    Sub-case     Counts         Case
- *    TC-2-02-01   2 / 1          uncorrelated subquery
- *    TC-2-02-02   2 / 1          correlated subquery
- *    TC-2-02-03   2 / 1          ROWNUM
- *    TC-2-02-04   3 / 2          reading a session variable
- *    TC-2-02-05   2 / 1          assigning a session variable
- *    TC-2-02-06   2 / 1          assigning a session variable under a PARALLEL(4) hint
+ *    Sub-case     Case
+ *    TC-2-02-01   uncorrelated subquery
+ *    TC-2-02-02   correlated subquery
+ *    TC-2-02-03   ROWNUM
+ *    TC-2-02-04   reading a session variable
+ *    TC-2-02-05   assigning a session variable
+ *    TC-2-02-06   assigning a session variable under a PARALLEL(4) hint
  */
 
 set trace on;
@@ -48,7 +48,6 @@ update statistics on ta, tb, tc, td with fullscan;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-02-01: uncorrelated subquery
 --
--- expected: temp_scans 2, pass_through 1
 --   The node above evaluates the uncorrelated subquery, while the joins below it pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-02-01: uncorrelated subquery';
@@ -58,7 +57,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-02-02: correlated subquery
 --
--- expected: temp_scans 2, pass_through 1
 --   The node above runs the correlated subquery for each row, while the joins below it pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-02-02: correlated subquery';
@@ -68,7 +66,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-02-03: ROWNUM
 --
--- expected: temp_scans 2, pass_through 1
 --   The node above numbers the rows for ROWNUM, while the joins below it pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-02-03: ROWNUM';
@@ -78,7 +75,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-02-04: reading a session variable
 --
--- expected: temp_scans 3, pass_through 2
 --   The node above reads the session variable, while the joins below it pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-02-04: reading a session variable';
@@ -89,7 +85,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-02-05: assigning a session variable
 --
--- expected: temp_scans 2, pass_through 1
 --   The node above assigns the session variable for each row, while the joins below it pass through.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-02-05: assigning a session variable';
@@ -100,7 +95,6 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-02-06: assigning a session variable under a PARALLEL(4) hint
 --
--- expected: temp_scans 2, pass_through 1
 --   The node above assigns the session variable under the PARALLEL(4) hint as well.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-02-06: assigning a session variable under a PARALLEL(4) hint';

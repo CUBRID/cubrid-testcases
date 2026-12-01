@@ -53,20 +53,29 @@ trace
         },
         "SCAN": {
           "access": "hash_probe",
-          "probe_rows": ?,
-          "matched_rows": ?,
-          "spilled_probe_rows": ?,
-          "phase?_probe_rows": ?,
-          "phase?_chunks": ?,
-          "p?_workers": ?,
-          "exch_workers": ?,
-          "exch_serial_rows": ?,
-          "exch_queued_rows": ?,
-          "exch_buffers": ?,
-          "noscan": {
-            "time": ?,
+          "hash_build": ?,
+          "time": ?,
+          "readrows": ?,
+          "readkeys": ?,
+          "rows": ?,
+          "parallel": {
+            "parallel_workers": ?,
+            "time_min": ?,
+            "time_max": ?,
+            "readrows_min": ?,
+            "readrows_max": ?,
+            "rows_min": ?,
+            "rows_max": ?,
+            "input": "exchange queue"
+          },
+          "spill": {
+            "parallel_workers": ?,
+            "time_min": ?,
+            "time_max": ?,
             "fetch": ?,
-            "ioread": ?
+            "ioread": ?,
+            "readrows": ?,
+            "rows": ?
           }
         },
         "SUBQUERY (uncorrelated)": [
@@ -77,9 +86,8 @@ trace
               "fetch_time": ?,
               "ioread": ?,
               "rows": ?,
-              "resident_bytes": ?,
-              "spilled_rows": ?,
-              "spilled_parts": ?,
+              "method": "hybrid",
+              "number": ?,
               "SCAN": {
                 "access": "table (dba.t_trace_json)",
                 "heap": {
@@ -141,15 +149,17 @@ trace
         },
         "SCAN": {
           "access": "hash_probe",
-          "probe_rows": ?,
-          "matched_rows": ?,
-          "spilled_probe_rows": ?,
-          "phase?_probe_rows": ?,
-          "phase?_chunks": ?,
-          "noscan": {
+          "hash_build": ?,
+          "time": ?,
+          "readrows": ?,
+          "readkeys": ?,
+          "rows": ?,
+          "spill": {
             "time": ?,
             "fetch": ?,
-            "ioread": ?
+            "ioread": ?,
+            "readrows": ?,
+            "rows": ?
           }
         },
         "SUBQUERY (uncorrelated)": [
@@ -160,9 +170,8 @@ trace
               "fetch_time": ?,
               "ioread": ?,
               "rows": ?,
-              "resident_bytes": ?,
-              "spilled_rows": ?,
-              "spilled_parts": ?,
+              "method": "hybrid",
+              "number": ?,
               "SCAN": {
                 "access": "table (dba.t_trace_json)",
                 "heap": {

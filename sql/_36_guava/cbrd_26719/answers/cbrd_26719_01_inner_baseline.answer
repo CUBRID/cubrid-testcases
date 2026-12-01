@@ -35,10 +35,12 @@ Query Plan:
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      SCAN (hash_probe rows: ?, matched: ?, exch_workers: ?, exch_serial: ?, exch_queued: ?, exch_bufs: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
       SUBQUERY (uncorrelated)
-        HASH BUILD (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, bytes: ?, rtf: ?/? off@?)
-        SCAN (table: dba.t_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -86,16 +88,20 @@ trace
         },
         "SCAN": {
           "access": "hash_probe",
-          "probe_rows": ?,
-          "matched_rows": ?,
-          "exch_workers": ?,
-          "exch_serial_rows": ?,
-          "exch_queued_rows": ?,
-          "exch_buffers": ?,
-          "noscan": {
-            "time": ?,
-            "fetch": ?,
-            "ioread": ?
+          "hash_build": ?,
+          "time": ?,
+          "readrows": ?,
+          "readkeys": ?,
+          "rows": ?,
+          "parallel": {
+            "parallel_workers": ?,
+            "time_min": ?,
+            "time_max": ?,
+            "readrows_min": ?,
+            "readrows_max": ?,
+            "rows_min": ?,
+            "rows_max": ?,
+            "input": "exchange queue"
           }
         },
         "SUBQUERY (uncorrelated)": [
@@ -106,11 +112,14 @@ trace
               "fetch_time": ?,
               "ioread": ?,
               "rows": ?,
-              "resident_bytes": ?,
-              "rtf_keys": ?,
-              "rtf_rows": ?,
-              "rtf_dropped": ?,
-              "rtf_off_at": ?,
+              "method": "memory",
+              "number": ?,
+              "RUNTIME FILTER": {
+                "keys": ?,
+                "rows": ?,
+                "dropped": ?,
+                "off_after_rows": ?
+              },
               "SCAN": {
                 "access": "table (dba.t_b)",
                 "heap": {

@@ -1,0 +1,157 @@
+/**
+ *  This test case verifies CBRD-28345: a streaming hash join returns the rows of a nested loop join when its
+ *  build rows do not fit the memory budget and when its probe rows are handed to parallel workers.
+ *
+ *  A build that passes max_hash_list_scan_size keeps some partitions in memory and writes the others to
+ *  temporary files. The probe rows of those partitions are written out too and joined after the first scan
+ *  ends, by parallel workers when there are enough of them. When a serial scan and a nested loop join before
+ *  the first hash join produce many rows, the rows are handed to workers through an exchange queue.
+ *
+ *  Each case is judged by its result, which must equal the result of the same join run as a nested loop join,
+ *  and by the words of its trace: method: hybrid and spill: for a spilled build, input: exchange queue for the
+ *  queue. CTP masks the digits of a trace, so only its words are compared.
+ *
+ *  Coverage:
+ *    Case 1:   inner join, spilled build, spilled partitions joined by workers; result = nested loop join
+ *    Case 2:   LEFT OUTER JOIN, spilled build; result = nested loop join
+ *    Case 3:   RIGHT OUTER JOIN, spilled build; result = nested loop join
+ *    Case 4:   semi join from EXISTS, spilled build; result = nested loop join
+ *    Case 5:   anti join from NOT EXISTS, spilled build; result = nested loop join
+ *    Case 6:   two hash joins in a chain, both builds spilled; result = nested loop join
+ *    Case 7:   division by zero raised while workers join spilled partitions fails as the nested loop join does
+ *    Case 8:   the same join without the failing condition, run after the error; result = nested loop join
+ *    Case 9:   exchange queue before a hash join, hash GROUP BY; result = nested loop join
+ *    Case 10:  exchange queue before a hash join, COUNT, SUM, MIN and MAX without GROUP BY; result = nested loop join
+ *    Case 11:  exchange queue before a hash join whose build spilled; result = nested loop join
+ *    Case 12:  LIMIT over the nested loop join and the hash join; result = nested loop join
+ *    Case 13:  MERGE whose join is a hash join with a spilled build; result = MERGE through a nested loop join
+ */
+
+drop table if exists t_fact, t_dim, t_sub, t_drv, t_mrg_hash, t_mrg_loop;
+
+-- 200,000 rows of about 70 bytes, about 1,000 heap pages: past the parallel heap scan threshold of 32 pages, and
+-- as probe rows about 750 pages, past parallel_hash_join_page_threshold (256 pages), which both the workers of
+-- spilled partitions and the exchange queue wait for. fk is 1..20000, sk is 0..4999, dk is 0..19, v is 0..96
+create table t_fact (id int primary key, dk int, fk int, sk int, v int, pad varchar(40));
+insert into t_fact select rownum, mod(rownum, 20), mod(rownum, 20000) + 1, mod(rownum, 5000), mod(rownum, 97), lpad(cast(rownum as varchar), 40, 'p') from db_class a, db_class b, db_class c, db_class d limit 200000;
+create index i_fact_dk on t_fact (dk);
+create index i_fact_fk on t_fact (fk);
+-- 20,000 rows: ids 1..15000 have t_fact rows and ids 30001..35000 have none; t_fact.fk 15001..20000 has no row here.
+-- The build is far past the 64K budget the spill cases set
+create table t_dim (id int primary key, grp int, w int);
+insert into t_dim select rownum, mod(rownum, 10), mod(rownum, 97) from db_class a, db_class b, db_class c limit 15000;
+insert into t_dim select 30000 + rownum, mod(rownum, 10), 1000 from db_class a, db_class b, db_class c limit 5000;
+-- 4,000 rows, sk 0..3999: t_fact.sk 4000..4999 has no row here
+create table t_sub (sk int, u int);
+insert into t_sub select rownum - 1, rownum from db_class a, db_class b, db_class c limit 4000;
+create index i_sub_sk on t_sub (sk);
+-- 20 rows on one page: its scan is serial, and the nested loop join into t_fact gives the hash join 200,000 rows
+create table t_drv (dk int primary key);
+insert into t_drv select rownum - 1 from db_class a limit 20;
+update statistics on t_fact, t_dim, t_sub, t_drv with fullscan;
+
+set system parameters 'max_hash_list_scan_size=64K';
+set trace on;
+
+
+evaluate 'Case 1: inner join, spilled build, spilled partitions joined by workers; result = nested loop join';
+select /*+ recompile ORDERED USE_HASH(d) */ d.grp, count(*), sum(f.v + d.w), max(f.pad) from t_fact f, t_dim d where d.id = f.fk group by d.grp order by d.grp;
+show trace;
+select /*+ ORDERED USE_NL(d) */ d.grp, count(*), sum(f.v + d.w), max(f.pad) from t_fact f, t_dim d where d.id = f.fk group by d.grp order by d.grp;
+
+
+evaluate 'Case 2: LEFT OUTER JOIN, spilled build; result = nested loop join';
+select /*+ recompile ORDERED USE_HASH(d) */ mod(f.id, 4) as grp, count(*), count(d.id), sum(d.w) from t_fact f left outer join t_dim d on d.id = f.fk group by mod(f.id, 4) order by 1;
+show trace;
+select /*+ ORDERED USE_NL(d) */ mod(f.id, 4) as grp, count(*), count(d.id), sum(d.w) from t_fact f left outer join t_dim d on d.id = f.fk group by mod(f.id, 4) order by 1;
+
+
+evaluate 'Case 3: RIGHT OUTER JOIN, spilled build; result = nested loop join';
+select /*+ recompile ORDERED USE_HASH(d) */ d.grp, count(*), count(f.id), sum(f.v) from t_fact f right outer join t_dim d on d.id = f.fk group by d.grp order by d.grp;
+show trace;
+select /*+ USE_NL(f, d) */ d.grp, count(*), count(f.id), sum(f.v) from t_fact f right outer join t_dim d on d.id = f.fk group by d.grp order by d.grp;
+
+
+evaluate 'Case 4: semi join from EXISTS, spilled build; result = nested loop join';
+select /*+ recompile USE_HASH(s) */ mod(f.id, 4) as grp, count(*), sum(f.v) from t_fact f where exists (select 1 from t_sub s where s.sk = f.sk) group by mod(f.id, 4) order by 1;
+show trace;
+select /*+ USE_NL(s) */ mod(f.id, 4) as grp, count(*), sum(f.v) from t_fact f where exists (select 1 from t_sub s where s.sk = f.sk) group by mod(f.id, 4) order by 1;
+
+
+evaluate 'Case 5: anti join from NOT EXISTS, spilled build; result = nested loop join';
+select /*+ recompile USE_HASH(s) */ mod(f.id, 4) as grp, count(*), sum(f.v) from t_fact f where not exists (select 1 from t_sub s where s.sk = f.sk) group by mod(f.id, 4) order by 1;
+show trace;
+select /*+ USE_NL(s) */ mod(f.id, 4) as grp, count(*), sum(f.v) from t_fact f where not exists (select 1 from t_sub s where s.sk = f.sk) group by mod(f.id, 4) order by 1;
+
+
+evaluate 'Case 6: two hash joins in a chain, both builds spilled; result = nested loop join';
+select /*+ recompile ORDERED USE_HASH(d) USE_HASH(s) */ d.grp, count(*), sum(s.u), sum(d.w) from t_fact f, t_dim d, t_sub s where d.id = f.fk and s.sk = f.sk group by d.grp order by d.grp;
+show trace;
+-- trace goes off before the queries that no show trace reads: their plans would stay in the session
+set trace off;
+select /*+ ORDERED USE_NL(d) USE_NL(s) */ d.grp, count(*), sum(s.u), sum(d.w) from t_fact f, t_dim d, t_sub s where d.id = f.fk and s.sk = f.sk group by d.grp order by d.grp;
+
+
+-- t_fact joined to itself: the 200,000 build rows leave no partition in memory under the 64K budget, so every probe
+-- row is joined after the first scan, by workers. v + v is 192 in the rows whose v is 96
+evaluate 'Case 7: division by zero raised while workers join spilled partitions fails as the nested loop join does';
+select /*+ ORDERED USE_HASH(g) */ f.id, g.pad from t_fact f, t_fact g where g.id = f.id and 1 / (f.v + g.v - 192) > -100;
+select /*+ ORDERED USE_NL(g) */ f.id, g.pad from t_fact f, t_fact g where g.id = f.id and 1 / (f.v + g.v - 192) > -100;
+
+
+evaluate 'Case 8: the same join without the failing condition, run after the error; result = nested loop join';
+set trace on;
+select /*+ recompile ORDERED USE_HASH(g) */ mod(f.id, 4) as grp, count(*), sum(f.v + g.v), max(g.pad) from t_fact f, t_fact g where g.id = f.id group by mod(f.id, 4) order by 1;
+show trace;
+select /*+ ORDERED USE_NL(g) */ mod(f.id, 4) as grp, count(*), sum(f.v + g.v), max(g.pad) from t_fact f, t_fact g where g.id = f.id group by mod(f.id, 4) order by 1;
+
+set system parameters 'max_hash_list_scan_size=default';
+
+
+-- no trace for a GROUP BY over the exchange queue: its workers share the rows unevenly, and the trace of the sort of
+-- the GROUP BY would differ with the number of workers that received rows. Case 10 shows the trace of the same join
+evaluate 'Case 9: exchange queue before a hash join, hash GROUP BY; result = nested loop join';
+set trace off;
+select /*+ recompile ORDERED USE_NL(f) USE_HASH(d) */ d.grp, count(*), sum(f.v + d.w), max(f.pad) from t_drv r, t_fact f, t_dim d where f.dk = r.dk and d.id = f.fk group by d.grp order by d.grp;
+select /*+ ORDERED USE_NL(f) USE_NL(d) */ d.grp, count(*), sum(f.v + d.w), max(f.pad) from t_drv r, t_fact f, t_dim d where f.dk = r.dk and d.id = f.fk group by d.grp order by d.grp;
+set trace on;
+
+
+evaluate 'Case 10: exchange queue before a hash join, COUNT, SUM, MIN and MAX without GROUP BY; result = nested loop join';
+select /*+ recompile ORDERED USE_NL(f) USE_HASH(d) */ count(*), sum(f.v + d.w), min(f.pad), max(f.pad) from t_drv r, t_fact f, t_dim d where f.dk = r.dk and d.id = f.fk;
+show trace;
+select /*+ ORDERED USE_NL(f) USE_NL(d) */ count(*), sum(f.v + d.w), min(f.pad), max(f.pad) from t_drv r, t_fact f, t_dim d where f.dk = r.dk and d.id = f.fk;
+
+
+evaluate 'Case 11: exchange queue before a hash join whose build spilled; result = nested loop join';
+set system parameters 'max_hash_list_scan_size=64K';
+select /*+ recompile ORDERED USE_NL(f) USE_HASH(d) */ count(*), sum(f.v + d.w), min(f.pad), max(f.pad) from t_drv r, t_fact f, t_dim d where f.dk = r.dk and d.id = f.fk;
+show trace;
+-- trace goes off before the queries that no show trace reads: their plans would stay in the session
+set trace off;
+set system parameters 'max_hash_list_scan_size=default';
+select /*+ ORDERED USE_NL(f) USE_NL(d) */ count(*), sum(f.v + d.w), min(f.pad), max(f.pad) from t_drv r, t_fact f, t_dim d where f.dk = r.dk and d.id = f.fk;
+
+
+-- the limit stops the join early, so which rows it keeps is not fixed: only their number is printed
+evaluate 'Case 12: LIMIT over the nested loop join and the hash join; result = nested loop join';
+select count(*) from (select /*+ ORDERED USE_NL(f) USE_HASH(d) */ f.id, f.pad from t_drv r, t_fact f, t_dim d where f.dk = r.dk and d.id = f.fk limit 120000) t;
+select count(*) from (select /*+ ORDERED USE_NL(f) USE_NL(d) */ f.id, f.pad from t_drv r, t_fact f, t_dim d where f.dk = r.dk and d.id = f.fk limit 120000) t;
+
+
+-- two targets with the same 20,000 rows, ids 2, 4, .. 40000: of the 20,000 rows of t_dim, ids 2..15000 (even) and
+-- 30002..35000 (even) match a target row and the others do not. A matched row is updated and, when its grp is 0,
+-- deleted. An unmatched t_dim row is inserted. The rows the join writes out and joins later must be changed too
+evaluate 'Case 13: MERGE whose join is a hash join with a spilled build; result = MERGE through a nested loop join';
+create table t_mrg_hash (id int primary key, w int, tag varchar(10));
+insert into t_mrg_hash select rownum * 2, 0, 'old' from db_class a, db_class b, db_class c limit 20000;
+create table t_mrg_loop (id int primary key, w int, tag varchar(10));
+insert into t_mrg_loop select id, w, tag from t_mrg_hash;
+set system parameters 'max_hash_list_scan_size=64K';
+merge /*+ USE_HASH */ into t_mrg_hash t using t_dim d on (t.id = d.id) when matched then update set t.w = d.w, t.tag = 'upd' delete where d.grp = 0 when not matched then insert values (d.id, d.w, 'ins');
+set system parameters 'max_hash_list_scan_size=default';
+select tag, count(*), sum(w), min(id), max(id) from t_mrg_hash group by tag order by tag;
+merge /*+ USE_NL */ into t_mrg_loop t using t_dim d on (t.id = d.id) when matched then update set t.w = d.w, t.tag = 'upd' delete where d.grp = 0 when not matched then insert values (d.id, d.w, 'ins');
+select tag, count(*), sum(w), min(id), max(id) from t_mrg_loop group by tag order by tag;
+
+drop table t_fact, t_dim, t_sub, t_drv, t_mrg_hash, t_mrg_loop;

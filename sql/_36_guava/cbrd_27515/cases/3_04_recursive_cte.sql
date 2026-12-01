@@ -9,16 +9,16 @@
  *  named from ta, and drops them afterwards.
  *
  *  Every sub-case is followed by a query that counts, in the trace of the sub-case, the SCAN (temp ...)
- *  lines (temp_scans) and those with readrows: 0 (pass_through). A passed-through result reads no rows, so
- *  the two counts are equal when every scan passes through. Without the change pass_through is 0, except
- *  where the comment of a sub-case says the counts are the same on develop. CTP masks the digits of a
- *  trace, so the counts are read as a result row. The Counts column below is temp_scans / pass_through.
+ *  lines (temp_scans) and those with readrows: 0 (pass_through). Since CBRD-28345 a hash join hands its
+ *  rows on without writing a list file, so the join leaves no SCAN (temp ...) line and has nothing to pass
+ *  through: the counts show only the list files that other nodes of the statement write. CTP masks the
+ *  digits of a trace, so the counts are read as a result row.
  *
  *  A sub-case marked "trace" also shows its trace: the node tree is the same as without the change.
  *
  *  Sub-cases:
- *    Sub-case     Counts         Case
- *    TC-3-04-01   3 / 1          hash join in the recursive part
+ *    Sub-case     Case
+ *    TC-3-04-01   hash join in the recursive part
  */
 
 set trace on;
@@ -31,7 +31,6 @@ set trace on;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-3-04-01: hash join in the recursive part
 --
--- expected: temp_scans 3, pass_through 1
 --   The hash join in the recursive part passes through, while the other two scans read the result of the CTE itself.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-3-04-01: hash join in the recursive part';
