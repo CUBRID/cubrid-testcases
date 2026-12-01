@@ -81,6 +81,7 @@ select * from (select * from (select * from t1) as s1) as s2 order by id;
 evaluate 'err';
 /* err */ select s2.c1 from (select * from (select * from t1) as s1) as s2;
 -- innermost subquery names the invisible columns, so they are visible outside
+select * from (select * from (select id, c1, c3 from t1) as s1) as s2 order by s2.id;
 select s2.id, s2.c1, s2.c3 from (select * from (select id, c1, c3 from t1) as s1) as s2 order by s2.id;
 
 evaluate 'CBRD-26506: dummy select in join';
@@ -91,7 +92,7 @@ evaluate 'err';
 /* err */ select t1.id from t1 join (select * from t2) as u on t1.c1 = u.c5;
 select t1.id, t1.c1, u.c6 from t1 join (select * from t2) as u on t1.id = u.id order by t1.id;
 
-evaluate 'CBRD-26506: cte with select *';
+evaluate 'CBRD-26506: cte with select * - not removed as a dummy select';
 evaluate 'err';
 /* err */ with cte1 as (select * from t1) select c1 from cte1;
 evaluate 'err';
