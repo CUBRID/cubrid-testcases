@@ -77,6 +77,16 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
     
 null     
 
@@ -200,6 +210,35 @@ ux27526.pa(1)    ux27526.pa(1, 2)
 
 
 ===================================================
+0
+
+===================================================
+1
+
+===================================================
+1
+
+===================================================
+1
+
+===================================================
+s    n    
+u1_27526.ux27526.po (package)     12     
+second     5     
+
+
+===================================================
+0
+
+===================================================
+ux27526.pa( ?:0 )    
+17     
+
+
+===================================================
+0
+
+===================================================
     
 Case 11: CALL of a package procedure, and of a package function with and without INTO     
 
@@ -291,7 +330,7 @@ Stored procedure/function 'ux27526.nosuch' does not exist.
 ===================================================
 Error:-494
 Semantic: before '  from db_root; '
-u1_27526.ux27526.nosuch() is not defined. select  from db_root db_root
+u1_27526.ux27526.nosuch() is not defined. select u1_27526.ux27526.nosuch() from db_root db_root
 
 ===================================================
 Error:-894
@@ -364,7 +403,7 @@ u1_27526.u1_27526.q (package)
 
 ===================================================
     
-Case 16: package names of 31, 32, and 41 bytes, around the bound of a user name, in any letter case     
+Case 16: package names of 31, 32, and 41 bytes, around the bound of a user name, in any letter case, and a user and a package of a 31-byte name     
 
 
 ===================================================
@@ -426,6 +465,16 @@ Stored Procedures can be invoked only through CALL statements. select pkg_named_
 Error:-494
 Semantic: before ' .nosuch () from db_root; '
 Attribute "pkg_named_longer_than_any_user_name_27526" was not found. select pkg_named_longer_than_any_user_name_27526.nosuch() fr...
+
+===================================================
+Error:-494
+Semantic: before '  from db_root; '
+Ambiguous: 'u_31_bytes_name_for_27526_abcde.f' matches both <user>.<name> pattern and <package>.<name> pattern. select u_31_bytes_name_for_27526_abcde.f() from db_root db_root
+
+===================================================
+Error:-494
+Semantic: before ' ; '
+Ambiguous: 'u_31_bytes_name_for_27526_abcde.f' matches both <user>.<name> pattern and <package>.<name> pattern. call u_31_bytes_name_for_27526_abcde.f()
 
 ===================================================
     
@@ -563,7 +612,7 @@ u2_27526.ux27526.np (package)
 
 ===================================================
     
-Case 19: static SQL reads ux27526.po () as the owner u1_27526, also for u2_27526, and sf_amb fails to compile     
+Case 19: static SQL reads ux27526.po () as the owner u1_27526 and runs with its privileges, also for u2_27526, and sf_amb fails to compile     
 
 
 ===================================================
@@ -588,12 +637,13 @@ u1_27526.ux27526.po (package)
 0
 
 ===================================================
-0
-
-===================================================
     
 null     
 
+
+===================================================
+Error:-163
+EXECUTE authorization failure.
 
 ===================================================
 u1_27526.sf_def()    
@@ -699,6 +749,14 @@ called by public
     
 null     
 
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================

@@ -9,7 +9,8 @@
  *
  *  Users: ux27526 owns standalone routines and is also the name of a package of u1_27526,
  *  uw27526 owns the routines that the views call, uz27526 owns the routine that a PL/CSQL
- *  function calls, and u1_27526 and u2_27526 run the cases. A procedure returns its result
+ *  function calls, u_31_bytes_name_for_27526_abcde is a user of the longest name and also the
+ *  name of a package of u1_27526, and u1_27526 and u2_27526 run the cases. A procedure returns its result
  *  through an OUT parameter, so that a CALL shows which procedure ran.
  *
  *  Coverage:
@@ -23,18 +24,19 @@
  *    Case 8:  CALL ux27526.pp () is ambiguous
  *    Case 9:  a name of a standalone routine only calls it
  *    Case 10: a name of a package function only calls it in the select list, WHERE, a subquery,
- *             and with default arguments
+ *             with default arguments, in INSERT, UPDATE and ORDER BY, and in a prepared statement
  *    Case 11: CALL of a package procedure, and CALL of a package function with and without INTO
  *    Case 12: user.package.routine is never ambiguous, in SELECT and in CALL
  *    Case 13: a routine that does not exist fails
  *    Case 14: a routine of a package without a body fails when it runs
  *    Case 15: an unqualified name is not read as a routine of a package named after the current user
  *    Case 16: package names of 31, 32, and 41 bytes, around the 32-byte bound of a user name,
- *             in SELECT and in CALL, in any letter case
+ *             in SELECT and in CALL, in any letter case, and a 31-byte name of a user and of a
+ *             package, which is ambiguous
  *    Case 17: a view reads its routine names again as the view owner
  *    Case 18: EXECUTE on the package is checked, and a routine that is not granted is still counted
- *    Case 19: static SQL of a PL/CSQL function reads its names as the owner of the function,
- *             and an ambiguous name in it fails the compile
+ *    Case 19: static SQL of a PL/CSQL function reads its names as the owner of the function and
+ *             runs with the privileges of the owner, and an ambiguous name in it fails the compile
  *    Case 20: static SQL is read again when it runs, so a package created later makes a name ambiguous
  *    Case 21: static SQL in a package body does not read an unqualified name as a routine of the package
  *    Case 22: the same SQL text run by two users calls the package of each user
@@ -48,6 +50,7 @@ create user uw27526;
 create user uz27526;
 create user u1_27526;
 create user u2_27526;
+create user u_31_bytes_name_for_27526_abcde;
 
 -- standalone routines of ux27526
 create or replace function ux27526.ff return varchar as begin return 'ux27526.ff (standalone)'; end;
@@ -69,6 +72,10 @@ create or replace function uz27526.zf return varchar as begin return 'uz27526.zf
 grant execute on procedure uw27526.vs to public;
 grant execute on procedure uw27526.vt to public;
 grant execute on procedure uz27526.zf to public;
+
+-- a standalone function of the user of a 31-byte name, the longest name of a user
+create or replace function u_31_bytes_name_for_27526_abcde.f return varchar as begin return 'u_31_bytes_name_for_27526_abcde.f (standalone)'; end;
+grant execute on procedure u_31_bytes_name_for_27526_abcde.f to public;
 
 -- the package ux27526 of u1_27526, named after the user ux27526
 create or replace package u1_27526.ux27526 as
@@ -121,6 +128,10 @@ end;
 create or replace package body u1_27526.pkg_32_bytes_for_cbrd_27526_abcd as
   function f return varchar as begin return 'u1_27526.pkg_32_bytes_for_cbrd_27526_abcd.f (package)'; end;
   procedure p (r out varchar) as begin r := 'u1_27526.pkg_32_bytes_for_cbrd_27526_abcd.p (package)'; end;
+end;
+create or replace package u1_27526.u_31_bytes_name_for_27526_abcde as function f return varchar; end;
+create or replace package body u1_27526.u_31_bytes_name_for_27526_abcde as
+  function f return varchar as begin return 'u1_27526.u_31_bytes_name_for_27526_abcde.f (package)'; end;
 end;
 create or replace package u1_27526.pkg_named_longer_than_any_user_name_27526 as
   function lf return varchar;
@@ -184,6 +195,16 @@ select ux27526.po () from db_root;
 select 'where' from db_root where ux27526.po () = 'u1_27526.ux27526.po (package)';
 select (select ux27526.po () from db_root) from db_root;
 select ux27526.pa (1), ux27526.pa (1, 2) from db_root;
+-- INSERT, UPDATE, and ORDER BY
+create table t27526 (s varchar (100), n int);
+insert into t27526 values (ux27526.po (), ux27526.pa (1));
+insert into t27526 values ('second', 5);
+update t27526 set n = ux27526.pa (n, 1) where s = ux27526.po ();
+select s, n from t27526 order by ux27526.pa (0, n) desc;
+-- a prepared statement
+prepare st27526 from 'select ux27526.pa (?) from db_root';
+execute st27526 using 7;
+deallocate prepare st27526;
 
 
 evaluate 'Case 11: CALL of a package procedure, and of a package function with and without INTO';
@@ -230,7 +251,7 @@ call u1_27526.u1_27526.q (:h27526);
 select :h27526 from db_root;
 
 
-evaluate 'Case 16: package names of 31, 32, and 41 bytes, around the bound of a user name, in any letter case';
+evaluate 'Case 16: package names of 31, 32, and 41 bytes, around the bound of a user name, in any letter case, and a user and a package of a 31-byte name';
 select pkg_31_bytes_for_cbrd_27526_abc.f () from db_root;
 call pkg_31_bytes_for_cbrd_27526_abc.p (:h27526);
 select :h27526 from db_root;
@@ -243,6 +264,9 @@ call pkg_named_longer_than_any_user_name_27526.lp (:h27526);
 select :h27526 from db_root;
 select pkg_named_longer_than_any_user_name_27526.lp () from db_root;
 select pkg_named_longer_than_any_user_name_27526.nosuch () from db_root;
+-- a 31-byte name is read as a user name too: a user and a package of the name make it ambiguous
+select u_31_bytes_name_for_27526_abcde.f () from db_root;
+call u_31_bytes_name_for_27526_abcde.f ();
 
 
 evaluate 'Case 17: a view reads its routine names again as the view owner u1_27526';
@@ -292,7 +316,7 @@ select ux27526.np () from db_root;
 select u2_27526.ux27526.np () from db_root;
 
 
-evaluate 'Case 19: static SQL reads ux27526.po () as the owner u1_27526, also for u2_27526, and sf_amb fails to compile';
+evaluate 'Case 19: static SQL reads ux27526.po () as the owner u1_27526 and runs with its privileges, also for u2_27526, and sf_amb fails to compile';
 call login('u1_27526', '') on class db_user;
 create or replace function sf_def return varchar as
   r varchar;
@@ -308,8 +332,10 @@ begin
 end;
 select sf_def () from db_root;
 grant execute on procedure sf_def to u2_27526;
-grant execute on package ux27526 to u2_27526;
 call login('u2_27526', '') on class db_user;
+-- u2_27526 has no EXECUTE on the package u1_27526.ux27526 since Case 18: it fails called directly,
+-- and succeeds through sf_def, whose static SQL runs with the privileges of u1_27526
+select u1_27526.ux27526.po () from db_root;
 select u1_27526.sf_def () from db_root;
 
 
@@ -364,6 +390,7 @@ call dbms_output.put_line ('called by public');
 call login('dba', '') on class db_user;
 
 drop view u1_27526.v_vs, u1_27526.v_vt, u1_27526.v_po;
+drop table u1_27526.t27526;
 drop function u1_27526.sf_def, u1_27526.sf_late, u1_27526.h, u1_27526.g;
 drop procedure u1_27526.q;
 drop package u1_27526.ux27526;
@@ -372,6 +399,7 @@ drop package u1_27526.u1_27526;
 drop package u1_27526.pkg_31_bytes_for_cbrd_27526_abc;
 drop package u1_27526.pkg_32_bytes_for_cbrd_27526_abcd;
 drop package u1_27526.pkg_named_longer_than_any_user_name_27526;
+drop package u1_27526.u_31_bytes_name_for_27526_abcde;
 drop package u1_27526.pc27526;
 drop package u1_27526.uw27526;
 drop package u1_27526.uz27526;
@@ -382,10 +410,12 @@ drop package u2_27526.ux27526;
 drop function ux27526.ff, ux27526.fp, ux27526.so, ux27526.np;
 drop procedure ux27526.pf, ux27526.pp;
 drop function uw27526.vs, uw27526.vt, uz27526.zf;
+drop function u_31_bytes_name_for_27526_abcde.f;
 drop user ux27526;
 drop user uw27526;
 drop user uz27526;
 drop user u1_27526;
 drop user u2_27526;
+drop user u_31_bytes_name_for_27526_abcde;
 
 --+ holdcas off;
