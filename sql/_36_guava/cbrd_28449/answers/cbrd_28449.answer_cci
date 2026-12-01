@@ -1,0 +1,498 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+i+0    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i+?= cast(? as float) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+abs(i)    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select  abs([dba.tx].i), [dba.tx].id from [dba.tx] [dba.tx] where  abs([dba.tx].i)= cast(? as float) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+i+0    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where ?.?f=[dba.tx].i+? order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+i+0    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i+?=( cast(? as float)) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+i+0    count(*)    
+16777217     2     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+?, count(*) from [dba.tx] [dba.tx] where [dba.tx].i+?= cast(? as float) group by [dba.tx].i+? order by ? desc 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+e    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (d)
+
+  rewritten query: select (d.i+?), d.id from [dba.tx] d where ((d.i+?)= cast(? as float)) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+e    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.vx)
+
+  rewritten query: select ([dba.vx].i+?), [dba.vx].id from [dba.tx] [dba.vx] where (([dba.vx].i+?)= cast(? as float)) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+cast(n as numeric(10,2))    id    
+16777217.0     2     
+16777217.0     3     
+16777216.0     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select  cast([dba.tx].n as numeric(?,?)), [dba.tx].id from [dba.tx] [dba.tx] where  cast([dba.tx].n as numeric(?,?))= cast(? as float) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+i    id    
+16777217     2     
+16777217     3     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tx.pk_tx_id) ()
+  skip order by: true
+
+  rewritten query: select [dba.tx].i, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i= cast(? as float) and [dba.tx].i<>? order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tx.pk_tx_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+i    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i= cast(? as float) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+n    id    
+16777217.0     2     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tn)
+
+  rewritten query: select [dba.tn].n, [dba.tn].id from [dba.tn] [dba.tn] where [dba.tn].n= cast(? as float) and [dba.tn].n<>?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+i+0    
+16777216     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+? from [dba.tx] [dba.tx] where [dba.tx].i+?=?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+i+0    
+16777217     
+16777217     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+? from [dba.tx] [dba.tx] where [dba.tx].i+?= cast(? as double)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+i+0    
+16777217     
+16777217     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+? from [dba.tx] [dba.tx] where [dba.tx].i+?= cast(? as monetary)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+i+0    
+16777217     
+16777217     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+? from [dba.tx] [dba.tx] where [dba.tx].i+?= cast('?' as double)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+abs(s)    
+1     
+1     
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tx)
+
+  rewritten query: select  abs([dba.tx].s) from [dba.tx] [dba.tx] where  abs([dba.tx].s)= cast(? as float)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+m    
+1234.56     
+1234.56     
+1234.56     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].m from [dba.tx] [dba.tx] where [dba.tx].m= cast(?.? as float)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+n    
+16777217.0     
+16777217.0     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].n from [dba.tx] [dba.tx] where [dba.tx].n= cast(? as double)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+i+0    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i+?= ?:?  order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+i+0    id    
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tx.pk_tx_id) ()
+  skip order by: true
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i+?= ?:?  order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tx.pk_tx_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+i+0    id    
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tx.pk_tx_id) ()
+  skip order by: true
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i+?= ?:?  order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tx.pk_tx_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+i+0    id    
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tx.pk_tx_id) ()
+  skip order by: true
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i+?= ?:?  order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tx.pk_tx_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+i+0    id    
+16777216     1     
+
+===================================================
+i+0    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+i+0    id    
+16777216     1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+id    v    
+1     a     
+2     u     
+3     u     
+
+===================================================
+3
+===================================================
+0
+===================================================
+2
+===================================================
+id    
+1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
