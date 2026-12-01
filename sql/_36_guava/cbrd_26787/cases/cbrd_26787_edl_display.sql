@@ -20,9 +20,10 @@
  *    Case 7:  AUTO_INCREMENT replaces an expression DEFAULT
  *    Case 8:  a subquery, a column and an aggregate are refused in a DEFAULT
  *    Case 9:  a parenthesized function call in a select list keeps its parentheses balanced in the column name
+ *    Case 10: a CAST and a COLLATE fold to their value and keep their text, with balanced parentheses
  */
 
-drop table if exists t_edl_imm, t_edl_null, t_edl_show, t_edl_sign, t_edl_keep, t_edl_auto;
+drop table if exists t_edl_imm, t_edl_null, t_edl_show, t_edl_sign, t_edl_keep, t_edl_auto, t_edl_cast;
 drop table if exists t_edl_bad_subq, t_edl_bad_col, t_edl_bad_agg;
 
 
@@ -126,6 +127,20 @@ evaluate 'Case 9: a parenthesized function call in a select list keeps its paren
 select (regexp_replace('abc', 'b', 'x')), regexp_replace('abc', 'b', 'x'), (greatest(1, 2)) from db_root;
 
 
-drop table t_edl_imm, t_edl_null, t_edl_show, t_edl_sign, t_edl_keep, t_edl_auto;
+evaluate 'Case 10: a CAST and a COLLATE fold to their value and keep their text, with balanced parentheses';
+create table t_edl_cast (
+  id int primary key,
+  a varchar(10) default (cast('abcdef' as varchar(3))),
+  b varchar(10) default (('a' || 'b') collate utf8_en_ci),
+  c varchar(10) default (concat('a', 'b') collate utf8_en_ci),
+  d varchar(10) default (nullif(cast('a' as varchar(10) collate utf8_en_ci), 'A'))
+);
+select attr_name, default_value from db_attribute where class_name = 't_edl_cast' and attr_name <> 'id' order by def_order;
+insert into t_edl_cast (id) values (1);
+-- the collation of the CAST decides the comparison, as it does in a SELECT: 'a' and 'A' are equal, so d is NULL
+select id, a, b, c, d, nullif(cast('a' as varchar(10) collate utf8_en_ci), 'A') as d_select from t_edl_cast order by id;
+
+
+drop table t_edl_imm, t_edl_null, t_edl_show, t_edl_sign, t_edl_keep, t_edl_auto, t_edl_cast;
 -- the tables of the refused CREATE statements, in case a change lets one of them through
 drop table if exists t_edl_bad_subq, t_edl_bad_col, t_edl_bad_agg;

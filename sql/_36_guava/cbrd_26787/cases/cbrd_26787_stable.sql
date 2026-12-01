@@ -25,9 +25,10 @@
  *    Case 7:  the DEFAULT is evaluated in the INSERT statement - CURRENT_USER is the inserting user, not the DDL user
  *    Case 8:  ALTER ADD on a table with rows - the existing rows read the one value of the ALTER statement, later INSERTs evaluate again
  *    Case 9:  every clock function a DEFAULT may use reads one statement clock in one INSERT
+ *    Case 10: a CAST into a type with a time zone takes the time zone of the inserting session
  */
 
-drop table if exists t_stb_form, t_stb_src, t_stb_cache, t_stb_str, t_stb_who, t_stb_add, t_stb_clock;
+drop table if exists t_stb_form, t_stb_src, t_stb_cache, t_stb_str, t_stb_who, t_stb_add, t_stb_clock, t_stb_tz;
 create user u_stb;
 
 
@@ -171,5 +172,21 @@ select id, a = cast(e as date) as a_ok, b = a as b_ok, b2 = a as b2_ok,
 from t_stb_clock order by id;
 
 
-drop table t_stb_form, t_stb_src, t_stb_cache, t_stb_str, t_stb_who, t_stb_add, t_stb_clock;
+evaluate 'Case 10: a CAST into a type with a time zone takes the time zone of the inserting session';
+-- the session time zone fills in the zone a DATETIME lacks, so the CAST is STABLE; a CAST between types without
+-- a zone stays IMMUTABLE and has one value
+set time zone 'Asia/Seoul';
+create table t_stb_tz (
+  id int primary key,
+  a datetimetz default (cast(datetime'2020-01-01 00:00:00' as datetimetz)),
+  b datetime default (cast(datetime'2020-01-01 00:00:00' as datetime))
+);
+set time zone 'America/New_York';
+insert into t_stb_tz (id) values (1);
+set time zone 'Asia/Seoul';
+insert into t_stb_tz (id) values (2);
+select id, to_char(a, 'YYYY-MM-DD HH24:MI TZR') as a, to_char(b, 'YYYY-MM-DD HH24:MI') as b from t_stb_tz order by id;
+
+
+drop table t_stb_form, t_stb_src, t_stb_cache, t_stb_str, t_stb_who, t_stb_add, t_stb_clock, t_stb_tz;
 drop user u_stb;

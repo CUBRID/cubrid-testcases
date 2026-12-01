@@ -65,6 +65,9 @@ select count(*) from db_stored_procedure where sp_name like 'f\_sp\_bad%' escape
 create function f_sp_cat (p varchar default ('a' || 'b')) return varchar as begin return p; end;
 select arg_name, default_value from db_stored_procedure_args where sp_name = 'f_sp_cat' order by index_of;
 select f_sp_cat() from db_root;
+-- so is a COLLATE (the PL/CSQL compiler does not take COLLATE in a parameter, so a Java routine)
+create function f_sp_coll (p varchar default (('a' || 'b') collate utf8_en_ci), q varchar default (concat('a', 'b') collate utf8_en_ci)) return varchar as language java name 'SpEcho.echo2(java.lang.String, java.lang.String) return java.lang.String';
+select arg_name, default_value from db_stored_procedure_args where sp_name = 'f_sp_coll' order by index_of;
 
 
 evaluate 'Case 5: other refused parameter DEFAULTs';
@@ -132,7 +135,7 @@ select arg_name, default_value from db_stored_procedure_args where sp_name = 'f_
 select count(*) from _db_stored_procedure_args a where a.sp_of.sp_name = 'f_sp_usr' and default_expr is not null;
 
 
-drop function f_sp_val, f_sp_res, f_sp_bare, f_sp_dump, f_sp_cat, f_sp_uuid;
+drop function f_sp_val, f_sp_res, f_sp_bare, f_sp_dump, f_sp_cat, f_sp_coll, f_sp_uuid;
 drop function f_sp_lit, f_sp_edl, f_sp_nul, f_sp_usr, f_sp_clk, f_sp_rnd, f_sp_vol, f_sp_ts, f_sp_clk_ok;
 drop function f_sp_g_lit, f_sp_g_nul, f_sp_g_usr, f_sp_g_clk, f_sp_s_usr, f_sp_s_vol;
 drop table t_sp_rows, t_sp_val;

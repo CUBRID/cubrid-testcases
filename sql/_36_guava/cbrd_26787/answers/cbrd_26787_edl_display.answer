@@ -173,6 +173,25 @@ Case 9: a parenthesized function call in a select list keeps its parentheses bal
 axc     axc     2     
 
 ===================================================
+    
+Case 10: a CAST and a COLLATE fold to their value and keep their text, with balanced parentheses     
+
+===================================================
+0
+===================================================
+attr_name    default_value    
+a     (cast('abcdef' as varchar(3)))     
+b     ((('a'||'b')) collate utf8_en_ci)     
+c     (( concat('a', 'b')) collate utf8_en_ci)     
+d     (nullif( cast('a' as varchar(10) collate utf8_en_ci), 'A'))     
+
+===================================================
+1
+===================================================
+id    a    b    c    d    d_select    
+1     abc     ab     ab     null     null     
+
+===================================================
 0
 ===================================================
 0
