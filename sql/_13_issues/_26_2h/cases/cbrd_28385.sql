@@ -13,6 +13,9 @@
  *    Case 4: ORDER BY and LIMIT on the set operation, a nested set operation
  *    Case 5: operands that read a constant-false CTE, in parentheses or not, and a SELECT in parentheses over it
  *    Case 6: the same set operations in a subquery and a derived table give the answers they gave before
+ *    Case 7: INSERT ... SELECT and REPLACE ... SELECT of such a set operation add no row
+ *    Case 8: CREATE TABLE ... AS SELECT, CREATE VIEW and ALTER VIEW over it get the columns of its twin
+ *    Case 9: the table it creates gets the collation of the set operation, from a COLLATE of an operand
  */
 drop table if exists t28385;
 create table t28385 (a int, s varchar(10));
@@ -56,4 +59,36 @@ select count (*) from t28385 where a not in (select a from t28385 where 1 = 2 un
 select count (*) from t28385 where exists (select a from t28385 where 1 = 2 union select a from t28385 where 1 = 2);
 select count (*) from db_root where not exists (select a from t28385 where 1 = 2 except select a from t28385);
 
+evaluate 'Case 7: INSERT ... SELECT and REPLACE ... SELECT of a set operation whose operands are all empty; result = no row added, as its twin';
+create table d28385 (a int primary key, s varchar(10));
+insert into d28385 select a, s from t28385 where 1 = 2 union all select a, s from t28385 where 1 = 2;
+insert into d28385 select a, s from t28385 where a < -1000 union all select a, s from t28385 where a < -1000;
+replace into d28385 select a, s from t28385 where 1 = 2 union select a, s from t28385 where 1 = 2;
+replace into d28385 select a, s from t28385 where a < -1000 union select a, s from t28385 where a < -1000;
+select count (*) from d28385;
+
+evaluate 'Case 8: CREATE TABLE ... AS SELECT, CREATE VIEW and ALTER VIEW over such a set operation; result = the columns of its twin, no row';
+create table c28385_1 as select a, s from t28385 where 1 = 2 union all select a, s from t28385 where 1 = 2;
+create table c28385_2 as select a, s from t28385 where a < -1000 union all select a, s from t28385 where a < -1000;
+show columns from c28385_1;
+show columns from c28385_2;
+select count (*) from c28385_1;
+create view v28385_1 as select a, s from t28385 where 1 = 2 union all select a, s from t28385 where 1 = 2;
+create view v28385_2 as select a, s from t28385 where a < -1000 union all select a, s from t28385 where a < -1000;
+show columns from v28385_1;
+show columns from v28385_2;
+select count (*) from v28385_1;
+alter view v28385_2 as select a, s from t28385 where 1 = 2 except select a, s from t28385;
+alter view v28385_2 add query select a, s from t28385 where 1 = 2 union all select a, s from t28385 where 1 = 2;
+select count (*) from v28385_2;
+
+evaluate 'Case 9: the collation of the set operation; result = utf8_bin for c, in the table over the empty operands as in its twin';
+create table ci28385 (c varchar(10) collate utf8_en_ci);
+create table c28385_3 as select c from ci28385 where 1 = 2 union all select c collate utf8_bin as c from ci28385 where 1 = 2;
+create table c28385_4 as select c from ci28385 where c is null and c is not null union all select c collate utf8_bin as c from ci28385 where c is null and c is not null;
+show full columns from c28385_3;
+show full columns from c28385_4;
+
+drop view v28385_1, v28385_2;
+drop table c28385_1, c28385_2, c28385_3, c28385_4, d28385, ci28385;
 drop table t28385;
