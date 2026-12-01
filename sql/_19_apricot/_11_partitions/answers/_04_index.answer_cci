@@ -16,46 +16,68 @@
 Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
 dba.tph     1     idx_tph     1     i     A     40     null     null     YES     BTREE     null     null     YES     
 
+Query stmt:
+show index from [dba.tph] [dba.tph]
 ===================================================
 Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
 dba.tph__p__p0     1     idx_tph     1     i     A     5     null     null     YES     BTREE     null     null     YES     
 
+Query stmt:
+show index from [dba.tph__p__p?] [dba.tph__p__p?]
 ===================================================
 Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
 dba.tph__p__p1     1     idx_tph     1     i     A     4     null     null     YES     BTREE     null     null     YES     
 
+Query stmt:
+show index from [dba.tph__p__p?] [dba.tph__p__p?]
 ===================================================
 Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
 dba.tph__p__p2     1     idx_tph     1     i     A     7     null     null     YES     BTREE     null     null     YES     
 
+Query stmt:
+show index from [dba.tph__p__p?] [dba.tph__p__p?]
 ===================================================
 Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
 dba.tph__p__p3     1     idx_tph     1     i     A     5     null     null     YES     BTREE     null     null     YES     
 
+Query stmt:
+show index from [dba.tph__p__p?] [dba.tph__p__p?]
 ===================================================
 Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
 dba.tph__p__p4     1     idx_tph     1     i     A     1     null     null     YES     BTREE     null     null     YES     
 
+Query stmt:
+show index from [dba.tph__p__p?] [dba.tph__p__p?]
 ===================================================
 Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
 dba.tph__p__p5     1     idx_tph     1     i     A     3     null     null     YES     BTREE     null     null     YES     
 
+Query stmt:
+show index from [dba.tph__p__p?] [dba.tph__p__p?]
 ===================================================
 Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
 dba.tph__p__p6     1     idx_tph     1     i     A     4     null     null     YES     BTREE     null     null     YES     
 
+Query stmt:
+show index from [dba.tph__p__p?] [dba.tph__p__p?]
 ===================================================
 Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
 dba.tph__p__p7     1     idx_tph     1     i     A     3     null     null     YES     BTREE     null     null     YES     
 
+Query stmt:
+show index from [dba.tph__p__p?] [dba.tph__p__p?]
 ===================================================
 Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
 dba.tph__p__p8     1     idx_tph     1     i     A     5     null     null     YES     BTREE     null     null     YES     
 
+Query stmt:
+show index from [dba.tph__p__p?] [dba.tph__p__p?]
 ===================================================
 Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
 dba.tph__p__p9     1     idx_tph     1     i     A     3     null     null     YES     BTREE     null     null     YES     
 
+Query stmt:
+show index from [dba.tph__p__p?] [dba.tph__p__p?]
 ===================================================
 i    
 1     
@@ -98,6 +120,16 @@ i
 38     
 39     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: tph node[?]
+                 index: idx_tph term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tph.i from tph tph where (tph.i> ?:? ) order by ?
 ===================================================
 i    
 7     
@@ -105,6 +137,15 @@ i
 28     
 39     
 
+Query plan:
+iscan
+    class: tph__p__p? node[?]
+    index: idx_tph term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tph__p__p?.i from tph__p__p? tph__p__p? where (tph__p__p?.i> ?:? ) order by ?
+/* ---> skip ORDER BY */
 ===================================================
 i    
 3     
@@ -112,6 +153,15 @@ i
 33     
 37     
 
+Query plan:
+iscan
+    class: tph__p__p? node[?]
+    index: idx_tph term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tph__p__p?.i from tph__p__p? tph__p__p? where (tph__p__p?.i> ?:? ) order by ?
+/* ---> skip ORDER BY */
 ===================================================
 i    
 5     
@@ -122,6 +172,15 @@ i
 32     
 34     
 
+Query plan:
+iscan
+    class: tph__p__p? node[?]
+    index: idx_tph term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tph__p__p?.i from tph__p__p? tph__p__p? where (tph__p__p?.i> ?:? ) order by ?
+/* ---> skip ORDER BY */
 ===================================================
 i    
 2     
@@ -130,16 +189,43 @@ i
 20     
 22     
 
+Query plan:
+iscan
+    class: tph__p__p? node[?]
+    index: idx_tph term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tph__p__p?.i from tph__p__p? tph__p__p? where (tph__p__p?.i> ?:? ) order by ?
+/* ---> skip ORDER BY */
 ===================================================
 i    
 27     
 
+Query plan:
+iscan
+    class: tph__p__p? node[?]
+    index: idx_tph term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tph__p__p?.i from tph__p__p? tph__p__p? where (tph__p__p?.i> ?:? ) order by ?
+/* ---> skip ORDER BY */
 ===================================================
 i    
 10     
 11     
 12     
 
+Query plan:
+iscan
+    class: tph__p__p? node[?]
+    index: idx_tph term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tph__p__p?.i from tph__p__p? tph__p__p? where (tph__p__p?.i> ?:? ) order by ?
+/* ---> skip ORDER BY */
 ===================================================
 i    
 16     
@@ -147,12 +233,30 @@ i
 21     
 30     
 
+Query plan:
+iscan
+    class: tph__p__p? node[?]
+    index: idx_tph term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tph__p__p?.i from tph__p__p? tph__p__p? where (tph__p__p?.i> ?:? ) order by ?
+/* ---> skip ORDER BY */
 ===================================================
 i    
 4     
 24     
 38     
 
+Query plan:
+iscan
+    class: tph__p__p? node[?]
+    index: idx_tph term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tph__p__p?.i from tph__p__p? tph__p__p? where (tph__p__p?.i> ?:? ) order by ?
+/* ---> skip ORDER BY */
 ===================================================
 i    
 1     
@@ -161,12 +265,30 @@ i
 29     
 36     
 
+Query plan:
+iscan
+    class: tph__p__p? node[?]
+    index: idx_tph term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tph__p__p?.i from tph__p__p? tph__p__p? where (tph__p__p?.i> ?:? ) order by ?
+/* ---> skip ORDER BY */
 ===================================================
 i    
 26     
 31     
 35     
 
+Query plan:
+iscan
+    class: tph__p__p? node[?]
+    index: idx_tph term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tph__p__p?.i from tph__p__p? tph__p__p? where (tph__p__p?.i> ?:? ) order by ?
+/* ---> skip ORDER BY */
 ===================================================
 0
 ===================================================
