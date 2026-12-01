@@ -22,6 +22,9 @@
  *  Case 7 adds the ORDER BY of Case 6 to the statement of its file, so that its four rows print in
  *  a fixed order. Each case then executes the statement with a value that is not NULL as a control
  *  - a partition without NULLs has as many values as rows, so the fix does not change that result.
+ *  Each NULL execute runs with the trace on, and SHOW TRACE prints the scan on the primary key and
+ *  the analytic step without its sort (sort: false), the path of the defect, so that a plan that
+ *  reads the table and sorts it instead changes the answer.
  *
  *  Coverage:
  *    Case 1:  MEDIAN over partitions with some NULLs, then with only NULLs
@@ -68,7 +71,10 @@ drop table if exists median_t;
 create table median_t (a int primary key, c1 short);
 insert into median_t values (1, 1);
 prepare s from 'select a,median(?) over(partition by a) from median_t';
+set trace on;
 execute s using null;
+show trace;
+set trace off;
 execute s using 123456789;
 deallocate prepare s;
 
@@ -81,7 +87,10 @@ drop table if exists percentile_t;
 create table percentile_t (a int primary key, c1 short);
 insert into percentile_t values (1, 1), (2, 2), (3, 3), (4, 4);
 prepare s from 'select a,percentile_cont(0.5) within group (order by ?) over(partition by a) from percentile_t order by 1, 2';
+set trace on;
 execute s using null;
+show trace;
+set trace off;
 execute s using 123456789;
 deallocate prepare s;
 
@@ -90,7 +99,10 @@ deallocate prepare s;
 evaluate 'Case 7: prepared MEDIAN of a NULL host variable over four partitions returns NULL';
 insert into median_t values (2, 2), (3, 3), (4, 4);
 prepare s from 'select a,median(?) over(partition by a) from median_t order by 1, 2';
+set trace on;
 execute s using null;
+show trace;
+set trace off;
 execute s using 123456789;
 deallocate prepare s;
 
