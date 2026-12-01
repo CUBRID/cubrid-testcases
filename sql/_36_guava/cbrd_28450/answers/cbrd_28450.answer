@@ -449,6 +449,114 @@ id    res    tc    rc    descr
 K20     OK     1     1     guard: CBRD-28442 ordered hint     
 
 ===================================================
+id    res    tc    rc    descr    
+M01     OK     3     3     repro: CBRD-28445 LEFT, ON 5 is null, (pw.r.b = 3) is not true     
+
+===================================================
+id    res    tc    rc    descr    
+M02     OK     1     1     repro: CBRD-28445 LEFT, ON 5 is null, pw.r.b is null     
+
+===================================================
+id    res    tc    rc    descr    
+M03     OK     1     1     repro: CBRD-28445 LEFT, ON 5 is null, coalesce(pw.r.b, 0) = 0     
+
+===================================================
+id    res    tc    rc    descr    
+M04     OK     3     3     repro: CBRD-28445 RIGHT, ON 5 is null, (pw.r.b = 3) is not true     
+
+===================================================
+id    res    tc    rc    descr    
+M05     OK     1     1     repro: CBRD-28445 RIGHT, ON 5 is null, pw.r.b is null     
+
+===================================================
+id    res    tc    rc    descr    
+M06     OK     1     1     repro: CBRD-28445 RIGHT, ON 5 is null, coalesce(pw.r.b, 0) = 0     
+
+===================================================
+id    res    tc    rc    descr    
+M07     OK     3     3     repro: CBRD-28445 LEFT, ON 1 = 0, (pw.r.b = 3) is not true     
+
+===================================================
+id    res    tc    rc    descr    
+M08     OK     1     1     repro: CBRD-28445 LEFT, ON 1 = 0, pw.r.b is null     
+
+===================================================
+id    res    tc    rc    descr    
+M09     OK     1     1     repro: CBRD-28445 LEFT, ON 1 = 0, coalesce(pw.r.b, 0) = 0     
+
+===================================================
+id    res    tc    rc    descr    
+M10     OK     3     3     repro: CBRD-28445 RIGHT, ON 1 = 0, (pw.r.b = 3) is not true     
+
+===================================================
+id    res    tc    rc    descr    
+M11     OK     1     1     repro: CBRD-28445 RIGHT, ON 1 = 0, pw.r.b is null     
+
+===================================================
+id    res    tc    rc    descr    
+M12     OK     1     1     repro: CBRD-28445 RIGHT, ON 1 = 0, coalesce(pw.r.b, 0) = 0     
+
+===================================================
+id    res    tc    rc    descr    
+M13     OK     3     3     repro: CBRD-28445 RIGHT, ON 5 is null, /*+ use_hash */     
+
+===================================================
+id    res    tc    rc    descr    
+M14     OK     3     3     repro: CBRD-28445 RIGHT, ON 5 is null, /*+ use_merge */     
+
+===================================================
+id    res    tc    rc    descr    
+M15     OK     3     3     repro: CBRD-28445 RIGHT, ON 5 is null, /*+ use_nl */     
+
+===================================================
+id    res    tc    rc    descr    
+M16     OK     3     3     repro: CBRD-28445 RIGHT, ON 5 is null, /*+ ordered */     
+
+===================================================
+id    res    tc    rc    descr    
+M17     OK     2     2     repro: CBRD-28445 nested path     
+
+===================================================
+id    res    tc    rc    descr    
+M18     OK     4     4     repro: CBRD-28445 class hierarchy (all pw)     
+
+===================================================
+id    res    tc    rc    descr    
+M19     OK     3     3     repro: CBRD-28445 second outer join with a real ON     
+
+===================================================
+id    res    tc    rc    descr    
+M20     OK     3     3     adjacent: CBRD-28445 ON reads only the preserved side     
+
+===================================================
+id    res    tc    rc    descr    
+M26     OK     3     3     repro: CBRD-28445 ANTI JOIN, ON with a false constant conjunct     
+
+===================================================
+id    res    tc    rc    descr    
+M27     OK     3     3     repro: CBRD-28445 LEFT, ON with a false constant conjunct     
+
+===================================================
+id    res    tc    rc    descr    
+M21     OK     1     1     guard: CBRD-28445 null-rejecting path term, ON 5 is null     
+
+===================================================
+id    res    tc    rc    descr    
+M22     OK     9     9     guard: CBRD-28445 ON 1 = 1     
+
+===================================================
+id    res    tc    rc    descr    
+M23     OK     0     0     guard: CBRD-28445 inner join ON 1 = 0     
+
+===================================================
+id    res    tc    rc    descr    
+M24     OK     0     0     guard: CBRD-28445 WHERE 1 = 0     
+
+===================================================
+id    res    tc    rc    descr    
+M25     OK     3     3     guard: CBRD-28445 real ON (was already right)     
+
+===================================================
 0
 ===================================================
 id    res    tc    rc    descr    
