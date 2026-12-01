@@ -1,7 +1,7 @@
 /**
  *  This test case verifies CBRD-27735: aggregate-list partition boundaries.
  *  Large, small and large partitions test repeated BUILDVALUE passes.
- *  Case 8 uses a second table, large/small/large/small, ending on a
+ *  Case 9 uses a second table, large/small/large/small, ending on a
  *  serial partition instead.
  *  Result twins use NO_PARALLEL_SCAN, and traces identify the scan paths.
  *  Empty and all-NULL lists must not lose later serial-partition values.
@@ -13,7 +13,8 @@
  *    Case 5: Final parallel partition only
  *    Case 6: Exactly one non-NULL value after an empty parallel pass
  *    Case 7: PERCENTILE_CONT and PERCENTILE_DISC
- *    Case 8: A scan that ends on the serial append (parallel/serial/parallel/serial)
+ *    Case 8: One aggregate's list goes empty, another's gets reopened, same query
+ *    Case 9: A scan that ends on the serial append (parallel/serial/parallel/serial)
  */
 
 drop table if exists td;
@@ -82,6 +83,18 @@ select /*+ recompile */ cast(percentile_cont(0.3) within group (order by v) as n
 show trace;
 select /*+ recompile no_parallel_scan */ cast(percentile_cont(0.3) within group (order by v) as numeric(20,6)) as p_cont, percentile_disc(0.3) within group (order by v) as p_disc from td;
 show trace;
+
+
+-- Case 8 mixes, in one query, an aggregate whose case-filtered list is
+-- built only by the serial partition (as in Case 4, empty after the
+-- parallel pass) with one over plain v (built by the parallel pass and
+-- reopened for append): the engine must not confuse one aggregate's
+-- empty list with another's nonempty one in the same BUILDVALUE pass.
+evaluate 'Case 8: One aggregate''s list goes empty, another''s gets reopened, same query; result = NO_PARALLEL_SCAN';
+select /*+ recompile */ count(distinct case when id >= 1000000 and id < 2000000 then v end), count(distinct v), sum(distinct case when id >= 1000000 and id < 2000000 then v end), sum(distinct v) from td;
+show trace;
+select /*+ recompile no_parallel_scan */ count(distinct case when id >= 1000000 and id < 2000000 then v end), count(distinct v), sum(distinct case when id >= 1000000 and id < 2000000 then v end), sum(distinct v) from td;
+show trace;
 drop table td;
 
 
@@ -104,7 +117,7 @@ insert into td_ends select id+1000100, mod(id+1000100-1000100,1000), pad from td
 insert into td_ends select 2000000+rownum, 15000+rownum, 's' from db_class aa, db_class bb limit 100;
 update statistics on td_ends with fullscan;
 
-evaluate 'Case 8: Parallel, serial, parallel, serial - scan ends on the serial append; result = NO_PARALLEL_SCAN';
+evaluate 'Case 9: Parallel, serial, parallel, serial - scan ends on the serial append; result = NO_PARALLEL_SCAN';
 select /*+ recompile */ count(*), count(distinct v), sum(distinct v), cast(median(v) as numeric(20,6)), md5(group_concat(distinct v order by v separator ',')) as concat_md5 from td_ends;
 show trace;
 select /*+ recompile no_parallel_scan */ count(*), count(distinct v), sum(distinct v), cast(median(v) as numeric(20,6)), md5(group_concat(distinct v order by v separator ',')) as concat_md5 from td_ends;
