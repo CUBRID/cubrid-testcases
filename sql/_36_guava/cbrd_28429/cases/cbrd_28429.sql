@@ -81,6 +81,15 @@ select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b 
 -- 11. a subquery that reads the scanned table
 select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b > (select avg (b) from t28429) and a > (select min (k) from s28429);
 
+-- 12. the same blocks over a parallel heap scan: each worker collects from its own copy and lets its page go
+select /*+ recompile parallel(4) */ sum (b), count (*), min (c), max (a) from t28429 where b > (select max (w) - 5 from s28429);
+select /*+ recompile parallel(4) */ c, count (*), sum (b), avg (a) from t28429 where b > (select max (w) - 5 from s28429) group by c order by c;
+select /*+ recompile parallel(4) */ count (*), sum (b), sum (length (c)), sum (d) from r28429 where b > (select max (w) - 5 from s28429);
+
+-- 13. a filter constant from a subquery that reads the outer row: the inner block's subquery runs again before
+--     each open of the inner scan, whose kept plan reads the new value (240, 210, 180, 150, 120)
+select /*+ recompile */ o.k, (select /*+ no_parallel_scan */ count (*) from t28429 i where i.b > (select max (x.w) + 990 from s28429 x where x.k = o.k)) cnt from s28429 o where o.k <= 5 order by o.k;
+
 drop table t28429;
 drop table s28429;
 drop table r28429;
