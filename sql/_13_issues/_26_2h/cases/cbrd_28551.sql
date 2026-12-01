@@ -12,6 +12,7 @@
  *    Case 2:  MAX of the same column returns NULL
  *    Case 3:  the next statement runs on the same server
  *    Case 4:  MIN of the second column does not take the index bound and returns its smallest value
+ *    Case 5:  MIN and MAX of a first column that holds strings long enough to be compressed in the key
  */
 
 drop table if exists t_28551;
@@ -36,3 +37,16 @@ evaluate 'Case 4: MIN of the second column; result = v0';
 select min (b) from t_28551;
 
 drop table t_28551;
+
+-- strings of 300 bytes are stored compressed in the key, and reading the first column decompresses
+-- them into a buffer of its own that the request must free
+drop table if exists t_28551_c;
+create table t_28551_c (a varchar, b int);
+create index i_t_28551_c on t_28551_c (a, b);
+insert into t_28551_c values (repeat ('x', 300), 1), (repeat ('y', 300), 2);
+
+evaluate 'Case 5: MIN and MAX of a compressed first column; result = 300 x, 300 y';
+select min (a) from t_28551_c;
+select max (a) from t_28551_c;
+
+drop table t_28551_c;
