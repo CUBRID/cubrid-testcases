@@ -25,7 +25,7 @@
  *    Case 9:  RANGE, REMOVE PARTITIONING of overflow rows that are still overflow rows after DROP COLUMN
  */
 
-drop table if exists t1, t2, t3, t4, t5, t6, t7, t8, t9;
+drop table if exists t1, t2, t3, t4, t5, t6, t7, t8, t9, src;
 
 
 evaluate 'Case 1: RANGE, REORGANIZE after ADD COLUMN and DROP COLUMN, then merge back';
@@ -135,11 +135,21 @@ select count(*) from t7 where v is null or y is null or v <> 'v' || id;
 select count(*) from t7__p__p0;
 
 
+-- Case 8 and 9 use a 2048-character value that does not compress, so that the rows are large rows
+-- (REC_BIGONE where CHAR is fixed length, OOS values where CHAR is variable length and compressed).
+create table src (s varchar(2048));
+insert into src values (sha2('1', 512) || sha2('2', 512) || sha2('3', 512) || sha2('4', 512)
+  || sha2('5', 512) || sha2('6', 512) || sha2('7', 512) || sha2('8', 512)
+  || sha2('9', 512) || sha2('10', 512) || sha2('11', 512) || sha2('12', 512)
+  || sha2('13', 512) || sha2('14', 512) || sha2('15', 512) || sha2('16', 512));
+
+
 evaluate 'Case 8: RANGE, REORGANIZE of overflow rows that fit in a page after DROP COLUMN';
 create table t8 (id int primary key, v varchar(30), c1 char(2048), c2 char(2048), c3 char(2048), c4 char(2048),
   c5 char(2048), c6 char(2048), c7 char(2048), c8 char(2048), c9 char(2048), c10 char(2048))
   partition by range (id) (partition p0 values less than (10), partition p1 values less than maxvalue);
-insert into t8 select level, 'v' || level, 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j' from db_root connect by level <= 20;
+insert into t8 select g.id, 'v' || g.id, s, s, s, s, s, s, s, s, s, s
+  from (select level as id from db_root connect by level <= 20) g, src;
 alter table t8 drop column c1, c2, c3, c4, c5, c6, c7, c8, c9, c10;
 alter table t8 add column y int default 8;
 create index i_t8_y on t8 (y);
@@ -153,20 +163,21 @@ select count(*) from t8 where y = 8 using index none;
 update t8 set v = 'u' || id where id < 10;
 delete from t8 where id = 1;
 select count(*), sum(id), sum(length(v)) from t8;
-select count(*) from t8 where v is null or v <> (case when id < 10 then 'u' else 'v' end) || id;
+select count(*) from t8 where v is null or (id < 10 and v <> 'u' || id) or (id >= 10 and v <> 'v' || id);
 
 
 evaluate 'Case 9: RANGE, REMOVE PARTITIONING of overflow rows that are still overflow rows after DROP COLUMN';
 create table t9 (id int primary key, v varchar(30), c1 char(2048), c2 char(2048), c3 char(2048), c4 char(2048),
   c5 char(2048), c6 char(2048), c7 char(2048), c8 char(2048), c9 char(2048), c10 char(2048))
   partition by range (id) (partition p0 values less than (10), partition p1 values less than maxvalue);
-insert into t9 select level, 'v' || level, 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j' from db_root connect by level <= 20;
+insert into t9 select g.id, 'v' || g.id, s, s, s, s, s, s, s, s, s, s
+  from (select level as id from db_root connect by level <= 20) g, src;
 alter table t9 drop column c1;
 alter table t9 add column y int default 9;
 alter table t9 remove partitioning;
 select count(*), sum(id), sum(y), sum(length(v)), sum(length(c10)) from t9;
 select count(*) from t9 where v is null or y is null or c2 is null or c10 is null
-  or v <> 'v' || id or y <> 9 or trim(c2) <> 'b' or trim(c10) <> 'j';
+  or v <> 'v' || id or y <> 9 or c2 <> (select s from src) or c10 <> (select s from src);
 
 
-drop table t1, t2, t3, t4, t5, t6, t7, t8, t9;
+drop table t1, t2, t3, t4, t5, t6, t7, t8, t9, src;
