@@ -370,191 +370,191 @@ G11     OK     4     4     guard: null-rejecting path sarg, dummy ON (plan becom
 
 ===================================================
 id    res    tc    rc    descr    
-K01     OK     0     0     repro: CBRD-28442 Q1 no hint     
+K01     OK     0     0     repro: null-padded join, Q1 no hint     
 
 ===================================================
 id    res    tc    rc    descr    
-K02     OK     0     0     repro: CBRD-28442 Q1 /*+ use_nl */     
+K02     OK     0     0     repro: null-padded join, Q1 /*+ use_nl */     
 
 ===================================================
 id    res    tc    rc    descr    
-K03     OK     0     0     repro: CBRD-28442 Q1 /*+ use_hash */     
+K03     OK     0     0     repro: null-padded join, Q1 /*+ use_hash */     
 
 ===================================================
 id    res    tc    rc    descr    
-K04     OK     0     0     repro: CBRD-28442 Q1 /*+ use_merge */     
+K04     OK     0     0     repro: null-padded join, Q1 /*+ use_merge */     
 
 ===================================================
 id    res    tc    rc    descr    
-K05     OK     1     1     repro: CBRD-28442 Q2 no hint     
+K05     OK     1     1     repro: null-padded join, Q2 no hint     
 
 ===================================================
 id    res    tc    rc    descr    
-K06     OK     1     1     repro: CBRD-28442 Q2 /*+ use_nl */     
+K06     OK     1     1     repro: null-padded join, Q2 /*+ use_nl */     
 
 ===================================================
 id    res    tc    rc    descr    
-K07     OK     1     1     repro: CBRD-28442 Q2 /*+ use_hash */     
+K07     OK     1     1     repro: null-padded join, Q2 /*+ use_hash */     
 
 ===================================================
 id    res    tc    rc    descr    
-K08     OK     1     1     repro: CBRD-28442 Q2 /*+ use_merge */     
+K08     OK     1     1     repro: null-padded join, Q2 /*+ use_merge */     
 
 ===================================================
 id    res    tc    rc    descr    
-K09     OK     0     0     repro: CBRD-28442 Q3 no hint     
+K09     OK     0     0     repro: null-padded join, Q3 no hint     
 
 ===================================================
 id    res    tc    rc    descr    
-K10     OK     0     0     repro: CBRD-28442 Q3 /*+ use_nl */     
+K10     OK     0     0     repro: null-padded join, Q3 /*+ use_nl */     
 
 ===================================================
 id    res    tc    rc    descr    
-K11     OK     0     0     repro: CBRD-28442 Q3 /*+ use_hash */     
+K11     OK     0     0     repro: null-padded join, Q3 /*+ use_hash */     
 
 ===================================================
 id    res    tc    rc    descr    
-K12     OK     0     0     repro: CBRD-28442 Q3 /*+ use_merge */     
+K12     OK     0     0     repro: null-padded join, Q3 /*+ use_merge */     
 
 ===================================================
 id    res    tc    rc    descr    
-K13     OK     2     2     adjacent: CBRD-28442 coalesce(path) = const     
+K13     OK     2     2     adjacent: null-padded join, coalesce(path) = const     
 
 ===================================================
 id    res    tc    rc    descr    
-K14     OK     2     2     adjacent: CBRD-28442 path IS NULL     
+K14     OK     2     2     adjacent: null-padded join, path IS NULL     
 
 ===================================================
 id    res    tc    rc    descr    
-K15     OK     3     3     adjacent: CBRD-28442 exists subquery reads the path     
+K15     OK     3     3     adjacent: null-padded join, exists subquery reads the path     
 
 ===================================================
 id    res    tc    rc    descr    
-K16     OK     0     0     adjacent: CBRD-28442 join term with the preserved side     
+K16     OK     0     0     adjacent: null-padded join, join term with the preserved side     
 
 ===================================================
 id    res    tc    rc    descr    
-K17     OK     0     0     repro: CBRD-28442 Q1 class hierarchy (all py)     
+K17     OK     0     0     repro: null-padded join, Q1 class hierarchy (all py)     
 
 ===================================================
 id    res    tc    rc    descr    
-K18     OK     2     2     repro: CBRD-28442 Q2 class hierarchy (all py)     
+K18     OK     2     2     repro: null-padded join, Q2 class hierarchy (all py)     
 
 ===================================================
 id    res    tc    rc    descr    
-K19     OK     0     0     repro: CBRD-28442 Q3 class hierarchy (all py)     
+K19     OK     0     0     repro: null-padded join, Q3 class hierarchy (all py)     
 
 ===================================================
 id    res    tc    rc    descr    
-K20     OK     1     1     guard: CBRD-28442 ordered hint     
+K20     OK     1     1     guard: null-padded join, ordered hint     
 
 ===================================================
 id    res    tc    rc    descr    
-M01     OK     3     3     repro: CBRD-28445 LEFT, ON 5 is null, (pw.r.b = 3) is not true     
+M01     OK     3     3     repro: false ON, LEFT, ON 5 is null, (pw.r.b = 3) is not true     
 
 ===================================================
 id    res    tc    rc    descr    
-M02     OK     1     1     repro: CBRD-28445 LEFT, ON 5 is null, pw.r.b is null     
+M02     OK     1     1     repro: false ON, LEFT, ON 5 is null, pw.r.b is null     
 
 ===================================================
 id    res    tc    rc    descr    
-M03     OK     1     1     repro: CBRD-28445 LEFT, ON 5 is null, coalesce(pw.r.b, 0) = 0     
+M03     OK     1     1     repro: false ON, LEFT, ON 5 is null, coalesce(pw.r.b, 0) = 0     
 
 ===================================================
 id    res    tc    rc    descr    
-M04     OK     3     3     repro: CBRD-28445 RIGHT, ON 5 is null, (pw.r.b = 3) is not true     
+M04     OK     3     3     repro: false ON, RIGHT, ON 5 is null, (pw.r.b = 3) is not true     
 
 ===================================================
 id    res    tc    rc    descr    
-M05     OK     1     1     repro: CBRD-28445 RIGHT, ON 5 is null, pw.r.b is null     
+M05     OK     1     1     repro: false ON, RIGHT, ON 5 is null, pw.r.b is null     
 
 ===================================================
 id    res    tc    rc    descr    
-M06     OK     1     1     repro: CBRD-28445 RIGHT, ON 5 is null, coalesce(pw.r.b, 0) = 0     
+M06     OK     1     1     repro: false ON, RIGHT, ON 5 is null, coalesce(pw.r.b, 0) = 0     
 
 ===================================================
 id    res    tc    rc    descr    
-M07     OK     3     3     repro: CBRD-28445 LEFT, ON 1 = 0, (pw.r.b = 3) is not true     
+M07     OK     3     3     repro: false ON, LEFT, ON 1 = 0, (pw.r.b = 3) is not true     
 
 ===================================================
 id    res    tc    rc    descr    
-M08     OK     1     1     repro: CBRD-28445 LEFT, ON 1 = 0, pw.r.b is null     
+M08     OK     1     1     repro: false ON, LEFT, ON 1 = 0, pw.r.b is null     
 
 ===================================================
 id    res    tc    rc    descr    
-M09     OK     1     1     repro: CBRD-28445 LEFT, ON 1 = 0, coalesce(pw.r.b, 0) = 0     
+M09     OK     1     1     repro: false ON, LEFT, ON 1 = 0, coalesce(pw.r.b, 0) = 0     
 
 ===================================================
 id    res    tc    rc    descr    
-M10     OK     3     3     repro: CBRD-28445 RIGHT, ON 1 = 0, (pw.r.b = 3) is not true     
+M10     OK     3     3     repro: false ON, RIGHT, ON 1 = 0, (pw.r.b = 3) is not true     
 
 ===================================================
 id    res    tc    rc    descr    
-M11     OK     1     1     repro: CBRD-28445 RIGHT, ON 1 = 0, pw.r.b is null     
+M11     OK     1     1     repro: false ON, RIGHT, ON 1 = 0, pw.r.b is null     
 
 ===================================================
 id    res    tc    rc    descr    
-M12     OK     1     1     repro: CBRD-28445 RIGHT, ON 1 = 0, coalesce(pw.r.b, 0) = 0     
+M12     OK     1     1     repro: false ON, RIGHT, ON 1 = 0, coalesce(pw.r.b, 0) = 0     
 
 ===================================================
 id    res    tc    rc    descr    
-M13     OK     3     3     repro: CBRD-28445 RIGHT, ON 5 is null, /*+ use_hash */     
+M13     OK     3     3     repro: false ON, RIGHT, ON 5 is null, /*+ use_hash */     
 
 ===================================================
 id    res    tc    rc    descr    
-M14     OK     3     3     repro: CBRD-28445 RIGHT, ON 5 is null, /*+ use_merge */     
+M14     OK     3     3     repro: false ON, RIGHT, ON 5 is null, /*+ use_merge */     
 
 ===================================================
 id    res    tc    rc    descr    
-M15     OK     3     3     repro: CBRD-28445 RIGHT, ON 5 is null, /*+ use_nl */     
+M15     OK     3     3     repro: false ON, RIGHT, ON 5 is null, /*+ use_nl */     
 
 ===================================================
 id    res    tc    rc    descr    
-M16     OK     3     3     repro: CBRD-28445 RIGHT, ON 5 is null, /*+ ordered */     
+M16     OK     3     3     repro: false ON, RIGHT, ON 5 is null, /*+ ordered */     
 
 ===================================================
 id    res    tc    rc    descr    
-M17     OK     2     2     repro: CBRD-28445 nested path     
+M17     OK     2     2     repro: false ON, nested path     
 
 ===================================================
 id    res    tc    rc    descr    
-M18     OK     4     4     repro: CBRD-28445 class hierarchy (all pw)     
+M18     OK     4     4     repro: false ON, class hierarchy (all pw)     
 
 ===================================================
 id    res    tc    rc    descr    
-M19     OK     3     3     repro: CBRD-28445 second outer join with a real ON     
+M19     OK     3     3     repro: false ON, second outer join with a real ON     
 
 ===================================================
 id    res    tc    rc    descr    
-M20     OK     3     3     adjacent: CBRD-28445 ON reads only the preserved side     
+M20     OK     3     3     adjacent: false ON, ON reads only the preserved side     
 
 ===================================================
 id    res    tc    rc    descr    
-M26     OK     3     3     repro: CBRD-28445 ANTI JOIN, ON with a false constant conjunct     
+M26     OK     3     3     repro: false ON, ANTI JOIN, ON with a false constant conjunct     
 
 ===================================================
 id    res    tc    rc    descr    
-M27     OK     3     3     repro: CBRD-28445 LEFT, ON with a false constant conjunct     
+M27     OK     3     3     repro: false ON, LEFT, ON with a false constant conjunct     
 
 ===================================================
 id    res    tc    rc    descr    
-M21     OK     1     1     guard: CBRD-28445 null-rejecting path term, ON 5 is null     
+M21     OK     1     1     guard: false ON, null-rejecting path term, ON 5 is null     
 
 ===================================================
 id    res    tc    rc    descr    
-M22     OK     9     9     guard: CBRD-28445 ON 1 = 1     
+M22     OK     9     9     guard: false ON, ON 1 = 1     
 
 ===================================================
 id    res    tc    rc    descr    
-M23     OK     0     0     guard: CBRD-28445 inner join ON 1 = 0     
+M23     OK     0     0     guard: false ON, inner join ON 1 = 0     
 
 ===================================================
 id    res    tc    rc    descr    
-M24     OK     0     0     guard: CBRD-28445 WHERE 1 = 0     
+M24     OK     0     0     guard: false ON, WHERE 1 = 0     
 
 ===================================================
 id    res    tc    rc    descr    
-M25     OK     3     3     guard: CBRD-28445 real ON (was already right)     
+M25     OK     3     3     guard: false ON, real ON (was already right)     
 
 ===================================================
 0
