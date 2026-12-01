@@ -873,4 +873,62 @@ hash-join (inner join)
 Query stmt:
 select count(*) from t_ord o, (select t_line.l_oid from t_line t_line group by t_line.l_oid having min(t_line.l_qty) not in multiset{?, ?}) av (l_oid) where o.o_id=av.l_oid
 ===================================================
+    
+Case 27: sum (l_qty) = 150, not priced for SUM, takes the default selectivity: idx-join     
+
+===================================================
+count(*)    
+172     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_line node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_line.l_oid from t_line t_line group by t_line.l_oid having sum(t_line.l_qty)=?)
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: av node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: o node[?]
+               index: pk_t_ord_o_id term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_ord o, (select t_line.l_oid from t_line t_line group by t_line.l_oid having sum(t_line.l_qty)=?) av (l_oid) where o.o_id=av.l_oid
+===================================================
+    
+Case 28: sum (l_qty) in (150, 151), not priced for SUM, takes the default selectivity: idx-join     
+
+===================================================
+count(*)    
+286     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_line node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_line.l_oid from t_line t_line group by t_line.l_oid having sum(t_line.l_qty) in multiset{?, ?})
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: av node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: o node[?]
+               index: pk_t_ord_o_id term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_ord o, (select t_line.l_oid from t_line t_line group by t_line.l_oid having sum(t_line.l_qty) in multiset{?, ?}) av (l_oid) where o.o_id=av.l_oid
+===================================================
 0

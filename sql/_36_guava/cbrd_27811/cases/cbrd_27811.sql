@@ -61,6 +61,10 @@
  *             -> hash join
  *    Case 26: control, min (l_qty) not in (49, 50) keeps every group that
  *             Case 11 leaves out -> hash join
+ *    Case 27: sum (l_qty) = 150, not priced for SUM, takes the default
+ *             selectivity -> idx-join
+ *    Case 28: sum (l_qty) in (150, 151), not priced for SUM as Case 27,
+ *             takes the default selectivity -> idx-join
  */
 drop table if exists t_ord, t_line;
 
@@ -86,7 +90,7 @@ update statistics on t_ord, t_line;
 select count (*) from t_ord;
 select count (*) from t_line;
 
--- the statements of Cases 1 to 17 and Cases 21 to 26 carry the recompile hint, so that none of them reuses a cached plan
+-- the statements of Cases 1 to 17 and Cases 21 to 28 carry the recompile hint, so that none of them reuses a cached plan
 evaluate 'Case 1: sum (l_qty) > 300: idx-join, inner iscan t_ord on pk_t_ord_o_id';
 --@queryplan
 select /*+ recompile */ count (*) from t_ord o, (select l_oid from t_line group by l_oid having sum (l_qty) > 300) av where o.o_id = av.l_oid;
@@ -202,5 +206,13 @@ select /*+ recompile */ count (*) from t_ord o, (select l_oid from t_line group 
 evaluate 'Case 26: control, min (l_qty) not in (49, 50) keeps every group that Case 11 leaves out: hash join';
 --@queryplan
 select /*+ recompile */ count (*) from t_ord o, (select l_oid from t_line group by l_oid having min (l_qty) not in (49, 50)) av where o.o_id = av.l_oid;
+
+evaluate 'Case 27: sum (l_qty) = 150, not priced for SUM, takes the default selectivity: idx-join';
+--@queryplan
+select /*+ recompile */ count (*) from t_ord o, (select l_oid from t_line group by l_oid having sum (l_qty) = 150) av where o.o_id = av.l_oid;
+
+evaluate 'Case 28: sum (l_qty) in (150, 151), not priced for SUM, takes the default selectivity: idx-join';
+--@queryplan
+select /*+ recompile */ count (*) from t_ord o, (select l_oid from t_line group by l_oid having sum (l_qty) in (150, 151)) av where o.o_id = av.l_oid;
 
 drop table t_ord, t_line;
