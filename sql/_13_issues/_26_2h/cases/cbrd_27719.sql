@@ -70,6 +70,7 @@ update t_27719_tgt set flag = 1 where id in (select id from t_27719_loc order by
 select id from t_27719_tgt where flag = 1 order by 1;
 delete from t_27719_tgt where id not in (select id from t_27719_loc order by id limit 2);
 select id from t_27719_tgt order by 1;
+-- Cases 5 to 11 read t_27719_tgt as ids 1 to 4 with flag 0: put back the rows that Case 4 changed
 delete from t_27719_tgt;
 insert into t_27719_tgt (id) values (1), (2), (3), (4);
 
@@ -96,10 +97,10 @@ select id from t_27719_tgt where id < any (select id from t_27719_loc order by i
 select id from t_27719_tgt where id <= any (select id from t_27719_loc order by id limit 2) order by 1;
 
 evaluate 'Case 8: ORDER SIBLINGS BY with LIMIT cuts rows before duplicates are removed';
--- the LIMIT becomes INST_NUM () and the ORDER BY stays
 drop table if exists t_27719_h;
 create table t_27719_h (id int, pid int, v int);
 insert into t_27719_h values (10, null, 1), (11, 10, 1), (12, 10, 2), (13, null, 3);
+-- the LIMIT becomes INST_NUM () and the ORDER BY stays
 select id from t_27719_tgt
  where id in (select v from t_27719_h start with pid is null connect by prior id = pid order siblings by id limit 2) order by 1;
 
