@@ -20,10 +20,9 @@
  *            at the position of the call of pk82.h in c82
  *            (the body is dropped first: with a body, replacing the specification recompiles the
  *            old body and gives a header mismatch error)
- *            c82() is not recompiled and checked: pk82.h(1) would be compiled as a call with
- *            the DEFAULT omitted, which goes through the server, and calling a package routine
- *            from SQL is not supported yet ("Methods require an object as their target",
- *            review round 2 X1, a separate issue CBRD-27526)
+ *    Case 6: c82() after ALTER FUNCTION c82 COMPILE runs with the default of the new parameter:
+ *            pk82.h(1) is now a call with the DEFAULT omitted, which goes through the server
+ *            (review round 2 X1, CBRD-27526)
  */
 
 --+ server-message on
@@ -63,6 +62,10 @@ END;
 CREATE OR REPLACE PACKAGE BODY pk82 AS
   FUNCTION h(a INT, x VARCHAR DEFAULT 'xy') RETURN INT AS BEGIN RETURN a * 10 + LENGTH(x); END;
 END;
+select c82() from dual;
+
+evaluate 'Case 6: c82() after ALTER FUNCTION c82 COMPILE -> 12';
+ALTER FUNCTION c82 COMPILE;
 select c82() from dual;
 
 

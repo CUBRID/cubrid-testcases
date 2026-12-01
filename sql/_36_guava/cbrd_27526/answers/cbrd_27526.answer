@@ -747,8 +747,64 @@ null
 called by public
 ===================================================
     
+Case 24: the DEFAULTs of a package routine are those of a standalone routine; result = -1, hello, [], +12345, 3 / NOTNULL, EXPR, U1_27526 / -1,hello, +12345,3, and two refused     
+
+
+===================================================
+    
 null     
 
+
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+arg_name    sp_name    is_optional    default_value    
+a     fadd     YES     3     
+a     fempty     YES          
+a     fexpr     YES      +12345     
+a     fnull     YES     null     
+a     fqsys     YES     SYS_DATETIME     
+a     fstr     YES     hello     
+a     fsys     YES     SYS_DATETIME     
+a     fuser     YES     CURRENT_USER     
+
+
+===================================================
+pd27526.fnull()    pd27526.fstr()    pd27526.fempty()    pd27526.fexpr()    pd27526.fadd()    
+-1     hello     []      +12345     3     
+
+
+===================================================
+pd27526.fsys()    pd27526.fqsys()    pd27526.fuser()    
+NOTNULL     EXPR     U1_27526     
+
+
+===================================================
+0
+
+===================================================
+wd27526()    
+-1,hello, +12345,3     
+
+
+===================================================
+Error:-1400
+Package compile error: the DEFAULT of the parameter a of f: 'ux27526.so()' function can not be used in DEFAULT clause.
+
+===================================================
+Error:-1400
+Package compile error: the DEFAULT of the parameter a of f: Cannot coerce 'abc' to type integer.
+
+===================================================
+    
+null     
+
+===================================================
+0
 ===================================================
 0
 ===================================================

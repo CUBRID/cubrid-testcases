@@ -41,6 +41,9 @@
  *    Case 21: static SQL in a package body does not read an unqualified name as a routine of the package
  *    Case 22: the same SQL text run by two users calls the package of each user
  *    Case 23: dbms_output.put_line called by the user public is not ambiguous
+ *    Case 24: a package routine takes the DEFAULT rules of a standalone routine: the catalog keeps
+ *             the value of each DEFAULT, each argument omitted in SQL or in a PL/CSQL call gets
+ *             it, and a DEFAULT that a standalone routine refuses is refused
  */
 
 --+ holdcas on;
@@ -385,13 +388,53 @@ evaluate 'Case 23: dbms_output.put_line called by the user public is not ambiguo
 call login('public', '') on class db_user;
 call dbms_output.put_line ('called by public');
 
+
+evaluate 'Case 24: the DEFAULTs of a package routine are those of a standalone routine; result = -1, hello, [], +12345, 3 / NOTNULL, EXPR, U1_27526 / -1,hello, +12345,3, and two refused';
+call login('u1_27526', '') on class db_user;
+create or replace package pd27526 as
+  function fnull (a int := null) return int;
+  function fstr (a varchar := 'hello') return varchar;
+  function fempty (a varchar := '') return varchar;
+  function fexpr (a varchar := to_char (12345, 'S999999')) return varchar;
+  function fadd (a int := 1 + 2) return int;
+  function fsys (a datetime := sys_datetime) return varchar;
+  function fqsys (a varchar := 'SYS_DATETIME') return varchar;
+  function fuser (a varchar := current_user) return varchar;
+end;
+create or replace package body pd27526 as
+  function fnull (a int := null) return int as begin return nvl (a, -1); end;
+  function fstr (a varchar := 'hello') return varchar as begin return a; end;
+  function fempty (a varchar := '') return varchar as begin return '[' || a || ']'; end;
+  function fexpr (a varchar := to_char (12345, 'S999999')) return varchar as begin return a; end;
+  function fadd (a int := 1 + 2) return int as begin return a; end;
+  function fsys (a datetime := sys_datetime) return varchar as
+  begin
+    return case when a is null then 'NULL' else 'NOTNULL' end;
+  end;
+  function fqsys (a varchar := 'SYS_DATETIME') return varchar as
+  begin
+    return case when a = 'SYS_DATETIME' then 'LITERAL' else 'EXPR' end;
+  end;
+  function fuser (a varchar := current_user) return varchar as begin return a; end;
+end;
+select arg_name, sp_name, is_optional, default_value from db_stored_procedure_args where pkg_name = 'pd27526' order by sp_name;
+select pd27526.fnull (), pd27526.fstr (), pd27526.fempty (), pd27526.fexpr (), pd27526.fadd () from db_root;
+select pd27526.fsys (), pd27526.fqsys (), pd27526.fuser () from db_root;
+create or replace function wd27526 return varchar as
+begin
+  return pd27526.fnull () || ',' || pd27526.fstr () || ',' || pd27526.fexpr () || ',' || pd27526.fadd ();
+end;
+select wd27526 () from db_root;
+create or replace package pe27526 as function f (a varchar := ux27526.so ()) return varchar; end;
+create or replace package pe27526 as function f (a int := 'abc') return int; end;
+
 --+ server-message off
 
 call login('dba', '') on class db_user;
 
 drop view u1_27526.v_vs, u1_27526.v_vt, u1_27526.v_po;
 drop table u1_27526.t27526;
-drop function u1_27526.sf_def, u1_27526.sf_late, u1_27526.h, u1_27526.g;
+drop function u1_27526.sf_def, u1_27526.sf_late, u1_27526.h, u1_27526.g, u1_27526.wd27526;
 drop procedure u1_27526.q;
 drop package u1_27526.ux27526;
 drop package u1_27526.nobody27526;
@@ -404,6 +447,7 @@ drop package u1_27526.pc27526;
 drop package u1_27526.uw27526;
 drop package u1_27526.uz27526;
 drop package u1_27526.q27526;
+drop package u1_27526.pd27526;
 drop package u2_27526.pc27526;
 drop package u2_27526.uw27526;
 drop package u2_27526.ux27526;
