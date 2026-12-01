@@ -17,8 +17,11 @@
  *    Case 7:  CREATE OR REPLACE VIEW and ALTER VIEW: columns x2 and x4
  *    Case 8:  unchanged ones: operands with the same name, a fold to the first operand, UNION without ALL,
  *             a statement, a derived table and a CTE
+ *    Case 9:  names the first operand gives otherwise: an unnamed expression names the column by its text, with or
+ *             without ALL, the same name twice is refused as when the set operation is not folded, and VALUES as
+ *             the later operand takes the name
  */
-drop view if exists y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12;
+drop view if exists y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12, y13, y14, y15, y16;
 drop table if exists ts, td, tc1;
 create table ts (s varchar(10), n int);
 insert into ts values ('a', 1);
@@ -87,5 +90,16 @@ select x from y5 order by 1;
 select x from (select s x from ts where 1 = 0 union all select s from td) d order by 1;
 with c as ((select s x from ts where 1 = 0) union all (select s y from td)) select x from c order by 1;
 
-drop view if exists y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12;
+evaluate 'Case 9: an unnamed expression names the column by its text, the same name twice is refused, VALUES takes the name';
+create view y13 as (select n + 1 from ts where 1 = 0) union all (select n from td);
+desc y13;
+create view y14 as (select n + 1 from ts where 1 = 0) union (select n from td);
+desc y14;
+create view y15 as (select s, s from ts where 1 = 0) union all (select s, n from td);
+create view y15 as (select s, s from ts) union all (select s, n from td);
+create view y16 as (select n k from ts where 1 = 0) union all (values (5), (6));
+desc y16;
+select k from y16 order by 1;
+
+drop view if exists y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12, y13, y14, y15, y16;
 drop table if exists ts, td, tc1;
