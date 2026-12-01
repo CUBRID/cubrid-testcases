@@ -18,8 +18,12 @@
  *    Case 8:  the same OR in HAVING keeps the other operand
  *    Case 9:  the same OR in the WHERE of UPDATE and DELETE keeps the other operand
  *    Case 10: the same OR in a prepared statement with bound bounds, as before
+ *    Case 11: two empty INs ahead of another operand, an OR of empty INs only (as before), and a correlated subquery as
+ *             the operand that stays, which the fold copies
+ *    Case 12: the same OR in START WITH, a view, a derived table, a CTE and the WHERE of MERGE WHEN MATCHED
  */
-drop table if exists t_out, t_sub, t_dml;
+drop view if exists v_or;
+drop table if exists t_out, t_sub, t_dml, t_merge;
 create table t_out (c double);
 insert into t_out values (1), (2), (null);
 -- t_sub is read only by the subqueries, never joined
@@ -78,4 +82,21 @@ prepare q_or_rows from 'select o.c from t_out o where o.c in (select c from t_su
 execute q_or_rows using 5, 3, 0;
 deallocate prepare q_or_rows;
 
-drop table t_out, t_sub, t_dml;
+evaluate 'Case 11: two empty INs ahead of another operand, an OR of empty INs only, and a correlated subquery that stays; result = 2, then a count of 0, then 1';
+select o.c from t_out o where o.c in (select c from t_sub where c between 5 and 3) or o.c in (select c from t_sub where c between 9 and 8) or o.c > 1 order by 1;
+select count(*) from t_out o where o.c in (select c from t_sub where c between 5 and 3) or o.c in (select c from t_sub where c between 9 and 8);
+select o.c from t_out o where o.c in (select c from t_sub where c between 5 and 3) or exists (select 1 from t_sub s where s.c = o.c) order by 1;
+
+evaluate 'Case 12: the same OR in START WITH, a view, a derived table, a CTE and the WHERE of MERGE WHEN MATCHED; result = 1 and 2, then 2 three times, then 1, 3 and 102';
+select c from t_out start with c in (select c from t_sub where c between 5 and 3) or c = 1 connect by nocycle prior c = c - 1 order by 1;
+create view v_or as select o.c from t_out o where o.c in (select c from t_sub where c between 5 and 3) or o.c > 1;
+select c from v_or order by 1;
+select d.c from (select o.c from t_out o where o.c in (select c from t_sub where c between 5 and 3) or o.c > 1) d order by 1;
+with x as (select c from t_sub where c between 5 and 3) select o.c from t_out o where o.c in (select c from x) or o.c > 1 order by 1;
+create table t_merge (c double);
+insert into t_merge values (1), (2), (3);
+merge into t_merge m using t_out o on (m.c = o.c) when matched then update set m.c = m.c + 100 where o.c in (select c from t_sub where c between 5 and 3) or o.c > 1;
+select c from t_merge order by 1;
+
+drop view v_or;
+drop table t_out, t_sub, t_dml, t_merge;
