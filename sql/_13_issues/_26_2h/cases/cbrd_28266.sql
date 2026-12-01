@@ -44,14 +44,13 @@ set system parameters 'sql_trace_slow=-1';
 
 evaluate 'Case 6: a time parameter rejects a value that does not fit in an integer; result = Error:-839 for each';
 set system parameters 'log_trace_flush_time=4294967396';
-set system parameters 'lock_timeout=-4294967297';
+set system parameters 'sql_trace_slow=-4294967297';
 
 evaluate 'Case 7: the same parameters still accept values that fit; result = 0 for each';
 set system parameters 'log_trace_flush_time=100';
-set system parameters 'lock_timeout=-1';
+set system parameters 'sql_trace_slow=-1';
 
 set system parameters 'deadlock_detection_interval_in_secs=default';
 set system parameters 'call_stack_dump_activation_list=default';
 set system parameters 'sql_trace_slow=default';
 set system parameters 'log_trace_flush_time=default';
-set system parameters 'lock_timeout=default';
