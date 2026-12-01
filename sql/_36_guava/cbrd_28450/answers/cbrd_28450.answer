@@ -1,0 +1,394 @@
+===================================================
+0
+0
+0
+0
+0
+0
+===================================================
+0
+0
+0
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+4
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+3
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+0
+===================================================
+setup_check    
+OK     
+
+===================================================
+id    res    tc    rc    descr    
+R01     OK     2     2     repro: Jira Q1     
+
+===================================================
+id    res    tc    rc    descr    
+R02     OK     3     3     repro: Jira Q1 nested path r.q.a     
+
+===================================================
+id    res    tc    rc    descr    
+R03     OK     14     14     repro: Jira Q2 use_hash     
+
+===================================================
+id    res    tc    rc    descr    
+H01     OK     2     2     adjacent: Q1 /*+ use_nl */     
+
+===================================================
+id    res    tc    rc    descr    
+H02     OK     2     2     adjacent: Q1 /*+ use_merge */     
+
+===================================================
+id    res    tc    rc    descr    
+H03     OK     2     2     adjacent: Q1 /*+ use_hash */     
+
+===================================================
+id    res    tc    rc    descr    
+H04     OK     2     2     adjacent: Q1 /*+ ordered */     
+
+===================================================
+id    res    tc    rc    descr    
+H05     OK     2     2     adjacent: Q1 /*+ use_idx */     
+
+===================================================
+id    res    tc    rc    descr    
+H06     OK     2     2     adjacent: Q1 /*+ no_use_hash */     
+
+===================================================
+id    res    tc    rc    descr    
+H07     OK     14     14     adjacent: Q2 no hint     
+
+===================================================
+id    res    tc    rc    descr    
+H08     OK     14     14     adjacent: Q2 /*+ use_nl */     
+
+===================================================
+id    res    tc    rc    descr    
+H09     OK     14     14     adjacent: Q2 /*+ use_merge */     
+
+===================================================
+id    res    tc    rc    descr    
+H10     OK     14     14     adjacent: Q2 /*+ ordered */     
+
+===================================================
+id    res    tc    rc    descr    
+A01     OK     1     1     adjacent: equi ON + WHERE join term on path     
+
+===================================================
+id    res    tc    rc    descr    
+A02     OK     8     8     adjacent: non-equi WHERE term on path     
+
+===================================================
+id    res    tc    rc    descr    
+A03     OK     4     4     adjacent: path on both sides of the term     
+
+===================================================
+id    res    tc    rc    descr    
+A04     OK     4     4     adjacent: sarg: path IS NULL     
+
+===================================================
+id    res    tc    rc    descr    
+A05     OK     4     4     adjacent: sarg: coalesce(path) = const     
+
+===================================================
+id    res    tc    rc    descr    
+A06     OK     5     5     adjacent: sarg: coalesce(path) = const, dummy ON     
+
+===================================================
+id    res    tc    rc    descr    
+A07     OK     4     4     adjacent: sarg: nested path     
+
+===================================================
+id    res    tc    rc    descr    
+A08     OK     2     2     adjacent: OR term (TC_OTHER) on path     
+
+===================================================
+id    res    tc    rc    descr    
+A09     OK     5     5     adjacent: 3-node term (TC_OTHER)     
+
+===================================================
+id    res    tc    rc    descr    
+A10     OK     4     4     adjacent: third table joins the path of the padded side     
+
+===================================================
+id    res    tc    rc    descr    
+A11     OK     3     3     adjacent: two right joins, path of the first table     
+
+===================================================
+id    res    tc    rc    descr    
+A12     OK     4     4     adjacent: two right joins, path of the middle table     
+
+===================================================
+id    res    tc    rc    descr    
+A13     OK     3     3     adjacent: right join then left join, path of padded side     
+
+===================================================
+id    res    tc    rc    descr    
+A14     OK     2     2     adjacent: class hierarchy (all pw)     
+
+===================================================
+id    res    tc    rc    descr    
+A16     OK     5     5     adjacent: path IS NULL as join-class term with ON dummy     
+
+===================================================
+id    res    tc    rc    descr    
+A17     OK     2     2     adjacent: select-list path only, WHERE on plain padded col     
+
+===================================================
+id    res    tc    rc    descr    
+A18     OK     2     2     adjacent: nvl2 / case over path     
+
+===================================================
+id    res    tc    rc    descr    
+S01     OK     4     4     repro: path-only filter ON a /*+ use_hash */     
+
+===================================================
+id    res    tc    rc    descr    
+S02     OK     4     4     repro: path-only filter ON a /*+ use_merge */     
+
+===================================================
+id    res    tc    rc    descr    
+S03     OK     4     4     adjacent: path-only filter ON a /*+ use_nl */     
+
+===================================================
+id    res    tc    rc    descr    
+S04     OK     4     4     adjacent: path-only filter ON a no hint     
+
+===================================================
+id    res    tc    rc    descr    
+S05     OK     3     3     repro: path-only filter ON b /*+ use_hash */     
+
+===================================================
+id    res    tc    rc    descr    
+S06     OK     3     3     repro: path-only filter ON b /*+ use_merge */     
+
+===================================================
+id    res    tc    rc    descr    
+S07     OK     3     3     adjacent: path-only filter ON b /*+ use_nl */     
+
+===================================================
+id    res    tc    rc    descr    
+S08     OK     3     3     adjacent: path-only filter ON b no hint     
+
+===================================================
+id    res    tc    rc    descr    
+U01     OK     4     4     repro: exists subquery reads the path /*+ use_hash */     
+
+===================================================
+id    res    tc    rc    descr    
+U02     OK     4     4     repro: exists subquery reads the path /*+ use_merge */     
+
+===================================================
+id    res    tc    rc    descr    
+U03     OK     4     4     adjacent: exists subquery reads the path no hint     
+
+===================================================
+id    res    tc    rc    descr    
+U04     OK     1     1     repro: not exists subquery reads the path /*+ use_hash */     
+
+===================================================
+id    res    tc    rc    descr    
+U05     OK     1     1     repro: not exists subquery reads the path /*+ use_merge */     
+
+===================================================
+id    res    tc    rc    descr    
+U06     OK     1     1     adjacent: not exists subquery reads the path no hint     
+
+===================================================
+id    res    tc    rc    descr    
+U07     OK     1     1     adjacent: IN subquery correlated on the path     
+
+===================================================
+id    res    tc    rc    descr    
+U08     OK     9     9     adjacent: path expression IN (uncorrelated subquery)     
+
+===================================================
+id    res    tc    rc    descr    
+U09     OK     4     4     repro: path IN (uncorrelated subquery), dummy ON     
+
+===================================================
+id    res    tc    rc    descr    
+U10     OK     4     4     adjacent: U09 use_hash     
+
+===================================================
+id    res    tc    rc    descr    
+U11     OK     4     4     adjacent: U09 use_merge     
+
+===================================================
+id    res    tc    rc    descr    
+U12     OK     0     0     guard: scalar correlated subquery reads the path (join/other term)     
+
+===================================================
+id    res    tc    rc    descr    
+V01     OK     2     2     repro: inline view merged into the outer query     
+
+===================================================
+id    res    tc    rc    descr    
+L01     OK     2     2     guard: LEFT mirror of Q1     
+
+===================================================
+id    res    tc    rc    descr    
+L02     OK     4     4     guard: LEFT, sarg on path     
+
+===================================================
+id    res    tc    rc    descr    
+L03     OK     4     4     guard: LEFT, third table joins path of padded side     
+
+===================================================
+id    res    tc    rc    descr    
+L04     OK     3     3     guard: LEFT, nested path     
+
+===================================================
+id    res    tc    rc    descr    
+L05     OK     4     4     guard: LEFT, path IN (uncorrelated subquery)     
+
+===================================================
+id    res    tc    rc    descr    
+L06     OK     5     5     guard: LEFT, exists subquery reads the path     
+
+===================================================
+id    res    tc    rc    descr    
+G01     OK     3     3     guard: path of the preserved side (RIGHT on_node)     
+
+===================================================
+id    res    tc    rc    descr    
+G02     OK     1     1     guard: path of the preserved side joins a third table     
+
+===================================================
+id    res    tc    rc    descr    
+G03     OK     1     1     guard: path of the preserved side (LEFT outer side)     
+
+===================================================
+id    res    tc    rc    descr    
+G04     OK     1     1     guard: inner join only, path join term     
+
+===================================================
+id    res    tc    rc    descr    
+G05     OK     1     1     guard: comma join, path join term     
+
+===================================================
+id    res    tc    rc    descr    
+G06     OK     1     1     guard: null-rejecting path term (outer join becomes inner)     
+
+===================================================
+id    res    tc    rc    descr    
+G07     OK     1     1     guard: null-rejecting path join term     
+
+===================================================
+id    res    tc    rc    descr    
+G08     OK     2     2     guard: plain column version of Q1     
+
+===================================================
+id    res    tc    rc    descr    
+G09     OK     1     1     guard: no outer join, path sarg     
+
+===================================================
+id    res    tc    rc    descr    
+G10     OK     5     5     guard: path only in the select list     
+
+===================================================
+id    res    tc    rc    descr    
+G11     OK     4     4     guard: null-rejecting path sarg, dummy ON (plan becomes after-join, result kept)     
+
+===================================================
+0
+===================================================
+id    res    tc    rc    descr    
+P01     OK     2     2     adjacent: prepared, host variable in the path term     
+
+===================================================
+id    res    tc    rc    descr    
+P01     OK     2     2     adjacent: prepared, host variable in the path term     
+
+===================================================
+id    res    tc    rc    descr    
+P01     OK     2     2     adjacent: prepared, host variable in the path term     
+
+===================================================
+0
+===================================================
+id    res    tc    rc    descr    
+X01     OK     2     2     adjacent: XASL cache, 1st run     
+
+===================================================
+id    res    tc    rc    descr    
+X02     OK     2     2     adjacent: XASL cache, 2nd run     
+
+===================================================
+0
+0
+0
+0
+0
+0
+===================================================
+0
+0
+0
+0
