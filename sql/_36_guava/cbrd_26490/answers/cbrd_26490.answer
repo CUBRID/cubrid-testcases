@@ -1,0 +1,119 @@
+===================================================
+    
+Case 1: table-level unnamed FK to the PK resolves referential_index_name to the PK     
+
+===================================================
+0
+===================================================
+0
+===================================================
+attr_name    is_nullable    
+a     YES     
+b     NO     
+
+===================================================
+index_name    is_unique    is_reverse    class_name    owner_name    key_count    is_primary_key    is_foreign_key    filter_expression    have_function    status    referential_index_class_owner_name    referential_index_class_name    referential_index_name    delete_rule    update_rule    referential_match_option    index_type    comment    
+fk_p2_a     NO     NO     p2     DBA     1     NO     YES     null     NO     NORMAL INDEX     DBA     p2     pk_p2_b     RESTRICT     RESTRICT     NONE     BTREE     null     
+pk_p2_b     YES     NO     p2     DBA     1     YES     NO     null     NO     NORMAL INDEX     null     null     null     null     null     null     BTREE     null     
+
+===================================================
+b    a    
+
+===================================================
+0
+===================================================
+    
+Case 2: table-level named CONSTRAINT self-referencing FK to the PK     
+
+===================================================
+0
+===================================================
+0
+===================================================
+attr_name    is_nullable    
+a     YES     
+b     NO     
+
+===================================================
+index_name    is_unique    is_reverse    class_name    owner_name    key_count    is_primary_key    is_foreign_key    filter_expression    have_function    status    referential_index_class_owner_name    referential_index_class_name    referential_index_name    delete_rule    update_rule    referential_match_option    index_type    comment    
+fk_p3_a     NO     NO     p3     DBA     1     NO     YES     null     NO     NORMAL INDEX     DBA     p3     pk_p3_b     RESTRICT     RESTRICT     NONE     BTREE     null     
+pk_p3_b     YES     NO     p3     DBA     1     YES     NO     null     NO     NORMAL INDEX     null     null     null     null     null     null     BTREE     null     
+
+===================================================
+b    a    
+
+===================================================
+0
+===================================================
+    
+Case 3: ALTER TABLE ADD FOREIGN KEY self-referencing FK to the PK     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+attr_name    is_nullable    
+a     YES     
+b     NO     
+
+===================================================
+index_name    is_unique    is_reverse    class_name    owner_name    key_count    is_primary_key    is_foreign_key    filter_expression    have_function    status    referential_index_class_owner_name    referential_index_class_name    referential_index_name    delete_rule    update_rule    referential_match_option    index_type    comment    
+fk_p4_a     NO     NO     p4     DBA     1     NO     YES     null     NO     NORMAL INDEX     DBA     p4     pk_p4_b     RESTRICT     RESTRICT     NONE     BTREE     null     
+pk_p4_b     YES     NO     p4     DBA     1     YES     NO     null     NO     NORMAL INDEX     null     null     null     null     null     null     BTREE     null     
+
+===================================================
+b    a    
+
+===================================================
+0
+===================================================
+    
+Case 4: ALTER TABLE ADD CONSTRAINT self-referencing FK to the PK     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+attr_name    is_nullable    
+a     YES     
+b     NO     
+
+===================================================
+index_name    is_unique    is_reverse    class_name    owner_name    key_count    is_primary_key    is_foreign_key    filter_expression    have_function    status    referential_index_class_owner_name    referential_index_class_name    referential_index_name    delete_rule    update_rule    referential_match_option    index_type    comment    
+fk_p5_a     NO     NO     p5     DBA     1     NO     YES     null     NO     NORMAL INDEX     DBA     p5     pk_p5_b     RESTRICT     RESTRICT     NONE     BTREE     null     
+pk_p5_b     YES     NO     p5     DBA     1     YES     NO     null     NO     NORMAL INDEX     null     null     null     null     null     null     BTREE     null     
+
+===================================================
+b    a    
+
+===================================================
+0
+===================================================
+    
+Case 5: CREATE TABLE with an inline self-referencing FK on the column definition     
+
+===================================================
+0
+===================================================
+0
+===================================================
+attr_name    is_nullable    
+a     YES     
+b     NO     
+
+===================================================
+index_name    is_unique    is_reverse    class_name    owner_name    key_count    is_primary_key    is_foreign_key    filter_expression    have_function    status    referential_index_class_owner_name    referential_index_class_name    referential_index_name    delete_rule    update_rule    referential_match_option    index_type    comment    
+fk_p6_a     NO     NO     p6     DBA     1     NO     YES     null     NO     NORMAL INDEX     DBA     p6     pk_p6_b     RESTRICT     RESTRICT     NONE     BTREE     null     
+pk_p6_b     YES     NO     p6     DBA     1     YES     NO     null     NO     NORMAL INDEX     null     null     null     null     null     null     BTREE     null     
+
+===================================================
+b    a    
+
+===================================================
+0
