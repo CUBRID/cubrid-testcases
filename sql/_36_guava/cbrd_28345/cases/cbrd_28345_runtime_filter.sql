@@ -19,6 +19,12 @@
  *    Case 7:  a probe key that cannot be converted to the key type fails with the error of the nested loop join
  *    Case 8:  a table row joined to the rows of a view by object identity, where the key of every row is
  *             converted before it is looked up; result = nested loop join
+ *    Case 9:  composite key mixing a regular column and a SHARED column (TYPE_SHARED_ATTR_ID), serial and
+ *             parallel heap scans, stays on row RTF instead of misclassifying the local key as outer
+ *    Case 10: composite key mixing a regular column and object identity (TYPE_OID on DONT_REUSE_OID),
+ *             self-join and table-object join, serial and parallel heap scans
+ *    Case 11: VOBJ with slotid >= 256 against a UNION ALL view and SET/MULTISET/SEQUENCE literals against
+ *             disk-backed table columns, hashing elements consistently across in-memory and disk formats
  */
 
 drop view if exists v_obj;
@@ -98,3 +104,70 @@ select /*+ ORDERED USE_NL(w) */ b.ca, b.cb, w.ca, w.cb from t_obj_b b, v_obj w w
 
 drop view v_obj;
 drop table t_bld, t_prb, t_obj_a, t_obj_b;
+
+
+-- Case 9: composite key with TYPE_SHARED_ATTR_ID + TYPE_ATTR_ID (local non-ATTR_ID key must not use outer_val slot)
+drop table if exists t_sh_p, t_sh_b;
+create table t_sh_p (id int, s int shared 42, v int);
+insert into t_sh_p (id, v) select rownum, rownum from db_class a, db_class b limit 500;
+create table t_sh_b (id int, s int, v int);
+insert into t_sh_b select rownum, 42, rownum from db_class a, db_class b limit 100;
+update statistics on t_sh_p, t_sh_b with fullscan;
+
+evaluate 'Case 9: composite key with SHARED column and regular column, serial and parallel heap scans';
+set trace on;
+select /*+ recompile PARALLEL(0) ORDERED USE_HASH(b) */ mod(a.id, 5) as grp, count(*), sum(a.v) from t_sh_p a, t_sh_b b where a.id = b.id and a.s = b.s group by mod(a.id, 5) order by 1;
+show trace;
+set trace off;
+select /*+ ORDERED USE_HASH(b) */ mod(a.id, 5) as grp, count(*), sum(a.v) from t_sh_p a, t_sh_b b where a.id = b.id and a.s = b.s group by mod(a.id, 5) order by 1;
+select /*+ ORDERED USE_NL(b) */ mod(a.id, 5) as grp, count(*), sum(a.v) from t_sh_p a, t_sh_b b where a.id = b.id and a.s = b.s group by mod(a.id, 5) order by 1;
+
+
+-- Case 10: composite key with TYPE_OID (DONT_REUSE_OID) + TYPE_ATTR_ID (self-join and table-object join)
+drop table if exists t_oid_b, t_oid_p;
+create table t_oid_p (id int, v int) dont_reuse_oid;
+insert into t_oid_p select rownum, rownum from db_class a, db_class b limit 500;
+create table t_oid_b (id int, obj t_oid_p, v int);
+insert into t_oid_b select id, t_oid_p, v from t_oid_p where id <= 100;
+update statistics on t_oid_p, t_oid_b with fullscan;
+
+evaluate 'Case 10: composite key with TYPE_OID and regular column (self-join and table-object join)';
+set trace on;
+select /*+ recompile PARALLEL(0) ORDERED USE_HASH(b) */ mod(a.id, 5) as grp, count(*), sum(a.v) from t_oid_p a, t_oid_b b where a.id = b.id and a = b.obj group by mod(a.id, 5) order by 1;
+show trace;
+set trace off;
+select /*+ ORDERED USE_HASH(b) */ mod(a.id, 5) as grp, count(*), sum(a.v) from t_oid_p a, t_oid_b b where a.id = b.id and a = b.obj group by mod(a.id, 5) order by 1;
+select /*+ ORDERED USE_NL(b) */ mod(a.id, 5) as grp, count(*), sum(a.v) from t_oid_p a, t_oid_b b where a.id = b.id and a = b.obj group by mod(a.id, 5) order by 1;
+select /*+ ORDERED USE_HASH(b) */ mod(a.id, 5) as grp, count(*), sum(a.v) from t_oid_p a, t_oid_p b where a.id = b.id and a = b group by mod(a.id, 5) order by 1;
+select /*+ ORDERED USE_NL(b) */ mod(a.id, 5) as grp, count(*), sum(a.v) from t_oid_p a, t_oid_p b where a.id = b.id and a = b group by mod(a.id, 5) order by 1;
+
+
+-- Case 11: VOBJ with slotid >= 256 (non-zero disk_set bytes) and SET/MULTISET/SEQUENCE literal vs disk column
+drop view if exists v_obj_hi;
+drop table if exists t_obj_hi, t_obj_lo, t_col_p, t_col_b;
+create table t_obj_hi (ca int, cb int) dont_reuse_oid;
+insert into t_obj_hi select rownum, rownum * 10 from db_class a, db_class b limit 400;
+delete from t_obj_hi where ca <= 300;
+create table t_obj_lo (ca int, cb int) dont_reuse_oid;
+insert into t_obj_lo values (1, 100), (2, 200);
+create view v_obj_hi as select ca, cb from t_obj_hi union all select ca, cb from t_obj_lo;
+create table t_col_b (id int, s set(int), ms multiset(int), sq sequence(int));
+insert into t_col_b values (1, {16777216, 2}, {16777216, 16777216}, {16777216, 2}), (2, {33554432, 3}, {33554432, 3}, {33554432, 3}), (3, {50331648, 4}, {50331648, 4}, {50331648, 4});
+create table t_col_p (id int);
+insert into t_col_p values (1), (2), (3);
+update statistics on t_obj_hi, t_obj_lo, t_col_p, t_col_b with fullscan;
+
+evaluate 'Case 11: VOBJ with slotid >= 256 vs UNION ALL view and SET/MULTISET/SEQUENCE literal vs column';
+select /*+ ORDERED USE_HASH(w) */ mod(a.ca, 5) as grp, count(*), sum(a.cb) from t_obj_hi a, v_obj_hi w where a = w group by mod(a.ca, 5) order by 1;
+select /*+ ORDERED USE_NL(w) */ mod(a.ca, 5) as grp, count(*), sum(a.cb) from t_obj_hi a, v_obj_hi w where a = w group by mod(a.ca, 5) order by 1;
+select /*+ ORDERED USE_HASH(b) */ count(*), sum(b.id) from t_col_p p, t_col_b b where {p.id + 1, 16777216 * p.id} = b.s;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(b.id) from t_col_p p, t_col_b b where {p.id + 1, 16777216 * p.id} = b.s;
+select /*+ ORDERED USE_HASH(b) */ count(*), sum(b.id) from t_col_p p, t_col_b b where multiset{16777216 * p.id, case when p.id = 1 then 16777216 else p.id + 1 end} = b.ms;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(b.id) from t_col_p p, t_col_b b where multiset{16777216 * p.id, case when p.id = 1 then 16777216 else p.id + 1 end} = b.ms;
+select /*+ ORDERED USE_HASH(b) */ count(*), sum(b.id) from t_col_p p, t_col_b b where sequence{16777216 * p.id, p.id + 1} = b.sq;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(b.id) from t_col_p p, t_col_b b where sequence{16777216 * p.id, p.id + 1} = b.sq;
+select /*+ ORDERED USE_HASH(b) */ count(*) from t_col_p p, t_col_b b where sequence{p.id + 1, 16777216 * p.id} = b.sq;
+select /*+ ORDERED USE_NL(b) */ count(*) from t_col_p p, t_col_b b where sequence{p.id + 1, 16777216 * p.id} = b.sq;
+
+drop view v_obj_hi;
+drop table t_sh_p, t_sh_b, t_oid_b, t_oid_p, t_obj_hi, t_obj_lo, t_col_p, t_col_b;
