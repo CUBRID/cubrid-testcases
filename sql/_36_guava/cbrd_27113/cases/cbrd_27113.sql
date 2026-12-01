@@ -22,6 +22,15 @@
  *  they guard against a model that charges too much per row, per leaf page, or for a
  *  one-row probe.
  *
+ *  The fix also moved the extra leaf reads of an index skip scan, one per value of the
+ *  first key column, from fixed_io_cost to the per-probe side. Right after the fix this
+ *  sent Case 8 to a hash join. The later cost work caps the per-probe leaf reads of a
+ *  nested-loop inner index scan at the pages its probes can touch (the repeated-probe
+ *  saturation of CBRD-27094), and Case 8 is a nested loop again, the plan it had before
+ *  the fix. Case 8 is a regression guard, not a check of the fix: it fails when the skip
+ *  reads are charged per probe beyond that cap, or when the inner loses the skip scan,
+ *  and it does not fail on a build without the fix.
+ *
  *  Coverage:
  *    Case 1:  a selective non-covering predicate (400 of 20,000 rows) scans i_ic_fact_grp
  *    Case 2:  a non-selective non-covering predicate (two thirds of the rows) reads the
@@ -36,8 +45,11 @@
  *    Case 7:  8,000 probes of the non-covering i_ic_fact_dim, 20 heap rows a matching
  *             probe, go to a hash join, because each probe pays its heap rows
  *             (before the fix - idx-join through i_ic_fact_dim)
+ *    Case 8:  100 probes of a covering index skip scan over the 50 values of g stay a
+ *             nested loop, a regression guard (right after the fix - hash-join, before
+ *             the fix - the same nested loop, see above)
  */
-drop table if exists ic_heap, ic_sub, ic_fact, ic_dim, ic_drv, ic_wide, ic_d;
+drop table if exists ic_heap, ic_sub, ic_fact, ic_dim, ic_drv, ic_wide, ic_skip, ic_d;
 
 create table ic_d (n int primary key);
 insert into ic_d values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9);
@@ -62,6 +74,13 @@ create table ic_drv (id int primary key, k int, j int, flag int);
 -- of one k span about 11 of them
 create table ic_wide (id int primary key, k int, j int, v varchar(600));
 create index i_ic_wide_kvj on ic_wide (k, v, j);
+-- ic_skip: 20,000 rows, 773 heap pages, 50 values of g and 50 rows per k. Its key (g, k, v) holds the
+-- same 512-byte digests as ic_wide, so i_ic_skip_gkv has about 1,050 leaf pages, and a range on k
+-- alone is read by index skip scan, one range for each of the 50 values of g. The index must be
+-- large because the per-probe leaf reads of Case 8 are capped at the index pages: with a 45-page
+-- index the skip reads hardly change the cost of the nested loop
+create table ic_skip (id int primary key, g int, k int, v varchar(600));
+create index i_ic_skip_gkv on ic_skip (g, k, v);
 
 -- ic_dim: 1,000 rows, grp = id mod 50
 insert into ic_dim
@@ -97,7 +116,14 @@ insert into ic_drv
 select x.id, mod (x.id * 7, 100), mod (x.id * 13, 200), mod (x.id, 100)
 from (select a.n + 10 * b.n + 100 * c.n + 1000 * e.n as id from ic_d a, ic_d b, ic_d c, ic_d e) x;
 
-update statistics on ic_dim, ic_fact, ic_sub, ic_heap, ic_drv, ic_wide with fullscan;
+-- ic_skip: g = id mod 50 and k = id div 50 (k 0..399)
+insert into ic_skip
+select x.id, mod (x.id, 50), x.id div 50,
+       sha2 (x.id, 512) || sha2 (x.id + 1, 512) || sha2 (x.id + 2, 512) || sha2 (x.id + 3, 512)
+from (select a.n + 10 * b.n + 100 * c.n + 1000 * e.n + 10000 * f.n as id
+      from ic_d a, ic_d b, ic_d c, ic_d e, ic_d f where f.n < 2) x;
+
+update statistics on ic_dim, ic_fact, ic_sub, ic_heap, ic_drv, ic_wide, ic_skip with fullscan;
 
 select count(*) from ic_dim;
 select count(*) from ic_fact;
@@ -105,6 +131,7 @@ select count(*) from ic_sub;
 select count(*) from ic_heap;
 select count(*) from ic_drv;
 select count(*) from ic_wide;
+select count(*) from ic_skip;
 
 -- Cases 1 to 4 count pad, which is in no index, so their index scans fetch the heap
 evaluate 'Case 1: selective non-covering predicate; result = iscan on i_ic_fact_grp';
@@ -150,4 +177,13 @@ select /*+ recompile */ count(ft.pad), sum(ft.id)
 from ic_drv dr, ic_fact ft
 where dr.id = ft.dim_id and dr.flag < 80;
 
-drop table ic_heap, ic_sub, ic_fact, ic_dim, ic_drv, ic_wide, ic_d;
+-- the join term o.j = s.k + 0 is not a key term of i_ic_skip_gkv, so every probe reads the same range k 65 to 66 by index
+-- skip scan, and k and v are in the index (covering). INDEX_SS (s) only allows the skip scan, the join
+-- method is still a cost decision. flag = 5 keeps 100 outer rows, 50 of them match 50 rows each
+evaluate 'Case 8: 100 probes of a covering index skip scan inner; result = nl-join, inner iscan on i_ic_skip_gkv (index skip scan)';
+--@queryplan
+select /*+ recompile INDEX_SS(s) */ count(s.v), sum(s.k)
+from ic_drv o, ic_skip s
+where o.j = s.k + 0 and s.k between 65 and 66 and o.flag = 5;
+
+drop table ic_heap, ic_sub, ic_fact, ic_dim, ic_drv, ic_wide, ic_skip, ic_d;
