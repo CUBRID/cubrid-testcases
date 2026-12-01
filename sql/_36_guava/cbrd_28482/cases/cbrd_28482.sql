@@ -1,13 +1,15 @@
 /**
  *  This test case verifies CBRD-28482: Add the CAS statement cache to reuse a closed statement compilation when the same SQL is prepared again
  *
- *  The CAS keeps the compilation of a statement that the client closes and gives it to the next PREPARE of the same
- *  text on the same connection. The results must stay those of a new compilation. CTP runs each statement and closes
- *  it, so a statement that runs right after a run of the same text takes the kept compilation, unless a statement
- *  between them empties what the CAS keeps: any statement other than SELECT, INSERT, UPDATE, DELETE, MERGE, CALL,
- *  COMMIT and ROLLBACK, an evaluate label included, and a login. A statement that reads or assigns a session
- *  variable is never kept. Each case therefore runs its label before the statements that it compares, and runs a
- *  statement before the change that the case checks and again after it.
+ *  The CAS keeps the compilation of a statement that the client closes, when the same text was prepared before on the
+ *  connection, and gives it to the next PREPARE of the same text on the same connection. The results must stay those
+ *  of a new compilation. CTP runs each statement and closes it, so from the third run of a text on, a run takes the
+ *  compilation that the run before it left, unless a statement between them empties what the CAS keeps: any statement
+ *  other than SELECT, INSERT, UPDATE, DELETE, MERGE, CALL, COMMIT and ROLLBACK, an evaluate label included, and a
+ *  login. Those keep the record of the texts prepared before, so a text that ran before them is kept again from its
+ *  next run. A statement that reads or assigns a session variable is never kept. Each case therefore runs its label
+ *  before the statements that it compares, and runs a statement twice before the change that the case checks and
+ *  again after it.
  *
  *  Coverage:
  *    Case 1:  one SELECT run with INT, VARCHAR, SMALLINT, DOUBLE and NULL bind values returns the row of each value
@@ -95,15 +97,22 @@ $int, $11
 delete from t28482_a where id = ?;
 $int, $12
 delete from t28482_a where id = ?;
+-- the third DELETE, MERGE and SELECT FOR UPDATE run on the compilation that the second one left, and change no row
+$int, $99
+delete from t28482_a where id = ?;
 select id, v from t28482_a order by id;
 $int, $2, $varchar, $m2
 merge into t28482_a t using (select cast(? as int) as id, cast(? as varchar(20)) as v from db_root) s on (t.id = s.id) when matched then update set t.v = s.v when not matched then insert values (s.id, s.v);
 $int, $13, $varchar, $m13
 merge into t28482_a t using (select cast(? as int) as id, cast(? as varchar(20)) as v from db_root) s on (t.id = s.id) when matched then update set t.v = s.v when not matched then insert values (s.id, s.v);
+$int, $2, $varchar, $m2
+merge into t28482_a t using (select cast(? as int) as id, cast(? as varchar(20)) as v from db_root) s on (t.id = s.id) when matched then update set t.v = s.v when not matched then insert values (s.id, s.v);
 select id, v from t28482_a order by id;
 $int, $1
 select id, v from t28482_a where id = ? for update;
 $int, $13
+select id, v from t28482_a where id = ? for update;
+$int, $2
 select id, v from t28482_a where id = ? for update;
 commit;
 evaluate 'Case 4: the same SELECT reads the committed row, and after a ROLLBACK does not read the rolled back row';
