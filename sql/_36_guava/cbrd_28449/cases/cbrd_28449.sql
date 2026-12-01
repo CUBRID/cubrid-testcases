@@ -1,5 +1,5 @@
--- CBRD-28449: ORDER BY on an INT expression is dropped when the expression is compared with a FLOAT constant
--- CBRD-28441: an INT or NUMERIC column compared with a FLOAT constant is replaced by the constant in other terms
+-- CBRD-28449: an INT or NUMERIC column or expression compared with a FLOAT constant is taken as fixed to one value,
+-- so the ORDER BY on it is dropped and the column is replaced by the constant in other terms
 --
 -- An INTEGER (or NUMERIC of precision above 6) operand is converted to FLOAT when it is compared with a FLOAT
 -- constant, so distinct values like 16777216 and 16777217 both match cast (16777216 as float). Such a term does
@@ -12,9 +12,9 @@
 -- output order.
 --
 -- Covers:
---   - INT expression = FLOAT constant (CBRD-28449 repro): i + 0, abs (i), FLOAT literal, constant on the left,
+--   - INT expression = FLOAT constant (CBRD-28449 Q1, Q2): i + 0, abs (i), FLOAT literal, constant on the left,
 --     IN list, GROUP BY, derived table, view, NUMERIC(10,2) expression; the ORDER BY stays
---   - INT column = FLOAT constant (CBRD-28441 repro): the column is not replaced in i <> 16777216, the ORDER BY
+--   - INT column = FLOAT constant (CBRD-28449 Q3 to Q5): the column is not replaced in i <> 16777216, the ORDER BY
 --     stays; NUMERIC(10,2) column the same; UPDATE and DELETE with the same terms
 --   - host variable: a FLOAT bind keeps the ORDER BY, an integer, DOUBLE or string bind drops it
 --   - dropped: INT expression compared with an integer, DOUBLE, MONETARY or string constant, SMALLINT and
@@ -67,15 +67,15 @@ show trace;
 select cast (n as numeric (10, 2)), id from tx where cast (n as numeric (10, 2)) = cast (16777216 as float) order by 1 desc, 2;
 show trace;
 
--- CBRD-28441 Q1: i is not replaced by 16777216 in i <> 16777216, two rows
+-- CBRD-28449 Q3: i is not replaced by 16777216 in i <> 16777216, two rows
 select i, id from tx where i = cast (16777216 as float) and i <> 16777216 order by 2;
 show trace;
 
--- CBRD-28441 Q2: the ORDER BY on the column stays
+-- CBRD-28449 Q4: the ORDER BY on the column stays
 select i, id from tx where i = cast (16777216 as float) order by i desc, 2;
 show trace;
 
--- CBRD-28441 Q3: NUMERIC(10,2) column, one row
+-- CBRD-28449 Q5: NUMERIC(10,2) column, one row
 select n, id from tn where n = cast (16777216 as float) and n <> 16777216;
 show trace;
 
