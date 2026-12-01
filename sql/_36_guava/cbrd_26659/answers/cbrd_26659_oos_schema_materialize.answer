@@ -1,0 +1,77 @@
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+0
+===================================================
+1
+===================================================
+    
+Case 1: under add_column_update_hard_default=yes, ADD of an INT NOT NULL column without DEFAULT fills 0 and keeps the two values out of row     
+
+===================================================
+0
+===================================================
+0
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    note    hard_col    has_oos    
+1     5000     03aeb7ff569596387f82b403603e297f     4600     4f3a970f7949babaa5d9f0e90b4f8306     base     0     1     
+
+===================================================
+attr_name    def_order    data_type    is_nullable    default_value    
+id     0     INTEGER     NO     null     
+a     1     VARBIT     YES     null     
+b     2     VARBIT     YES     null     
+note     3     STRING     YES     null     
+hard_col     4     INTEGER     NO     null     
+
+===================================================
+    
+Case 2: after an ADD with a DEFAULT under yes, the record of t_mat_grow holds its values in the row, and under no an ADD of an INT NOT NULL column without DEFAULT is rejected with an error and adds no column; result = error     
+
+===================================================
+0
+===================================================
+0
+===================================================
+Error:-1063
+===================================================
+attr_name    def_order    data_type    is_nullable    
+id     0     INTEGER     NO     
+a     1     VARBIT     YES     
+grow_data     2     VARBIT     NO     
+
+===================================================
+id    octet_length(a)    md5(a)    octet_length(grow_data)    md5(grow_data)    has_oos    
+1     3000     cb4f70a0c259c887b187024f581c724e     2500     847ae4748d1af6ef3a72fd7d99fb049e     0     
+
+===================================================
+    
+Case 3: under add_column_update_hard_default=yes, the same ADD fills 0, and its UPDATE writes the default into the record, which then holds a value out of row     
+
+===================================================
+0
+===================================================
+0
+===================================================
+id    octet_length(a)    md5(a)    octet_length(grow_data)    md5(grow_data)    hard_col    has_oos    
+1     3000     cb4f70a0c259c887b187024f581c724e     2500     847ae4748d1af6ef3a72fd7d99fb049e     0     1     
+
+===================================================
+attr_name    def_order    data_type    is_nullable    
+id     0     INTEGER     NO     
+a     1     VARBIT     YES     
+grow_data     2     VARBIT     NO     
+hard_col     3     INTEGER     NO     
+
+===================================================
+attr_name    default_value    
+hard_col     null     
+
+===================================================
+0
+===================================================
+0
