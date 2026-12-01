@@ -160,5 +160,15 @@ select c_o, s, count(*)
 from (select c_id, count(o_id) as c_o, sum(1) as s from t_cust left outer join t_ord on c_id = o_cust group by c_id) x
 group by c_o, s order by 1, 2;
 
+-- T15: an aggregate before another conjunct or operand does not hide it: COUNT (DISTINCT) after SUM in HAVING keeps the
+-- block (a nation has two distinct o_cmt), and a column of t_ord read after an aggregate (o_id * 0, the same
+-- value in every row) is not lost
+--@queryplan
+select c_nat, sum(o_amount) from t_cust, t_ord where c_id = o_cust group by c_nat having sum(o_amount) > 0 and count(distinct o_cmt) > 3 order by 1;
+--@queryplan
+select c_nat, sum(o_amount) from t_cust, t_ord where c_id = o_cust group by c_nat having sum(o_amount) > 0 and o_id * 0 = 0 order by 1;
+--@queryplan
+select c_nat, sum(o_amount) + abs(o_id) * 0 from t_cust, t_ord where c_id = o_cust group by c_nat order by 1;
+
 drop table t_li, t_val, t_key;
 drop table t_ord, t_cust, t_nat;

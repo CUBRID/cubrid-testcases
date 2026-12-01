@@ -1581,6 +1581,76 @@ temp(group by)
 Query stmt:
 select x.c_o, x.s, count(*) from (select count(t_ord.o_id) as [c_o], sum(?) as [s] from t_cust t_cust left outer join t_ord t_ord on t_cust.c_id=t_ord.o_cust group by t_cust.c_id) x (c_o, s) group by x.c_o, x.s
 ===================================================
+c_nat    sum(o_amount)    
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: idx-join (inner join)
+                              outer: sscan
+                                         class: t_cust node[?]
+                                         cost:  ? card ?
+                              inner: iscan
+                                         class: t_ord node[?]
+                                         index: fk_t_ord_o_cust term[?]
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_cust.c_nat, sum(t_ord.o_amount) from t_cust t_cust, t_ord t_ord where t_cust.c_id=t_ord.o_cust group by t_cust.c_nat having count(distinct t_ord.o_cmt)>? and sum(t_ord.o_amount)>? order by ?
+===================================================
+c_nat    sum(o_amount)    
+1     529669     
+2     488575     
+3     498871     
+4     509070     
+5     519473     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: idx-join (inner join)
+                              outer: sscan
+                                         class: t_cust node[?]
+                                         cost:  ? card ?
+                              inner: iscan
+                                         class: t_ord node[?]
+                                         index: fk_t_ord_o_cust term[?]
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_cust.c_nat, sum(t_ord.o_amount) from t_cust t_cust, t_ord t_ord where t_cust.c_id=t_ord.o_cust group by t_cust.c_nat having t_ord.o_id*?=? and sum(t_ord.o_amount)>? order by ?
+===================================================
+c_nat    sum(o_amount)+ abs(o_id)*0    
+1     529669     
+2     488575     
+3     498871     
+4     509070     
+5     519473     
+
+Query plan:
+temp(group by)
+    subplan: idx-join (inner join)
+                 outer: sscan
+                            class: t_cust node[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: t_ord node[?]
+                            index: fk_t_ord_o_cust term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_cust.c_nat, sum(t_ord.o_amount)+ abs(t_ord.o_id)*? from t_cust t_cust, t_ord t_ord where t_cust.c_id=t_ord.o_cust group by t_cust.c_nat
+===================================================
 0
 ===================================================
 0
