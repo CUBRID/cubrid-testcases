@@ -3,8 +3,9 @@
  *
  *  A DESC first ORDER BY or GROUP BY column used to turn the parallel index scan off even when the sort is not done
  *  by the index. The parallel scan check no longer refuses an index scan for that reason alone: an ORDER BY skipped
- *  by the index still keeps the scan serial, and a GROUP BY skipped by the index runs in parallel since CBRD-27664
- *  (ascending) and CBRD-27728 (DESC first column).
+ *  by the index still keeps the scan serial, and a GROUP BY skipped by the index with plain aggregates such as
+ *  count (*) runs in parallel since CBRD-27664 (ascending) and CBRD-27728 (DESC first column). With an aggregate
+ *  such as COUNT (DISTINCT ...) it still runs serially.
  *
  *  The name prefix groups (Char000 .. Char009) have different sizes, so ORDER BY count DESC and ASC give different
  *  orders. CTP masks digits, so the proof of a parallel scan is the parallel workers line under the index SCAN line of
@@ -17,7 +18,7 @@
  *    Case 3: ORDER BY group key DESC, not skipped, runs a parallel index scan
  *    Case 4: GROUP BY expression DESC, not skipped, runs a parallel index scan
  *    Case 5: ORDER BY skipped by a descending index scan stays serial even with a PARALLEL hint, rows in descending order (control)
- *    Case 6: GROUP BY skipped by a descending index scan runs in parallel since CBRD-27728, groups in descending order
+ *    Case 6: GROUP BY skipped by a descending index scan, with count (*), runs in parallel since CBRD-27728, groups in descending order
  *    Case 7: ORDER BY skipped by an ascending index scan stays serial even with a PARALLEL hint, rows in ascending order (control)
  *    Case 8: a query without GROUP BY, ORDER BY first column DESC, not skipped, runs a parallel index scan
  *    Case 9: ORDER BY the index key DESC and then a column outside the index, so the index cannot skip the sort,
