@@ -35,6 +35,11 @@
  *  at its first key, under the leaf. The subqueries run before the inputs now: with no key in the
  *  range the subquery still runs once, as it does over a nested loop join (case 2).
  *
+ *  Case 15: a derived table is such a block too, so an uncorrelated subquery of the WHERE clause
+ *  runs before the derived tables of its query block, which ran first before. A statement sees
+ *  the order only when one of the two assigns a session variable the other reads. A subquery of
+ *  the select list runs after the derived tables, as before.
+ *
  *  Coverage:
  *    Case 1:  table subquery in a key filter (NOT IN, ALL, SOME, NULL, empty set)
  *    Case 2:  a table subquery runs once when no key reaches the key filter
@@ -50,6 +55,7 @@
  *    Case 12: a table subquery that reads an outer block's table runs when a row reaches it
  *    Case 13: a stored function in an ON condition and the covering scans of the join
  *    Case 14: a subquery in a key filter of a hash join or merge join input runs before the inputs
+ *    Case 15: an uncorrelated WHERE subquery runs before the derived tables of its query block
  */
 
 drop table if exists t_key, t_left, t_right, t_tree, t_big, t_ref, t_obj;
@@ -231,6 +237,17 @@ with w as (select b from t_key where c = 1 and b > 3) select /*+ recompile order
 with w as (select b from t_key where c = 1 and b > 3) select /*+ recompile ordered use_nl */ k.a, k.b, r.b from t_key k, t_right r where k.a = r.a and k.a >= 2 and k.b not in (select b from w) order by 1, 2, 3;
 select /*+ recompile ordered use_hash */ k.a, r.b from t_key k, t_right r where k.a = r.a and k.a > 100 and k.b not in (select s_join.next_value from db_root) order by 1, 2;
 select s_join.next_value from db_root;
+
+
+evaluate 'Case 15: an uncorrelated WHERE subquery runs before the derived tables of its query block; it reads 0 for the variable the derived table sets to 1: 1 row (x = 1), then no row; the derived table reads the 5 the subquery assigned: no row; a select list subquery runs after the derived table: (1, 1)';
+set @v_a = 0;
+select /*+ recompile */ d.x from (select @v_a := @v_a + 1 as x from db_root) d where d.x > (select @v_a from db_root);
+set @v_b = 0;
+select /*+ recompile */ d.x from (select @v_b := @v_b + 1 as x from db_root) d where d.x in (select @v_b from db_root);
+set @v_e = 0;
+select /*+ recompile */ d.x from (select @v_e + 0 as x from db_root) d where d.x < (select @v_e := @v_e + 5 from db_root);
+set @v_c = 0;
+select /*+ recompile */ d.x, (select @v_c from db_root) from (select @v_c := @v_c + 1 as x from db_root) d;
 
 drop function f_same;
 drop serial s_cnt;
