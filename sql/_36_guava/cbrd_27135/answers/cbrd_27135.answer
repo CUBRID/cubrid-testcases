@@ -292,7 +292,7 @@ Query Plan:
 
   TABLE SCAN (t)
 
-  rewritten query: select count(*), min(t.r), max(t.r), sum(case when t.r<>t.rn+ cast(? as bigint) then ? else ? end) from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [rn], rownum+ cast(? as bigint) as [r], [dba.px_rn].id from [dba.px_rn] [dba.px_rn]) t (rn, r, id)
+  rewritten query: select count(*), min(t.r), max(t.r), sum(case when t.r=t.rn+ cast(? as bigint) then ? else ? end) from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [rn], rownum+ cast(? as bigint) as [r], [dba.px_rn].id from [dba.px_rn] [dba.px_rn]) t (rn, r, id)
 
 
 Trace Statistics:
@@ -549,7 +549,7 @@ Query Plan:
 
   TABLE SCAN (t)
 
-  rewritten query: select count(*), sum(case when t.a<>t.b then ? else ? end), min(t.a), max(t.b), count(distinct t.a) from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [a], rownum as [b], [dba.px_rn].id from [dba.px_rn] [dba.px_rn]) t (a, b, id)
+  rewritten query: select count(*), sum(case when t.a=t.b then ? else ? end), min(t.a), max(t.b), count(distinct t.a) from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [a], rownum as [b], [dba.px_rn].id from [dba.px_rn] [dba.px_rn]) t (a, b, id)
 
 
 Trace Statistics:
@@ -1003,7 +1003,7 @@ Query Plan:
 
   TABLE SCAN (t)
 
-  rewritten query: select count(*), count(distinct t.rn), min(t.rn), max(t.rn), sum(t.rn), sum(case when t.rnb<>t.rn then ? else ? end), count(t.big), max( char_length(t.big)) from (select /*+ NO_MERGE PARALLEL(?) */ [dba.px_big].big, rownum as [rn], [dba.px_big].id, rownum as [rnb] from [dba.px_big] [dba.px_big]) t (big, rn, id, rnb)
+  rewritten query: select count(*), count(distinct t.rn), min(t.rn), max(t.rn), sum(t.rn), sum(case when t.rnb=t.rn then ? else ? end), count(t.big), max( char_length(t.big)) from (select /*+ NO_MERGE PARALLEL(?) */ [dba.px_big].big, rownum as [rn], [dba.px_big].id, rownum as [rnb] from [dba.px_big] [dba.px_big]) t (big, rn, id, rnb)
 
 
 Trace Statistics:

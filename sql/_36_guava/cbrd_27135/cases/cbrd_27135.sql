@@ -116,10 +116,10 @@ from (select count(*) c from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ id from px
 
 evaluate 'Case 8: ROWNUM and ROWNUM + 1 together; result = row by row, no row with r <> rn + 1, same as serial';
 -- the plain rn would pass on its own, so only the expression r keeps it row by row
-select /*+ recompile */ count(*) c, min(r) mn, max(r) mx, sum(case when r <> rn + 1 then 1 else 0 end) bad
+select /*+ recompile */ count(*) c, min(r) mn, max(r) mx, sum(case when r = rn + 1 then 0 else 1 end) bad
 from (select /*+ PARALLEL(8) NO_MERGE */ rownum rn, rownum + 1 r, id from px_rn) t;
 show trace;
-select /*+ recompile */ count(*) c, min(r) mn, max(r) mx, sum(case when r <> rn + 1 then 1 else 0 end) bad
+select /*+ recompile */ count(*) c, min(r) mn, max(r) mx, sum(case when r = rn + 1 then 0 else 1 end) bad
 from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ rownum rn, rownum + 1 r, id from px_rn) t;
 
 evaluate 'Case 9: ROWNUM in a CASE condition; result = row by row, one first row, same as serial';
@@ -182,10 +182,10 @@ from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ rownum rn, id from px_pt where row
 
 evaluate 'Case 15: two plain ROWNUM columns; result = mergeable list, a = b on every row, same as serial';
 -- the merge writes the number into every pass-through ROWNUM column of a row
-select /*+ recompile */ count(*) c, sum(case when a <> b then 1 else 0 end) bad, min(a) mn, max(b) mx, count(distinct a) d
+select /*+ recompile */ count(*) c, sum(case when a = b then 0 else 1 end) bad, min(a) mn, max(b) mx, count(distinct a) d
 from (select /*+ PARALLEL(8) NO_MERGE */ rownum a, rownum b, id from px_rn) t;
 show trace;
-select /*+ recompile */ count(*) c, sum(case when a <> b then 1 else 0 end) bad, min(a) mn, max(b) mx, count(distinct a) d
+select /*+ recompile */ count(*) c, sum(case when a = b then 0 else 1 end) bad, min(a) mn, max(b) mx, count(distinct a) d
 from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ rownum a, rownum b, id from px_rn) t;
 
 evaluate 'Case 16: WHERE ROWNUM = 1 and ROWNUM = 3 are no upper bound; result = row by row, one row each';
@@ -304,11 +304,11 @@ set trace on;
 evaluate 'Case 23: rows with a value longer than a page before two ROWNUM columns; result = numbers 1..N on every row, same as serial';
 -- rn and rnb follow big in the select list, so the merge writes them after the long value
 select /*+ recompile */ count(*) c, count(distinct rn) d, min(rn) mn, max(rn) mx, sum(rn) sm,
-       sum(case when rnb <> rn then 1 else 0 end) bad, count(big) wide, max(length(big)) len
+       sum(case when rnb = rn then 0 else 1 end) bad, count(big) wide, max(length(big)) len
 from (select /*+ PARALLEL(8) NO_MERGE */ big, rownum rn, id, rownum rnb from px_big) t;
 show trace;
 select /*+ recompile */ count(*) c, count(distinct rn) d, min(rn) mn, max(rn) mx, sum(rn) sm,
-       sum(case when rnb <> rn then 1 else 0 end) bad, count(big) wide, max(length(big)) len
+       sum(case when rnb = rn then 0 else 1 end) bad, count(big) wide, max(length(big)) len
 from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ big, rownum rn, id, rownum rnb from px_big) t;
 
 set trace off;
