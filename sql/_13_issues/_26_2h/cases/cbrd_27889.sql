@@ -8,6 +8,12 @@
  *  row whose condition is not true was kept whether it had a match or not. Now the ON condition
  *  alone decides the match, and the condition is checked on the outer row that has no match.
  *
+ *  A NOT IN subquery becomes the same ANTI JOIN only when neither of its two sides can be NULL:
+ *  a NULL on either side makes NOT IN not true and removes the outer row, where an ANTI JOIN keeps
+ *  it. A column is taken as never NULL when it is declared NOT NULL or when another WHERE condition
+ *  rejects its NULL. Otherwise NOT IN stays a nested subquery. Cases 10 to 13 print their plans
+ *  to show which.
+ *
  *  t1 (c1)     = (1), (2), (3), (4), (5)
  *  t2 (c1, c2) = (1, 1), (3, 1), (4, 5)   outer joined on t2.c1 = t1.c1, no row for 2 and 5
  *  t3 (c1, c2) = (1, 2), (2, 9)           NOT EXISTS on t3.c1 = t1.c1, a match for 1 and 2
@@ -16,6 +22,12 @@
  *  t8 (c1, c2) = (5, 7)                   a row only for t7.c1 = 5
  *  t9 (c1)     = (2), (3)
  *  t10 (c1)    = (0), (1)                 NOT EXISTS on t10.c1 = nvl (t8.c2, 1)
+ *
+ *  nn_drv (c1 not null, c2) = (1, 0), (2, 0), (3, 0), (4, 0), (5, null)   cases 10 and 11
+ *  nn_sub (c1 not null)     = (1), (2)                NOT IN on nn_sub.c1, a match for 1 and 2
+ *  nl_drv (c1, c2)          = the rows of nn_drv     cases 12 and 13, nullable columns
+ *  nl_sub (c1)              = the rows of nn_sub
+ *  oj (c1, c2)              = (1, 1), (3, 1), (4, 5)  outer joined on oj.c1 = nn_drv.c1 or nl_drv.c1
  *
  *  Coverage:
  *  1    a WHERE condition with no subquery, rows with and without a match and with the
@@ -28,6 +40,14 @@
  *  7    the outer rows repeat, so the ANTI JOIN answers them from memoize
  *  8    an ON condition of the ANTI JOIN that reads three tables still decides the match
  *  9    a WHERE condition that joins another table with the table an outer join fills with NULL
+ *  10   NOT IN over NOT NULL columns becomes the ANTI JOIN, with a WHERE condition after a
+ *       LEFT OUTER JOIN, rows with and without a match and with the condition true, NULL and false
+ *  11   the same NOT IN with a RIGHT OUTER JOIN, the condition is IS NULL on the table it fills
+ *       with NULL
+ *  12   NOT IN over nullable columns whose NULL another WHERE condition rejects becomes the
+ *       ANTI JOIN too
+ *  13   NOT IN over nullable columns with nothing that rejects their NULL stays a nested
+ *       subquery - a control, the same result before and after the fix
  */
 
 drop table if exists t1, t2, t3, t4, t5, t6, t7, t8, t9, t10;
@@ -101,4 +121,45 @@ select /*+ recompile */ t7.c1 as t7_c1 from t7 left outer join t8 on t8.c1 = t7.
  where t9.c1 = nvl (t8.c2, 2) and t9.c1 = t7.c2
    and not exists (select 1 from t10 where t10.c1 = nvl (t8.c2, 1));
 
+-- Cases 10 to 13 read tables of their own: NOT IN becomes an ANTI JOIN only over columns that cannot be NULL
+drop table if exists nn_drv, nn_sub, nl_drv, nl_sub, oj;
+create table nn_drv (c1 int not null, c2 int);
+create table nn_sub (c1 int not null);
+create table nl_drv (c1 int, c2 int);
+create table nl_sub (c1 int);
+create table oj (c1 int, c2 int);
+insert into nn_drv values (1, 0), (2, 0), (3, 0), (4, 0), (5, null);
+insert into nn_sub values (1), (2);
+insert into nl_drv select c1, c2 from nn_drv;
+insert into nl_sub select c1 from nn_sub;
+insert into oj values (1, 1), (3, 1), (4, 5);
+
+
+evaluate 'Case 10: NOT IN over NOT NULL columns runs as the ANTI JOIN; only the nn_drv rows with no nn_sub match and a true condition stay';
+--@queryplan
+select /*+ recompile */ nn_drv.c1 as drv_c1, oj.c2 as oj_c2 from nn_drv left outer join oj on oj.c1 = nn_drv.c1
+ where nn_drv.c1 not in (select nn_sub.c1 from nn_sub) and (oj.c2 = 1 or nn_drv.c2 is null) order by 1;
+
+
+evaluate 'Case 11: the NOT IN of case 10 with a RIGHT OUTER JOIN and oj.c1 is null; only the nn_drv row with no oj row and no nn_sub match stays';
+--@queryplan
+select /*+ recompile */ nn_drv.c1 as drv_c1, oj.c1 as oj_c1 from oj right outer join nn_drv on oj.c1 = nn_drv.c1
+ where nn_drv.c1 not in (select nn_sub.c1 from nn_sub) and oj.c1 is null order by 1;
+
+
+-- unlike case 13, nl_drv.c1 > 0 and nl_sub.c1 > 0 reject the NULL of the two nullable columns
+evaluate 'Case 12: NOT IN over nullable columns whose NULL a WHERE condition rejects runs as the ANTI JOIN; only the nl_drv rows with no nl_sub match and a true condition stay';
+--@queryplan
+select /*+ recompile */ nl_drv.c1 as drv_c1, oj.c2 as oj_c2 from nl_drv left outer join oj on oj.c1 = nl_drv.c1
+ where nl_drv.c1 > 0 and nl_drv.c1 not in (select nl_sub.c1 from nl_sub where nl_sub.c1 > 0)
+   and (oj.c2 = 1 or nl_drv.c2 is null) order by 1;
+
+
+-- the condition of case 13 is true on another row than in case 12, so its rows differ from those of case 12
+evaluate 'Case 13: NOT IN over nullable columns stays a nested subquery (control); only the nl_drv rows with no nl_sub match and a true condition stay';
+--@queryplan
+select /*+ recompile */ nl_drv.c1 as drv_c1, oj.c2 as oj_c2 from nl_drv left outer join oj on oj.c1 = nl_drv.c1
+ where nl_drv.c1 not in (select nl_sub.c1 from nl_sub) and (oj.c2 = 5 or nl_drv.c2 is null) order by 1;
+
 drop table t1, t2, t3, t4, t5, t6, t7, t8, t9, t10;
+drop table nn_drv, nn_sub, nl_drv, nl_sub, oj;

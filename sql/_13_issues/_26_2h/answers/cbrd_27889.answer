@@ -120,3 +120,161 @@ t7_c1
 
 ===================================================
 0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+2
+===================================================
+5
+===================================================
+2
+===================================================
+3
+===================================================
+    
+Case 10: NOT IN over NOT NULL columns runs as the ANTI JOIN; only the nn_drv rows with no nn_sub match and a true condition stay     
+
+===================================================
+drv_c1    oj_c2    
+3     1     
+5     null     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (anti join)
+                 edge:  term[?]
+                 outer: nl-join (left outer join)
+                            edge:  term[?]
+                            outer: sscan
+                                       class: nn_drv node[?]
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: oj node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: nn_sub node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select nn_drv.c?, oj.c? from nn_drv nn_drv left outer join oj oj on oj.c?=nn_drv.c? anti join nn_sub nn_sub on nn_drv.c?=nn_sub.c? where ((oj.c?= ?:? ) or nn_drv.c? is null ) order by ?
+===================================================
+    
+Case 11: the NOT IN of case 10 with a RIGHT OUTER JOIN and oj.c1 is null; only the nn_drv row with no oj row and no nn_sub match stays     
+
+===================================================
+drv_c1    oj_c1    
+5     null     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (anti join)
+                 edge:  term[?]
+                 outer: nl-join (left outer join)
+                            edge:  term[?]
+                            outer: sscan
+                                       class: nn_drv node[?]
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: oj node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: nn_sub node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select nn_drv.c?, oj.c? from oj oj right outer join nn_drv nn_drv on oj.c?=nn_drv.c? anti join nn_sub nn_sub on nn_drv.c?=nn_sub.c? where oj.c? is null  order by ?
+===================================================
+    
+Case 12: NOT IN over nullable columns whose NULL a WHERE condition rejects runs as the ANTI JOIN; only the nl_drv rows with no nl_sub match and a true condition stay     
+
+===================================================
+drv_c1    oj_c2    
+3     1     
+5     null     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (anti join)
+                 edge:  term[?]
+                 outer: nl-join (left outer join)
+                            edge:  term[?]
+                            outer: sscan
+                                       class: nl_drv node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: oj node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: nl_sub node[?]
+                            sargs: term[?] AND term[?] AND term[?]
+                            cost:  ? card ?
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select nl_drv.c?, oj.c? from nl_drv nl_drv left outer join oj oj on oj.c?=nl_drv.c? anti join nl_sub nl_sub on (nl_sub.c?> ?:? ) and nl_drv.c?=nl_sub.c? where (nl_drv.c?> ?:? ) and ((oj.c?= ?:? ) or nl_drv.c? is null ) order by ?
+===================================================
+    
+Case 13: NOT IN over nullable columns stays a nested subquery (control); only the nl_drv rows with no nl_sub match and a true condition stay     
+
+===================================================
+drv_c1    oj_c2    
+4     5     
+5     null     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: nl_sub node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct nl_sub.c? from nl_sub nl_sub)
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: nl_drv node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: oj node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select nl_drv.c?, oj.c? from nl_drv nl_drv left outer join oj oj on oj.c?=nl_drv.c? where nl_drv.c? not in (select distinct nl_sub.c? from nl_sub nl_sub) and ((oj.c?= ?:? ) or nl_drv.c? is null ) order by ?
+===================================================
+0
+===================================================
+0
