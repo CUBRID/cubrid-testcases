@@ -15,6 +15,9 @@
  *    Case 5:  a dynamic SQL built by concatenation is refused too
  *    Case 6:  upper case, an owner prefix, a quoted name, two OUT parameters, USING NULL, and a bind
  *             value before a constant are all refused at argument 1
+ *    Case 7:  a constant at an OUT parameter in EXECUTE IMMEDIATE keeps the CBRD-25140 error
+ *    Case 8:  the same CALL text by EXECUTE IMMEDIATE and then by a static call - the first is
+ *             refused and the second returns 7
  */
 
 drop table if exists t28189_log;
@@ -31,7 +34,9 @@ begin
     execute immediate 'call t28189_out(?)' using l_j;
     insert into t28189_log (tag, v) values ('j', l_j);
 end;
+--+ server-message on
 call t28189_p1 ();
+--+ server-message off
 select tag, v from t28189_log order by seq;
 
 evaluate 'Case 2: the refusal of an OUT parameter is caught by WHEN OTHERS, and the variable keeps 3';
@@ -156,12 +161,60 @@ end;
 call t28189_p6 ();
 select tag, v, msg from t28189_log order by seq;
 
+evaluate 'Case 7: a constant at an OUT parameter in EXECUTE IMMEDIATE keeps the CBRD-25140 error';
+delete from t28189_log;
+create or replace procedure t28189_p7 as
+    l_e varchar (1000);
+begin
+    execute immediate 'call t28189_out(7)';
+    insert into t28189_log (tag, v) values ('after', 1);
+exception
+    when others then
+        l_e := SQLERRM;
+        insert into t28189_log (tag, v, msg) values ('caught', 1, l_e);
+end;
+call t28189_p7 ();
+select tag, v, msg from t28189_log order by seq;
+
+evaluate 'Case 8: the same CALL text by EXECUTE IMMEDIATE and then by a static call - the first is refused and the second returns 7';
+delete from t28189_log;
+-- PL/CSQL prepares the static call t28189_out (l_j) as the text CALL T28189_OUT(...), so the dynamic SQL uses
+-- that text too: the two calls share one statement text, and the static call must not reuse the refused one.
+-- The function returns -1 when the call is refused. The calls run in a procedure, not in a SELECT, because a
+-- semantic error of a dynamic SQL in a function that a SELECT calls fails the SELECT before WHEN OTHERS.
+create or replace function t28189_f8 (p_n int) return int as
+    l_j int := 3;
+begin
+    if p_n = 1 then
+        execute immediate 'call T28189_OUT(?)' using l_j;
+    else
+        t28189_out (l_j);
+    end if;
+    return l_j;
+exception
+    when others then
+        return -1;
+end;
+create or replace procedure t28189_p8 as
+    l_r int;
+begin
+    l_r := t28189_f8 (1);
+    insert into t28189_log (tag, v) values ('first', l_r);
+    l_r := t28189_f8 (2);
+    insert into t28189_log (tag, v) values ('second', l_r);
+end;
+call t28189_p8 ();
+select tag, v from t28189_log order by seq;
+
 drop procedure t28189_p1;
 drop procedure t28189_p2;
 drop procedure t28189_p3;
 drop procedure t28189_p4;
 drop procedure t28189_p5;
 drop procedure t28189_p6;
+drop procedure t28189_p7;
+drop procedure t28189_p8;
+drop function t28189_f8;
 drop procedure t28189_out;
 drop procedure t28189_inout;
 drop procedure t28189_q;

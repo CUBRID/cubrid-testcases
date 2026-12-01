@@ -105,7 +105,9 @@ begin
     insert into t28189_log (tag, v) values ('j', l_j);
 end;
 create trigger t28189_trg after insert on t28189_tt execute call t28189_p4 ();
+--+ server-message on
 insert into t28189_tt values (1);
+--+ server-message off
 select a from t28189_tt order by a;
 select tag, v from t28189_log order by seq;
 
@@ -159,7 +161,6 @@ drop user u28189;
 
 evaluate 'Case 7: the refusal holds under hostvar_late_binding=yes, and an IN parameter still runs';
 delete from t28189_log;
--- no static OUT call here: under hostvar_late_binding=yes it returns NULL on develop too, which this TC does not check
 set system parameters 'hostvar_late_binding=yes';
 create or replace procedure t28189_p7 as
     l_j int;
