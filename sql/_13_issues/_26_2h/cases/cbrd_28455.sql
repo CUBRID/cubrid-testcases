@@ -26,29 +26,38 @@ insert into t_out values (1), (2), (null);
 create table t_sub (c double);
 insert into t_sub values (1), (4), (7);
 
-evaluate 'Case 1: IN over an empty range as the first operand of OR keeps the other operand; result = 2';
+evaluate 'Case 1: IN over an empty range as the first operand of OR keeps the other operand; result = 2 rows, 1 and 2';
 select count(*) from t_out o where o.c in (select c from t_sub where c between 5 and 3) or o.c > 0;
+select o.c from t_out o where o.c in (select c from t_sub where c between 5 and 3) or o.c > 0 order by 1;
 
-evaluate 'Case 2: = ANY over an empty range as the first operand of OR keeps the other operand; result = 2';
+evaluate 'Case 2: = ANY over an empty range as the first operand of OR keeps the other operand; result = 2 rows, 1 and 2';
 select count(*) from t_out o where o.c = any (select c from t_sub where c between 5 and 3) or o.c > 0;
+select o.c from t_out o where o.c = any (select c from t_sub where c between 5 and 3) or o.c > 0 order by 1;
 
-evaluate 'Case 3: IN over an empty AND of bounds as the first operand of OR keeps the other operand; result = 2';
+evaluate 'Case 3: IN over an empty AND of bounds as the first operand of OR keeps the other operand; result = 2 rows, 1 and 2';
 select count(*) from t_out o where o.c in (select c from t_sub where c > 5 and c < 3) or o.c > 0;
+select o.c from t_out o where o.c in (select c from t_sub where c > 5 and c < 3) or o.c > 0 order by 1;
 
-evaluate 'Case 4: NOT over an AND with NOT IN over an empty range keeps the other operand; result = 2';
+evaluate 'Case 4: NOT over an AND with NOT IN over an empty range keeps the other operand; result = 2 rows, 1 and 2';
 select count(*) from t_out o where not (o.c not in (select c from t_sub where c between 5 and 3) and o.c <> o.c);
+select o.c from t_out o where not (o.c not in (select c from t_sub where c between 5 and 3) and o.c <> o.c) order by 1;
 
-evaluate 'Case 5: IN over an empty range as a middle operand of OR keeps the operands after it; result = 2';
+evaluate 'Case 5: IN over an empty range as a middle operand of OR keeps the operands after it; result = 2 rows, 1 and 2';
 -- expressions over the column, so that the two other operands do not merge into one range of o.c ahead of the IN
 select count(*) from t_out o where o.c + 0 > 5 or o.c in (select c from t_sub where c between 5 and 3) or o.c + 0 > 0;
+select o.c from t_out o where o.c + 0 > 5 or o.c in (select c from t_sub where c between 5 and 3) or o.c + 0 > 0 order by 1;
 
-evaluate 'Case 6: IN over an empty range as the last operand of OR, and over a literal false WHERE; result = 2, 2';
+evaluate 'Case 6: IN over an empty range as the last operand of OR, and over a literal false WHERE; result = 2 rows, 1 and 2, for each';
 select count(*) from t_out o where o.c > 0 or o.c in (select c from t_sub where c between 5 and 3);
+select o.c from t_out o where o.c > 0 or o.c in (select c from t_sub where c between 5 and 3) order by 1;
 select count(*) from t_out o where o.c in (select c from t_sub where 1 = 0) or o.c > 0;
+select o.c from t_out o where o.c in (select c from t_sub where 1 = 0) or o.c > 0 order by 1;
 
-evaluate 'Case 7: NOT IN and greater than ALL over an empty range take the whole OR; result = 3, 3';
+evaluate 'Case 7: NOT IN and greater than ALL over an empty range take the whole OR; result = 3 rows, NULL, 1 and 2, for each';
 select count(*) from t_out o where o.c not in (select c from t_sub where c between 5 and 3) or o.c > 5;
+select o.c from t_out o where o.c not in (select c from t_sub where c between 5 and 3) or o.c > 5 order by 1;
 select count(*) from t_out o where o.c > all (select c from t_sub where c between 5 and 3) or o.c > 5;
+select o.c from t_out o where o.c > all (select c from t_sub where c between 5 and 3) or o.c > 5 order by 1;
 
 evaluate 'Case 8: the same OR in HAVING keeps the other operand; result = 3 groups';
 select c, count(*) from t_out group by c having c in (select c from t_sub where c between 5 and 3) or count(*) > 0 order by 1;
@@ -61,9 +70,12 @@ select c from t_dml order by 1;
 delete from t_dml where c in (select c from t_sub where c between 5 and 3) or c > 10;
 select c from t_dml order by 1;
 
-evaluate 'Case 10: the same OR in a prepared statement with bound bounds, as before; result = 2';
+evaluate 'Case 10: the same OR in a prepared statement with bound bounds, as before; result = 2 rows, 1 and 2';
 prepare q_or from 'select count(*) from t_out o where o.c in (select c from t_sub where c between ? and ?) or o.c > ?';
 execute q_or using 5, 3, 0;
 deallocate prepare q_or;
+prepare q_or_rows from 'select o.c from t_out o where o.c in (select c from t_sub where c between ? and ?) or o.c > ? order by 1';
+execute q_or_rows using 5, 3, 0;
+deallocate prepare q_or_rows;
 
 drop table t_out, t_sub, t_dml;

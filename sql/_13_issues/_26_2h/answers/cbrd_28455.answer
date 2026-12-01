@@ -10,67 +10,114 @@
 3
 ===================================================
     
-Case 1: IN over an empty range as the first operand of OR keeps the other operand; result = 2     
+Case 1: IN over an empty range as the first operand of OR keeps the other operand; result = 2 rows, 1 and 2     
 
 ===================================================
 count(*)    
 2     
+
+===================================================
+c    
+1.0     
+2.0     
 
 ===================================================
     
-Case 2: = ANY over an empty range as the first operand of OR keeps the other operand; result = 2     
+Case 2: = ANY over an empty range as the first operand of OR keeps the other operand; result = 2 rows, 1 and 2     
 
 ===================================================
 count(*)    
 2     
+
+===================================================
+c    
+1.0     
+2.0     
 
 ===================================================
     
-Case 3: IN over an empty AND of bounds as the first operand of OR keeps the other operand; result = 2     
+Case 3: IN over an empty AND of bounds as the first operand of OR keeps the other operand; result = 2 rows, 1 and 2     
 
 ===================================================
 count(*)    
 2     
+
+===================================================
+c    
+1.0     
+2.0     
 
 ===================================================
     
-Case 4: NOT over an AND with NOT IN over an empty range keeps the other operand; result = 2     
+Case 4: NOT over an AND with NOT IN over an empty range keeps the other operand; result = 2 rows, 1 and 2     
 
 ===================================================
 count(*)    
 2     
+
+===================================================
+c    
+1.0     
+2.0     
 
 ===================================================
     
-Case 5: IN over an empty range as a middle operand of OR keeps the operands after it; result = 2     
+Case 5: IN over an empty range as a middle operand of OR keeps the operands after it; result = 2 rows, 1 and 2     
 
 ===================================================
 count(*)    
 2     
+
+===================================================
+c    
+1.0     
+2.0     
 
 ===================================================
     
-Case 6: IN over an empty range as the last operand of OR, and over a literal false WHERE; result = 2, 2     
+Case 6: IN over an empty range as the last operand of OR, and over a literal false WHERE; result = 2 rows, 1 and 2, for each     
 
 ===================================================
 count(*)    
 2     
 
 ===================================================
+c    
+1.0     
+2.0     
+
+===================================================
 count(*)    
 2     
+
+===================================================
+c    
+1.0     
+2.0     
 
 ===================================================
     
-Case 7: NOT IN and greater than ALL over an empty range take the whole OR; result = 3, 3     
+Case 7: NOT IN and greater than ALL over an empty range take the whole OR; result = 3 rows, NULL, 1 and 2, for each     
 
 ===================================================
 count(*)    
 3     
 
 ===================================================
+c    
+null     
+1.0     
+2.0     
+
+===================================================
 count(*)    
 3     
+
+===================================================
+c    
+null     
+1.0     
+2.0     
 
 ===================================================
     
@@ -106,13 +153,22 @@ null
 
 ===================================================
     
-Case 10: the same OR in a prepared statement with bound bounds, as before; result = 2     
+Case 10: the same OR in a prepared statement with bound bounds, as before; result = 2 rows, 1 and 2     
 
 ===================================================
 0
 ===================================================
 count(*)    
 2     
+
+===================================================
+0
+===================================================
+0
+===================================================
+c    
+1.0     
+2.0     
 
 ===================================================
 0
