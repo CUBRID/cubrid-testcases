@@ -101,8 +101,9 @@ select /*+ recompile no_parallel_scan */ md5(group_concat(v order by v separator
 show trace;
 
 
--- Cases 1-8 above only check that a parallel partition's result is not lost
--- when the serial partition after it contributes nothing: the engine
+-- Cases 1-6 and 8 above only check that a parallel partition's result is
+-- not lost when the serial partition after it contributes nothing (Case 7
+-- matches no rows at all, so its lists are never built): the engine
 -- reopens the parallel partition's result list for append either way, but
 -- an append of zero rows cannot tell a correct reopen from a skipped one.
 -- These 5 rows make the serial partition actually append values.
