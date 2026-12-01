@@ -163,7 +163,7 @@ create view tbl_v as select * from tbl;
 
 evaluate 'err (no c1)';
 /* err (no c1) */ select * from tbl_v order by c1;
-select * from tbl_v order by c4;
+select * from tbl_v order by c4, c5;
 
 show create view tbl_v;
 
@@ -182,7 +182,7 @@ select * from tbl_all_v order by c1;
 alter view tbl_v add query select * from tbl;
 show create view tbl_v;
 evaluate 'tbl_v column number was 2, and new query still get 2 columns. so it work';
-/* tbl_v column number was 2, and new query still get 2 columns. so it work */ select * from tbl_v order by 1;    
+/* tbl_v column number was 2, and new query still get 2 columns. so it work */ select * from tbl_v order by 1, 2;    
 
 
 alter view tbl_v as select * from tbl;

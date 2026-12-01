@@ -282,8 +282,8 @@ temp(group by)
 Query stmt:
 select t.i, t.j from t t where (t.i> ?:?  and t.i< ?:? ) group by t.j having groupby_num()<=? and groupby_num()>? and (t.i> ?:? )
 ===================================================
-i    j    k    
-7.0     7.0     2008-12-25     
+min(i)    min(j)    k    
+1.0     1.0     2008-12-25     
 
 Query plan:
 temp(group by)
@@ -294,7 +294,7 @@ temp(group by)
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-select t.i, t.j, t.k from t t where (t.k>= ?:?  and t.k<= ?:? ) group by t.k having groupby_num()<=?
+select min(t.i), min(t.j), t.k from t t where (t.k>= ?:?  and t.k<= ?:? ) group by t.k having groupby_num()<=?
 ===================================================
 i    j    k    l    m    n    count(l)    
 103.0     103.0     2008-12-25     103     103                                                                                                                                                                                                          103     2     

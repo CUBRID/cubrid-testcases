@@ -89,7 +89,7 @@ select /*+ recompile */ i,j,count(*) from t where i is not null group by i havin
 
 select /*+ recompile */ i,j from t where i > 5 and i < 200 group by j having i > 0 limit 10,20;
 
-select /*+ recompile */ i,j,k from t where k >=  TO_DATE('12/25/2008') group by k having k <=  TO_DATE('12/25/2008') limit 10 ;
+select /*+ recompile */ min(i),min(j),k from t where k >=  TO_DATE('12/25/2008') group by k having k <=  TO_DATE('12/25/2008') limit 10 ;
 
 select /*+ recompile */ i,j,k,l,m,n,count(l) from t where i > 10 and i < 110 group by l having j > 100 limit 2,10;
 

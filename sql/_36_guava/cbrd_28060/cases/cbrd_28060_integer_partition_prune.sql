@@ -7,7 +7,7 @@
  *  key compared as a FLOAT or a BIGINT key compared as a DOUBLE. Before the change, 33554432 as a FLOAT, which equals
  *  the INT keys 33554432 and 33554433, read the partition of 33554432 only. A constant that the type of the key does
  *  not hold has no partition of an expression on the key, so the scan reads every partition. Before the change, it
- *  failed with a data overflow error. A constant that the type holds reads the partition of the expression's value.
+ *  failed with a data overflow error. A constant that the type holds reads the partition of the expression value.
  *
  *  A prune case counts the rows of each constant or bound value in the partitioned table and in its twin without
  *  partitions, and the two counts must match. SHOW TRACE shows one PARTITION line for each partition that the scan of

@@ -1,13 +1,14 @@
 /**
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
- *  A MULTISET compares sorted, whatever the order of its elements. The change hashes a multiset as it compares. Before
- *  the change, the hash join missed pairs of equal multisets whose elements are stored in another order, so the hash
- *  join must return the pairs of its nested loop join twin. SHOW TRACE shows HASHJOIN. The verification block after
- *  each join prints PASS when the join and its twin return the same rows as a multiset.
+ *  A MULTISET compares sorted, whatever the order of its elements. The change hashes a multiset by the sum of the
+ *  hashes of its elements, which follows that comparison, so the hash join must return the pairs of its nested loop
+ *  join twin. The build before the change returns the same pairs: the case guards the hash of the change. SHOW TRACE
+ *  shows HASHJOIN. The verification block after each join prints PASS when the join and its twin return the same rows
+ *  as a multiset.
  *
  *  Coverage:
- *    Case 1:  MULTISET - hash join of unsorted multisets returns the pairs of the nested loop join
+ *    Case 1:  MULTISET - hash join of multisets in another element order returns the pairs of the nested loop join
  */
 
 set trace on;
@@ -15,7 +16,7 @@ set trace on;
 -- The hash cases add no_parallel_hash_join and no_parallel_subquery, or parallel(0), so that the trace holds no
 -- parallel workers lines, which depend on the number of cores of the server
 
--- t_multiset_a.ca 1 holds 200 elements inserted out of order, which leaves the multiset unsorted;
+-- t_multiset_a.ca 1 holds 200 elements given in descending order;
 -- t_multiset_a.ca 2 and 3 hold one element twice; t_multiset_b holds the same multisets and others of the same elements
 DROP TABLE IF EXISTS t_multiset_b, t_multiset_a;
 CREATE TABLE t_multiset_a (ca INT, cb MULTISET (INT));
@@ -49,7 +50,7 @@ INSERT INTO t_multiset_b VALUES (14, {2, 1, 1}), (15, {2, 2, 1}), (16, {1, 2});
 
 UPDATE STATISTICS ON t_multiset_a, t_multiset_b WITH FULLSCAN;
 
-evaluate 'Case 1: MULTISET - hash join of unsorted multisets returns the pairs of the nested loop join';
+evaluate 'Case 1: MULTISET - hash join of multisets in another element order returns the pairs of the nested loop join';
 SELECT /*+ USE_HASH ORDERED NO_PARALLEL_HASH_JOIN NO_PARALLEL_SUBQUERY */ t_multiset_a.ca, t_multiset_b.ca
 FROM t_multiset_a, t_multiset_b WHERE t_multiset_a.cb = t_multiset_b.cb ORDER BY 1, 2;
 show trace;
