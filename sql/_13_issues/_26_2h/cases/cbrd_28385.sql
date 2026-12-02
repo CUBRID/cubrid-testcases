@@ -16,7 +16,10 @@
  *    Case 7: INSERT ... SELECT and REPLACE ... SELECT of such a set operation add no row
  *    Case 8: CREATE TABLE ... AS SELECT, CREATE VIEW and ALTER VIEW over it get the columns of its twin
  *    Case 9: the table it creates gets the collation of the set operation, from a COLLATE of an operand
+ *    Case 10: CREATE VIEW and ALTER VIEW over a CTE or a derived table whose WHERE is false keep them queries, so
+ *             the view can be read and shown (it kept "(null)" in their place, a statement no reader parses)
  */
+drop view if exists v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6;
 drop table if exists t28385;
 create table t28385 (a int, s varchar(10));
 insert into t28385 values (1, 'x'), (2, 'y'), (2, 'y');
@@ -89,6 +92,19 @@ create table c28385_4 as select c from ci28385 where c is null and c is not null
 show full columns from c28385_3;
 show full columns from c28385_4;
 
-drop view v28385_1, v28385_2;
+evaluate 'Case 10: CREATE VIEW and ALTER VIEW over a CTE or a derived table whose WHERE is false; result = the columns of its twin, then no row from each view';
+create view v28385_3 as with c as (select a, s from t28385 where 1 = 2) select a, s from c union all select a, s from c;
+create view v28385_4 as with c as (select a, s from t28385 where a < -1000) select a, s from c union all select a, s from c;
+create view v28385_5 as with c as (select a, s from t28385 where 1 = 2) (select a, s from c);
+create view v28385_6 as select a, s from (select a, s from t28385 where 1 = 2) d;
+show columns from v28385_3;
+show columns from v28385_4;
+select count (*) from v28385_3;
+select count (*) from v28385_5;
+select count (*) from v28385_6;
+alter view v28385_4 as with c as (select a, s from t28385 where 1 = 2) select a, s from c;
+select count (*) from v28385_4;
+
+drop view v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6;
 drop table c28385_1, c28385_2, c28385_3, c28385_4, d28385, ci28385;
 drop table t28385;
