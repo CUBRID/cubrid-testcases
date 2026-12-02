@@ -23,7 +23,6 @@
  *            parameters named body, package, record and type is compiled again
  *
  *    Case 3: known wrong result, CBRD-27526 (open)
- *    Case 3: known wrong result, CBRD-27527 (open)
  *    Case 6: known wrong result, CBRD-27526 (open)
  */
 
