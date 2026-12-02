@@ -43,7 +43,7 @@ create unique index u_k on u (k);
 set system parameters 'index_build_merge_fanin=DEFAULT';
 select count (*) from db_index where class_name = 'u';
 
-evaluate 'Case 2: the two rows get a k of their own - every build succeeds and reads back the rows in the same order';
+evaluate 'Case 2: the two rows get a k of their own - every build succeeds and reads back the rows in the same order; result = 1 sum, 150000 rows';
 update u set k = 150000 where id = 150000;
 set system parameters 'index_build_buffer_size=16M';
 create unique index u_k on u (k);
