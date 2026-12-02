@@ -379,13 +379,14 @@ show columns from t_28019_e;
 select x from t_28019_e order by 1;
 drop table t_28019_d, t_28019_e;
 
--- an empty operand in parentheses at the top of a statement is folded into a value while it is typed, before the set
--- operation, and so is a nested set operation whose operands are all empty; a value tells no collation, so a string
--- column folds to the operand left as before, without DISTINCT, and no row is lost (the twins compare in utf8_bin
--- and remove the duplicate 'a'); an operand that is still a query when the set operation folds, here in a derived
+-- an empty operand in parentheses at the top of a statement stays a query (CBRD-28385), so it tells its collation
+-- and the rows are compared in utf8_bin, as in its twin; a nested set operation whose operands are all empty is
+-- still folded into a value while it is typed, before the set operation; a value tells no collation, so a string
+-- column folds to the operand left as before, without DISTINCT, and no row is lost (the twin compares in utf8_bin
+-- and removes the duplicate 'a'); an operand that is still a query when the set operation folds, here in a derived
 -- table, tells its collation, and the rows are compared in utf8_bin. The rows of a derived table are ordered by
--- their bytes, those of the statement without ORDER BY come in the order of the table
-evaluate 'Case 33: an empty operand already folded into a value tells no collation; result = a, A, b, a as before, then A, a, b for its twin; A, a, b each; A, a, a, b as before, then A, a, b for its twin';
+-- their bytes
+evaluate 'Case 33: an empty operand already folded into a value tells no collation; result = A, a, b, as its twin; A, a, b each; A, a, a, b as before, then A, a, b for its twin';
 (select c collate utf8_bin from t_ci where false) union select c from t_ci;
 (select c collate utf8_bin from t_ci where length (c) > 100) union select c from t_ci order by 1;
 select c from ((select c collate utf8_bin c from t_ci where false) union (select c from t_ci)) x order by hex (c);
