@@ -46,9 +46,8 @@
  *             it, and a DEFAULT that a standalone routine refuses is refused. A DEFAULT that PL/CSQL
  *             accepts but SQL cannot parse (sql%rowcount) is refused with its text, not with a
  *             position in the statement the server makes to parse it.
- *             fqsys (a varchar := 'SYS_DATETIME') called in SQL gives EXPR instead of LITERAL: the catalog
- *             keeps the string 'SYS_DATETIME' as the keyword SYS_DATETIME, so the server evaluates it. This
- *             is CBRD-26651 of standalone routines too (to be fixed in CBRD-26787); then the answer is LITERAL
+ *             fqsys gets its string DEFAULT SYS_DATETIME as the keyword SYS_DATETIME when it is called in
+ *             SQL, as a standalone routine does (CBRD-26651, to be fixed in CBRD-26787)
  *    Case 25: the body of a package calls a routine of the package in SQL. CREATE OR REPLACE of the
  *             spec, ALTER PACKAGE ... COMPILE and OWNER TO compile the body after the rows of the
  *             package are made from the spec, so the call is found (before: "Semantic" error). A
@@ -56,11 +55,15 @@
  *             of the spec after the body was created alone
  *    Case 26: a DEFAULT of a package spec is sent as written and read as an SQL expression: CAST and CASE,
  *             which a standalone routine cannot parse in its parameter list, and 1 - -1, whose tokens joined
- *             without spaces (1--1) would start a comment. A CREATE OR REPLACE refused for its DEFAULT keeps
- *             the package as it was
+ *             without spaces would put two minus signs side by side and start a comment. A CREATE OR REPLACE
+ *             refused for its DEFAULT keeps the package as it was
+ *
+ *    Case 24: known wrong result, CBRD-26787 (open)
  */
 
 --+ holdcas on;
+
+drop package if exists pq27526, pr27526, pd26_27526, pn26_27526, pe27526;
 
 create user ux27526;
 create user uw27526;
@@ -279,6 +282,7 @@ select pkg_named_longer_than_any_user_name_27526.lf () from db_root;
 select PKG_NAMED_LONGER_THAN_ANY_USER_NAME_27526.LF () from db_root;
 call pkg_named_longer_than_any_user_name_27526.lp (:h27526);
 select :h27526 from db_root;
+-- a procedure in an expression and a routine that does not exist fail
 select pkg_named_longer_than_any_user_name_27526.lp () from db_root;
 select pkg_named_longer_than_any_user_name_27526.nosuch () from db_root;
 -- a 31-byte name is read as a user name too: a user and a package of the name make it ambiguous
@@ -403,7 +407,7 @@ call login('public', '') on class db_user;
 call dbms_output.put_line ('called by public');
 
 
-evaluate 'Case 24: the DEFAULTs of a package routine are those of a standalone routine; result = -1, hello, [], +12345, 3 / NOTNULL, EXPR (LITERAL after CBRD-26651), U1_27526 / -1,hello, +12345,3, and three refused';
+evaluate 'Case 24: the DEFAULTs of a package routine are those of a standalone routine; result = -1, hello, [], +12345, 3 / NOTNULL, EXPR, U1_27526 / -1,hello, +12345,3, and three refused';
 call login('u1_27526', '') on class db_user;
 create or replace package pd27526 as
   function fnull (a int := null) return int;
@@ -518,5 +522,6 @@ drop user uz27526;
 drop user u1_27526;
 drop user u2_27526;
 drop user u_31_bytes_name_for_27526_abcde;
+drop variable h27526, r27526;
 
 --+ holdcas off;
