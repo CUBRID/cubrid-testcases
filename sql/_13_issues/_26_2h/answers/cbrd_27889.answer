@@ -315,3 +315,50 @@ select /*+ USE_NL USE_IDX */ nn_drv.id, oj.mark from nn_drv nn_drv left outer jo
 0
 ===================================================
 0
+===================================================
+0
+===================================================
+200
+===================================================
+4
+===================================================
+    
+Case 15: 50 mz_drv rows for each of 1 to 4, two mz_oj rows for 3, answered from memoize; only the rows of 3 with mark 1 stay     
+
+===================================================
+0
+===================================================
+drv_id    oj_mark    cnt    
+3     1     50     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (anti join)
+      NESTED LOOPS (left outer join)
+        TABLE SCAN (dba.mz_drv)
+        TABLE SCAN (dba.mz_oj)
+      TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ USE_NL */ [dba.mz_drv].id, [dba.mz_oj].mark, count(*) from [dba.mz_drv] [dba.mz_drv] left outer join [dba.mz_oj] [dba.mz_oj] on [dba.mz_oj].ref_id=[dba.mz_drv].id anti join [dba.t?] [dba.t?] on [dba.t?].c?=[dba.mz_drv].id where (([dba.mz_oj].mark= ?:? ) or [dba.mz_drv].id is null ) group by [dba.mz_drv].id, [dba.mz_oj].mark
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.mz_drv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (table: dba.mz_oj), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0

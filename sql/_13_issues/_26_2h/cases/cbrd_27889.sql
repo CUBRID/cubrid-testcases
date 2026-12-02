@@ -10,8 +10,10 @@
  *
  *  A NOT IN subquery becomes the same ANTI JOIN only when neither of its two sides can be NULL:
  *  a NULL on either side makes NOT IN not true and removes the outer row, where an ANTI JOIN keeps
- *  it. A column is taken as never NULL when it is declared NOT NULL or when another WHERE condition
- *  rejects its NULL. Otherwise NOT IN stays a nested subquery. Cases 10 to 14 print their plans
+ *  it. A column is taken as never NULL when another WHERE condition rejects its NULL (case 12), or
+ *  when it is declared NOT NULL (case 10) or PRIMARY KEY (case 14) and its table is not the one an
+ *  outer join fills with NULL, where such a column is NULL on the rows the outer join adds.
+ *  Otherwise NOT IN stays a nested subquery. Cases 10 to 14 print their plans
  *  to show which. Their join hints keep the ANTI JOIN a nested loop or an index join: a hash ANTI
  *  JOIN gave the right rows before the fix too.
  *
@@ -30,6 +32,10 @@
  *  nl_drv (id, val)          = the rows of nn_drv     cases 12 and 13, nullable columns
  *  nl_sub (sid)              = the rows of nn_sub
  *  oj (ref_id, mark)         = (1, 1), (3, 1), (4, 5) outer joined on oj.ref_id = nn_drv.id or nl_drv.id
+ *
+ *  mz_drv (id)               = 1, 2, 3, 4 repeated, 50 rows each   case 15, NOT EXISTS on t3
+ *  mz_oj (ref_id, mark)      = (1, 1), (3, 1), (3, 7), (4, 5)     outer joined on mz_oj.ref_id = mz_drv.id,
+ *                                                                  two rows for 3
  *
  *  Coverage:
  *  1    a WHERE condition with no subquery, rows with and without a match and with the
@@ -51,6 +57,9 @@
  *  13   NOT IN over nullable columns with nothing that rejects their NULL stays a nested
  *       subquery - a control, the same result before and after the fix
  *  14   the NOT IN of case 10 on a PRIMARY KEY column, the ANTI JOIN reads its index (idx-join)
+ *  15   one join key with two outer join rows, one with a true and one with a false condition:
+ *       the outer rows repeat with both, the ANTI JOIN answers them from memoize (its trace) and
+ *       only the rows with the true condition stay
  */
 
 drop table if exists t1, t2, t3, t4, t5, t6, t7, t8, t9, t10;
@@ -172,5 +181,23 @@ evaluate 'Case 14: the NOT IN of case 10 on the PRIMARY KEY of pk_sub runs as an
 select /*+ recompile use_nl (oj) use_idx (pk_sub) */ nn_drv.id as drv_id, oj.mark as oj_mark from nn_drv left outer join oj on oj.ref_id = nn_drv.id
  where nn_drv.id not in (select pk_sub.sid from pk_sub) and (oj.mark = 1 or nn_drv.val is null) order by 1;
 
+-- Case 15 reads tables of its own with t3: mz_drv id 3 has two mz_oj rows, mark 1 makes the condition true, mark 7 false
+drop table if exists mz_drv, mz_oj;
+create table mz_drv (id int);
+create table mz_oj (ref_id int, mark int);
+insert into mz_drv select mod (rownum - 1, 4) + 1 from db_class a, db_class b limit 200;
+insert into mz_oj values (1, 1), (3, 1), (3, 7), (4, 5);
+
+
+evaluate 'Case 15: 50 mz_drv rows for each of 1 to 4, two mz_oj rows for 3, answered from memoize; only the rows of 3 with mark 1 stay';
+set trace on;
+select /*+ recompile use_nl */ mz_drv.id as drv_id, mz_oj.mark as oj_mark, count (*) as cnt
+  from mz_drv left outer join mz_oj on mz_oj.ref_id = mz_drv.id
+ where not exists (select 1 from t3 where t3.c1 = mz_drv.id) and (mz_oj.mark = 1 or mz_drv.id is null)
+ group by mz_drv.id, mz_oj.mark order by 1, 2;
+show trace;
+set trace off;
+
 drop table t1, t2, t3, t4, t5, t6, t7, t8, t9, t10;
 drop table nn_drv, nn_sub, pk_sub, nl_drv, nl_sub, oj;
+drop table mz_drv, mz_oj;
