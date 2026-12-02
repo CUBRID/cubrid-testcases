@@ -583,44 +583,36 @@ count(*)
 
 ===================================================
     
-Case 10: USE_MERGE names the spec -> the join kept     
+Case 10: USE_MERGE without arguments on a large outer -> the SEMI JOIN as without the hint     
 
 ===================================================
 count(*)    
-3     
+10000     
 
 Query plan:
 hash-join (inner join)
     edge:  term[?]
     outer: sscan
-               class: tb node[?]
+               class: tm node[?]
                cost:  ? card ?
     inner: sscan
-               class: tc node[?]
+               class: tn node[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-(select tb.ca from tb tb, tc tc where tb.cb=tc.ca)
+(select tm.ca from tm tm, tn tn where tm.cb=tn.ca)
 Query plan:
-temp
-    order: UNORDERED
-    subplan: m-join (inner join)
-                 edge:  term[?]
-                 outer: temp
-                            order: phony (term[?])
-                            subplan: sscan
-                                         class: ta node[?]
-                                         cost:  ? card ?
-                            cost:  ? card ?
-                 inner: temp(distinct)
-                            subplan: sscan
-                                         class: av? node[?]
-                                         cost:  ? card ?
-                            cost:  ? card ?
-                 cost:  ? card ?
+hash-join (semi join)
+    edge:  term[?]
+    outer: sscan
+               class: tl node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: av? node[?]
+               cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ USE_MERGE */ count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
+select /*+ USE_MERGE */ count(*) from tl tl semi join (select tm.ca from tm tm, tn tn where tm.cb=tn.ca) av? (av_?) on av?.av_?=tl.ca
 ===================================================
     
 Case 11: a prepared statement -> the results of each EXECUTE     
