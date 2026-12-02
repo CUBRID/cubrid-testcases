@@ -13,6 +13,11 @@
  *  was filled. Now the CTEs run first, and a statement whose subqueries read a CTE keeps
  *  its parallel subquery executor.
  *
+ *  Since CBRD-28426 a block runs the uncorrelated subqueries of its WHERE before its other
+ *  uncorrelated nodes, so the subqueries of Cases 1, 3 and 4 run before the FROM UNION, while
+ *  the workers run: their trace line carries the parallel workers token. The select list
+ *  subqueries of Cases 2 and 5 still run after the first executor finished.
+ *
  *  Each query is followed by its NO_PARALLEL_SUBQUERY twin, whose result block must
  *  be identical. CTP masks digits, so only trace tokens are checked.
  *
@@ -21,7 +26,7 @@
  *  the executors they check.
  *
  *  Coverage:
- *    Case 1:  WHERE subquery over a UNION after the FROM UNION finished
+ *    Case 1:  WHERE subquery over a UNION, which runs before the FROM UNION
  *    Case 2:  select list subquery over a UNION after the FROM UNION finished
  *    Case 3:  NOT IN subquery over a UNION
  *    Case 4:  WHERE subquery over an inline UNION derived table
@@ -58,7 +63,7 @@ update statistics on t_lo, t_hi, t_mix, t_big with fullscan;
 set trace on;
 
 
-evaluate 'Case 1: WHERE subquery after the FROM UNION; result = no_parallel_subquery';
+evaluate 'Case 1: WHERE subquery before the FROM UNION; result = no_parallel_subquery';
 select /*+ recompile */ a.col_a from v_both a where a.col_a = (select max (b.col_a) from v_both2 b) order by 1;
 show trace;
 select /*+ no_parallel_subquery */ a.col_a from v_both a where a.col_a = (select max (b.col_a) from v_both2 b) order by 1;
