@@ -1,6 +1,10 @@
 ===================================================
 0
 ===================================================
+    
+Case 1: the issue - MIN on a descending index with a correlated ALL subquery and a range     
+
+===================================================
 0
 ===================================================
 0
@@ -13,9 +17,36 @@
 ===================================================
 2
 ===================================================
+0
+===================================================
 min(o.c)    
 -30     
 
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.i)
+
+  rewritten query: (select distinct [dba.i].c from [dba.i] [dba.i] where ([dba.o].c>= ?:?  and [dba.o].c<=[dba.o].c))
+
+  INDEX SCAN (dba.o.i_o) (key range: ([dba.o].c<= ?:? ), covered: true)
+
+  rewritten query: select min([dba.o].c) from [dba.o] [dba.o] where (?< all (select distinct [dba.i].c from [dba.i] [dba.i] where ([dba.o].c>= ?:?  and [dba.o].c<=[dba.o].c))) and ([dba.o].c<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.o.i_o), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.i), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
 ===================================================
 min(o.c+0)    
 -30     
@@ -29,6 +60,10 @@ max(o.c+0)
 -30     
 
 ===================================================
+    
+Case 2: EXISTS, NOT EXISTS, IN and scalar subqueries in place of ALL     
+
+===================================================
 min(o.c)    
 -30     
 
@@ -62,6 +97,10 @@ min(o.c+0)
 
 ===================================================
 0
+===================================================
+    
+Case 3: MIN and MAX on an ascending index     
+
 ===================================================
 0
 ===================================================
@@ -89,6 +128,10 @@ max(o.c+0)
 -10     
 
 ===================================================
+    
+Case 4: MIN and MAX in one query, both ends rejected (the scan turns back for the second)     
+
+===================================================
 min(o.c)    max(o.c)    
 -20     -10     
 
@@ -106,6 +149,10 @@ min(o.c+0)    max(o.c+0)
 
 ===================================================
 0
+===================================================
+    
+Case 5: the first 2500 keys of 3000 rejected     
+
 ===================================================
 0
 ===================================================
@@ -135,6 +182,10 @@ max(o.c+0)
 ===================================================
 0
 ===================================================
+    
+Case 6: the MIN query as a correlated subquery of another query, run for each outer row     
+
+===================================================
 0
 ===================================================
 0
@@ -163,6 +214,10 @@ k    m0
 3     3     
 5     6     
 7     null     
+
+===================================================
+    
+Case 7: no condition outside the index - MIN and MAX as before, also run for each outer row     
 
 ===================================================
 min(o.c)    max(o.c)    

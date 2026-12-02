@@ -18,12 +18,12 @@
  *    Case 7: no condition outside the index - MIN and MAX as before, also run for each outer row
  *
  *  The subquery conditions are not EXISTS over an equality, which the optimizer turns into an anti join, so that
- *  the aggregate is read by the min/max only scan.
+ *  the aggregate is read by the min/max only scan. The trace of the query of Case 1 shows that scan.
  */
 
 drop table if exists o, i, r, x;
 
--- Case 1: the issue
+evaluate 'Case 1: the issue - MIN on a descending index with a correlated ALL subquery and a range';
 create table o (c int);
 create unique index i_o on o (c desc);
 create table i (c int);
@@ -31,12 +31,16 @@ create index i_i on i (c desc);
 insert into o values (-30), (-20), (5);
 insert into i values (0), (7);
 
+-- the trace shows that the index scan of o is the min/max only scan (min_max_only), the path of the issue
+set trace on;
 select min(o.c) from o where (1 < all (select i.c from i where o.c between -25 and o.c)) and o.c <= 0;
+show trace;
+set trace off;
 select min(o.c + 0) from o where (1 < all (select i.c from i where o.c between -25 and o.c)) and o.c <= 0;
 select max(o.c) from o where (1 < all (select i.c from i where o.c between -25 and o.c)) and o.c <= 0;
 select max(o.c + 0) from o where (1 < all (select i.c from i where o.c between -25 and o.c)) and o.c <= 0;
 
--- Case 2: other subqueries
+evaluate 'Case 2: EXISTS, NOT EXISTS, IN and scalar subqueries in place of ALL';
 select min(o.c) from o where not exists (select 1 from i where o.c between -25 and o.c) and o.c <= 0;
 select min(o.c + 0) from o where not exists (select 1 from i where o.c between -25 and o.c) and o.c <= 0;
 select min(o.c) from o where exists (select 1 from i where o.c = -30) and o.c <= 0;
@@ -48,7 +52,7 @@ select min(o.c + 0) from o where (select count(*) from i where o.c = -20) = 0 an
 
 drop table o, i;
 
--- Case 3: ascending index
+evaluate 'Case 3: MIN and MAX on an ascending index';
 create table o (c int);
 create unique index i_o on o (c);
 create table i (c int);
@@ -60,7 +64,7 @@ select min(o.c + 0) from o where (select count(*) from i where i.c = o.c) = 0 an
 select max(o.c) from o where (select count(*) from i where i.c = o.c) = 0 and o.c <= 10;
 select max(o.c + 0) from o where (select count(*) from i where i.c = o.c) = 0 and o.c <= 10;
 
--- Case 4: MIN and MAX together, both ends rejected
+evaluate 'Case 4: MIN and MAX in one query, both ends rejected (the scan turns back for the second)';
 select min(o.c), max(o.c) from o where (select count(*) from i where i.c = o.c) = 0 and o.c <= 10;
 select min(o.c + 0), max(o.c + 0) from o where (select count(*) from i where i.c = o.c) = 0 and o.c <= 10;
 select min(o.c), max(o.c) from o where (select count(*) from i where i.c = o.c) = 0 and o.c > -100;
@@ -68,7 +72,7 @@ select min(o.c + 0), max(o.c + 0) from o where (select count(*) from i where i.c
 
 drop table o, i;
 
--- Case 5: the first 2500 keys of 3000 rejected
+evaluate 'Case 5: the first 2500 keys of 3000 rejected';
 create table o (c int);
 create unique index i_o on o (c);
 create table r (lo int, hi int);
@@ -82,7 +86,7 @@ select max(o.c + 0) from o where not exists (select 1 from r where o.c > 2600 an
 
 drop table o, r;
 
--- Case 6: the MIN query run for each row of an outer query
+evaluate 'Case 6: the MIN query as a correlated subquery of another query, run for each outer row';
 create table o (c int);
 create unique index i_o on o (c);
 create table i (c int);
@@ -96,7 +100,7 @@ select x.k, (select min(o.c) from o where o.c >= x.k and (select count(*) from i
 select x.k, (select min(o.c + 0) from o where o.c >= x.k and (select count(*) from i where i.c = o.c) = 0) as m0
   from x order by x.k;
 
--- Case 7: no condition outside the index
+evaluate 'Case 7: no condition outside the index - MIN and MAX as before, also run for each outer row';
 select min(o.c), max(o.c) from o where o.c >= 2;
 select min(o.c), max(o.c) from o where o.c between 2 and 5;
 select min(o.c), max(o.c) from o;
