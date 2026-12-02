@@ -9,11 +9,19 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
 2
 ===================================================
 2
 ===================================================
 3
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -26,7 +34,7 @@
 0
 ===================================================
     
-Case 1: WHERE subquery after the FROM UNION; result = no_parallel_subquery     
+Case 1: WHERE subquery before the FROM UNION; result = no_parallel_subquery     
 
 ===================================================
 col_a    
@@ -74,7 +82,7 @@ Trace Statistics:
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (table: dba.t_lo), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -208,7 +216,7 @@ Trace Statistics:
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
         ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (table: dba.t_lo), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -270,7 +278,7 @@ Trace Statistics:
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (table: dba.t_lo), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -410,24 +418,24 @@ Query Plan:
 
   rewritten query: select [dba.t_mix].col_a from [dba.t_mix] [dba.t_mix]
 
-  TABLE SCAN (dba.v_both)
+  TABLE SCAN (dba.v_both?)
 
-  rewritten query: select [dba.v_both].col_a from [dba.t_lo] [dba.v_both]
+  rewritten query: select [dba.v_both?].col_a from [dba.t_lo] [dba.v_both?]
 
-  TABLE SCAN (dba.v_both)
+  TABLE SCAN (dba.v_both?)
 
-  rewritten query: select [dba.v_both].col_a from [dba.t_hi] [dba.v_both]
+  rewritten query: select [dba.v_both?].col_a from [dba.t_hi] [dba.v_both?]
 
-  TABLE SCAN (dba.v_both)
+  TABLE SCAN (dba.v_both?)
 
-  rewritten query: select [dba.v_both].col_a from (select [dba.v_both].col_a from [dba.t_lo] [dba.v_both] union all select [dba.v_both].col_a from [dba.t_hi] [dba.v_both]) [dba.v_both] (col_a)
+  rewritten query: select [dba.v_both?].col_a from (select [dba.v_both?].col_a from [dba.t_lo] [dba.v_both?] union all select [dba.v_both?].col_a from [dba.t_hi] [dba.v_both?]) [dba.v_both?] (col_a)
 
   SORT (order by)
     NESTED LOOPS (inner join)
       TABLE SCAN (x)
       TABLE SCAN (y)
 
-  rewritten query: select x.col_a, y.col_a from (select [dba.v_both].col_a from (select [dba.v_both].col_a from [dba.t_lo] [dba.v_both] union all select [dba.v_both].col_a from [dba.t_hi] [dba.v_both]) [dba.v_both] (col_a) union all select [dba.t_mix].col_a from [dba.t_mix] [dba.t_mix]) x (col_a), (select [dba.t_mix].col_a from [dba.t_mix] [dba.t_mix] union all select [dba.v_both].col_a from (select [dba.v_both].col_a from [dba.t_lo] [dba.v_both] union all select [dba.v_both].col_a from [dba.t_hi] [dba.v_both]) [dba.v_both] (col_a)) y (col_a) where x.col_a=y.col_a order by ?, ?
+  rewritten query: select x.col_a, y.col_a from (select [dba.v_both].col_a from (select [dba.v_both].col_a from [dba.t_lo] [dba.v_both] union all select [dba.v_both].col_a from [dba.t_hi] [dba.v_both]) [dba.v_both] (col_a) union all select [dba.t_mix].col_a from [dba.t_mix] [dba.t_mix]) x (col_a), (select [dba.t_mix].col_a from [dba.t_mix] [dba.t_mix] union all select [dba.v_both?].col_a from (select [dba.v_both?].col_a from [dba.t_lo] [dba.v_both?] union all select [dba.v_both?].col_a from [dba.t_hi] [dba.v_both?]) [dba.v_both?] (col_a)) y (col_a) where x.col_a=y.col_a order by ?, ?
 
 
 Trace Statistics:
@@ -857,6 +865,10 @@ k    n    cnt
 8     10000     10     
 9     10000     10     
 
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
