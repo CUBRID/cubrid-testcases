@@ -1,0 +1,221 @@
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+    
+Case 1: the query of the issue keeps the group of NULL; result = NULL, empty, x, y twice     
+
+===================================================
+c2    max( lower( cast(7.6609213e7 as varchar)||c2))    
+null     null     
+     76609213     
+x     76609213x     
+y     76609213y     
+
+Query plan:
+sscan
+    class: t_sub node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from t_sub t_sub where (t_ils.c? not between t_ils.c? and t_ils.c?) and inst_num()<= ?:? )
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_ils node[?]
+                 sargs: term[?]
+                 subqs: ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH INDEX_LS */ t_ils.c?, max( lower( cast(?.?e? as varchar)||t_ils.c?)) from t_ils t_ils where  not  exists (select ? from t_sub t_sub where (t_ils.c? not between t_ils.c? and t_ils.c?) and inst_num()<= ?:? ) group by t_ils.c?
+===================================================
+c2    max( lower( cast(7.6609213e7 as varchar)||c2))    
+null     null     
+     76609213     
+x     76609213x     
+y     76609213y     
+
+===================================================
+    
+Case 2: DISTINCT with the same NOT EXISTS keeps the NULL row; result = NULL, empty, x, y twice     
+
+===================================================
+c2    
+null     
+     
+x     
+y     
+
+Query plan:
+sscan
+    class: t_sub node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from t_sub t_sub where (t_ils.c? not between t_ils.c? and t_ils.c?) and inst_num()<= ?:? )
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: t_ils node[?]
+                 sargs: term[?]
+                 subqs: ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_ils.c? from t_ils t_ils where  not  exists (select ? from t_sub t_sub where (t_ils.c? not between t_ils.c? and t_ils.c?) and inst_num()<= ?:? ) order by ?
+===================================================
+c2    
+null     
+     
+x     
+y     
+
+===================================================
+    
+Case 3: a NOT EXISTS with an equality on the key keeps the group of NULL; result = NULL, empty, x, y twice     
+
+===================================================
+c2    max(c2)    
+null     null     
+          
+x     x     
+y     y     
+
+Query plan:
+temp(group by)
+    subplan: nl-join (anti join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: t_ils node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_sub node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ t_ils.c?, max(t_ils.c?) from t_ils t_ils anti join t_sub t_sub on t_sub.c?=t_ils.c? group by t_ils.c?
+===================================================
+c2    max(c2)    
+null     null     
+          
+x     x     
+y     y     
+
+===================================================
+    
+Case 4: a term that rejects a NULL key keeps the loose index scan; result = empty, x, y four times     
+
+===================================================
+c2    max(c2)    
+          
+x     x     
+y     y     
+
+Query plan:
+iscan
+    class: t_ils node[?]
+    index: i_ils_key term[?] (covers) (loose index scan on prefix ?) (desc_index)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ t_ils.c?, max(t_ils.c?) from t_ils t_ils where (t_ils.c?>= ?:? ) group by t_ils.c?
+/* ---> skip GROUP BY */
+===================================================
+c2    max(c2)    
+          
+x     x     
+y     y     
+
+===================================================
+c2    max(c2)    
+          
+x     x     
+y     y     
+
+Query plan:
+sscan
+    class: t_sub node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from t_sub t_sub where (t_ils.c? not between t_ils.c? and t_ils.c?) and inst_num()<= ?:? )
+Query plan:
+iscan
+    class: t_ils node[?]
+    index: i_ils_key term[?] (covers) (loose index scan on prefix ?) (desc_index)
+    sargs: term[?]
+    subqs: ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ t_ils.c?, max(t_ils.c?) from t_ils t_ils where  not  exists (select ? from t_sub t_sub where (t_ils.c? not between t_ils.c? and t_ils.c?) and inst_num()<= ?:? ) and (t_ils.c?>= ?:? ) group by t_ils.c?
+/* ---> skip GROUP BY */
+===================================================
+c2    max(c2)    
+          
+x     x     
+y     y     
+
+===================================================
+    
+Case 5: a NOT NULL key column keeps the loose index scan; result = NULL, empty, x, y twice     
+
+===================================================
+c2    max(c2)    
+null     null     
+          
+x     x     
+y     y     
+
+Query plan:
+sscan
+    class: t_sub node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from t_sub t_sub where (t_ils_nn.c? not between t_ils_nn.c? and t_ils_nn.c?) and inst_num()<= ?:? )
+Query plan:
+iscan
+    class: t_ils_nn node[?]
+    index: i_nn_key (covers) (loose index scan on prefix ?) (desc_index)
+    sargs: term[?]
+    subqs: ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ t_ils_nn.c?, max(t_ils_nn.c?) from t_ils_nn t_ils_nn where  not  exists (select ? from t_sub t_sub where (t_ils_nn.c? not between t_ils_nn.c? and t_ils_nn.c?) and inst_num()<= ?:? ) group by t_ils_nn.c?
+/* ---> skip GROUP BY */
+===================================================
+c2    max(c2)    
+null     null     
+          
+x     x     
+y     y     
+
+===================================================
+0
