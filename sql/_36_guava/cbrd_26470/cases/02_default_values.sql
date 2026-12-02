@@ -15,6 +15,8 @@
  *    Case 3: a SYS_DATETIME default of a DATETIME parameter is not NULL
  *    Case 4: quoted SYS_DATETIME and CURRENT_USER defaults of a VARCHAR parameter are expressions,
  *            a quoted HELLO_WORLD default is a literal
+ *
+ *    Case 4: known wrong result, CBRD-26787 (open)
  */
 
 --+ server-message on
