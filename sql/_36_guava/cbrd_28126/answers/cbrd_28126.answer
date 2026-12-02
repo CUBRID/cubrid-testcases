@@ -26,7 +26,7 @@
 0
 ===================================================
     
-Case 1: WHERE subquery after the FROM UNION; result = no_parallel_subquery     
+Case 1: WHERE subquery before the FROM UNION; result = no_parallel_subquery     
 
 ===================================================
 col_a    
@@ -74,7 +74,7 @@ Trace Statistics:
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (table: dba.t_lo), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -208,7 +208,7 @@ Trace Statistics:
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
         ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (table: dba.t_lo), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -270,7 +270,7 @@ Trace Statistics:
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (table: dba.t_lo), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
