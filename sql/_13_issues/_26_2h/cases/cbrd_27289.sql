@@ -2,14 +2,19 @@
  *  This test case verifies CBRD-27289: SUM of a host variable over a parallel heap scan
  *  returns the sum instead of the error Cannot coerce value of domain integer to domain variable
  *
- *  The result domain of an aggregate on a host variable is unknown until the first value
- *  arrives, and qexec_resolve_domains_for_aggregation () resolves it then. In a serial scan
- *  it resolves the aggregate node of the main XASL. In a parallel scan only the workers
- *  resolve their copies, and the merge of their results copied the accumulator domain to
- *  the main node but left its result domain as the unresolved variable domain, so the final
- *  cast of SUM failed with error -181. The fix copies the domain that a worker resolved to
- *  the main node before it merges the accumulators. AVG, MIN and MAX have no final cast and
- *  did not fail alone, but a statement that also holds a SUM failed as a whole.
+ *  Before the fix, the result domain of an aggregate on a host variable was resolved from
+ *  the first value a scan read, by qexec_resolve_domains_for_aggregation (). A serial scan
+ *  resolved the aggregate node of the main XASL. A parallel scan resolved only the copies of
+ *  its workers, and the merge of their results copied the accumulator domain to the main
+ *  node but left its result domain as the unresolved variable domain, so the final cast of
+ *  SUM failed with error -181. AVG, MIN and MAX had no final cast and did not fail alone,
+ *  but a statement that also holds a SUM failed as a whole. The fix (engine PR 7768) copied
+ *  the domain that a worker resolved to the main node before the merge.
+ *
+ *  Later, CBRD-27510 removed that function and that copy: the domains of the aggregates are
+ *  now resolved from the bound values before the scan starts, so no worker hands a domain
+ *  back. This test case therefore pins the behavior, not the code of the fix: for each bind
+ *  type, the parallel scan gives the same result as the serial scan.
  *
  *  A parallel statement must also give each run the result of its own bind type when the
  *  same statement text ran before with another type: Cases 2, 3 and 6 run it with other
