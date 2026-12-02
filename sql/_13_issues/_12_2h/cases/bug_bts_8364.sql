@@ -20,13 +20,13 @@ create table t (i int primary key, j int, k char(10)) partition by hash(i) parti
 
 insert into t values (1, 1, 'a'), (2, 2, 'b'), (3, 3, 'c'), (4, 4, 'd'), (5, 5, 'e');
 
-select count(*) from (select /*+ recompile */ i from t where i < 100 and ROWNUM > 1 AND ROWNUM < 3) x;
+select count(i) from (select /*+ recompile */ i from t where i < 100 and ROWNUM > 1 AND ROWNUM < 3) x;
 
-select count(*) from (select /*+ recompile */ i from t where i < 100 and ROWNUM > 1 AND ROWNUM < 3 group by i) x;
+select count(i) from (select /*+ recompile */ i from t where i < 100 and ROWNUM > 1 AND ROWNUM < 3 group by i) x;
 
-select count(*) from (select /*+ recompile */ i from t where i < 100 and ROWNUM > 1 AND ROWNUM < 3 group by i order by i) x;
+select count(i) from (select /*+ recompile */ i from t where i < 100 and ROWNUM > 1 AND ROWNUM < 3 group by i order by i) x;
 
-select count(*) from (select /*+ recompile */ i from t where i < 100 and ROWNUM > 1 AND ROWNUM < 3 group by i order by i desc) x;
+select count(i) from (select /*+ recompile */ i from t where i < 100 and ROWNUM > 1 AND ROWNUM < 3 group by i order by i desc) x;
 
 select count(*), count(z) from (select /*+ recompile */ i, (select k from t where ROWNUM > 3 and ROWNUM < 5) z from t where i < 100 and ROWNUM > 1 AND ROWNUM < 3 group by i) x;
 
