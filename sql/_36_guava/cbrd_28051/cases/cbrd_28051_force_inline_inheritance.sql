@@ -1,8 +1,8 @@
 /**
  * This test case verifies CBRD-28051: inheritance DDL on a table with large STORAGE FORCE_INLINE values
- * Scenario: ADD SUPERCLASS, INHERIT (alone or attached to ADD COLUMN), DROP SUPERCLASS, DROP or RENAME of a
- *           superclass column, and DROP of a superclass can give a class a wider fixed-length column without
- *           rewriting its rows, as ADD COLUMN does.
+ * Scenario: ADD SUPERCLASS, INHERIT (alone or attached to ADD COLUMN or ADD CLASS ATTRIBUTE), DROP SUPERCLASS,
+ *           DROP or RENAME of a superclass column, and DROP of a superclass can give a class a wider fixed-length
+ *           column without rewriting its rows, as ADD COLUMN does.
  *           A FORCE_INLINE value cannot move to out-of-row storage (OOS), so a row near the limit would no longer
  *           fit in a page.
  * Description: When such a DDL makes the smallest record of a class grow, the rows of that class are checked as for
@@ -31,13 +31,21 @@
  *            rejected, the int column is not added, the column keeps bit(8) and the row stays updatable
  *   Case 12: without the large row, the ADD COLUMN with INHERIT that Case 11 rejected is accepted, the int column
  *            is added and the column resolves to bit(1600)
+ *   Case 13: ADD CLASS ATTRIBUTE of an int class attribute with an INHERIT that switches a column from bit(8) to
+ *            bit(1600) is rejected, the class attribute is not added, the column keeps bit(8) and the row stays
+ *            updatable
+ *   Case 14: without the large row, the ADD CLASS ATTRIBUTE with INHERIT that Case 13 rejected is accepted, the
+ *            class attribute is added and the column resolves to bit(1600)
  */
 
 drop table if exists fi_add, fi_s_sub, fi_s_sup, fi_i_c, fi_i_a, fi_i_b, fi_d_c, fi_d_a, fi_d_b, fi_r_c, fi_r_a, fi_r_b;
 drop table if exists fi_c_c, fi_c_a, fi_c_b, fi_n_c, fi_n_a, fi_n_b, fi_m_c, fi_m_a, fi_m_b, fi_w_c, fi_w_a, fi_w_b;
+drop table if exists fi_k_c, fi_k_a, fi_k_b;
 
--- Each table has a row with a 16100-byte FORCE_INLINE value that stays in the row, and a row with a 100-byte value.
--- A bit(1600) column takes 200 bytes and would make the first row 16356 bytes, over the limit of 16236 bytes.
+-- Each table with a content column gets a row with a 16100-byte FORCE_INLINE value that stays in the row.
+-- fi_s_sub, fi_r_c, fi_w_c and fi_k_c also get a row with a 100-byte value, which Cases 8, 9, 12 and 14 keep.
+-- A bit(1600) column takes 200 bytes and would make the row with the 16100-byte value 16356 bytes or more,
+-- over the limit of 16236 bytes.
 evaluate 'Case 1: contrast - ADD COLUMN of bit(1600) is rejected and the row stays updatable; result = -1397';
 create table fi_add (id int, v int, content bit varying storage force_inline);
 insert into fi_add values (1, 0, cast (repeat ('AA', 16100) as bit varying));
@@ -154,5 +162,27 @@ select attr_name, data_type, prec, from_class_name from db_attribute where class
 update fi_w_c set v = v + 1, z = 7 where id = 2;
 select id, v, z, bit_length (content) / 8 as bytes from fi_w_c order by id;
 
+-- A class attribute is kept with the class, not in its rows; the INHERIT in the same ALTER switches x to bit(1600).
+-- attr_type in db_attribute is CLASS for a class attribute and INSTANCE for a column.
+evaluate 'Case 13: ADD CLASS ATTRIBUTE ca with INHERIT x of the bit(1600) superclass is rejected, ca is not added, x keeps bit(8) and the row stays updatable; result = -1397';
+create table fi_k_a (x bit(8));
+create table fi_k_b (x bit(1600));
+create table fi_k_c under fi_k_a, fi_k_b (id int, v int, content bit varying storage force_inline) inherit x of fi_k_a;
+insert into fi_k_c (id, v, content) values (1, 0, cast (repeat ('AA', 16100) as bit varying));
+insert into fi_k_c (id, v, content) values (2, 0, cast (repeat ('AA', 100) as bit varying));
+alter table fi_k_c add class attribute ca int inherit x of fi_k_b;
+select attr_name, attr_type, data_type, prec, from_class_name from db_attribute where class_name = 'fi_k_c' and attr_name in ('ca', 'x') order by attr_name;
+update fi_k_c set v = v + 1 where id = 1;
+select id, v, bit_length (content) / 8 as bytes from fi_k_c order by id;
+
+-- Case 14 reuses the tables of Case 13 without the large row; the row with the 100-byte value stays.
+evaluate 'Case 14: without the large row, the ADD CLASS ATTRIBUTE with INHERIT that Case 13 rejected is accepted; result = ca added and x from fi_k_b';
+delete from fi_k_c where id = 1;
+alter table fi_k_c add class attribute ca int inherit x of fi_k_b;
+select attr_name, attr_type, data_type, prec, from_class_name from db_attribute where class_name = 'fi_k_c' and attr_name in ('ca', 'x') order by attr_name;
+update fi_k_c set v = v + 1 where id = 2;
+select id, v, bit_length (content) / 8 as bytes from fi_k_c order by id;
+
 drop table fi_add, fi_s_sub, fi_s_sup, fi_i_c, fi_i_a, fi_i_b, fi_d_c, fi_d_a, fi_d_b, fi_r_c, fi_r_b;
 drop table fi_c_c, fi_c_a, fi_c_b, fi_n_c, fi_n_a, fi_n_b, fi_m_b, fi_w_c, fi_w_a, fi_w_b;
+drop table fi_k_c, fi_k_a, fi_k_b;
