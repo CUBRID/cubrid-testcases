@@ -884,11 +884,11 @@ hash-join (inner join)
     edge:  term[?] AND term[?]
     outer: iscan
                class: a node[?]
-               index: i_cka_f term[?]
+               index: i_cka_f term[?] (bitmap heap scan)
                cost:  ? card ?
     inner: iscan
                class: b node[?]
-               index: i_ckb_f term[?]
+               index: i_ckb_f term[?] (bitmap heap scan)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
@@ -902,7 +902,7 @@ nl-join (inner join)
     edge:  term[?] AND term[?]
     outer: iscan
                class: a node[?]
-               index: i_cka_f term[?]
+               index: i_cka_f term[?] (bitmap heap scan)
                cost:  ? card ?
     inner: iscan
                class: b node[?]
