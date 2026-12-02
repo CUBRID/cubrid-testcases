@@ -31,6 +31,12 @@
 ===================================================
 0
 ===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
 0
 ===================================================
 k    count(*)    
@@ -41,6 +47,11 @@ k    count(*)
 k    count(*)    
 3     500     
 4     500     
+
+===================================================
+k    count(*)    
+1     500     
+2     500     
 
 ===================================================
     
@@ -94,5 +105,31 @@ hash-join (inner join)
     cost:  ? card ?
 Query stmt:
 select count(*), sum(r.v) from t_lft_nh l, t_mid_nh m, t_rgt r where l.k=m.k and m.id=r.id
+===================================================
+    
+Case 3: with histograms and overlapping values the matched frequencies count - t_rgt joins t_mid_ov before t_lft     
+
+===================================================
+count(*)    sum(r.v)    
+500000     250250000     
+
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: idx-join (inner join)
+               outer: sscan
+                          class: m node[?]
+                          cost:  ? card ?
+               inner: iscan
+                          class: r node[?]
+                          index: pk_t_rgt_id term[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: l node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(r.v) from t_lft l, t_mid_ov m, t_rgt r where l.k=m.k and m.id=r.id
 ===================================================
 0

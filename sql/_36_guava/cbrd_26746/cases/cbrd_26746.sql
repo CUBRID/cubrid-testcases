@@ -16,14 +16,17 @@
  *  Join fixture: t_lft.k holds only 1 and 2, t_mid.k only 3 and 4 (500 rows each value), so t_lft and t_mid share
  *  no value of k. With histograms the term t_lft.k = t_mid.k is estimated at one row. Under 1/max(NDV) it is
  *  1000 x 1000 / 2 = 500,000 rows. t_mid.id = t_rgt.id is about 1,000 rows under both estimates. The twins
- *  t_lft_nh and t_mid_nh hold the same rows, but their statistics have no histogram.
+ *  t_lft_nh and t_mid_nh hold the same rows, but their statistics have no histogram. t_mid_ov holds 1 and 2 like
+ *  t_lft, so with histograms the matched MCVs give 2 x (500 x 500) = 500,000 rows for t_lft.k = t_mid_ov.k, as many as
+ *  1/max(NDV) gives - an estimate that took no frequency of a matched value would put t_rgt last as in Case 1.
  *
  *  Coverage:
  *    Case 1:  with histograms t_lft joins t_mid first and t_rgt comes last
  *    Case 2:  the twins without histograms keep 1/max(NDV) - t_rgt joins t_mid_nh before t_lft_nh
+ *    Case 3:  with histograms and overlapping values the matched frequencies count - t_rgt joins t_mid_ov before t_lft
  */
 
-drop table if exists t_lft, t_mid, t_rgt, t_lft_nh, t_mid_nh;
+drop table if exists t_lft, t_mid, t_rgt, t_lft_nh, t_mid_nh, t_mid_ov;
 
 create table t_lft (id int primary key, k int);
 insert into t_lft select level, 1 + level mod 2 from db_root connect by level <= 1000;
@@ -44,11 +47,16 @@ create table t_mid_nh (id int primary key, k int);
 insert into t_mid_nh select id, k from t_mid;
 create index ix_mid_nh_k on t_mid_nh (k);
 
-update statistics on t_lft, t_mid, t_rgt with fullscan;
+create table t_mid_ov (id int primary key, k int);
+insert into t_mid_ov select level, 1 + level mod 2 from db_root connect by level <= 1000;
+create index ix_mid_ov_k on t_mid_ov (k);
+
+update statistics on t_lft, t_mid, t_rgt, t_mid_ov with fullscan;
 update statistics on t_lft_nh, t_mid_nh with fullscan, no histogram;
 
 select k, count(*) from t_lft group by k order by k;
 select k, count(*) from t_mid group by k order by k;
+select k, count(*) from t_mid_ov group by k order by k;
 
 evaluate 'Case 1: with histograms t_lft joins t_mid first and t_rgt comes last';
 --@queryplan
@@ -58,4 +66,8 @@ evaluate 'Case 2: without histograms 1/max(NDV) stays - t_rgt joins t_mid_nh bef
 --@queryplan
 select /*+ recompile */ count(*), sum(r.v) from t_lft_nh l, t_mid_nh m, t_rgt r where l.k = m.k and m.id = r.id;
 
-drop table t_lft, t_mid, t_rgt, t_lft_nh, t_mid_nh;
+evaluate 'Case 3: with histograms and overlapping values the matched frequencies count - t_rgt joins t_mid_ov before t_lft';
+--@queryplan
+select /*+ recompile */ count(*), sum(r.v) from t_lft l, t_mid_ov m, t_rgt r where l.k = m.k and m.id = r.id;
+
+drop table t_lft, t_mid, t_rgt, t_lft_nh, t_mid_nh, t_mid_ov;
