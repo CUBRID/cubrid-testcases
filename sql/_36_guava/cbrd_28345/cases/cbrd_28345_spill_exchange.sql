@@ -30,9 +30,12 @@
  *    Case 16:  analytic ROW_NUMBER() OVER () with LIMIT offset over a spilled hash join; result = merge join
  *    Case 17:  non-binary collation (utf8_en_ci) join key with mixed case and trailing spaces, memory and spill
  *    Case 18:  PREPARE / EXECUTE re-execution with bind parameters across spilled hash join; result = nested loop join
+ *    Case 19:  UNION/UNION ALL/INTERSECT with 2nd branch hash join casting output to set result domain (CBRD-28241)
+ *    Case 20:  parallel UNION ALL of LEFT OUTER hash joins with after-join set-valued predicate (CBRD-28241 variant)
+ *    Case 21:  parallel UNION ALL of parallel hash joins raising probe-time overflow error, memory and spill (CBRD-28412)
  */
 
-drop table if exists t_fact, t_dim, t_sub, t_drv, t_mrg_hash, t_mrg_loop;
+drop table if exists t_fact, t_dim, t_sub, t_drv, t_mrg_hash, t_mrg_loop, t_cb_p, t_cb_d, t_edge, t_ci_b, t_ci_p, t_u1, t_u2_o, t_u2_i, t_u3;
 
 -- 200,000 rows of about 70 bytes, about 1,000 heap pages: past the parallel heap scan threshold of 32 pages, and
 -- as probe rows about 750 pages, past parallel_hash_join_page_threshold (256 pages), which both the workers of
@@ -231,4 +234,54 @@ deallocate prepare st_hj;
 deallocate prepare st_nl;
 set system parameters 'max_hash_list_scan_size=default';
 
-drop table t_fact, t_dim, t_sub, t_drv, t_mrg_hash, t_mrg_loop, t_cb_p, t_cb_d, t_edge, t_ci_b, t_ci_p;
+
+evaluate 'Case 19: UNION/UNION ALL/INTERSECT with 2nd branch hash join casting output to set result domain (CBRD-28241)';
+create table t_u1 (id int, c0 char(4), c1 bigint, c3 timestamp);
+insert into t_u1 values (1, 'a', 1, '2020-01-01 00:00:00'), (2, 'b', 0, null), (3, null, -1, '2020-01-02 00:00:00');
+update statistics on t_u1 with fullscan;
+(select '2' from db_root) union (select /*+ USE_HASH */ cast(t8.id as varchar(10)) from t_u1 t7, t_u1 t8 where t7.c1 = t8.id) order by 1;
+(select '2' from db_root) union (select /*+ NO_USE_HASH */ cast(t8.id as varchar(10)) from t_u1 t7, t_u1 t8 where t7.c1 = t8.id) order by 1;
+(select '2' from db_root) union (select /*+ USE_HASH */ t8.c0 from t_u1 t7, t_u1 t8 where t7.c1 = t8.id) order by 1;
+(select '2' from db_root) union (select /*+ NO_USE_HASH */ t8.c0 from t_u1 t7, t_u1 t8 where t7.c1 = t8.id) order by 1;
+(select '2' from db_root) union all (select /*+ USE_HASH */ cast(t8.id as varchar(10)) from t_u1 t7, t_u1 t8 where t7.c1 = t8.id) order by 1;
+(select 'a   ' from db_root) intersect (select /*+ USE_HASH */ t8.c0 from t_u1 t7, t_u1 t8 where t7.c1 = t8.id) order by 1;
+
+
+evaluate 'Case 20: parallel UNION ALL of LEFT OUTER hash joins with after-join set-valued predicate (CBRD-28241 variant)';
+create table t_u2_o (c varchar);
+create table t_u2_i (c varchar(57), pad varchar(200));
+insert into t_u2_o select to_char(rownum) from db_class a, db_class b limit 40;
+insert into t_u2_i select case when mod(rownum, 3) = 0 then null else to_char(rownum) end, lpad('p', 180, 'p') from db_class a, db_class b, db_class c limit 4096;
+update statistics on t_u2_o;
+update statistics on t_u2_i with fullscan;
+select /*+ USE_HASH */ o.c from t_u2_o o left outer join t_u2_i i on i.c = o.c where 'q' in (i.c, 'b')
+union all
+select /*+ USE_HASH */ o.c from t_u2_o o left outer join t_u2_i i on i.c = o.c where 'q' in (i.c, 'b');
+select /*+ USE_HASH */ o.c from t_u2_o o left outer join t_u2_i i on i.c = o.c where 'q' in (i.c, 'b')
+union all
+select /*+ USE_HASH */ o.c from t_u2_o o left outer join t_u2_i i on i.c = o.c where 'q' in (i.c, 'b');
+
+
+evaluate 'Case 21: parallel UNION ALL of parallel hash joins raising probe-time overflow error (CBRD-28412)';
+create table t_u3 (c0 varchar, pad varchar(200));
+insert into t_u3 select to_char(rownum mod 100), lpad('p', 180, 'p') from db_class c1, db_class c2, db_class c3 limit 4000;
+update statistics on t_u3 with fullscan;
+(select /*+ USE_HASH parallel(4) */ x.c0 from t_u3 x, t_u3 y where x.c0 = y.c0 and cast(9223372036854775807 as bigint) + char_length(x.c0) + char_length(y.c0) > 0)
+union all
+(select /*+ USE_HASH parallel(4) */ x.c0 from t_u3 x, t_u3 y where x.c0 = y.c0 and cast(9223372036854775807 as bigint) + char_length(x.c0) + char_length(y.c0) > 0)
+union all
+(select /*+ USE_HASH parallel(4) */ x.c0 from t_u3 x, t_u3 y where x.c0 = y.c0 and cast(9223372036854775807 as bigint) + char_length(x.c0) + char_length(y.c0) > 0);
+(select /*+ USE_HASH parallel(4) */ x.c0 from t_u3 x, t_u3 y where x.c0 = y.c0 and cast(9223372036854775807 as bigint) + char_length(x.c0) + char_length(y.c0) > 0)
+union all
+(select /*+ USE_HASH parallel(4) */ x.c0 from t_u3 x, t_u3 y where x.c0 = y.c0 and cast(9223372036854775807 as bigint) + char_length(x.c0) + char_length(y.c0) > 0)
+union all
+(select /*+ USE_HASH parallel(4) */ x.c0 from t_u3 x, t_u3 y where x.c0 = y.c0 and cast(9223372036854775807 as bigint) + char_length(x.c0) + char_length(y.c0) > 0);
+set system parameters 'max_hash_list_scan_size=64K';
+(select /*+ USE_HASH parallel(4) */ x.c0 from t_u3 x, t_u3 y where x.c0 = y.c0 and cast(9223372036854775807 as bigint) + char_length(x.c0) + char_length(y.c0) > 0)
+union all
+(select /*+ USE_HASH parallel(4) */ x.c0 from t_u3 x, t_u3 y where x.c0 = y.c0 and cast(9223372036854775807 as bigint) + char_length(x.c0) + char_length(y.c0) > 0)
+union all
+(select /*+ USE_HASH parallel(4) */ x.c0 from t_u3 x, t_u3 y where x.c0 = y.c0 and cast(9223372036854775807 as bigint) + char_length(x.c0) + char_length(y.c0) > 0);
+set system parameters 'max_hash_list_scan_size=default';
+
+drop table t_fact, t_dim, t_sub, t_drv, t_mrg_hash, t_mrg_loop, t_cb_p, t_cb_d, t_edge, t_ci_b, t_ci_p, t_u1, t_u2_o, t_u2_i, t_u3;
