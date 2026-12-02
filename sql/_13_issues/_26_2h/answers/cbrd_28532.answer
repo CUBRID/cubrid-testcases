@@ -110,4 +110,14 @@ TABLE    CREATE TABLE
 dba.t28532_10     CREATE TABLE [t28532_10] ([p1] INTEGER NOT NULL, [p2] CHARACTER VARYING(10) NOT NULL, [p3] DATE NOT NULL, [f1] INTEGER, [f2] CHARACTER VARYING(10), [f3] DATE,  CONSTRAINT [pk_t28532_10_p1_p2_p3] PRIMARY KEY  ([p1], [p2], [p3]),  CONSTRAINT [fk_t28532_10_f3_f1_f2] FOREIGN KEY  ([f1], [f2], [f3]) REFERENCES [dba.t28532_10] ([p1], [p2], [p3]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
 
 ===================================================
+    
+Case 11: CREATE TABLE stores a foreign key (b, c) that overlaps the primary key (a, b) and pairs b with a and c with b     
+
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t28532_11     CREATE TABLE [t28532_11] ([a] INTEGER NOT NULL, [b] INTEGER NOT NULL, [c] INTEGER,  CONSTRAINT [pk_t28532_11_a_b] PRIMARY KEY  ([a], [b]),  CONSTRAINT [fk_t28532_11_b_c] FOREIGN KEY  ([b], [c]) REFERENCES [dba.t28532_11] ([a], [b]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
 0

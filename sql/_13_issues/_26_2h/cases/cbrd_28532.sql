@@ -25,9 +25,10 @@
  *    Case 8:  ALTER TABLE with an INTEGER column referencing a VARCHAR key column fails with -921
  *    Case 9:  CREATE TABLE with a column referencing a key column of another collation fails with -921
  *    Case 10: CREATE TABLE stores a three-column foreign key that pairs f1 with p1, f2 with p2 and f3 with p3
+ *    Case 11: CREATE TABLE stores a foreign key (b, c) that overlaps the primary key (a, b) and pairs b with a and c with b
  */
 
-drop table if exists t28532_1, t28532_2, t28532_3, t28532_4, t28532_6, t28532_7, t28532_8, t28532_9, t28532_10;
+drop table if exists t28532_1, t28532_2, t28532_3, t28532_4, t28532_6, t28532_7, t28532_8, t28532_9, t28532_10, t28532_11;
 
 
 evaluate 'Case 1: CREATE TABLE with a table-level foreign key to a non-key column fails with -920';
@@ -85,4 +86,9 @@ create table t28532_10 (p1 int, p2 varchar(10), p3 date, f1 int, f2 varchar(10),
 show create table t28532_10;
 
 
-drop table if exists t28532_1, t28532_2, t28532_3, t28532_4, t28532_6, t28532_7, t28532_8, t28532_9, t28532_10;
+evaluate 'Case 11: CREATE TABLE stores a foreign key (b, c) that overlaps the primary key (a, b) and pairs b with a and c with b';
+create table t28532_11 (a int, b int, c int, primary key (a, b), foreign key (b, c) references t28532_11 (a, b));
+show create table t28532_11;
+
+
+drop table if exists t28532_1, t28532_2, t28532_3, t28532_4, t28532_6, t28532_7, t28532_8, t28532_9, t28532_10, t28532_11;
