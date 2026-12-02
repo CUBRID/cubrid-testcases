@@ -197,14 +197,16 @@ nl-join (cross join)
     outer: iscan
                class: tb node[?]
                index: i_tb_ca term[?] (covers)
+               sargs: term[?]
                cost:  ? card ?
     inner: iscan
                class: tc node[?]
                index: i_tc_ca term[?] (covers)
                cost:  ? card ?
+    sargs: term[?]
     cost:  ? card ?
 Query stmt:
-(select tb.ca, tc.ca from tb tb, tc tc where tc.ca=tl.cb and tb.ca=tl.ca limit ?)
+(select ? from tb tb, tc tc where tb.ca=tl.ca and (tc.ca=tl.cb) and inst_num()<= ?:? )
 Query plan:
 hash-join (anti join)
     edge:  term[?]
@@ -214,11 +216,11 @@ hash-join (anti join)
                subqs: ?
                cost:  ? card ?
     inner: sscan
-               class: av?_? node[?]
+               class: av? node[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select count(*) from tl tl anti join (select tm.ca from tm tm, tn tn where tm.cb=tn.ca) av?_? (av_?) on av?_?.av_?=tl.ca where  exists (select tb.ca, tc.ca from tb tb, tc tc where tc.ca=tl.cb and tb.ca=tl.ca limit ?)
+select count(*) from tl tl anti join (select tm.ca from tm tm, tn tn where tm.cb=tn.ca) av? (av_?) on av?.av_?=tl.ca where  exists (select ? from tb tb, tc tc where tb.ca=tl.ca and (tc.ca=tl.cb) and inst_num()<= ?:? )
 ===================================================
     
 Case 4: EXISTS / NOT EXISTS on a small outer -> the [NOT] EXISTS subquery     
@@ -232,14 +234,16 @@ idx-join (inner join)
     outer: iscan
                class: tb node[?]
                index: i_tb_ca term[?]
+               sargs: term[?]
                cost:  ? card ?
     inner: iscan
                class: tc node[?]
                index: i_tc_ca term[?] (covers)
                cost:  ? card ?
+    sargs: term[?]
     cost:  ? card ?
 Query stmt:
-(select tb.ca from tb tb, tc tc where tb.cb=tc.ca and tb.ca=ta.ca limit ?)
+(select ? from tb tb, tc tc where tb.ca=ta.ca and (tb.cb=tc.ca) and inst_num()<= ?:? )
 Query plan:
 sscan
     class: ta node[?]
@@ -247,7 +251,7 @@ sscan
     subqs: ?
     cost:  ? card ?
 Query stmt:
-select count(*) from ta ta where  exists (select tb.ca from tb tb, tc tc where tb.cb=tc.ca and tb.ca=ta.ca limit ?)
+select count(*) from ta ta where  exists (select ? from tb tb, tc tc where tb.ca=ta.ca and (tb.cb=tc.ca) and inst_num()<= ?:? )
 ===================================================
 count(*)    
 3     
@@ -261,14 +265,16 @@ idx-join (inner join)
     outer: iscan
                class: tb node[?]
                index: i_tb_ca term[?]
+               sargs: term[?]
                cost:  ? card ?
     inner: iscan
                class: tc node[?]
                index: i_tc_ca term[?] (covers)
                cost:  ? card ?
+    sargs: term[?]
     cost:  ? card ?
 Query stmt:
-(select tb.ca from tb tb, tc tc where tb.cb=tc.ca and tb.ca=ta.ca limit ?)
+(select ? from tb tb, tc tc where tb.ca=ta.ca and (tb.cb=tc.ca) and inst_num()<= ?:? )
 Query plan:
 sscan
     class: ta node[?]
@@ -276,7 +282,7 @@ sscan
     subqs: ?
     cost:  ? card ?
 Query stmt:
-select count(*) from ta ta where  not  exists (select tb.ca from tb tb, tc tc where tb.cb=tc.ca and tb.ca=ta.ca limit ?)
+select count(*) from ta ta where  not  exists (select ? from tb tb, tc tc where tb.ca=ta.ca and (tb.cb=tc.ca) and inst_num()<= ?:? )
 ===================================================
 count(*)    
 7     
@@ -303,7 +309,7 @@ temp(distinct)
                  cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-(select distinct tb.ca from tb tb, tc tc where tb.cb=tc.ca and tb.ca=ta.cb)
+(select distinct tb.ca from tb tb, tc tc where tb.ca=ta.cb and tb.cb=tc.ca)
 Query plan:
 sscan
     class: ta node[?]
@@ -311,7 +317,7 @@ sscan
     subqs: ?
     cost:  ? card ?
 Query stmt:
-select count(*) from ta ta where ta.ca in (select distinct tb.ca from tb tb, tc tc where tb.cb=tc.ca and tb.ca=ta.cb)
+select count(*) from ta ta where ta.ca in (select distinct tb.ca from tb tb, tc tc where tb.ca=ta.cb and tb.cb=tc.ca)
 ===================================================
 count(*)    
 2     
@@ -334,7 +340,7 @@ temp(distinct)
                  cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-(select distinct tb.ca from tb tb, tc tc where tb.cb=tc.ca and tb.ca=ta.cb)
+(select distinct tb.ca from tb tb, tc tc where tb.ca=ta.cb and tb.cb=tc.ca)
 Query plan:
 sscan
     class: ta node[?]
@@ -342,7 +348,7 @@ sscan
     subqs: ?
     cost:  ? card ?
 Query stmt:
-select count(*) from ta ta where ta.ca not in (select distinct tb.ca from tb tb, tc tc where tb.cb=tc.ca and tb.ca=ta.cb)
+select count(*) from ta ta where ta.ca not in (select distinct tb.ca from tb tb, tc tc where tb.ca=ta.cb and tb.cb=tc.ca)
 ===================================================
 count(*)    
 8     
@@ -486,27 +492,31 @@ idx-join (inner join)
     outer: iscan
                class: tb node[?]
                index: i_tb_ca term[?]
+               sargs: term[?]
                cost:  ? card ?
     inner: iscan
                class: tc node[?]
                index: i_tc_ca term[?] (covers)
                cost:  ? card ?
+    sargs: term[?]
     cost:  ? card ?
 Query stmt:
-(select tb.ca from tb tb, tc tc where tb.cb=tc.ca and tb.ca=ta.ca limit ?)
+(select ? from tb tb, tc tc where tb.ca=ta.ca and (tb.cb=tc.ca) and inst_num()<= ?:? )
 Query plan:
 idx-join (inner join)
     outer: iscan
                class: tb node[?]
                index: i_tb_ca term[?]
+               sargs: term[?]
                cost:  ? card ?
     inner: iscan
                class: tc node[?]
                index: i_tc_ca term[?] (covers)
                cost:  ? card ?
+    sargs: term[?]
     cost:  ? card ?
 Query stmt:
-(select tb.ca from tb tb, tc tc where tb.cb=tc.ca and tb.ca=ta.cb limit ?)
+(select ? from tb tb, tc tc where tb.ca=ta.cb and (tb.cb=tc.ca) and inst_num()<= ?:? )
 Query plan:
 sscan
     class: ta node[?]
@@ -514,7 +524,7 @@ sscan
     subqs: ? ?
     cost:  ? card ?
 Query stmt:
-select count(*) from ta ta where  exists (select tb.ca from tb tb, tc tc where tb.cb=tc.ca and tb.ca=ta.ca limit ?) and  not  exists (select tb.ca from tb tb, tc tc where tb.cb=tc.ca and tb.ca=ta.cb limit ?)
+select count(*) from ta ta where  exists (select ? from tb tb, tc tc where tb.ca=ta.ca and (tb.cb=tc.ca) and inst_num()<= ?:? ) and  not  exists (select ? from tb tb, tc tc where tb.ca=ta.cb and (tb.cb=tc.ca) and inst_num()<= ?:? )
 ===================================================
 count(*)    
 1     
@@ -532,14 +542,16 @@ nl-join (cross join)
     outer: iscan
                class: tb node[?]
                index: i_tb_ca term[?] (covers)
+               sargs: term[?]
                cost:  ? card ?
     inner: iscan
                class: tc node[?]
                index: i_tc_ca term[?] (covers)
                cost:  ? card ?
+    sargs: term[?]
     cost:  ? card ?
 Query stmt:
-(select tb.ca, tc.ca from tb tb, tc tc where tc.ca=ta.cb and tb.ca=ta.ca limit ?)
+(select ? from tb tb, tc tc where tb.ca=ta.ca and (tc.ca=ta.cb) and inst_num()<= ?:? )
 Query plan:
 sscan
     class: ta node[?]
@@ -547,7 +559,7 @@ sscan
     subqs: ?
     cost:  ? card ?
 Query stmt:
-select count(*) from ta ta where  exists (select tb.ca, tc.ca from tb tb, tc tc where tc.ca=ta.cb and tb.ca=ta.ca limit ?)
+select count(*) from ta ta where  exists (select ? from tb tb, tc tc where tb.ca=ta.ca and (tc.ca=ta.cb) and inst_num()<= ?:? )
 ===================================================
 count(*)    
 2     
@@ -561,14 +573,16 @@ nl-join (cross join)
     outer: iscan
                class: tb node[?]
                index: i_tb_ca term[?] (covers)
+               sargs: term[?]
                cost:  ? card ?
     inner: iscan
                class: tc node[?]
                index: i_tc_ca term[?] (covers)
                cost:  ? card ?
+    sargs: term[?]
     cost:  ? card ?
 Query stmt:
-(select tb.ca, tc.ca from tb tb, tc tc where tc.ca=ta.cb and tb.ca=ta.ca limit ?)
+(select ? from tb tb, tc tc where tb.ca=ta.ca and (tc.ca=ta.cb) and inst_num()<= ?:? )
 Query plan:
 sscan
     class: ta node[?]
@@ -576,7 +590,7 @@ sscan
     subqs: ?
     cost:  ? card ?
 Query stmt:
-select count(*) from ta ta where  not  exists (select tb.ca, tc.ca from tb tb, tc tc where tc.ca=ta.cb and tb.ca=ta.ca limit ?)
+select count(*) from ta ta where  not  exists (select ? from tb tb, tc tc where tb.ca=ta.ca and (tc.ca=ta.cb) and inst_num()<= ?:? )
 ===================================================
 count(*)    
 8     
@@ -613,6 +627,49 @@ hash-join (semi join)
     cost:  ? card ?
 Query stmt:
 select /*+ USE_MERGE */ count(*) from tl tl semi join (select tm.ca from tm tm, tn tn where tm.cb=tn.ca) av? (av_?) on av?.av_?=tl.ca
+===================================================
+count(*)    
+5000     
+
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: tm node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: tn node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select tm.ca from tm tm, tn tn where tm.cb=tn.ca)
+Query plan:
+temp
+    order: UNORDERED
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: ca[?]
+                            subplan: hash-join (semi join)
+                                         edge:  term[?]
+                                         outer: sscan
+                                                    class: tl node[?]
+                                                    cost:  ? card ?
+                                         inner: sscan
+                                                    class: av? node[?]
+                                                    cost:  ? card ?
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: temp
+                            order: ca[?]
+                            subplan: sscan
+                                         class: tb node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ count(*) from tl tl semi join (select tm.ca from tm tm, tn tn where tm.cb=tn.ca) av? (av_?) on av?.av_?=tl.ca, tb tb where tb.ca=tl.ca
 ===================================================
     
 Case 11: a prepared statement -> the results of each EXECUTE     
@@ -653,5 +710,47 @@ count(*)
 
 ===================================================
 0
+===================================================
+    
+Case 12: EXISTS beside an explicit SEMI JOIN on a large outer under an equality -> the EXISTS subquery     
+
+===================================================
+count(*)    
+1     
+
+Query plan:
+nl-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: ta node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: tb node[?]
+               index: i_tb_ca term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from tb tb, ta ta where tb.ca= ?:?  and (tb.cb=ta.ca) and inst_num()<= ?:? )
+Query plan:
+nl-join (semi join)
+    outer: sscan
+               class: tl node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: tn node[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from tl tl semi join tn tn on tn.ca=tl.ca and tn.ca= ?:?  where  exists (select ? from tb tb, ta ta where tb.ca= ?:?  and (tb.cb=ta.ca) and inst_num()<= ?:? ) and tl.ca= ?:? 
+===================================================
+count(*)    
+1     
+
 ===================================================
 0
