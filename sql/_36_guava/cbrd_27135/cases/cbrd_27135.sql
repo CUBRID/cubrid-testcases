@@ -17,9 +17,11 @@
  *  an index scan and a scan of a temporary list stay serial.
  *
  *  The mapping between rows and numbers depends on worker scheduling, so a case prints only the
- *  numbers or their count, sum, min, max and count distinct. Each parallel query either prints
- *  fixed values or is followed by its NO_PARALLEL_SCAN twin, whose values must be the same. Every
- *  case shows a trace, because two traps make a case pass while testing nothing.
+ *  numbers or their count, sum, min, max and count distinct. Cases 21 and 22 print rows too,
+ *  because their scans stay serial and the mapping is fixed. Each parallel query either prints
+ *  fixed values or is followed by its NO_PARALLEL_SCAN twin, whose values must be the same, and
+ *  the trace of the twin of Case 3 shows that NO_PARALLEL_SCAN took effect. Every case shows a
+ *  trace, because two traps make a case pass while testing nothing.
  *    - a derived table without NO_MERGE is folded into the enclosing aggregate, and the aggregate
  *      rule blocks the fast path before the ROWNUM rule runs.
  *    - a ROWNUM that nobody reads is folded to the constant 1.
@@ -61,6 +63,14 @@
  *             the same list without ROWNUM is scanned in parallel
  *    Case 23: rows with a value longer than a page before two ROWNUM columns - numbers 1..N on
  *             every row, same as serial
+ *    Case 24: WHERE ROWNUM <= 10005 and plain SELECT ROWNUM - the number of each row equals its
+ *             position in the merged list
+ *    Case 25: a parallel partition followed by a serial one - numbers 1..N continue into the
+ *             serial partition, same as serial
+ *    Case 26: a negative NUMERIC bound and a DOUBLE bound past BIGINT - no row and every row,
+ *             mergeable list, same as serial
+ *    Case 27: ROWNUM >= 2 AND ROWNUM <= 5, and ROWNUM <= 3 OR ROWNUM = 7 - no upper bound, row by
+ *             row, same as serial
  */
 
 -- 20,000 rows with three md5 strings each (incompressible): about 190 heap pages, past the
@@ -87,6 +97,7 @@ from (select /*+ PARALLEL(8) NO_MERGE */ rownum rn, id from px_rn) t;
 show trace;
 select /*+ recompile */ count(*) c, sum(rn) sm, min(rn) mn, max(rn) mx, count(distinct rn) dc
 from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ rownum rn, id from px_rn) t;
+show trace;
 
 evaluate 'Case 4: WHERE ROWNUM <= 5; result = numbers 1..5';
 -- only rn is printed: which rows are drawn depends on the workers
@@ -253,8 +264,8 @@ select /*+ recompile */ rn, val, id
 from (select /*+ NO_MERGE */ rownum rn, x.val, x.id
       from (select distinct val, id, pad from px_rn order by val, id) x where rownum <= 5) y order by rn;
 show trace;
--- control: without ROWNUM the scan of the same list runs in parallel
-select /*+ recompile */ count(*), sum(x.id) from (select distinct val, id, pad from px_rn order by val, id) x where x.id > 0;
+-- control: in the same NO_MERGE block without ROWNUM the scan of the list runs in parallel
+select /*+ recompile */ count(*), sum(id) from (select /*+ NO_MERGE */ x.val, x.id from (select distinct val, id, pad from px_rn order by val, id) x) y;
 show trace;
 
 set trace off;
@@ -311,6 +322,75 @@ select /*+ recompile */ count(*) c, count(distinct rn) d, min(rn) mn, max(rn) mx
        sum(case when rnb = rn then 0 else 1 end) bad, count(big) wide, max(length(big)) len
 from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ big, rownum rn, id, rownum rnb from px_big) t;
 
+evaluate 'Case 24: the number of each row equals its position in the merged list; result = no row out of place';
+-- the outer block reads the merged list serially and numbers it again as r2, so rn = r2 on every
+-- row only when the merge numbered the rows by their position, with WHERE ROWNUM and without
+select /*+ recompile */ count(*) c, sum(case when rn = r2 then 0 else 1 end) bad
+from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ rn, rownum r2
+      from (select /*+ PARALLEL(8) NO_MERGE */ rownum rn, id from px_rn where rownum <= 10005) t) u;
+show trace;
+select /*+ recompile */ count(*) c, sum(case when rn = r2 then 0 else 1 end) bad
+from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ rn, rownum r2
+      from (select /*+ PARALLEL(8) NO_MERGE */ rownum rn, id from px_rn) t) u;
+show trace;
+
 set trace off;
 
-drop table if exists px_rn, px_pt, px_big;
+-- px_mix: 10,000 rows in pa, about 95 heap pages past the threshold of 32 pages, and 100 rows in
+-- pb, one page below it, so pa is scanned in parallel and pb serially after it
+drop table if exists px_mix;
+create table px_mix (id int, val int, pad varchar(100))
+partition by range (id) (
+  partition pa values less than (10001),
+  partition pb values less than (20001)
+);
+insert into px_mix
+select rownum, rownum % 1000, concat(md5(rownum), md5(rownum + 7919), md5(rownum * 31 + 7))
+from db_class a, db_class b, db_class c, db_class d, db_class e limit 10000;
+insert into px_mix
+select 10000 + rownum, rownum % 1000, concat(md5(rownum), md5(rownum + 7919), md5(rownum * 31 + 7))
+from db_class a, db_class b limit 100;
+
+set trace on;
+
+evaluate 'Case 25: a parallel partition followed by a serial one; result = numbers 1..10100 and 1..10050, same as serial';
+select /*+ recompile */ count(*) c, count(distinct rn) d, min(rn) mn, max(rn) mx
+from (select /*+ PARALLEL(8) NO_MERGE */ rownum rn, id from px_mix) t;
+show trace;
+select /*+ recompile */ count(*) c, count(distinct rn) d, min(rn) mn, max(rn) mx
+from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ rownum rn, id from px_mix) t;
+-- the WHERE ROWNUM quota reaches into the serial partition
+select /*+ recompile */ count(*) c, count(distinct rn) d, min(rn) mn, max(rn) mx
+from (select /*+ PARALLEL(8) NO_MERGE */ rownum rn, id from px_mix where rownum <= 10050) t;
+show trace;
+select /*+ recompile */ count(*) c, count(distinct rn) d, min(rn) mn, max(rn) mx
+from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ rownum rn, id from px_mix where rownum <= 10050) t;
+
+evaluate 'Case 26: a negative NUMERIC bound and a DOUBLE bound past BIGINT; result = no row and every row, mergeable list, same as serial';
+select /*+ recompile */ count(*) c, count(distinct rn) d, min(rn) mn, max(rn) mx
+from (select /*+ PARALLEL(8) NO_MERGE */ rownum rn, id from px_rn where rownum <= -99999999999999999999) t;
+show trace;
+select /*+ recompile */ count(*) c, count(distinct rn) d, min(rn) mn, max(rn) mx
+from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ rownum rn, id from px_rn where rownum <= -99999999999999999999) t;
+select /*+ recompile */ count(*) c, count(distinct rn) d, min(rn) mn, max(rn) mx
+from (select /*+ PARALLEL(8) NO_MERGE */ rownum rn, id from px_rn where rownum <= 1e30) t;
+show trace;
+select /*+ recompile */ count(*) c, count(distinct rn) d, min(rn) mn, max(rn) mx
+from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ rownum rn, id from px_rn where rownum <= 1e30) t;
+
+evaluate 'Case 27: an AND and an OR of two ROWNUM terms are no upper bound; result = row by row, same as serial';
+select /*+ recompile */ count(*) c, min(rn) mn, max(rn) mx
+from (select /*+ PARALLEL(8) NO_MERGE */ rownum rn, id from px_rn where rownum >= 2 and rownum <= 5) t;
+show trace;
+select /*+ recompile */ count(*) c, min(rn) mn, max(rn) mx
+from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ rownum rn, id from px_rn where rownum >= 2 and rownum <= 5) t;
+-- an OR of ROWNUM terms cannot stop the scan, ROWNUM OR a column is refused by the parser
+select /*+ recompile */ count(*) c, min(rn) mn, max(rn) mx
+from (select /*+ PARALLEL(8) NO_MERGE */ rownum rn, id from px_rn where rownum <= 3 or rownum = 7) t;
+show trace;
+select /*+ recompile */ count(*) c, min(rn) mn, max(rn) mx
+from (select /*+ NO_PARALLEL_SCAN NO_MERGE */ rownum rn, id from px_rn where rownum <= 3 or rownum = 7) t;
+
+set trace off;
+
+drop table if exists px_rn, px_pt, px_big, px_mix;

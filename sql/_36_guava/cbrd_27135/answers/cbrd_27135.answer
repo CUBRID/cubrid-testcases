@@ -106,6 +106,27 @@ c    sm    mn    mx    dc
 20000     200010000     1     20000     20000     
 
 ===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.px_rn)
+
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ rownum, [dba.px_rn].id from [dba.px_rn] [dba.px_rn])
+
+  TABLE SCAN (t)
+
+  rewritten query: select count(*), sum(t.rn), min(t.rn), max(t.rn), count(distinct t.rn) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ rownum as [rn], [dba.px_rn].id from [dba.px_rn] [dba.px_rn]) t (rn, id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
     
 Case 4: WHERE ROWNUM <= 5; result = numbers 1..5     
 
@@ -946,7 +967,7 @@ Trace Statistics:
      
 
 ===================================================
-count(*)    sum(x.id)    
+count(*)    sum(id)    
 20000     200010000     
 
 ===================================================
@@ -956,23 +977,30 @@ Query Plan:
   SORT (distinct)
     TABLE SCAN (dba.px_rn)
 
-  rewritten query: (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] where ([dba.px_rn].id> ?:? ) order by ?, ?)
+  rewritten query: (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ?)
 
   TABLE SCAN (x)
 
-  rewritten query: select count(*), sum(x.id) from (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] where ([dba.px_rn].id> ?:? ) order by ?, ?) x (val, id, pad)
+  rewritten query: (select /*+ NO_MERGE */ x.val, x.id from (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ?) x (val, id, pad))
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(*), sum(y.id) from (select /*+ NO_MERGE */ x.val, x.id from (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ?) x (val, id, pad)) y (val, id)
 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
-        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
-                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
 
 ===================================================
@@ -1019,6 +1047,284 @@ Trace Statistics:
 ===================================================
 c    d    mn    mx    sm    bad    wide    len    
 20000     20000     1     20000     200010000     0     50     19200     
+
+===================================================
+    
+Case 24: the number of each row equals its position in the merged list; result = no row out of place     
+
+===================================================
+c    bad    
+10005     0     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.px_rn)
+
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ rownum, [dba.px_rn].id from [dba.px_rn] [dba.px_rn] where (rownum<= ?:? ))
+
+  TABLE SCAN (t)
+
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ t.rn, rownum from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [rn], [dba.px_rn].id from [dba.px_rn] [dba.px_rn] where (rownum<= ?:? )) t (rn, id))
+
+  TABLE SCAN (u)
+
+  rewritten query: select count(*), sum(case when u.rn=u.r? then ? else ? end) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ t.rn, rownum as [r?] from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [rn], [dba.px_rn].id from [dba.px_rn] [dba.px_rn] where (rownum<= ?:? )) t (rn, id)) u (rn, r?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+c    bad    
+20000     0     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.px_rn)
+
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ rownum, [dba.px_rn].id from [dba.px_rn] [dba.px_rn])
+
+  TABLE SCAN (t)
+
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ t.rn, rownum from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [rn], [dba.px_rn].id from [dba.px_rn] [dba.px_rn]) t (rn, id))
+
+  TABLE SCAN (u)
+
+  rewritten query: select count(*), sum(case when u.rn=u.r? then ? else ? end) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ t.rn, rownum as [r?] from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [rn], [dba.px_rn].id from [dba.px_rn] [dba.px_rn]) t (rn, id)) u (rn, r?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+100
+===================================================
+0
+===================================================
+    
+Case 25: a parallel partition followed by a serial one; result = numbers 1..10100 and 1..10050, same as serial     
+
+===================================================
+c    d    mn    mx    
+10100     10100     1     10100     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.px_mix)
+
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ rownum, [dba.px_mix].id from [dba.px_mix] [dba.px_mix])
+
+  TABLE SCAN (t)
+
+  rewritten query: select count(*), count(distinct t.rn), min(t.rn), max(t.rn) from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [rn], [dba.px_mix].id from [dba.px_mix] [dba.px_mix]) t (rn, id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.px_mix), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+               PARTITION (table: dba.px_mix__p__pa), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               PARTITION (table: dba.px_mix__p__pb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+c    d    mn    mx    
+10100     10100     1     10100     
+
+===================================================
+c    d    mn    mx    
+10050     10050     1     10050     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.px_mix)
+
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ rownum, [dba.px_mix].id from [dba.px_mix] [dba.px_mix] where (rownum<= ?:? ))
+
+  TABLE SCAN (t)
+
+  rewritten query: select count(*), count(distinct t.rn), min(t.rn), max(t.rn) from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [rn], [dba.px_mix].id from [dba.px_mix] [dba.px_mix] where (rownum<= ?:? )) t (rn, id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.px_mix), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+               PARTITION (table: dba.px_mix__p__pa), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               PARTITION (table: dba.px_mix__p__pb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+c    d    mn    mx    
+10050     10050     1     10050     
+
+===================================================
+    
+Case 26: a negative NUMERIC bound and a DOUBLE bound past BIGINT; result = no row and every row, mergeable list, same as serial     
+
+===================================================
+c    d    mn    mx    
+0     0     null     null     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.px_rn)
+
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ rownum, [dba.px_rn].id from [dba.px_rn] [dba.px_rn] where (rownum<= ?:? ))
+
+  TABLE SCAN (t)
+
+  rewritten query: select count(*), count(distinct t.rn), min(t.rn), max(t.rn) from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [rn], [dba.px_rn].id from [dba.px_rn] [dba.px_rn] where (rownum<= ?:? )) t (rn, id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+c    d    mn    mx    
+0     0     null     null     
+
+===================================================
+c    d    mn    mx    
+20000     20000     1     20000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.px_rn)
+
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ rownum, [dba.px_rn].id from [dba.px_rn] [dba.px_rn] where (rownum<= ?:? ))
+
+  TABLE SCAN (t)
+
+  rewritten query: select count(*), count(distinct t.rn), min(t.rn), max(t.rn) from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [rn], [dba.px_rn].id from [dba.px_rn] [dba.px_rn] where (rownum<= ?:? )) t (rn, id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+c    d    mn    mx    
+20000     20000     1     20000     
+
+===================================================
+    
+Case 27: an AND and an OR of two ROWNUM terms are no upper bound; result = row by row, same as serial     
+
+===================================================
+c    mn    mx    
+4     2     5     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.px_rn)
+
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ rownum, [dba.px_rn].id from [dba.px_rn] [dba.px_rn] where (rownum>= ?:?  and rownum<= ?:? ))
+
+  TABLE SCAN (t)
+
+  rewritten query: select count(*), min(t.rn), max(t.rn) from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [rn], [dba.px_rn].id from [dba.px_rn] [dba.px_rn] where (rownum>= ?:?  and rownum<= ?:? )) t (rn, id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+     
+
+===================================================
+c    mn    mx    
+4     2     5     
+
+===================================================
+c    mn    mx    
+4     1     7     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.px_rn)
+
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ rownum, [dba.px_rn].id from [dba.px_rn] [dba.px_rn] where ((rownum<= ?:? ) or (rownum= ?:? )))
+
+  TABLE SCAN (t)
+
+  rewritten query: select count(*), min(t.rn), max(t.rn) from (select /*+ NO_MERGE PARALLEL(?) */ rownum as [rn], [dba.px_rn].id from [dba.px_rn] [dba.px_rn] where ((rownum<= ?:? ) or (rownum= ?:? ))) t (rn, id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+     
+
+===================================================
+c    mn    mx    
+4     1     7     
 
 ===================================================
 0
