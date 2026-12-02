@@ -25,7 +25,9 @@
 
 drop table if exists t_oos_big_over, t_oos_big_edge, t_oos_big_resid;
 
--- a row of t_oos_big_over is 17548 bytes with a NULL payload and more with a payload out of row, above the maximum record size of 16236 bytes
+-- a row of t_oos_big_over is 17548 bytes with a NULL payload and more with a payload out of row, above the maximum record size of 16236 bytes.
+-- Since CBRD-28051 its fixed-length part alone exceeds the maximum record size, so the CREATE fails with
+-- ER_SM_FIXED_PART_EXCEEDS_MAX_RECORD_SIZE (-1428) and Cases 1 and 2 find no table.
 create table t_oos_big_over (id int primary key, fixed_payload bit(140000), payload bit varying, marker int);
 -- a row of t_oos_big_edge with a NULL payload is 16224 bytes, 12 bytes under the maximum record size of 16236 bytes,
 -- and a payload of 1000 bytes goes out of row and adds a 24-byte OOS stub, which makes the row 16248 bytes, 12 bytes over it
@@ -68,5 +70,5 @@ update t_oos_big_resid set payload = cast(concat(repeat('ef', 500), repeat('01',
 select /*+ SELECT_RECORD_INFO */ id, octet_length(fixed_payload) as fixed_octets, md5(fixed_payload) as fixed_md5, octet_length(payload) as payload_octets, disk_size(payload) as payload_disk, md5(payload) as payload_md5, case when mod(t_flags, 16) >= 8 then 1 else 0 end as has_oos from t_oos_big_resid order by id;
 
 evaluate 'Case 7: DROP TABLE removes every table of the file; result = 0 tables';
-drop table t_oos_big_over, t_oos_big_edge, t_oos_big_resid;
+drop table if exists t_oos_big_over, t_oos_big_edge, t_oos_big_resid;
 select count(*) as fixture_tables from db_class where class_name in ('t_oos_big_over', 't_oos_big_edge', 't_oos_big_resid');

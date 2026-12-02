@@ -3,7 +3,7 @@
  * Scenario: CREATE, ALTER ... ADD/MODIFY/CHANGE, CREATE ... UNDER, CREATE ... LIKE and CREATE ... AS SELECT whose
  *           fixed-length columns make every record larger than the maximum record size (16236 bytes, 16K page).
  * Description: A fixed-length column takes its full size even when NULL and cannot move to out-of-row storage (OOS),
- *              so such a table could store no row. The DDL fails with ER_SM_FIXED_PART_EXCEEDS_MAX_RECORD_SIZE (-1426)
+ *              so such a table could store no row. The DDL fails with ER_SM_FIXED_PART_EXCEEDS_MAX_RECORD_SIZE (-1428)
  *              and the schema does not change. The smallest record is
  *              32 (MVCC header) + bound bits + variable offset table + sum of the fixed column sizes.
  * Coverage: boundary with and without a variable column, ADD/MODIFY/CHANGE on empty and non-empty tables, subclass
