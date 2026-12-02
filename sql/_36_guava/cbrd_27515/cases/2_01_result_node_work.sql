@@ -9,10 +9,10 @@
  *  named from ta, and drops them afterwards.
  *
  *  Every sub-case is followed by a query that counts, in the trace of the sub-case, the SCAN (temp ...)
- *  lines (temp_scans) and those with readrows: 0 (pass_through). Since CBRD-28345 a hash join hands its
- *  rows on without writing a list file, so the join leaves no SCAN (temp ...) line and has nothing to pass
- *  through: the counts show only the list files that other nodes of the statement write. CTP masks the
- *  digits of a trace, so the counts are read as a result row.
+ *  lines (temp_scans) and the HASH BUILD # lines (hash_builds). Since CBRD-28345 a streaming hash join
+ *  hands its rows on without writing a list file, so temp_scans counts only the list files written by
+ *  other nodes and hash_builds confirms the hash join ran. CTP masks the digits of a trace, so the
+ *  counts are read as a result row.
  *
  *  A sub-case marked "trace" also shows its trace: the node tree is the same as without the change.
  *
@@ -49,63 +49,63 @@ update statistics on ta, tb, tc, td with fullscan;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-01: ORDER BY
 --
---   The node above sorts the rows for ORDER BY, while the joins below it pass through.
+--   The node above sorts the rows for ORDER BY, while the joins below it stream without temp lists.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-01: ORDER BY';
 select /*+ recompile use_hash */ a.cb, d.cb from ta a, tb b, tc c, td d where a.ca = b.ca and b.ca = c.ca and c.ca = d.ca order by a.cb, d.cb;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-02: LIMIT
 --
---   The node above counts the rows for LIMIT, while the joins below it pass through.
+--   The node above counts the rows for LIMIT, while the joins below it stream without temp lists.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-02: LIMIT';
 select /*+ recompile use_hash */ a.cb, d.cb from ta a, tb b, tc c, td d where a.ca = b.ca and b.ca = c.ca and c.ca = d.ca limit 2;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-03: GROUP BY
 --
---   The node above groups the rows, while the joins below it pass through.
+--   The node above groups the rows, while the joins below it stream without temp lists.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-03: GROUP BY';
 select /*+ recompile use_hash */ a.cb, count(*) from ta a, tb b, tc c, td d where a.ca = b.ca and b.ca = c.ca and c.ca = d.ca group by a.cb;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-04: DISTINCT
 --
---   The node above removes duplicate rows, while the joins below it pass through.
+--   The node above removes duplicate rows, while the joins below it stream without temp lists.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-04: DISTINCT';
 select /*+ recompile use_hash */ distinct a.cb, b.cb, c.cb, d.cb from ta a, tb b, tc c, td d where a.ca = b.ca and b.ca = c.ca and c.ca = d.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-05: aggregate functions
 --
---   The node above aggregates the rows, while the joins below it pass through.
+--   The node above aggregates the rows, while the joins below it stream without temp lists.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-05: aggregate functions';
 select /*+ recompile use_hash */ count(*), sum(a.cb), sum(b.cb), sum(c.cb), sum(d.cb) from ta a, tb b, tc c, td d where a.ca = b.ca and b.ca = c.ca and c.ca = d.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-06: FOR UPDATE
 --
---   A SELECT ... FOR UPDATE keeps its plan, while the joins below the top pass through.
+--   A SELECT ... FOR UPDATE keeps its plan, while the joins below the top stream without temp lists.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-06: FOR UPDATE';
 select /*+ recompile use_hash */ a.cb, d.cb from ta a, tb b, tc c, td d where a.ca = b.ca and b.ca = c.ca and c.ca = d.ca for update;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 drop table if exists ta, tb, tc, td;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-01-07: click counter
 --
---   The counts are the same on develop. One table and no hash join, so nothing passes through.
+--   The counts are the same on develop. One table and no hash join, so hash_builds is 0.
 --   qo_check_pass_through_wrapper () still checks the statement, and a click counter (INCR) must not trip its assert.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-01-07: click counter';
@@ -117,7 +117,7 @@ insert into ta values (1, 10, 2), (2, 10, 0);
 update statistics on ta with fullscan;
 
 select /*+ recompile */ incr (a.cb) from ta a where a.ca = 2;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 drop table if exists ta;
 

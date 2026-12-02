@@ -25,6 +25,11 @@
  *    Case 11:  exchange queue before a hash join whose build spilled; result = nested loop join
  *    Case 12:  LIMIT over the nested loop join and the hash join; result = nested loop join
  *    Case 13:  MERGE whose join is a hash join with a spilled build; result = MERGE through a nested loop join
+ *    Case 14:  CONNECT BY query over a spilled hash join; result = merge join
+ *    Case 15:  recursive CTE driving a spilled hash join (disables common-list opt); result = nested loop join
+ *    Case 16:  analytic ROW_NUMBER() OVER () with LIMIT offset over a spilled hash join; result = merge join
+ *    Case 17:  non-binary collation (utf8_en_ci) join key with mixed case and trailing spaces, memory and spill
+ *    Case 18:  PREPARE / EXECUTE re-execution with bind parameters across spilled hash join; result = nested loop join
  */
 
 drop table if exists t_fact, t_dim, t_sub, t_drv, t_mrg_hash, t_mrg_loop;
@@ -154,4 +159,76 @@ select tag, count(*), sum(w), min(id), max(id) from t_mrg_hash group by tag orde
 merge /*+ USE_NL */ into t_mrg_loop t using t_dim d on (t.id = d.id) when matched then update set t.w = d.w, t.tag = 'upd' delete where d.grp = 0 when not matched then insert values (d.id, d.w, 'ins');
 select tag, count(*), sum(w), min(id), max(id) from t_mrg_loop group by tag order by tag;
 
-drop table t_fact, t_dim, t_sub, t_drv, t_mrg_hash, t_mrg_loop;
+
+evaluate 'Case 14: CONNECT BY query over a spilled hash join; result = merge join';
+drop table if exists t_cb_p, t_cb_d, t_edge, t_ci_b, t_ci_p;
+create table t_cb_p (id int primary key, pid int, pad char(200));
+create table t_cb_d (id int, v char(200));
+insert into t_cb_p select rownum, case when mod(rownum, 10) = 1 then null else rownum - 1 end, repeat('a', 200) from db_class a, db_class b, db_class c limit 4000;
+insert into t_cb_d select rownum, repeat('b', 200) from db_class a, db_class b, db_class c limit 4000;
+update statistics on t_cb_p, t_cb_d with fullscan;
+set system parameters 'max_hash_list_scan_size=64K';
+select count(*), sum(lv), sum(cast(id as bigint)) from (
+  select /*+ ORDERED USE_HASH(d) */ p.id, level lv from t_cb_p p, t_cb_d d where p.id = d.id
+  start with p.pid is null connect by prior p.id = p.pid) t;
+select count(*), sum(lv), sum(cast(id as bigint)) from (
+  select /*+ ORDERED USE_MERGE(d) */ p.id, level lv from t_cb_p p, t_cb_d d where p.id = d.id
+  start with p.pid is null connect by prior p.id = p.pid) t;
+
+
+evaluate 'Case 15: recursive CTE driving a spilled hash join; result = nested loop join';
+create table t_edge (src int primary key, dst int, pad char(100));
+insert into t_edge select rownum, rownum + 1, repeat('e', 100) from db_class a, db_class b, db_class c limit 4000;
+update statistics on t_edge with fullscan;
+with recursive r(n) as (
+  select 1 union all
+  select /*+ ORDERED USE_HASH(e) NO_PARALLEL_HASH_JOIN USING INDEX NONE */ e.dst
+  from r left join t_edge e on e.src = r.n where r.n < 100)
+select count(*), max(n) from r;
+with recursive r(n) as (
+  select 1 union all
+  select /*+ ORDERED USE_NL(e) */ e.dst
+  from r left join t_edge e on e.src = r.n where r.n < 100)
+select count(*), max(n) from r;
+
+
+evaluate 'Case 16: analytic ROW_NUMBER() OVER () with LIMIT offset over a spilled hash join; result = merge join';
+select rn from (
+  select /*+ ORDERED USE_HASH(d) */ row_number() over () as rn
+  from t_cb_p p, t_cb_d d where p.id = d.id limit 100, 5) t order by rn;
+select rn from (
+  select /*+ ORDERED USE_MERGE(d) */ row_number() over () as rn
+  from t_cb_p p, t_cb_d d where p.id = d.id limit 100, 5) t order by rn;
+
+
+evaluate 'Case 17: non-binary collation (utf8_en_ci) join key with mixed case (VARCHAR and CHAR), memory and spill';
+create table t_ci_b (id int, k varchar(40) collate utf8_en_ci, k_ch char(40) collate utf8_en_ci, pad char(120));
+create table t_ci_p (id int, k varchar(40) collate utf8_en_ci, k_ch char(40) collate utf8_en_ci, v int);
+insert into t_ci_b select rownum, 'Key_' || cast(rownum as varchar), 'Key_' || cast(rownum as varchar), repeat('c', 120) from db_class a, db_class b, db_class c limit 2000;
+insert into t_ci_p select rownum, case when mod(rownum, 5) = 0 then null else 'KEY_' || cast(mod(rownum, 2500) + 1 as varchar) end, case when mod(rownum, 5) = 0 then null else 'KEY_' || cast(mod(rownum, 2500) + 1 as varchar) end, mod(rownum, 17) from db_class a, db_class b, db_class c limit 5000;
+update statistics on t_ci_b, t_ci_p with fullscan;
+set system parameters 'max_hash_list_scan_size=default';
+select /*+ ORDERED USE_HASH(b) */ count(*), sum(p.v), sum(b.id) from t_ci_p p, t_ci_b b where p.k = b.k;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(p.v), sum(b.id) from t_ci_p p, t_ci_b b where p.k = b.k;
+set system parameters 'max_hash_list_scan_size=64K';
+select /*+ ORDERED USE_HASH(b) */ count(*), sum(p.v), sum(b.id) from t_ci_p p, t_ci_b b where p.k = b.k;
+select /*+ ORDERED USE_HASH(b) */ count(*), sum(p.v), sum(b.id) from t_ci_p p, t_ci_b b where p.k_ch = b.k_ch;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(p.v), sum(b.id) from t_ci_p p, t_ci_b b where p.k_ch = b.k_ch;
+select /*+ ORDERED USE_HASH(b) */ count(*), count(b.id), sum(p.v) from t_ci_p p left outer join t_ci_b b on p.k = b.k;
+select /*+ ORDERED USE_NL(b) */ count(*), count(b.id), sum(p.v) from t_ci_p p left outer join t_ci_b b on p.k = b.k;
+
+
+evaluate 'Case 18: PREPARE / EXECUTE re-execution with bind parameters across spilled hash join; result = nested loop join';
+prepare st_hj from 'select /*+ ORDERED USE_HASH(d) */ count(*), sum(f.v + d.w) from t_fact f, t_dim d where d.id = f.fk and d.grp = ?';
+prepare st_nl from 'select /*+ ORDERED USE_NL(d) */ count(*), sum(f.v + d.w) from t_fact f, t_dim d where d.id = f.fk and d.grp = ?';
+execute st_hj using 0;
+execute st_nl using 0;
+execute st_hj using 3;
+execute st_nl using 3;
+execute st_hj using 7;
+execute st_nl using 7;
+deallocate prepare st_hj;
+deallocate prepare st_nl;
+set system parameters 'max_hash_list_scan_size=default';
+
+drop table t_fact, t_dim, t_sub, t_drv, t_mrg_hash, t_mrg_loop, t_cb_p, t_cb_d, t_edge, t_ci_b, t_ci_p;

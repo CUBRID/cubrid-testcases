@@ -9,10 +9,10 @@
  *  named from ta, and drops them afterwards.
  *
  *  Every sub-case is followed by a query that counts, in the trace of the sub-case, the SCAN (temp ...)
- *  lines (temp_scans) and those with readrows: 0 (pass_through). Since CBRD-28345 a hash join hands its
- *  rows on without writing a list file, so the join leaves no SCAN (temp ...) line and has nothing to pass
- *  through: the counts show only the list files that other nodes of the statement write. CTP masks the
- *  digits of a trace, so the counts are read as a result row.
+ *  lines (temp_scans) and the HASH BUILD # lines (hash_builds). Since CBRD-28345 a streaming hash join
+ *  hands its rows on without writing a list file, so temp_scans counts only the list files written by
+ *  other nodes and hash_builds confirms the hash join ran. CTP masks the digits of a trace, so the
+ *  counts are read as a result row.
  *
  *  A sub-case marked "trace" also shows its trace: the node tree is the same as without the change.
  *
@@ -64,7 +64,7 @@ update statistics on ta, tb, tc, td with fullscan;
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-01: LEFT OUTER, matched and unmatched rows';
 select /*+ recompile use_hash */ a.cb * 2, b.cb + 1 from ta a left outer join tb b on a.ca = b.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-05-02: LEFT OUTER, NVL on the NULL-filled side
@@ -73,7 +73,7 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-02: LEFT OUTER, NVL on the NULL-filled side';
 select /*+ recompile use_hash */ a.cb, nvl (b.cb, -1) from ta a left outer join tb b on a.ca = b.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-05-03: RIGHT OUTER, NVL on the NULL-filled side
@@ -82,7 +82,7 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-03: RIGHT OUTER, NVL on the NULL-filled side';
 select /*+ recompile use_hash */ nvl (a.cb, -1), b.cb * 2 from ta a right outer join tb b on a.ca = b.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 drop table if exists ta, tb, tc, td;
 
@@ -103,7 +103,7 @@ insert into tb values (1, 101), (1, 101), (3, 30);
 update statistics on ta, tb with fullscan;
 
 select /*+ recompile use_hash */ a.cb * 2, b.cb from ta a left outer join tb b on a.ca = b.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 drop table if exists ta, tb;
 
@@ -123,7 +123,7 @@ insert into ta values (9, 99), (9, 99);
 update statistics on ta, tb with fullscan;
 
 select /*+ recompile use_hash */ a.cb + 1, nvl (b.cb, -1) from ta a left outer join tb b on a.ca = b.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 drop table if exists ta, tb;
 
@@ -144,7 +144,7 @@ insert into tb values (1, 101), (1, 101), (3, 30);
 update statistics on ta, tb with fullscan;
 
 select /*+ recompile use_hash */ a.cb + 1, nvl (b.cb, -1) from ta a left outer join tb b on a.ca = b.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 drop table if exists ta, tb;
 
@@ -167,7 +167,7 @@ update statistics on ta, tb, tc, td with fullscan;
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-07: LEFT OUTER, a non-equi ON term drops every row';
 select /*+ recompile use_hash */ a.cb + 1, nvl (b.cb, -1) from ta a left outer join tb b on a.ca = b.ca and b.cb > a.cb * 100;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-05-08: SEMI, column
@@ -176,7 +176,7 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-08: SEMI, column';
 select /*+ recompile use_hash */ ta.ca from ta semi join tb on tb.ca = ta.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-05-09: ANTI, column
@@ -185,7 +185,7 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-09: ANTI, column';
 select /*+ recompile use_hash */ ta.ca from ta anti join tb on tb.ca = ta.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-05-10: SEMI, expression on the join key column
@@ -194,7 +194,7 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-10: SEMI, expression on the join key column';
 select /*+ recompile use_hash */ ta.ca + 1 from ta semi join tb on tb.ca = ta.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 drop table if exists ta, tb, tc, td;
 
@@ -214,7 +214,7 @@ insert into ta values (9, 99), (9, 99);
 update statistics on ta, tb with fullscan;
 
 select /*+ recompile use_hash */ a.cb * 2 from ta a anti join tb b on b.ca = a.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 drop table if exists ta, tb;
 
@@ -237,7 +237,7 @@ update statistics on ta, tb, tc, td with fullscan;
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-12: ANTI, expression on the join key column';
 select /*+ recompile use_hash */ ta.ca + 1 from ta anti join tb on tb.ca = ta.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-05-13: SEMI, expression
@@ -246,7 +246,7 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-13: SEMI, expression';
 select /*+ recompile use_hash */ ta.cb * 2 from ta semi join tb on tb.ca = ta.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-05-14: ANTI, expression
@@ -255,7 +255,7 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-14: ANTI, expression';
 select /*+ recompile use_hash */ ta.cb * 2 from ta anti join tb on tb.ca = ta.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-05-15: IS NULL term after an outer join
@@ -264,7 +264,7 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-15: IS NULL term after an outer join';
 select /*+ recompile use_hash */ a.cb + 1, nvl (b.cb, -1) from ta a left outer join tb b on a.ca = b.ca where b.cb is null;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-05-16: expression term after an outer join
@@ -273,25 +273,25 @@ select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count 
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-16: expression term after an outer join';
 select /*+ recompile use_hash */ a.cb + 1, nvl (b.cb, -1) from ta a left outer join tb b on a.ca = b.ca where nvl (b.cb, 0) + a.cb > 100;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-05-17: EXISTS turned into a SEMI join
 --
---   EXISTS becomes a SEMI join, which passes through like TC-1-05-13.
+--   EXISTS becomes a SEMI join, which streams without a temp list like TC-1-05-13.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-17: EXISTS turned into a SEMI join';
 select /*+ recompile use_hash */ d.cb * 2 from td d where exists (select 1 from ta a where a.ca = d.ca);
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-1-05-18: NOT EXISTS turned into an ANTI join
 --
---   NOT EXISTS becomes an ANTI join, which passes through like TC-1-05-14.
+--   NOT EXISTS becomes an ANTI join, which streams without a temp list like TC-1-05-14.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-1-05-18: NOT EXISTS turned into an ANTI join';
 select /*+ recompile use_hash */ d.cb * 2 from td d where not exists (select 1 from ta a where a.ca = d.ca);
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 drop table if exists ta, tb, tc, td;
 

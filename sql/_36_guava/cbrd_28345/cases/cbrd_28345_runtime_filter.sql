@@ -43,43 +43,62 @@ update statistics on t_bld, t_prb with fullscan;
 set trace on;
 
 
+-- The traced queries avoid GROUP BY: parallel workers share rows unevenly, so the trace of a
+-- GROUP BY sort can gain or drop a "(parallel workers: ...)" sub-line from run to run. Each
+-- case checks trace on a plain aggregate and checks grouped result parity with trace off.
 evaluate 'Case 1: three join keys, heap scan, NULL in two keys of every third probe row; result = nested loop join';
-select /*+ recompile ORDERED USE_HASH(b) */ mod(p.id, 5) as grp, count(*), sum(b.v) from t_prb p, t_bld b where p.ka = b.ka and p.kb = b.kb and p.kc = b.kc group by mod(p.id, 5) order by 1;
+select /*+ recompile ORDERED USE_HASH(b) */ count(*), sum(b.v), sum(mod(p.id, 5) * b.v) from t_prb p, t_bld b where p.ka = b.ka and p.kb = b.kb and p.kc = b.kc;
 show trace;
+set trace off;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(b.v), sum(mod(p.id, 5) * b.v) from t_prb p, t_bld b where p.ka = b.ka and p.kb = b.kb and p.kc = b.kc;
+select /*+ ORDERED USE_HASH(b) */ mod(p.id, 5) as grp, count(*), sum(b.v) from t_prb p, t_bld b where p.ka = b.ka and p.kb = b.kb and p.kc = b.kc group by mod(p.id, 5) order by 1;
 select /*+ ORDERED USE_NL(b) */ mod(p.id, 5) as grp, count(*), sum(b.v) from t_prb p, t_bld b where p.ka = b.ka and p.kb = b.kb and p.kc = b.kc group by mod(p.id, 5) order by 1;
+set trace on;
 
 
--- the index scan cases have no GROUP BY: the workers of such a join share its rows unevenly, and the trace of the
--- sort of a GROUP BY would differ with the number of workers that received rows
 evaluate 'Case 2: the same join with the probe rows read through an index; result = nested loop join';
 select /*+ recompile ORDERED USE_HASH(b) */ count(*), sum(b.v), sum(mod(p.id, 5) * b.v) from t_prb p force index (pk_t_prb_id), t_bld b where p.id > 0 and p.ka = b.ka and p.kb = b.kb and p.kc = b.kc;
 show trace;
+set trace off;
 select /*+ ORDERED USE_NL(b) */ count(*), sum(b.v), sum(mod(p.id, 5) * b.v) from t_prb p force index (pk_t_prb_id), t_bld b where p.id > 0 and p.ka = b.ka and p.kb = b.kb and p.kc = b.kc;
+set trace on;
 
 
 evaluate 'Case 3: an INT probe key against a BIGINT build key keeps the filter; result = nested loop join';
-select /*+ recompile ORDERED USE_HASH(b) */ mod(p.id, 5) as grp, count(*), sum(b.v) from t_prb p, t_bld b where p.ka = b.kbig and p.kc = b.kc group by mod(p.id, 5) order by 1;
+select /*+ recompile ORDERED USE_HASH(b) */ count(*), sum(b.v), sum(mod(p.id, 5) * b.v) from t_prb p, t_bld b where p.ka = b.kbig and p.kc = b.kc;
 show trace;
+set trace off;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(b.v), sum(mod(p.id, 5) * b.v) from t_prb p, t_bld b where p.ka = b.kbig and p.kc = b.kc;
+select /*+ ORDERED USE_HASH(b) */ mod(p.id, 5) as grp, count(*), sum(b.v) from t_prb p, t_bld b where p.ka = b.kbig and p.kc = b.kc group by mod(p.id, 5) order by 1;
 select /*+ ORDERED USE_NL(b) */ mod(p.id, 5) as grp, count(*), sum(b.v) from t_prb p, t_bld b where p.ka = b.kbig and p.kc = b.kc group by mod(p.id, 5) order by 1;
+set trace on;
 
 
 evaluate 'Case 4: a filter that drops no row is taken off, heap scan; result = nested loop join';
-select /*+ recompile ORDERED USE_HASH(b) */ mod(p.id, 5) as grp, count(*), sum(b.v) from t_prb p, t_bld b where p.km = b.ka and p.km = b.kb group by mod(p.id, 5) order by 1;
+select /*+ recompile ORDERED USE_HASH(b) */ count(*), sum(b.v), sum(mod(p.id, 5) * b.v) from t_prb p, t_bld b where p.km = b.ka and p.km = b.kb;
 show trace;
+set trace off;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(b.v), sum(mod(p.id, 5) * b.v) from t_prb p, t_bld b where p.km = b.ka and p.km = b.kb;
+select /*+ ORDERED USE_HASH(b) */ mod(p.id, 5) as grp, count(*), sum(b.v) from t_prb p, t_bld b where p.km = b.ka and p.km = b.kb group by mod(p.id, 5) order by 1;
 select /*+ ORDERED USE_NL(b) */ mod(p.id, 5) as grp, count(*), sum(b.v) from t_prb p, t_bld b where p.km = b.ka and p.km = b.kb group by mod(p.id, 5) order by 1;
+set trace on;
 
 
 evaluate 'Case 5: a filter that drops no row is taken off, index scan; result = nested loop join';
 select /*+ recompile ORDERED USE_HASH(b) */ count(*), sum(b.v), sum(mod(p.id, 5) * b.v) from t_prb p force index (pk_t_prb_id), t_bld b where p.id > 0 and p.km = b.ka and p.km = b.kb;
 show trace;
+set trace off;
 select /*+ ORDERED USE_NL(b) */ count(*), sum(b.v), sum(mod(p.id, 5) * b.v) from t_prb p force index (pk_t_prb_id), t_bld b where p.id > 0 and p.km = b.ka and p.km = b.kb;
+set trace on;
 
 
 evaluate 'Case 6: a LEFT OUTER JOIN keeps the probe rows with NULL keys and gets no filter; result = nested loop join';
-select /*+ recompile ORDERED USE_HASH(b) */ mod(p.id, 5) as grp, count(*), count(b.v), sum(b.v) from t_prb p left outer join t_bld b on p.ka = b.ka and p.kb = b.kb group by mod(p.id, 5) order by 1;
+select /*+ recompile ORDERED USE_HASH(b) */ count(*), count(b.v), sum(b.v), sum(mod(p.id, 5) * nvl(b.v, 0)) from t_prb p left outer join t_bld b on p.ka = b.ka and p.kb = b.kb;
 show trace;
 -- trace goes off before the queries that no show trace reads: their plans would stay in the session
 set trace off;
+select /*+ ORDERED USE_NL(b) */ count(*), count(b.v), sum(b.v), sum(mod(p.id, 5) * nvl(b.v, 0)) from t_prb p left outer join t_bld b on p.ka = b.ka and p.kb = b.kb;
+select /*+ ORDERED USE_HASH(b) */ mod(p.id, 5) as grp, count(*), count(b.v), sum(b.v) from t_prb p left outer join t_bld b on p.ka = b.ka and p.kb = b.kb group by mod(p.id, 5) order by 1;
 select /*+ ORDERED USE_NL(b) */ mod(p.id, 5) as grp, count(*), count(b.v), sum(b.v) from t_prb p left outer join t_bld b on p.ka = b.ka and p.kb = b.kb group by mod(p.id, 5) order by 1;
 
 

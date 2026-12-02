@@ -9,10 +9,10 @@
  *  named from ta, and drops them afterwards.
  *
  *  Every sub-case is followed by a query that counts, in the trace of the sub-case, the SCAN (temp ...)
- *  lines (temp_scans) and those with readrows: 0 (pass_through). Since CBRD-28345 a hash join hands its
- *  rows on without writing a list file, so the join leaves no SCAN (temp ...) line and has nothing to pass
- *  through: the counts show only the list files that other nodes of the statement write. CTP masks the
- *  digits of a trace, so the counts are read as a result row.
+ *  lines (temp_scans) and the HASH BUILD # lines (hash_builds). Since CBRD-28345 a streaming hash join
+ *  hands its rows on without writing a list file, so temp_scans counts only the list files written by
+ *  other nodes and hash_builds confirms the hash join ran. CTP masks the digits of a trace, so the
+ *  counts are read as a result row.
  *
  *  A sub-case marked "trace" also shows its trace: the node tree is the same as without the change.
  *
@@ -46,7 +46,7 @@ insert into tb values (1, 101), (1, 101), (3, 30);
 update statistics on ta, tb with fullscan;
 
 select /*+ recompile use_hash */ a.cb / a.cc from ta a, tb b where a.ca = b.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 drop table if exists ta, tb;
 
