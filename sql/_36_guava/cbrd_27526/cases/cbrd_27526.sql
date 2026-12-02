@@ -54,6 +54,10 @@
  *             package are made from the spec, so the call is found (before: "Semantic" error). A
  *             spec without the called routine is refused, and the package stays. So is CREATE PACKAGE
  *             of the spec after the body was created alone
+ *    Case 26: a DEFAULT of a package spec is sent as written and read as an SQL expression: CAST and CASE,
+ *             which a standalone routine cannot parse in its parameter list, and 1 - -1, whose tokens joined
+ *             without spaces (1--1) would start a comment. A CREATE OR REPLACE refused for its DEFAULT keeps
+ *             the package as it was
  */
 
 --+ holdcas on;
@@ -439,8 +443,6 @@ create or replace package pe27526 as function f (a varchar := ux27526.so ()) ret
 create or replace package pe27526 as function f (a int := 'abc') return int; end;
 create or replace package pe27526 as function f (a int := sql%rowcount) return int; end;
 
---+ server-message off
-
 call login('dba', '') on class db_user;
 
 evaluate 'Case 25: the SQL in the body calls the package; result = 11 after CREATE OR REPLACE of the spec, ALTER PACKAGE COMPILE and OWNER TO, then a spec without g refused and 11 again, and 22 for a spec created after the body';
@@ -464,6 +466,26 @@ create package body pq27526 as
 end;
 create package pq27526 as function g return int; function h return int; end;
 select pq27526.h () from db_root;
+
+evaluate 'Case 26: a DEFAULT of a package spec is read as written as an SQL expression; result = 12, 5, 2, a refused CREATE OR REPLACE, and f / 7 kept';
+create or replace package pd26_27526 as
+  function fcast (a varchar := cast (12 as varchar)) return varchar;
+  function fcase (a int := case when 1 = 1 then 5 else 6 end) return int;
+  function fneg (a int := 1 - -1) return int;
+end;
+create or replace package body pd26_27526 as
+  function fcast (a varchar := cast (12 as varchar)) return varchar as begin return a; end;
+  function fcase (a int := case when 1 = 1 then 5 else 6 end) return int as begin return a; end;
+  function fneg (a int := 1 - -1) return int as begin return a; end;
+end;
+select pd26_27526.fcast (), pd26_27526.fcase (), pd26_27526.fneg () from db_root;
+create or replace package pn26_27526 as function f (a int := 7) return int; end;
+create or replace package pn26_27526 as function f (a int := 'abc') return int; end;
+select sp_name, default_value from db_stored_procedure_args where pkg_name = 'pn26_27526';
+drop package pd26_27526;
+drop package pn26_27526;
+
+--+ server-message off
 
 drop view u1_27526.v_vs, u1_27526.v_vt, u1_27526.v_po;
 drop table u1_27526.t27526;
