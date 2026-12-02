@@ -19,7 +19,7 @@
  *    Case 6: SQL in a package routine called by the initializer runs
  *    Case 7: called twice in a session, initialized once
  *    Case 8: SELECT INTO a local variable of a nested block finds no row
- *            -> "error while initializing the package instance of F: no data found"
+ *            -> "error while initializing the package instance of dba.p65_8.f: no data found"
  */
 
 --+ server-message on
@@ -130,7 +130,7 @@ select w65_6() from dual;
 evaluate 'Case 7: initialized once in a session -> 1, 1';
 select w65_7(), w65_7() from dual;
 
-evaluate 'Case 8: no data found in the initializer -> error while initializing the package instance of F: no data found';
+evaluate 'Case 8: no data found in the initializer -> error while initializing the package instance of dba.p65_8.f: no data found';
 select w65_8() from dual;
 
 

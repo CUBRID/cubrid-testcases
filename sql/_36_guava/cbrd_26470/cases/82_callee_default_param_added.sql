@@ -11,7 +11,7 @@
  *
  *  Coverage:
  *    Case 1: a82() before the change runs
- *    Case 2: a82() after adding x VARCHAR DEFAULT xy to b82 -> cannot find method B82 in the
+ *    Case 2: a82() after adding x VARCHAR DEFAULT xy to b82 -> cannot find method dba.b82 in the
  *            executable binary, with the hint to recompile, at the position of the call of b82
  *            in a82
  *    Case 3: a82() after ALTER FUNCTION a82 COMPILE runs with the default of the new parameter
@@ -43,7 +43,7 @@ CREATE OR REPLACE FUNCTION c82 RETURN INT AS BEGIN RETURN pk82.h(1); END;
 evaluate 'Case 1: a82() before the change -> 1';
 select a82() from dual;
 
-evaluate 'Case 2: a82() after adding a DEFAULT parameter to b82 -> cannot find method B82 ... (hint: try recompiling this stored procedure)';
+evaluate 'Case 2: a82() after adding a DEFAULT parameter to b82 -> cannot find method dba.b82 ... (hint: try recompiling this stored procedure)';
 CREATE OR REPLACE FUNCTION b82(a INT, x VARCHAR DEFAULT 'xy') RETURN INT AS BEGIN RETURN a + LENGTH(x); END;
 select a82() from dual;
 
@@ -54,7 +54,7 @@ select a82() from dual;
 evaluate 'Case 4: c82() before the change -> 10';
 select c82() from dual;
 
-evaluate 'Case 5: c82() after adding a DEFAULT parameter to pk82.h -> cannot find method H ... (hint: try recompiling this stored procedure)';
+evaluate 'Case 5: c82() after adding a DEFAULT parameter to pk82.h -> cannot find method dba.pk82.h ... (hint: try recompiling this stored procedure)';
 DROP PACKAGE BODY pk82;
 CREATE OR REPLACE PACKAGE pk82 AS
   FUNCTION h(a INT, x VARCHAR DEFAULT 'xy') RETURN INT;

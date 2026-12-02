@@ -43,7 +43,17 @@
  *    Case 23: dbms_output.put_line called by the user public is not ambiguous
  *    Case 24: a package routine takes the DEFAULT rules of a standalone routine: the catalog keeps
  *             the value of each DEFAULT, each argument omitted in SQL or in a PL/CSQL call gets
- *             it, and a DEFAULT that a standalone routine refuses is refused
+ *             it, and a DEFAULT that a standalone routine refuses is refused. A DEFAULT that PL/CSQL
+ *             accepts but SQL cannot parse (sql%rowcount) is refused with its text, not with a
+ *             position in the statement the server makes to parse it.
+ *             fqsys (a varchar := 'SYS_DATETIME') called in SQL gives EXPR instead of LITERAL: the catalog
+ *             keeps the string 'SYS_DATETIME' as the keyword SYS_DATETIME, so the server evaluates it. This
+ *             is CBRD-26651 of standalone routines too (to be fixed in CBRD-26787); then the answer is LITERAL
+ *    Case 25: the body of a package calls a routine of the package in SQL. CREATE OR REPLACE of the
+ *             spec, ALTER PACKAGE ... COMPILE and OWNER TO compile the body after the rows of the
+ *             package are made from the spec, so the call is found (before: "Semantic" error). A
+ *             spec without the called routine is refused, and the package stays. So is CREATE PACKAGE
+ *             of the spec after the body was created alone
  */
 
 --+ holdcas on;
@@ -389,7 +399,7 @@ call login('public', '') on class db_user;
 call dbms_output.put_line ('called by public');
 
 
-evaluate 'Case 24: the DEFAULTs of a package routine are those of a standalone routine; result = -1, hello, [], +12345, 3 / NOTNULL, EXPR, U1_27526 / -1,hello, +12345,3, and two refused';
+evaluate 'Case 24: the DEFAULTs of a package routine are those of a standalone routine; result = -1, hello, [], +12345, 3 / NOTNULL, EXPR (LITERAL after CBRD-26651), U1_27526 / -1,hello, +12345,3, and three refused';
 call login('u1_27526', '') on class db_user;
 create or replace package pd27526 as
   function fnull (a int := null) return int;
@@ -427,10 +437,33 @@ end;
 select wd27526 () from db_root;
 create or replace package pe27526 as function f (a varchar := ux27526.so ()) return varchar; end;
 create or replace package pe27526 as function f (a int := 'abc') return int; end;
+create or replace package pe27526 as function f (a int := sql%rowcount) return int; end;
 
 --+ server-message off
 
 call login('dba', '') on class db_user;
+
+evaluate 'Case 25: the SQL in the body calls the package; result = 11 after CREATE OR REPLACE of the spec, ALTER PACKAGE COMPILE and OWNER TO, then a spec without g refused and 11 again, and 22 for a spec created after the body';
+create or replace package pr27526 as function g return int; function h return int; end;
+create or replace package body pr27526 as
+  function g return int as begin return 1; end;
+  function h return int as v int; begin select pr27526.g () + 10 into v from db_root; return v; end;
+end;
+create or replace package pr27526 as function g return int; function h return int; end;
+select pr27526.h () from db_root;
+alter package pr27526 compile;
+select pr27526.h () from db_root;
+alter package pr27526 owner to u2_27526;
+select u2_27526.pr27526.h () from db_root;
+create or replace package u2_27526.pr27526 as function h return int; end;
+select u2_27526.pr27526.h () from db_root;
+select sp_name, sql_data_access from db_stored_procedure where pkg_name = 'pr27526' order by sp_name;
+create package body pq27526 as
+  function g return int as begin return 2; end;
+  function h return int as v int; begin select pq27526.g () + 20 into v from db_root; return v; end;
+end;
+create package pq27526 as function g return int; function h return int; end;
+select pq27526.h () from db_root;
 
 drop view u1_27526.v_vs, u1_27526.v_vt, u1_27526.v_po;
 drop table u1_27526.t27526;
@@ -451,6 +484,8 @@ drop package u1_27526.pd27526;
 drop package u2_27526.pc27526;
 drop package u2_27526.uw27526;
 drop package u2_27526.ux27526;
+drop package u2_27526.pr27526;
+drop package pq27526;
 drop function ux27526.ff, ux27526.fp, ux27526.so, ux27526.np;
 drop procedure ux27526.pf, ux27526.pp;
 drop function uw27526.vs, uw27526.vt, uz27526.zf;
