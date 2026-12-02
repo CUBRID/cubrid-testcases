@@ -22,7 +22,7 @@
  *    Case 9:  CREATE OR REPLACE changes the DEFAULT
  */
 
-drop table if exists t_sp_rows, t_sp_val;
+drop table if exists t_sp_rows, t_sp_val, t_sp_mark;
 
 create table t_sp_rows (id int primary key);
 insert into t_sp_rows values (1), (2), (3);
@@ -108,7 +108,11 @@ select count(*), count(distinct f_sp_clk()), count(distinct f_sp_ts()), min(f_sp
 
 
 evaluate 'Case 7: a CALL statement evaluates the DEFAULT';
-create function f_sp_clk_ok (p datetime default sys_datetime) return int as begin return case when p is null then 0 else 1 end; end;
+-- the mark is the clock of a statement that then waits a second, so a clock DEFAULT frozen when a function was
+-- created is not after it, and the clock of a later call is
+create table t_sp_mark (mk datetime);
+create function f_sp_clk_ok (p datetime default sys_datetime) return int as m datetime; begin select max(mk) into m from t_sp_mark; return case when p > m then 1 else 0 end; end;
+insert into t_sp_mark select sys_datetime from db_root where sleep(1) = 0;
 call f_sp_lit();
 call f_sp_edl();
 call f_sp_nul();
@@ -120,7 +124,7 @@ evaluate 'Case 8: a call and a query in PL/CSQL evaluate the DEFAULT';
 create function f_sp_g_lit return int as begin return f_sp_lit(); end;
 create function f_sp_g_nul return int as begin return f_sp_nul(); end;
 create function f_sp_g_usr return varchar as begin return f_sp_usr(); end;
-create function f_sp_g_clk return int as d datetime; begin d := f_sp_clk(); return case when d is null then 0 else 1 end; end;
+create function f_sp_g_clk return int as d datetime; m datetime; begin d := f_sp_clk(); select max(mk) into m from t_sp_mark; return case when d > m then 1 else 0 end; end;
 create function f_sp_s_usr return varchar as v varchar; begin select f_sp_usr() into v from db_root; return v; end;
 create function f_sp_s_vol return int as n int; begin select count(distinct f_sp_vol()) into n from t_sp_rows; return n; end;
 select f_sp_g_lit(), f_sp_g_nul(), f_sp_g_usr(), f_sp_g_clk(), f_sp_s_usr(), f_sp_s_vol() from db_root;
@@ -138,4 +142,4 @@ select count(*) from _db_stored_procedure_args a where a.sp_of.sp_name = 'f_sp_u
 drop function f_sp_val, f_sp_res, f_sp_bare, f_sp_dump, f_sp_cat, f_sp_coll, f_sp_uuid;
 drop function f_sp_lit, f_sp_edl, f_sp_nul, f_sp_usr, f_sp_clk, f_sp_rnd, f_sp_vol, f_sp_ts, f_sp_clk_ok;
 drop function f_sp_g_lit, f_sp_g_nul, f_sp_g_usr, f_sp_g_clk, f_sp_s_usr, f_sp_s_vol;
-drop table t_sp_rows, t_sp_val;
+drop table t_sp_rows, t_sp_val, t_sp_mark;
