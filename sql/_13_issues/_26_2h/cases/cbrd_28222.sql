@@ -18,14 +18,13 @@
  *    Case 6: a user other than the owner reads the views
  *    Case 7: the queries of Case 1 to Case 4 return the same rows without a view
  *    Case 8: a folded CTE or derived table keeps the types of its columns: a path expression over an object
- *            column, a function over a date column and a collection column
+ *            column, a function over a date column and a TABLE () spec over a collection column
  */
 
 drop view if exists v28222_01, v28222_02, v28222_03, v28222_04, v28222_05, v28222_06, v28222_07;
 drop view if exists v28222_08, v28222_09, v28222_10, v28222_11;
 drop view if exists v28222_12, v28222_13, v28222_14, v28222_15;
 drop table if exists t28222_a, t28222_b, t28222_o, t28222_r;
-drop user u28222;
 
 create table t28222_a (s varchar(10), n int);
 insert into t28222_a values ('a', 1);
@@ -98,14 +97,16 @@ evaluate 'Case 8: a folded CTE or derived table keeps the types of its columns';
 create view v28222_12 as with c (o) as (select o from t28222_o where 1 = 0) select count(*) cnt from c where c.o.a = 1;
 create view v28222_13 as select count(*) cnt from (select o from t28222_o where 1 = 0) x where x.o.a = 1;
 create view v28222_14 as with c (d) as (select d from t28222_o where 1 = 0) select add_months (c.d, 1) m from c;
-create view v28222_15 as select x.st from (select st from t28222_o where 1 = 0) x union all select st from t28222_o;
+-- the derived table of a set column is read by a TABLE () spec, which takes a collection only
+create view v28222_15 as select count(*) cnt from (select st from t28222_o where 1 = 0) x, table (x.st) as t (v);
 select vclass_name, vclass_def from db_vclass where vclass_name in ('v28222_12', 'v28222_13', 'v28222_14', 'v28222_15') order by 1;
 select cnt from v28222_12;
 select cnt from v28222_13;
 select m from v28222_14;
-select st from v28222_15;
+select cnt from v28222_15;
 with c (o) as (select o from t28222_o where 1 = 0) select count(*) cnt from c where c.o.a = 1;
 select count(*) cnt from (select o from t28222_o where 1 = 0) x where x.o.a = 1;
+select count(*) cnt from (select st from t28222_o where 1 = 0) x, table (x.st) as t (v);
 
 drop user u28222;
 drop view v28222_01, v28222_02, v28222_03, v28222_04, v28222_05, v28222_06, v28222_07;
