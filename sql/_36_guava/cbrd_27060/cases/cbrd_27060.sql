@@ -16,30 +16,37 @@
  * A WHERE that consists of the filter only produces a plan with no key range
  * at all. The parallel scan synthesizes a single unbounded range for it.
  *
- * Self-checking: each check compares PARALLEL(8) with NO_PARALLEL_SCAN over the
- * same filtered index and, where noted, with a heap scan (USING INDEX NONE),
- * using the null-safe <=> and emitting PASS/FAIL. Every filtered-index side is
- * pinned with "(+)". Without it the optimizer may pick a table scan and the
- * check would compare two table scans. The trace blocks pin the plan shape
- * (INDEX SCAN of the filtered index, parallel workers, gather type) in the
- * answer. Cases 17 and 24 print the values themselves, so they also fail when
- * the parallel, the serial and the heap side go wrong the same way.
+ * Self-checking: Cases 1-16 and 18-23 compare PARALLEL(8) with
+ * NO_PARALLEL_SCAN over the same filtered index and, where noted, with a heap
+ * scan (USING INDEX NONE). Cases 1-16 compare them with the null-safe <=> and
+ * print PASS or FAIL. Cases 18-23 print the count and the sums of each side
+ * (p = parallel, s = serial, h = heap) in one row, so the answer file shows
+ * the values and a wrong value shows what it became. Cases 17 and 24 run the
+ * parallel side only and print a fixed count and sum. Every filtered-index
+ * side is pinned with "(+)". Without it the optimizer may pick a table scan
+ * and the check would compare two table scans. The Plan blocks and Cases
+ * 25-27 pin the plan shape (INDEX SCAN of the filtered index, parallel
+ * workers, gather type) in the answer. Cases 17-24 print the values
+ * themselves, so they also fail when the parallel, the serial and the heap
+ * side go wrong the same way.
  *
  * Stale entries: the filter-exit UPDATE and the checks after it run in one
  * open transaction (auto-commit disabled), so the old entries can never be
  * vacuumed during the checks and the stale-entry path is always taken.
  * The snapshot check drops an entry that this transaction deleted.
  *
- * Entering rows: Cases 18-24 run in a second open transaction, in which rows
- * that were outside the filter enter it. Their new index entries carry the
+ * Entering rows: Cases 18-24 run in a later open transaction, after the
+ * first one is rolled back and 3,000 rows outside the filter are committed.
+ * In it, half of those rows enter the filter. Their new index entries carry the
  * insert MVCCID of this transaction, and the snapshot check must keep them,
  * on the duplicate keys, whose OIDs already spill to overflow OID pages, and
  * on unique keys.
  *
  * Covering: a WHERE del = 0 needs del, so idx_flt (grp) never covers it and
  * every scan on it does a heap lookup. idx_flt_cov (grp, del) carries del in
- * the key and covers Case 2 / 10 / 19. A stale entry there still holds del = 0
- * in its key, so only the entry-level MVCC check can drop it.
+ * the key and covers Case 2 / 10 / 17 / 19 / 24 / 25. A stale entry there
+ * still holds del = 0 in its key, so only the entry-level MVCC check can drop
+ * it.
  *
  * Coverage (no stale entries / after the filter-exit UPDATE):
  *   Case 1 / 9:   key range, WHERE absorbed by the filter, non-covering
@@ -64,15 +71,20 @@
  *                 the overflow keys, vs serial and heap
  *   Case 24:      the covering parallel scan returns the entered rows too,
  *                 a fixed count and sum
+ *   Case 25:      trace, the covering key range is a covered parallel index scan
+ *   Case 26:      trace, its NO_PARALLEL_SCAN twin has no parallel workers line
+ *   Case 27:      trace, the full range on the descending filtered index is a
+ *                 parallel index scan
  * Plan checks: the Plan labels pin a parallel index scan of the filtered index
- * before and after each UPDATE, and the NO_PARALLEL_SCAN twin of one of them
+ * before and after the filter-exit UPDATE, and Cases 25 and 27 do the same
+ * after the filter-enter UPDATE. Case 26, the NO_PARALLEL_SCAN twin of Case 25,
  * shows no parallel workers line.
  *
  * Related TC: shell/_40_guava/cbrd_27060 in cubrid-testcases-private-ex covers
- * the entries that need a second open transaction, which this sql TC cannot
- * hold: entries deleted or inserted by another transaction in the snapshot, and
- * entries deleted by a transaction committed before the snapshot, not yet
- * vacuumed.
+ * the entries that need a concurrent transaction in another session, which
+ * this sql TC cannot hold: entries deleted or inserted by another transaction
+ * in the snapshot, and entries deleted by a transaction committed before the
+ * snapshot, not yet vacuumed.
  */
 
 drop table if exists ft;
@@ -276,22 +288,8 @@ commit;
 -- half of them enter the filter. Their new entries carry the insert MVCCID of this transaction until the rollback below
 update ft set del = 0 where id > 40000 and id % 2 = 0;
 
-set trace on;
-
-evaluate 'Plan after the filter-enter UPDATE: key range on the covering filtered index is a covered parallel index scan';
-select /*+ recompile PARALLEL(8) */ count(*), sum(cast(grp as bigint))
-from ft where del = 0 and grp between 0 and 30000 using index idx_flt_cov(+);
-show trace;
-
-evaluate 'Plan after the filter-enter UPDATE: its NO_PARALLEL_SCAN twin has no parallel workers line';
-select /*+ recompile NO_PARALLEL_SCAN */ count(*), sum(cast(grp as bigint))
-from ft where del = 0 and grp between 0 and 30000 using index idx_flt_cov(+);
-show trace;
-
-set trace off;
-
-evaluate 'Case 18: key range on the overflow keys, non-covering, vs serial and heap, after the filter-enter UPDATE';
-select case when p.c<=>s.c and p.s1<=>s.s1 and p.s3<=>s.s3 and p.c<=>h.c and p.s1<=>h.s1 and p.s3<=>h.s3 then 'PASS' else 'FAIL' end as result
+evaluate 'Case 18: key range on the overflow keys, non-covering, after the filter-enter UPDATE; result = parallel, serial and heap return the same count and sums';
+select p.c p_c, p.s1 p_s1, p.s3 p_s3, s.c s_c, s.s1 s_s1, s.s3 s_s3, h.c h_c, h.s1 h_s1, h.s3 h_s3
 from (select /*+ PARALLEL(8) */ count(*) c, sum(cast(id as bigint)) s1, sum(cast(grp as bigint)) s3
       from ft where del = 0 and grp between 0 and 30000 using index idx_flt(+)) p,
      (select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(cast(id as bigint)) s1, sum(cast(grp as bigint)) s3
@@ -299,8 +297,8 @@ from (select /*+ PARALLEL(8) */ count(*) c, sum(cast(id as bigint)) s1, sum(cast
      (select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(cast(id as bigint)) s1, sum(cast(grp as bigint)) s3
       from ft where del = 0 and grp between 0 and 30000 using index none) h;
 
-evaluate 'Case 19: key range on the overflow keys, covering, vs serial and heap, after the filter-enter UPDATE';
-select case when p.c<=>s.c and p.s3<=>s.s3 and p.c<=>h.c and p.s3<=>h.s3 then 'PASS' else 'FAIL' end as result
+evaluate 'Case 19: key range on the overflow keys, covering, after the filter-enter UPDATE; result = parallel, serial and heap return the same count and sums';
+select p.c p_c, p.s3 p_s3, s.c s_c, s.s3 s_s3, h.c h_c, h.s3 h_s3
 from (select /*+ PARALLEL(8) */ count(*) c, sum(cast(grp as bigint)) s3
       from ft where del = 0 and grp between 0 and 30000 using index idx_flt_cov(+)) p,
      (select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(cast(grp as bigint)) s3
@@ -308,20 +306,20 @@ from (select /*+ PARALLEL(8) */ count(*) c, sum(cast(grp as bigint)) s3
      (select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(cast(grp as bigint)) s3
       from ft where del = 0 and grp between 0 and 30000 using index none) h;
 
-evaluate 'Case 20: full range, vs serial and heap, after the filter-enter UPDATE';
-select case when p.c<=>s.c and p.s3<=>s.s3 and p.c<=>h.c and p.s3<=>h.s3 then 'PASS' else 'FAIL' end as result
+evaluate 'Case 20: full range, after the filter-enter UPDATE; result = parallel, serial and heap return the same count and sums';
+select p.c p_c, p.s3 p_s3, s.c s_c, s.s3 s_s3, h.c h_c, h.s3 h_s3
 from (select /*+ PARALLEL(8) */ count(*) c, sum(cast(grp as bigint)) s3 from ft where del = 0 using index idx_flt(+)) p,
      (select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(cast(grp as bigint)) s3 from ft where del = 0 using index idx_flt(+)) s,
      (select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(cast(grp as bigint)) s3 from ft where del = 0 using index none) h;
 
-evaluate 'Case 21: full range, descending filtered index, vs serial and heap, after the filter-enter UPDATE';
-select case when p.c<=>s.c and p.s3<=>s.s3 and p.c<=>h.c and p.s3<=>h.s3 then 'PASS' else 'FAIL' end as result
+evaluate 'Case 21: full range, descending filtered index, after the filter-enter UPDATE; result = parallel, serial and heap return the same count and sums';
+select p.c p_c, p.s3 p_s3, s.c s_c, s.s3 s_s3, h.c h_c, h.s3 h_s3
 from (select /*+ PARALLEL(8) */ count(*) c, sum(cast(grp as bigint)) s3 from ft where del = 0 using index idx_flt_desc(+)) p,
      (select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(cast(grp as bigint)) s3 from ft where del = 0 using index idx_flt_desc(+)) s,
      (select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(cast(grp as bigint)) s3 from ft where del = 0 using index none) h;
 
-evaluate 'Case 22: multi-column filtered index, NULLs in the first key column, after the filter-enter UPDATE';
-select case when p.c<=>s.c and p.s1<=>s.s1 and p.c<=>h.c and p.s1<=>h.s1 then 'PASS' else 'FAIL' end as result
+evaluate 'Case 22: multi-column filtered index, NULLs in the first key column, after the filter-enter UPDATE; result = parallel, serial and heap return the same count and sums';
+select p.c p_c, p.s1 p_s1, s.c s_c, s.s1 s_s1, h.c h_c, h.s1 h_s1
 from (select /*+ PARALLEL(8) */ count(*) c, sum(cast(id as bigint)) s1
       from ft where grp2 <= 7 and del = 0 using index idx_flt_mc(+)) p,
      (select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(cast(id as bigint)) s1
@@ -329,8 +327,8 @@ from (select /*+ PARALLEL(8) */ count(*) c, sum(cast(id as bigint)) s1
      (select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(cast(id as bigint)) s1
       from ft where grp2 <= 7 and del = 0 using index none) h;
 
-evaluate 'Case 23: rows through a derived table (mergeable list), vs serial and heap, after the filter-enter UPDATE';
-select case when p.c<=>s.c and p.s1<=>s.s1 and p.c<=>h.c and p.s1<=>h.s1 then 'PASS' else 'FAIL' end as result
+evaluate 'Case 23: rows through a derived table (mergeable list), after the filter-enter UPDATE; result = parallel, serial and heap return the same count and sums';
+select p.c p_c, p.s1 p_s1, s.c s_c, s.s1 s_s1, h.c h_c, h.s1 h_s1
 from (select count(*) c, sum(cast(x as bigint)) s1
       from (select /*+ no_merge PARALLEL(8) */ id x from ft where del = 0 and grp between 0 and 30000 using index idx_flt(+)) t) p,
      (select count(*) c, sum(cast(x as bigint)) s1
@@ -341,6 +339,25 @@ from (select count(*) c, sum(cast(x as bigint)) s1
 evaluate 'Case 24: covering parallel scan after the filter-enter UPDATE returns the entered rows too; result = 30750, 445517250';
 select /*+ PARALLEL(8) */ count(*), sum(cast(grp as bigint))
 from ft where del = 0 and grp between 0 and 30000 using index idx_flt_cov(+);
+
+set trace on;
+
+evaluate 'Case 25: key range on the covering filtered index after the filter-enter UPDATE; result = covered parallel index scan';
+select /*+ recompile PARALLEL(8) */ count(*), sum(cast(grp as bigint))
+from ft where del = 0 and grp between 0 and 30000 using index idx_flt_cov(+);
+show trace;
+
+evaluate 'Case 26: NO_PARALLEL_SCAN twin of Case 25; result = no parallel workers line';
+select /*+ recompile NO_PARALLEL_SCAN */ count(*), sum(cast(grp as bigint))
+from ft where del = 0 and grp between 0 and 30000 using index idx_flt_cov(+);
+show trace;
+
+evaluate 'Case 27: full range on the descending filtered index after the filter-enter UPDATE; result = parallel index scan';
+select /*+ recompile PARALLEL(8) */ count(*), sum(cast(grp as bigint))
+from ft where del = 0 using index idx_flt_desc(+);
+show trace;
+
+set trace off;
 
 rollback;
 autocommit on;
