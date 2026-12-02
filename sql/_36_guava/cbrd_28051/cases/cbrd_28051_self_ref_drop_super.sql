@@ -6,25 +6,35 @@
  *           2) dropping a superclass whose attribute a subclass chose with INHERIT ... OF makes the subclass inherit
  *              the same-named attribute of another superclass; the DROP fails if that one makes the subclass too large.
  * Description: the DDL fails with ER_SM_FIXED_PART_EXCEEDS_MAX_RECORD_SIZE (-1428) and the schema does not change.
+ *
+ * Coverage:
+ *   Case 1:  CREATE of a table with a self-referencing column over the limit is rejected and the table is not created
+ *   Case 2:  a table with a self-referencing column at the limit is created and stores a row that refers to itself
+ *   Case 3:  ALTER ... ADD of a self-referencing column over the limit is rejected and the table keeps its columns
+ *   Case 4:  DROP of a superclass that would make its subclass inherit a larger same-named attribute over the limit
+ *            is rejected, and the superclass stays and the subclass still takes rows
  */
 
 drop table if exists t_self, t_self_ok, t_self2, c_sub, a_sup, b_sup;
 
--- 32 + 4 (bound bits) + 8 (self reference) + 16200 (bit(129600)) = 16244 bytes is rejected
+evaluate 'Case 1: CREATE of a table with a self-referencing column over the limit is rejected; result = -1428 and no table';
+-- 32 + 4 (bound bits) + 8 (self reference) + 16200 (bit(129600)) = 16244 bytes
 create table t_self (r t_self, a bit(129600)) dont_reuse_oid;
 select count (*) from db_class where class_name = 't_self';
 
--- 32 + 4 + 8 + 16192 (bit(129536)) = 16236 bytes is accepted and stores a row
+evaluate 'Case 2: a table with a self-referencing column at the limit is created and stores a row that refers to itself; result = 1 row';
+-- 32 + 4 + 8 + 16192 (bit(129536)) = 16236 bytes
 create table t_self_ok (r t_self_ok, a bit(129536)) dont_reuse_oid;
 insert into t_self_ok (a) values (B'1');
 update t_self_ok set r = (select t_self_ok from t_self_ok);
 select count (*) from t_self_ok where r is not null;
 
--- ALTER ... ADD of a self-referencing column over the limit is rejected
+evaluate 'Case 3: ALTER ADD of a self-referencing column over the limit is rejected and the table keeps its columns; result = -1428';
 create table t_self2 (a bit(129600)) dont_reuse_oid;
 alter table t_self2 add column r t_self2;
 select attr_name from db_attribute where class_name = 't_self2' order by def_order;
 
+evaluate 'Case 4: DROP of a superclass that would make its subclass inherit an attribute over the limit is rejected; result = -1428 and 2 rows';
 -- c_sub takes x from a_sup (1 byte); x of b_sup (16125 bytes) would make it 16241 bytes
 create table a_sup (x bit(8));
 create table b_sup (x bit(129000));
