@@ -40,6 +40,12 @@
  *  the order only when one of the two assigns a session variable the other reads. A subquery of
  *  the select list runs after the derived tables, as before.
  *
+ *  Case 16: an aggregate compiles its argument twice, so a table subquery in its argument has
+ *  two operands. A worker of a parallel heap scan gave the list its leader ran to one operand
+ *  only and evaluated the other, which read an empty list: every IN was false and every ALL
+ *  true. A GROUP BY key and an EXISTS have two operands too. Every operand reads the leader
+ *  list now, also when a later run or a prepared statement reuses the plan.
+ *
  *  Coverage:
  *    Case 1:  table subquery in a key filter (NOT IN, ALL, SOME, NULL, empty set)
  *    Case 2:  a table subquery runs once when no key reaches the key filter
@@ -56,6 +62,7 @@
  *    Case 13: a stored function in an ON condition and the covering scans of the join
  *    Case 14: a subquery in a key filter of a hash join or merge join input runs before the inputs
  *    Case 15: an uncorrelated WHERE subquery runs before the derived tables of its query block
+ *    Case 16: a table subquery in the argument of an aggregate over a parallel heap scan
  */
 
 drop table if exists t_key, t_left, t_right, t_tree, t_big, t_ref, t_obj;
@@ -248,6 +255,32 @@ set @v_e = 0;
 select /*+ recompile */ d.x from (select @v_e + 0 as x from db_root) d where d.x < (select @v_e := @v_e + 5 from db_root);
 set @v_c = 0;
 select /*+ recompile */ d.x, (select @v_c from db_root) from (select @v_c := @v_c + 1 as x from db_root) d;
+
+
+
+evaluate 'Case 16: a table subquery in the argument of an aggregate over a parallel heap scan (IN, SOME, ALL, NOT IN, EXISTS, GROUP BY and its key, the cached plan and a prepared statement run again); result = no_parallel_scan';
+set trace on;
+select /*+ recompile parallel(4) */ sum (case when b in (select b from t_big where a <= 10) then 1 else 0 end), count (case when b = some (select b from t_big where a <= 20) then 1 end), sum (case when b > all (select b from t_big where a <= 30) then 1 else 0 end), sum (case when b not in (select b from t_big where a <= 40) then 1 else 0 end) from t_big;
+show trace;
+select /*+ recompile parallel(4) */ b / 250, sum (case when b in (select b from t_big where a <= 10) then 1 else 0 end) from t_big group by b / 250 order by 1;
+show trace;
+-- trace goes off before the queries that no show trace reads: the plan of the query above would stay in the session
+set trace off;
+-- the same text twice without recompile: the second run executes the plan the first one cached
+select /*+ parallel(4) */ sum (case when b in (select b from t_big where a <= 50) then 1 else 0 end) from t_big;
+select /*+ parallel(4) */ sum (case when b in (select b from t_big where a <= 50) then 1 else 0 end) from t_big;
+select /*+ parallel(4) */ case when b in (select b from t_big where a <= 10) then 1 else 0 end k, count(*) from t_big group by k order by k;
+select /*+ parallel(4) */ sum (case when exists (select 1 from t_big where a = 7) then 1 else 0 end), sum (case when exists (select 1 from t_big where a < 0) then 1 else 0 end) from t_big;
+prepare s_in from 'select /*+ parallel(4) */ sum (case when b in (select b from t_big where a <= ?) then 1 else 0 end) from t_big';
+execute s_in using 10;
+execute s_in using 50;
+deallocate prepare s_in;
+select /*+ no_parallel_scan */ sum (case when b in (select /*+ no_parallel_scan */ b from t_big where a <= 10) then 1 else 0 end), count (case when b = some (select /*+ no_parallel_scan */ b from t_big where a <= 20) then 1 end), sum (case when b > all (select /*+ no_parallel_scan */ b from t_big where a <= 30) then 1 else 0 end), sum (case when b not in (select /*+ no_parallel_scan */ b from t_big where a <= 40) then 1 else 0 end) from t_big;
+select /*+ no_parallel_scan */ b / 250, sum (case when b in (select /*+ no_parallel_scan */ b from t_big where a <= 10) then 1 else 0 end) from t_big group by b / 250 order by 1;
+select /*+ no_parallel_scan */ sum (case when b in (select /*+ no_parallel_scan */ b from t_big where a <= 50) then 1 else 0 end) from t_big;
+select /*+ no_parallel_scan */ case when b in (select /*+ no_parallel_scan */ b from t_big where a <= 10) then 1 else 0 end k, count(*) from t_big group by k order by k;
+select /*+ no_parallel_scan */ sum (case when exists (select /*+ no_parallel_scan */ 1 from t_big where a = 7) then 1 else 0 end), sum (case when exists (select /*+ no_parallel_scan */ 1 from t_big where a < 0) then 1 else 0 end) from t_big;
+select /*+ no_parallel_scan */ sum (case when b in (select /*+ no_parallel_scan */ b from t_big where a <= 10) then 1 else 0 end) from t_big;
 
 drop function f_same;
 drop serial s_cnt;
