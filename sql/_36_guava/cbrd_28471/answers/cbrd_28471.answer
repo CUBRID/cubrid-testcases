@@ -1,0 +1,53 @@
+===================================================
+0
+===================================================
+0
+===================================================
+sleep(1)    
+0     
+
+===================================================
+0
+===================================================
+    
+Case 1: the created_time of each partition is the created_time of its own class     
+
+===================================================
+partition_name    created_is_own    
+p0     1     
+p1     1     
+
+===================================================
+    
+Case 2: the updated_time of each partition is the updated_time of its own class     
+
+===================================================
+partition_name    updated_is_own    
+p0     1     
+p1     1     
+
+===================================================
+    
+Case 3: a partition added later is created after its partitioned table; result = 1 for p1     
+
+===================================================
+partition_name    created_after_table    
+p1     1     
+
+===================================================
+sleep(1)    
+0     
+
+===================================================
+0
+===================================================
+    
+Case 4: a comment on the partitioned table leaves the updated_time of its partitions     
+
+===================================================
+partition_name    updated_is_own    updated_before_comment    
+p0     1     1     
+p1     1     1     
+
+===================================================
+0
