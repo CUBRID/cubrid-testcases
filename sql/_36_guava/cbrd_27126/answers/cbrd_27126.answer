@@ -192,4 +192,62 @@ iscan
 Query stmt:
 select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
 ===================================================
+    
+Case 8: cost_cpu_tuples_per_page and cost_effective_cache_pages one at a time - the Cost parameters line comes with each and goes with its default     
+
+===================================================
+0
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+Cost parameters: cost_seq_page ?, cost_random_page ?, cost_cpu_tuples_per_page ?, cost_effective_cache_pages ?, cost_heap_fetch_per_oid ?
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
+0
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
+0
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+Cost parameters: cost_seq_page ?, cost_random_page ?, cost_cpu_tuples_per_page ?, cost_effective_cache_pages ?, cost_heap_fetch_per_oid ?
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
+0
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
 0

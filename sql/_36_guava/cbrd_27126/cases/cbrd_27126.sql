@@ -22,6 +22,8 @@
  *    Case 5:  each bound of the five parameters is accepted, and the line shows they took effect
  *    Case 6:  a value just past each bound and a value that is not a number fail with the bad value error
  *    Case 7:  after the refused values every parameter keeps its default - no Cost parameters line
+ *    Case 8:  cost_cpu_tuples_per_page and cost_effective_cache_pages alone - each one set off its default brings the
+ *             Cost parameters line and its default takes it away, so each of the two takes effect on its own
  */
 
 drop table if exists t_cost;
@@ -93,6 +95,20 @@ set system parameters 'cost_heap_fetch_per_oid=-1';
 set system parameters 'cost_heap_fetch_per_oid=100001';
 
 evaluate 'Case 7: after the refused values every parameter keeps its default - no Cost parameters line';
+--@queryplan
+select /*+ recompile */ count(v), sum(v) from t_cost where k = 5;
+
+evaluate 'Case 8: cost_cpu_tuples_per_page and cost_effective_cache_pages one at a time - the Cost parameters line comes with each and goes with its default';
+set system parameters 'cost_cpu_tuples_per_page=800';
+--@queryplan
+select /*+ recompile */ count(v), sum(v) from t_cost where k = 5;
+set system parameters 'cost_cpu_tuples_per_page=default';
+--@queryplan
+select /*+ recompile */ count(v), sum(v) from t_cost where k = 5;
+set system parameters 'cost_effective_cache_pages=1000';
+--@queryplan
+select /*+ recompile */ count(v), sum(v) from t_cost where k = 5;
+set system parameters 'cost_effective_cache_pages=default';
 --@queryplan
 select /*+ recompile */ count(v), sum(v) from t_cost where k = 5;
 
