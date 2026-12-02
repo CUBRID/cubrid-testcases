@@ -380,12 +380,10 @@ show columns from t_28019_e;
 select x from t_28019_e order by 1;
 drop table t_28019_d, t_28019_e;
 
--- an empty operand in parentheses at the top of a statement is folded into a value while it is typed, before the set
--- operation, and so is a nested set operation whose operands are all empty; a value tells no collation, so a string
--- column folds to the operand left as before, without DISTINCT, and no row is lost (the twins compare in utf8_bin
--- and remove the duplicate 'a'); an operand that is still a query when the set operation folds, here in a derived
--- table, tells its collation, and the rows are compared in utf8_bin. The rows of a derived table are ordered by
--- their bytes, those of the statement without ORDER BY come in the order of the table
+-- an empty operand stays a query until the set operation folds it, whether it is in parentheses at the top of a
+-- statement, in a derived table or a nested set operation whose operands are all empty (CBRD-28242): it tells its
+-- collation, so the rows are compared in utf8_bin and the duplicate 'a' is removed, as in the twins. The rows of a
+-- derived table are ordered by their bytes, those of the statement without ORDER BY come in the order of the table
 evaluate 'Case 33: an empty operand by the literal FALSE tells its collation; result = A, a, b for each query and its twin';
 (select c collate utf8_bin from t_ci where false) union select c from t_ci;
 (select c collate utf8_bin from t_ci where length (c) > 100) union select c from t_ci order by 1;
