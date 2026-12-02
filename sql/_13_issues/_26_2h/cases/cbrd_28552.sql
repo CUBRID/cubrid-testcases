@@ -9,7 +9,8 @@
  *
  *  Coverage:
  *    Case 1:  the index skip scan alone returns the counts of every first column value
- *    Case 2:  the merge join over the index skip scan input returns the same rows 20 times in a row
+ *    Case 2:  the merge join over the index skip scan input returns the same rows 20 times in a row, and the
+ *             plan and the trace of the first run show that parallel workers build the input with the skip scan
  *    Case 3:  the next statement runs on the same server
  */
 
@@ -29,8 +30,12 @@ evaluate 'Case 1: the index skip scan alone; result = 7 rows of 33';
 select /*+ index_ss */ i.a, count (*) from t_28552_i i where i.b = 5 group by i.a order by i.a;
 
 -- each run is one chance for the crash: before the fix one run in a few crashed the server
-evaluate 'Case 2: the merge join over the index skip scan input, 20 runs; result = 7 rows each';
+evaluate 'Case 2: the merge join over the index skip scan input, 20 runs; result = 7 rows each, and the plan and the trace of the first run show the index skip scan input and its parallel workers';
+set trace on;
+--@queryplan
 select /*+ index_ss use_merge */ o.a, count (*) from t_28552_o o where o.a in (select i.a from t_28552_i i where i.b = 5) group by o.a order by o.a;
+show trace;
+set trace off;
 select /*+ index_ss use_merge */ o.a, count (*) from t_28552_o o where o.a in (select i.a from t_28552_i i where i.b = 5) group by o.a order by o.a;
 select /*+ index_ss use_merge */ o.a, count (*) from t_28552_o o where o.a in (select i.a from t_28552_i i where i.b = 5) group by o.a order by o.a;
 select /*+ index_ss use_merge */ o.a, count (*) from t_28552_o o where o.a in (select i.a from t_28552_i i where i.b = 5) group by o.a order by o.a;
