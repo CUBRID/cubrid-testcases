@@ -1,8 +1,8 @@
 /**
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
- *  Before the change, a NUMERIC with 16 or more digits and a scale converted to DOUBLE through two roundings, so
- *  NUMERIC(24,4) 495038888524330534.0000 and BIGINT 495038888524330534 became two DOUBLEs. A NUMERIC or a string
+ *  Before the change, a NUMERIC with a scale whose coefficient passes 2^53 converted to DOUBLE through two roundings,
+ *  so NUMERIC(24,4) 495038888524330534.0000 and BIGINT 495038888524330534 became two DOUBLEs. A NUMERIC or a string
  *  converted to FLOAT through DOUBLE as well, and a string of a subnormal DOUBLE (1e-310) was an overflow error. The
  *  change rounds each conversion once, and converts the subnormal string to the DOUBLE. A value above FLT_MAX was an
  *  overflow error for FLOAT whatever its source; the change makes it an overflow only when it rounds to infinity as a
@@ -44,11 +44,9 @@ SELECT CAST ('1e-310' AS DOUBLE) > 0 above_zero, CAST ('1e-310' AS DOUBLE) < 2.2
 
 evaluate 'Case 4: string, DOUBLE and MONETARY to FLOAT - a value that rounds to FLT_MAX converts to it, the midpoint past FLT_MAX is an overflow error';
 -- FLT_MAX is 3.4028234663852886e38 and the midpoint between it and 2^128 is FLT_MAX + 2^103,
--- 340282356779733661637539395458142568448;
--- a value below the midpoint rounds to FLT_MAX, and the midpoint rounds to even, to 2^128 (infinity).
--- 3.4028235e38 is the shortest string of FLT_MAX (Java Float.toString) and 3.4028235677973362e38 the DOUBLE just
--- below the midpoint;
--- each column prints 1 when the conversion gives FLT_MAX
+-- 340282356779733661637539395458142568448. A value below the midpoint rounds to FLT_MAX, and the midpoint rounds to
+-- even, to 2^128 (infinity). 3.4028235e38 is the shortest string of FLT_MAX (Java Float.toString) and
+-- 3.4028235677973362e38 the DOUBLE just below the midpoint. Each column prints 1 when the conversion gives FLT_MAX
 SELECT
   CAST ('3.4028235E38' AS FLOAT) = CAST (3.4028234663852886E38 AS FLOAT) string_shortest,
   CAST (3.4028235E38 AS FLOAT) = CAST (3.4028234663852886E38 AS FLOAT) double_shortest,
@@ -57,9 +55,9 @@ SELECT
   CAST (3.4028235677973362E38 AS FLOAT) = CAST (3.4028234663852886E38 AS FLOAT) double_below_midpoint,
   CAST ('340282356779733661637539395458142568447' AS FLOAT) = CAST (3.4028234663852886E38 AS FLOAT) string_below_midpoint;
 
--- the midpoint itself: an overflow error for each source;
--- the DOUBLE literal 3.4028235677973366e38 is below the midpoint as a decimal, but a double holds the midpoint
--- exactly and the literal rounds to it, so the string_below_midpoint case uses a string
+-- the midpoint itself is an overflow error for each source. The DOUBLE literal 3.4028235677973366e38 is below the
+-- midpoint as a decimal, but a DOUBLE holds the midpoint exactly and the literal rounds to it, so the
+-- string_below_midpoint case uses a string
 SELECT CAST ('340282356779733661637539395458142568448' AS FLOAT) string_midpoint;
 SELECT CAST (3.4028235677973366E38 AS FLOAT) double_midpoint;
 SELECT CAST (CAST (3.4028235677973366E38 AS MONETARY) AS FLOAT) monetary_midpoint;

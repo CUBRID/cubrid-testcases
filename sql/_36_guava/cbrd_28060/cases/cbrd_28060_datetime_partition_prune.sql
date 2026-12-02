@@ -7,8 +7,8 @@
  *  list of two host variables is the form whose DATETIME reaches the prune as it is bound.
  *
  *  A prune case counts the rows of the bound values in the partitioned table and in its twin without partitions, and
- *  the two counts must match. SHOW TRACE shows one PARTITION line for each partition that the scan, traced after the
- *  counts, reads. The scan binds one value twice.
+ *  the two counts must match. SHOW TRACE after the counts shows one PARTITION line for each partition that the traced
+ *  scan reads. The traced scan binds one value to both host variables.
  *
  *  Coverage:
  *    Case 1:  DATE - t_date_part prune per IN list of DATETIME host variables reads one partition and matches t_date

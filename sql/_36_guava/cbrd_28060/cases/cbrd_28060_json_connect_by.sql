@@ -2,8 +2,10 @@
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
  *  A JSON key of CONNECT BY takes the hash list scan, which hashes the key as it compares, so it must find the children
- *  that the comparison finds: the pid values 1.0, "1" and 1 equal the id 1. The CONNECT BY with NO_HASH_LIST_SCAN is
- *  its twin. The verification block prints PASS when the two queries return the same rows as a multiset.
+ *  that the comparison finds: the pid values 1.0, "1" and 1 equal the id 1. Before the change, CONNECT BY ran the
+ *  single table plan for a JSON key, since the hash list scan hashed JSON by its text. The CONNECT BY with
+ *  NO_HASH_LIST_SCAN is its twin. The verification block prints PASS when the two queries return the same rows as a
+ *  multiset.
  *
  *  Coverage:
  *    Case 1:  JSON - CONNECT BY by a hash list scan returns the rows of the CONNECT BY without the hash list scan

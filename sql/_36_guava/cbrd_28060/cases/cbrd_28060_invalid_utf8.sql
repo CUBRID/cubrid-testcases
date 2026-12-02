@@ -13,10 +13,14 @@
  *  sort false in GROUPBY, one PARTITION line for the one value that a prune case traces after it counts the rows of
  *  every value, and SCAN (hash temp(m), ...) for the hash list scan.
  *
- *  The keys are invalid UTF-8 byte strings. The comparison of utf8_ko_cs reads them as code points and reads some
- *  different bytes as one code point (C1 81 as A, 80 and 81 as one, and a lead byte followed by spaces, C3 20, as C3
- *  A0), so the hash of utf8_ko_cs must hash the code points, not the bytes, and must not leave out a space that a lead
- *  byte reads. utf8_bin compares the bytes and is the control.
+ *  The keys are invalid UTF-8 byte strings and the valid strings that some of them read as. The comparison of
+ *  utf8_ko_cs reads them as code points and reads some different bytes as one code point:
+ *    - C1 81 as A
+ *    - C3 29 as C3 A9
+ *    - 80 and 81 as one
+ *    - a lead byte followed by spaces, C3 20, as C3 A0
+ *  So the hash of utf8_ko_cs must hash the code points, not the bytes, and must not leave out a space that a lead byte
+ *  reads. utf8_bin compares the bytes and is the control.
  *
  *  Coverage:
  *    Case 1:  utf8_bin - hash join of t_varchar_a and t_varchar_b returns the pairs of the nested loop join
@@ -34,7 +38,8 @@
 set trace on;
 
 -- The hash cases add no_parallel_hash_join and no_parallel_subquery, or parallel(0), so that the trace holds no
--- parallel workers lines, which depend on the number of cores of the server
+-- parallel workers lines, which depend on the number of cores of the server. The keys with trailing spaces compare as
+-- they do because of ignore_trailing_space=no, the default of the CTP database
 
 -- agg_hash_respect_order=no makes a hash GROUP BY return its groups without sorting them, so a group that the hash
 -- splits shows as two groups; with the default yes, the sort merges the two again
@@ -56,7 +61,8 @@ INSERT INTO t_varchar_a VALUES
   (1, CAST (FROM_BASE64 ('QQ==') AS VARCHAR(10) COLLATE utf8_bin)),
   (2, CAST (FROM_BASE64 ('wYE=') AS VARCHAR(10) COLLATE utf8_bin));
 
--- 3 to 4: '<U+00E9>' and its lead byte followed by a byte that is not a continuation byte
+-- 3 to 4: '<U+00E9>' and its lead byte followed by a byte that is not a continuation byte, which intl_utf8_to_cp ()
+-- reads as '<U+00E9>'
 -- ca | cb bytes | note
 -- ---+----------+----------------------------------
 --  3 | C3 A9    | '<U+00E9>'
@@ -148,7 +154,8 @@ SELECT /*+ no_parallel_subquery */ 2 AS ca, '[\xC1\x81]' AS cb,
   (SELECT COUNT (*) FROM t_varchar_a WHERE cb = CAST (FROM_BASE64 ('wYE=') AS VARCHAR(10) COLLATE utf8_bin)) AS cnt_base,
   (SELECT COUNT (*) FROM t_varchar_part WHERE cb = CAST (FROM_BASE64 ('wYE=') AS VARCHAR(10) COLLATE utf8_bin)) AS cnt_part;
 
--- 3 to 4: '<U+00E9>' and its lead byte followed by a byte that is not a continuation byte
+-- 3 to 4: '<U+00E9>' and its lead byte followed by a byte that is not a continuation byte, which intl_utf8_to_cp ()
+-- reads as '<U+00E9>'
 SELECT /*+ no_parallel_subquery */ 3 AS ca, '[<U+00E9>]' AS cb,
   (SELECT COUNT (*) FROM t_varchar_a WHERE cb = CAST (FROM_BASE64 ('w6k=') AS VARCHAR(10) COLLATE utf8_bin)) AS cnt_base,
   (SELECT COUNT (*) FROM t_varchar_part WHERE cb = CAST (FROM_BASE64 ('w6k=') AS VARCHAR(10) COLLATE utf8_bin)) AS cnt_part;
@@ -235,7 +242,8 @@ INSERT INTO t_varchar_a VALUES
   (1, CAST (FROM_BASE64 ('QQ==') AS VARCHAR(10) COLLATE utf8_ko_cs)),
   (2, CAST (FROM_BASE64 ('wYE=') AS VARCHAR(10) COLLATE utf8_ko_cs));
 
--- 3 to 4: '<U+00E9>' and its lead byte followed by a byte that is not a continuation byte
+-- 3 to 4: '<U+00E9>' and its lead byte followed by a byte that is not a continuation byte, which intl_utf8_to_cp ()
+-- reads as '<U+00E9>'
 -- ca | cb bytes | note
 -- ---+----------+----------------------------------
 --  3 | C3 A9    | '<U+00E9>'
@@ -327,7 +335,8 @@ SELECT /*+ no_parallel_subquery */ 2 AS ca, '[\xC1\x81]' AS cb,
   (SELECT COUNT (*) FROM t_varchar_a WHERE cb = CAST (FROM_BASE64 ('wYE=') AS VARCHAR(10) COLLATE utf8_ko_cs)) AS cnt_base,
   (SELECT COUNT (*) FROM t_varchar_part WHERE cb = CAST (FROM_BASE64 ('wYE=') AS VARCHAR(10) COLLATE utf8_ko_cs)) AS cnt_part;
 
--- 3 to 4: '<U+00E9>' and its lead byte followed by a byte that is not a continuation byte
+-- 3 to 4: '<U+00E9>' and its lead byte followed by a byte that is not a continuation byte, which intl_utf8_to_cp ()
+-- reads as '<U+00E9>'
 SELECT /*+ no_parallel_subquery */ 3 AS ca, '[<U+00E9>]' AS cb,
   (SELECT COUNT (*) FROM t_varchar_a WHERE cb = CAST (FROM_BASE64 ('w6k=') AS VARCHAR(10) COLLATE utf8_ko_cs)) AS cnt_base,
   (SELECT COUNT (*) FROM t_varchar_part WHERE cb = CAST (FROM_BASE64 ('w6k=') AS VARCHAR(10) COLLATE utf8_ko_cs)) AS cnt_part;

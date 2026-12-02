@@ -95,6 +95,7 @@ execute st_nl using NULL;
 deallocate prepare st_nl;
 
 evaluate 'Case 5: MULTISET - CONNECT BY a host variable expression bound to NULL returns the START WITH row only';
+-- PRIOR cb against cb + ? bound to NULL: the planner checks whether the two can be hashed alike
 prepare st_connect_by from 'SELECT ca FROM t_multiset_int START WITH ca = 71 CONNECT BY PRIOR cb = cb + ? ORDER BY 1';
 execute st_connect_by using NULL;
 deallocate prepare st_connect_by;

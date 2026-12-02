@@ -2,11 +2,14 @@
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
  *  When the build input of a hash join exceeds max_hash_list_scan_size, the hash join splits both inputs into
- *  partitions by the hash. The change makes the serial split and the parallel split pick a partition with one function,
- *  and an OUTER JOIN that fills NULLs keeps NULL keys in the last partition. For each key, the hash join without split,
- *  with the serial split, and with the parallel split must return the counts of the merge join: the verification block
- *  after each hash join prints PASS when the hash join and the merge join return the same rows as a multiset. SHOW
- *  TRACE shows no SPLIT, SPLIT, and SPLIT with parallel workers in HASHJOIN.
+ *  partitions by the hash. The change takes the partition from the high bits of the hash key, in one function that the
+ *  serial split and the parallel split share. A join that fills NULLs, an OUTER JOIN or an anti join, keeps the rows
+ *  with a NULL key in the last partition.
+ *
+ *  For each key, the hash join without split, with the serial split, and with the parallel split must return the
+ *  counts of the merge join. The verification block after each hash join prints PASS when the hash join and the merge
+ *  join return the same rows as a multiset. SHOW TRACE shows no SPLIT, SPLIT, and SPLIT with parallel workers in
+ *  HASHJOIN.
  *
  *  Cases 12 to 14 run EXISTS, IN and NOT EXISTS subqueries, which the planner rewrites to a semi join or an anti join
  *  and runs as HASH JOIN (semi join) or HASH JOIN (anti join). Their verification blocks compare the hash join with

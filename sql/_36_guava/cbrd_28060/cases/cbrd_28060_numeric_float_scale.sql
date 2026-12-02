@@ -1,10 +1,11 @@
 /**
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
- *  A NUMERIC without a precision keeps the scale of each value, up to 252 decimal places. The hash reduces the digits
- *  of a value mod 2^61 - 1 and divides them by 10^scale in that modulus, so one value written with more decimal places,
- *  past 40 as well, must get one hash. The verification blocks after the hash join and the hash GROUP BY print PASS
- *  when the hash query and its nested loop join or sort GROUP BY twin return the same rows as a multiset.
+ *  A NUMERIC without a precision keeps the scale of each value, up to 252 decimal places. The hash reduces the
+ *  coefficient of a value mod 2^61 - 1 and divides it by 10^scale in that modulus, so one value written with more
+ *  decimal places, past 40 as well, must get one hash. The verification blocks after the hash join and the hash
+ *  GROUP BY print PASS when the hash query and its nested loop join or sort GROUP BY twin return the same rows as a
+ *  multiset.
  *
  *  Coverage:
  *    Case 1:  float NUMERIC - hash join of t_numeric_a and t_numeric_b returns the pairs of the nested loop join

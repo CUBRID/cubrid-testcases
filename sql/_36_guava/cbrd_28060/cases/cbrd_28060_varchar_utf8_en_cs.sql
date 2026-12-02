@@ -14,8 +14,7 @@
  *  every value, and SCAN (hash temp(m), ...) for the hash list scan.
  *
  *  For the built-in collation utf8_en_cs, t_varchar_a, t_varchar_b, and t_varchar_part hold VARCHAR(40) keys: the
- *  strings of cbrd_28060_varchar_utf8_bin that the charset can hold, and the case pairs, accents, and expansions that
- *  the collation compares equal.
+ *  strings of cbrd_28060_varchar_utf8_bin.
  *
  *  Coverage:
  *    Case 1:  utf8_en_cs - hash join of t_varchar_a and t_varchar_b returns the pairs of the nested loop join
@@ -35,7 +34,6 @@ set trace on;
 -- splits shows as two groups; with the default yes, the sort merges the two again
 set system parameters 'agg_hash_respect_order=no';
 
--- utf8_en_cs
 DROP TABLE IF EXISTS t_varchar_part, t_varchar_b, t_varchar_a;
 CREATE TABLE t_varchar_a (ca INT, cb VARCHAR(40) COLLATE utf8_en_cs);
 CREATE TABLE t_varchar_b (ca INT, cb VARCHAR(40) COLLATE utf8_en_cs);
@@ -65,7 +63,7 @@ INSERT INTO t_varchar_a VALUES
   (6, CAST (CHR (97 USING utf8) || CHR (32 USING utf8) || CHR (32 USING utf8) AS VARCHAR(40) COLLATE utf8_en_cs)),
   (7, CAST (CHR (65 USING utf8) AS VARCHAR(40) COLLATE utf8_en_cs));
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: utf8_en_cs compares a NUL as a space
 -- ca | cb     | note
 -- ---+--------+--------------------
 --  8 | 'a b'  | space in the middle
@@ -237,7 +235,7 @@ SELECT 7 AS ca, '[A]' AS cb,
   (SELECT COUNT (*) FROM t_varchar_a WHERE cb = CAST (CHR (65 USING utf8) AS VARCHAR(40) COLLATE utf8_en_cs)) AS cnt_base,
   (SELECT COUNT (*) FROM t_varchar_part WHERE cb = CAST (CHR (65 USING utf8) AS VARCHAR(40) COLLATE utf8_en_cs)) AS cnt_part;
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: utf8_en_cs compares a NUL as a space
 SELECT 8 AS ca, '[a b]' AS cb,
   (SELECT COUNT (*) FROM t_varchar_a WHERE cb = CAST (CHR (97 USING utf8) || CHR (32 USING utf8) || CHR (98 USING utf8) AS VARCHAR(40) COLLATE utf8_en_cs)) AS cnt_base,
   (SELECT COUNT (*) FROM t_varchar_part WHERE cb = CAST (CHR (97 USING utf8) || CHR (32 USING utf8) || CHR (98 USING utf8) AS VARCHAR(40) COLLATE utf8_en_cs)) AS cnt_part;

@@ -14,7 +14,8 @@
  *  every value, and SCAN (hash temp(m), ...) for the hash list scan.
  *
  *  For the loaded collation utf8_km_exp of the CTP database, t_varchar_a, t_varchar_b, and t_varchar_part hold
- *  VARCHAR(40) keys: the case pairs, accents, expansions, and contractions that the collation compares equal.
+ *  VARCHAR(40) keys: the strings of cbrd_28060_varchar_utf8_bin, and the case pairs, accents, expansions, contractions,
+ *  and characters of weight 0 that a loaded collation can compare equal.
  *
  *  Coverage:
  *    Case 1:  utf8_km_exp - hash join of t_varchar_a and t_varchar_b returns the pairs of the nested loop join
@@ -34,7 +35,6 @@ set trace on;
 -- splits shows as two groups; with the default yes, the sort merges the two again
 set system parameters 'agg_hash_respect_order=no';
 
--- utf8_km_exp
 DROP TABLE IF EXISTS t_varchar_part, t_varchar_b, t_varchar_a;
 CREATE TABLE t_varchar_a (ca INT, cb VARCHAR(40) COLLATE utf8_km_exp);
 CREATE TABLE t_varchar_b (ca INT, cb VARCHAR(40) COLLATE utf8_km_exp);

@@ -46,8 +46,8 @@ CREATE TABLE t_char_long (ca INT, cb CHAR(5) COLLATE euckr_bin);
 CREATE TABLE t_varchar (ca INT, cb VARCHAR(40) COLLATE euckr_bin);
 CREATE TABLE t_char_long_part (ca INT, cb CHAR(5) COLLATE euckr_bin) PARTITION BY HASH (cb) PARTITIONS 7;
 
--- t_varchar holds the values, and t_char_short and t_char_long take them from it: CHAR pads a value with spaces,
--- so 'a', 'a ' and 'a  ' are one value there, and only VARCHAR keeps them apart
+-- t_varchar holds the values, and t_char_short and t_char_long take them from it: CHAR of euckr pads a value with
+-- the EUC space A1 A1, so 'a', 'a ' and 'a  ' are one value there, and only VARCHAR keeps them apart
 
 -- 1 to 3: empty string and spaces only: a key with no byte other than spaces
 -- ca | cb   | note
@@ -73,7 +73,7 @@ INSERT INTO t_varchar VALUES
   (6, CAST (CHR (97 USING euckr) || CHR (32 USING euckr) || CHR (32 USING euckr) AS VARCHAR(40) COLLATE euckr_bin)),
   (7, CAST (CHR (65 USING euckr) AS VARCHAR(40) COLLATE euckr_bin));
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: euckr_bin compares a NUL as a space
 -- ca | cb     | note
 -- ---+--------+--------------------
 --  8 | 'a b'  | space in the middle
@@ -279,7 +279,7 @@ SELECT 7 AS ca, '[A]' AS cb,
   (SELECT COUNT (*) FROM t_char_long WHERE cb = CAST (CHR (65 USING euckr) AS CHAR(5) COLLATE euckr_bin)) AS cnt_base,
   (SELECT COUNT (*) FROM t_char_long_part WHERE cb = CAST (CHR (65 USING euckr) AS CHAR(5) COLLATE euckr_bin)) AS cnt_part;
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: euckr_bin compares a NUL as a space
 SELECT 8 AS ca, '[a b]' AS cb,
   (SELECT COUNT (*) FROM t_char_long WHERE cb = CAST (CHR (97 USING euckr) || CHR (32 USING euckr) || CHR (98 USING euckr) AS CHAR(5) COLLATE euckr_bin)) AS cnt_base,
   (SELECT COUNT (*) FROM t_char_long_part WHERE cb = CAST (CHR (97 USING euckr) || CHR (32 USING euckr) || CHR (98 USING euckr) AS CHAR(5) COLLATE euckr_bin)) AS cnt_part;
@@ -436,7 +436,7 @@ SELECT 7 AS ca, '[A]' AS cb,
   (SELECT COUNT (*) FROM t_char_long WHERE cb = CAST (RPAD (CHR (65 USING euckr), 5) AS VARCHAR(40) COLLATE euckr_bin)) AS cnt_base,
   (SELECT COUNT (*) FROM t_char_long_part WHERE cb = CAST (RPAD (CHR (65 USING euckr), 5) AS VARCHAR(40) COLLATE euckr_bin)) AS cnt_part;
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: euckr_bin compares a NUL as a space
 SELECT 8 AS ca, '[a b]' AS cb,
   (SELECT COUNT (*) FROM t_char_long WHERE cb = CAST (RPAD (CHR (97 USING euckr) || CHR (32 USING euckr) || CHR (98 USING euckr), 5) AS VARCHAR(40) COLLATE euckr_bin)) AS cnt_base,
   (SELECT COUNT (*) FROM t_char_long_part WHERE cb = CAST (RPAD (CHR (97 USING euckr) || CHR (32 USING euckr) || CHR (98 USING euckr), 5) AS VARCHAR(40) COLLATE euckr_bin)) AS cnt_part;

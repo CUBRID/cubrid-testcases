@@ -73,7 +73,7 @@ INSERT INTO t_varchar VALUES
   (6, CAST (CHR (97 USING utf8) || CHR (32 USING utf8) || CHR (32 USING utf8) AS VARCHAR(40) COLLATE utf8_en_cs)),
   (7, CAST (CHR (65 USING utf8) AS VARCHAR(40) COLLATE utf8_en_cs));
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: utf8_en_cs compares a NUL as a space
 -- ca | cb     | note
 -- ---+--------+--------------------
 --  8 | 'a b'  | space in the middle
@@ -273,7 +273,7 @@ SELECT 7 AS ca, '[A]' AS cb,
   (SELECT COUNT (*) FROM t_char_long WHERE cb = CAST (CHR (65 USING utf8) AS CHAR(5) COLLATE utf8_en_cs)) AS cnt_base,
   (SELECT COUNT (*) FROM t_char_long_part WHERE cb = CAST (CHR (65 USING utf8) AS CHAR(5) COLLATE utf8_en_cs)) AS cnt_part;
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: utf8_en_cs compares a NUL as a space
 SELECT 8 AS ca, '[a b]' AS cb,
   (SELECT COUNT (*) FROM t_char_long WHERE cb = CAST (CHR (97 USING utf8) || CHR (32 USING utf8) || CHR (98 USING utf8) AS CHAR(5) COLLATE utf8_en_cs)) AS cnt_base,
   (SELECT COUNT (*) FROM t_char_long_part WHERE cb = CAST (CHR (97 USING utf8) || CHR (32 USING utf8) || CHR (98 USING utf8) AS CHAR(5) COLLATE utf8_en_cs)) AS cnt_part;
@@ -418,7 +418,7 @@ SELECT 7 AS ca, '[A]' AS cb,
   (SELECT COUNT (*) FROM t_char_long WHERE cb = CAST (RPAD (CHR (65 USING utf8), 5) AS VARCHAR(40) COLLATE utf8_en_cs)) AS cnt_base,
   (SELECT COUNT (*) FROM t_char_long_part WHERE cb = CAST (RPAD (CHR (65 USING utf8), 5) AS VARCHAR(40) COLLATE utf8_en_cs)) AS cnt_part;
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: utf8_en_cs compares a NUL as a space
 SELECT 8 AS ca, '[a b]' AS cb,
   (SELECT COUNT (*) FROM t_char_long WHERE cb = CAST (RPAD (CHR (97 USING utf8) || CHR (32 USING utf8) || CHR (98 USING utf8), 5) AS VARCHAR(40) COLLATE utf8_en_cs)) AS cnt_base,
   (SELECT COUNT (*) FROM t_char_long_part WHERE cb = CAST (RPAD (CHR (97 USING utf8) || CHR (32 USING utf8) || CHR (98 USING utf8), 5) AS VARCHAR(40) COLLATE utf8_en_cs)) AS cnt_part;

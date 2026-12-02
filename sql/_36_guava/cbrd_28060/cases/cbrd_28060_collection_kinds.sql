@@ -14,8 +14,8 @@
  *             with 1, as the nested loop join
  *    Case 3:  SET of INT against SEQUENCE of NUMERIC (10, 2) in a derived table - the hash list scan reads an element
  *             beyond NUMERIC (10, 2) without an error and returns the rows of the nested loop join
- *    Case 4:  SET of NUMERIC against SEQUENCE of VARCHAR - no hash join, as '3.40' equals 3.40 but hashes apart,
- *             and the join returns the pairs of the nested loop join
+ *    Case 4:  SET of NUMERIC against SEQUENCE of VARCHAR - no hash join, as the string 3.40 equals the NUMERIC 3.40 but
+ *             hashes apart, and the join returns the pairs of the nested loop join
  */
 
 set trace on;

@@ -1,10 +1,10 @@
 /**
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
- *  A cached result of a correlated subquery keyed by a bit string must not answer for one of another bit length: the
- *  bit strings 1 and 10 fill one byte alike, compare equal and hash alike, but BIT_LENGTH tells them apart. The
- *  verification block after the query prints PASS when the query and its NO_SUBQUERY_CACHE twin return the same rows as
- *  a multiset.
+ *  A correlated subquery keeps its results in the subquery cache, keyed by the values it reads from the outer row. A
+ *  cached result keyed by a bit string must not answer for one of another bit length: the bit strings 1 and 10 fill
+ *  one byte alike, compare equal and hash alike, but BIT_LENGTH tells them apart. The verification block after the
+ *  query prints PASS when the query and its NO_SUBQUERY_CACHE twin return the same rows as a multiset.
  *
  *  Coverage:
  *    Case 1:  BIT VARYING - a correlated subquery keyed by one byte of two bit lengths returns the uncached results

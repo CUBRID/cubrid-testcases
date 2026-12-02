@@ -1,9 +1,10 @@
 /**
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
- *  A collection declared with several element types hashes when all of them share one element hash type (exact numbers,
- *  DOUBLE and MONETARY, or strings of one collation), and its hash join returns the pairs of its nested loop join twin.
- *  One that mixes two hash types (INT and VARCHAR, INT and FLOAT) is joined by the nested loop under a hash join hint.
+ *  A collection declared with several element types hashes when all of them share one element hash type (the exact
+ *  numbers, the floating numbers, or strings of one collation), and its hash join returns the pairs of its nested loop
+ *  join twin. One that mixes two hash types (INT and DOUBLE, INT and VARCHAR, INT and FLOAT) is joined by the nested
+ *  loop under a hash join hint.
  *  SHOW TRACE shows which join runs. The verification block after each join prints PASS when the join and its twin
  *  return the same rows as a multiset.
  *
@@ -23,7 +24,7 @@ DROP TABLE IF EXISTS t_exact_a, t_exact_b, t_string_a, t_string_b, t_int_double_
 
 CREATE TABLE t_exact_a (ca INT, cb SET (INT, BIGINT, NUMERIC (10, 2)));
 
--- t_exact_a and t_exact_b: INT, BIGINT and NUMERIC(10,2) elements, which hash as the DOUBLE they equal
+-- t_exact_a and t_exact_b: INT, BIGINT and NUMERIC(10,2) elements, which hash by value mod 2^61 - 1
 -- t_exact_a.ca | t_exact_a.cb         | t_exact_b.ca | t_exact_b.cb
 -- -------------+----------------------+--------------+---------------------------
 -- 101          | {1, 2}               | 111          | {CAST (1 AS BIGINT), 2.00}
@@ -48,7 +49,7 @@ INSERT INTO t_string_b VALUES (131, {CAST ('a' AS CHAR (5))}), (132, {'c', CAST 
 
 CREATE TABLE t_int_double_a (ca INT, cb SET (INT, DOUBLE));
 
--- t_int_double_a and t_int_double_b: INT and DOUBLE elements, which hash as the DOUBLE they equal
+-- t_int_double_a and t_int_double_b: INT and DOUBLE elements, of two hash types (an exact and a floating number)
 -- t_int_double_a.ca | t_int_double_a.cb | t_int_double_b.ca | t_int_double_b.cb
 -- ------------------+-------------------+-------------------+----------------------------
 -- 181               | {1, 2.5e0}        | 191               | {CAST (1 AS DOUBLE), 2.5e0}

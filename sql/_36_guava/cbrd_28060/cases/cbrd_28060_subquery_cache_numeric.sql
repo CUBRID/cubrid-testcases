@@ -1,9 +1,10 @@
 /**
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
- *  A cached result of a correlated subquery keyed by a NUMERIC or a MONETARY must not answer for one of another scale
- *  (1.0 and 1.00) or currency ($1.00 and \1.00), and one keyed by -0 or -NaN must not answer for 0 or NaN (DOUBLE,
- *  FLOAT, MONETARY): they compare equal and hash alike but print apart. The verification block after each query prints
+ *  A correlated subquery keeps its results in the subquery cache, keyed by the values it reads from the outer row. A
+ *  cached result keyed by a NUMERIC or a MONETARY must not answer for one of another scale (1.0 and 1.00) or currency
+ *  ($1.00 and \1.00), and one keyed by -0 or -NaN must not answer for 0 or NaN (DOUBLE, FLOAT, MONETARY): they compare
+ *  equal and hash alike but print apart. The verification block after each query prints
  *  PASS when the query and its NO_SUBQUERY_CACHE twin return the same rows as a multiset.
  *
  *  Coverage:

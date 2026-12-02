@@ -2,7 +2,7 @@
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
  *  A hash join hashes a pair of keys of one type as they are, whatever their precision. Before the change, a BIT(8) key
- *  against a BIT(16) key was converted to BIT(16), which pads the bits 01 to 0100, so the hash join returned a pair
+ *  against a BIT(16) key was converted to BIT(16), which pads the byte 0x01 to 0x0100, so the hash join returned a pair
  *  that the comparison tells apart: BIT values of two sizes never compare equal. Each case counts the rows of the hash
  *  join and of its nested loop join twin, and prints PASS when both equal the expected count.
  *

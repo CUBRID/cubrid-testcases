@@ -1,13 +1,14 @@
 /**
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
- *  A cached result of a correlated subquery keyed by a collection must not answer for another collection that the
- *  comparison finds equal: {1}, {1.0} and {1.00} of a SEQUENCE without an element type, or of a SET (INT, DOUBLE),
- *  compare equal and hash alike but print apart. A key of a SEQUENCE OF SET column compares its set elements by their
- *  own types. Each query is followed by its NO_SUBQUERY_CACHE twin or by the values read without a subquery. The
- *  verification block after a query that returns a count or a comparison prints PASS when the query and its twin return
- *  the same rows as a multiset; the twin of a query that returns the collection prints it, since DIFFERENCE finds {1}
- *  and {1.0} equal.
+ *  A correlated subquery keeps its results in the subquery cache, keyed by the values it reads from the outer row. A
+ *  cached result keyed by a collection must not answer for another collection that the comparison finds equal: {1},
+ *  {1.0} and {1.00} of a SEQUENCE without an element type, or {1} and {1.0} of a SET (INT, DOUBLE), compare equal but
+ *  print apart. Of these, the exact numbers {1} and {1.00} also hash alike. A key of a SEQUENCE OF SET column compares
+ *  its set elements by their own types. Each query is followed by its NO_SUBQUERY_CACHE twin or by the values read
+ *  without a subquery. The verification block after a query that returns a count or a comparison prints PASS when the
+ *  query and its twin return the same rows as a multiset; the twin of a query that returns the collection prints it,
+ *  since DIFFERENCE finds {1} and {1.0} equal.
  *
  *  Coverage:
  *    Case 1:  SEQUENCE - a correlated subquery keyed by a SEQUENCE without an element type returns the uncached results
@@ -19,7 +20,8 @@
 DROP TABLE IF EXISTS t_sequence_a;
 CREATE TABLE t_sequence_a (ca INT, cb SEQUENCE);
 
--- {1}, {1.0} and {1.00} compare equal and hash alike, but the subquery returns each as it is
+-- {1}, the DOUBLE {1.0} and {1.00} compare equal, {1} and {1.00} also hash alike, but the subquery returns each as
+-- it is
 -- ca | cb
 -- ---+----------------------------------
 -- 81 | {1}
@@ -79,7 +81,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 DROP TABLE IF EXISTS t_set_int_double, t_sequence_set_b, t_sequence_b;
 CREATE TABLE t_set_int_double (ca INT, cb SET (INT, DOUBLE));
 
--- {1} and {1.0} of SET (INT, DOUBLE) compare equal and hash alike, but the subquery returns each as it is
+-- {1} and {1.0} of SET (INT, DOUBLE) compare equal but hash apart, and the subquery returns each as it is
 -- ca  | cb
 -- ----+----------------------
 -- 301 | {1}

@@ -4,8 +4,9 @@
  *  A JSON integer compares with a DOUBLE or a numeric string by their values, so 9007199254740993 (2^53 + 1) no longer
  *  equals 9007199254740992.0 (2^53), and a JSON integer hashes as it compares. Before the change, the integer converted
  *  to DOUBLE, which rounds above 2^53. A string of a discrete number ("9007199254740993") reads as that BIGINT.
- *  The hash join of such keys must return the pairs of its nested loop join twin.
- *  The verification block after each join prints PASS when the join and its twin return the same rows as a multiset.
+ *
+ *  The hash join of such keys must return the pairs of its nested loop join twin. The verification block after each
+ *  join prints PASS when the join and its twin return the same rows as a multiset.
  *
  *  Coverage:
  *    Case 1:  JSON - an integer and a DOUBLE or a numeric string compare by their values at 2^53 and 2^63
@@ -62,6 +63,7 @@ DROP TABLE IF EXISTS t_json_b;
 CREATE TABLE t_json_b (id INT, left_body JSON, right_body JSON);
 
 -- "nan" reads as the DOUBLE NaN, which has no BIGINT; "inf", "-inf", 2^63 and -2^63 - 1 lie outside the BIGINT range
+-- and read as DOUBLEs, and the DOUBLE of -2^63 - 1 is -2^63
 -- id | left_body            | right_body
 -- ---+----------------------+-----------------------
 -- 1  | 1                    | "nan"

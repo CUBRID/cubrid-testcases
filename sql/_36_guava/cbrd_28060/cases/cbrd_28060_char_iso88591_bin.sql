@@ -74,7 +74,7 @@ INSERT INTO t_varchar VALUES
   (6, CAST (CHR (97 USING iso88591) || CHR (32 USING iso88591) || CHR (32 USING iso88591) AS VARCHAR(40) COLLATE iso88591_bin)),
   (7, CAST (CHR (65 USING iso88591) AS VARCHAR(40) COLLATE iso88591_bin));
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: iso88591_bin compares a NUL as a space
 -- ca | cb     | note
 -- ---+--------+--------------------
 --  8 | 'a b'  | space in the middle
@@ -257,7 +257,7 @@ SELECT 7 AS ca, '[A]' AS cb,
   (SELECT COUNT (*) FROM t_char_long WHERE cb = CAST (CHR (65 USING iso88591) AS CHAR(5) COLLATE iso88591_bin)) AS cnt_base,
   (SELECT COUNT (*) FROM t_char_long_part WHERE cb = CAST (CHR (65 USING iso88591) AS CHAR(5) COLLATE iso88591_bin)) AS cnt_part;
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: iso88591_bin compares a NUL as a space
 SELECT 8 AS ca, '[a b]' AS cb,
   (SELECT COUNT (*) FROM t_char_long WHERE cb = CAST (CHR (97 USING iso88591) || CHR (32 USING iso88591) || CHR (98 USING iso88591) AS CHAR(5) COLLATE iso88591_bin)) AS cnt_base,
   (SELECT COUNT (*) FROM t_char_long_part WHERE cb = CAST (CHR (97 USING iso88591) || CHR (32 USING iso88591) || CHR (98 USING iso88591) AS CHAR(5) COLLATE iso88591_bin)) AS cnt_part;
@@ -377,7 +377,7 @@ SELECT 7 AS ca, '[A]' AS cb,
   (SELECT COUNT (*) FROM t_char_long WHERE cb = CAST (RPAD (CHR (65 USING iso88591), 5) AS VARCHAR(40) COLLATE iso88591_bin)) AS cnt_base,
   (SELECT COUNT (*) FROM t_char_long_part WHERE cb = CAST (RPAD (CHR (65 USING iso88591), 5) AS VARCHAR(40) COLLATE iso88591_bin)) AS cnt_part;
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: iso88591_bin compares a NUL as a space
 SELECT 8 AS ca, '[a b]' AS cb,
   (SELECT COUNT (*) FROM t_char_long WHERE cb = CAST (RPAD (CHR (97 USING iso88591) || CHR (32 USING iso88591) || CHR (98 USING iso88591), 5) AS VARCHAR(40) COLLATE iso88591_bin)) AS cnt_base,
   (SELECT COUNT (*) FROM t_char_long_part WHERE cb = CAST (RPAD (CHR (97 USING iso88591) || CHR (32 USING iso88591) || CHR (98 USING iso88591), 5) AS VARCHAR(40) COLLATE iso88591_bin)) AS cnt_part;

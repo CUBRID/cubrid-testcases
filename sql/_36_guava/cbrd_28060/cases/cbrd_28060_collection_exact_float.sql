@@ -28,7 +28,8 @@ set trace on;
 -- The hash cases add no_parallel_hash_join and no_parallel_subquery, or parallel(0), so that the trace holds no
 -- parallel workers lines, which depend on the number of cores of the server
 
--- one value in three element types; 495038888524330534 has 18 digits, 9007199254740993 is 2^53 + 1
+-- one value in three element types; 495038888524330534 has 18 digits, more than a DOUBLE holds exactly, and
+-- 9007199254740993 is 2^53 + 1
 DROP TABLE IF EXISTS t_multiset_double, t_multiset_numeric, t_multiset_bigint;
 
 CREATE TABLE t_multiset_bigint (ca INT, cb MULTISET (BIGINT));
@@ -52,7 +53,7 @@ INSERT INTO t_multiset_numeric VALUES (41, {1.0000}), (42, {495038888524330534.0
 
 CREATE TABLE t_multiset_double (ca INT, cb MULTISET (DOUBLE));
 
--- ca 53 holds 2^53, the DOUBLE nearest to 2^53 + 1
+-- ca 53 holds 2^53, the DOUBLE that 2^53 + 1 rounds to
 -- ca | cb
 -- ---+-------------------------
 -- 51 | {1.0}
@@ -113,9 +114,8 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from nl_rows difference all select * from hj_rows)
   ) diff_result;
 
--- Cases 4 and 5 run CONNECT BY NOCYCLE PRIOR id = pid on a tree whose id holds BIGINT elements and whose pid holds
--- NUMERIC(24,4) or DOUBLE elements of the same values. Row 4 holds the id of row 1, so the children of row 4 are those
--- of row 1, and row 2 under row 4 is a cycle
+-- the trees of Cases 4 and 5: row 4 holds the id of row 1, so the children of row 4 are those of row 1, and row 2
+-- under row 4 is a cycle
 DROP TABLE IF EXISTS t_multiset_tree_numeric, t_multiset_tree_double;
 CREATE TABLE t_multiset_tree_numeric (ca INT, id MULTISET (BIGINT), pid MULTISET (NUMERIC (24, 4)));
 
@@ -137,7 +137,7 @@ INSERT INTO t_multiset_tree_numeric VALUES
 
 CREATE TABLE t_multiset_tree_double (ca INT, id MULTISET (BIGINT), pid MULTISET (DOUBLE));
 
--- the tree of t_multiset_tree_numeric with 2^53 + 1 in row 3: pid 2^53, the DOUBLE nearest to it, compares equal
+-- the tree of t_multiset_tree_numeric with 2^53 + 1 in row 3: pid 2^53, the DOUBLE it rounds to, compares equal
 -- ca | id                 | pid
 -- ---+--------------------+-----------------------
 --  1 | {1, 2}             | NULL

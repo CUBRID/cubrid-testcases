@@ -13,9 +13,8 @@
  *  sort false in GROUPBY, one PARTITION line for the one value that a prune case traces after it counts the rows of
  *  every value, and SCAN (hash temp(m), ...) for the hash list scan.
  *
- *  For the built-in collation binary, t_varchar_a, t_varchar_b, and t_varchar_part hold VARCHAR(40) keys: the strings
- *  of cbrd_28060_varchar_utf8_bin that the charset can hold, and the case pairs, accents, and expansions that the
- *  collation compares equal.
+ *  For the built-in collation binary, t_varchar_a, t_varchar_b, and t_varchar_part hold VARCHAR(40) keys: the ASCII
+ *  strings of cbrd_28060_varchar_utf8_bin and strings with the bytes 80 and FF.
  *
  *  Coverage:
  *    Case 1:  binary - hash join of t_varchar_a and t_varchar_b returns the pairs of the nested loop join
@@ -28,14 +27,13 @@
 set trace on;
 
 -- The hash cases add no_parallel_hash_join and no_parallel_subquery, or parallel(0), so that the trace holds no
--- parallel workers lines, which depend on the number of cores of the server. The keys with trailing spaces compare as
--- they do because of ignore_trailing_space=no, the default of the CTP database
+-- parallel workers lines, which depend on the number of cores of the server. binary compares the keys with trailing
+-- spaces and NULs under any ignore_trailing_space: a trailing NUL does not count and a trailing space does
 
 -- agg_hash_respect_order=no makes a hash GROUP BY return its groups without sorting them, so a group that the hash
 -- splits shows as two groups; with the default yes, the sort merges the two again
 set system parameters 'agg_hash_respect_order=no';
 
--- binary
 DROP TABLE IF EXISTS t_varchar_part, t_varchar_b, t_varchar_a;
 CREATE TABLE t_varchar_a (ca INT, cb VARCHAR(40) COLLATE binary);
 CREATE TABLE t_varchar_b (ca INT, cb VARCHAR(40) COLLATE binary);
@@ -65,7 +63,7 @@ INSERT INTO t_varchar_a VALUES
   (6, CAST (CHR (97 USING binary) || CHR (32 USING binary) || CHR (32 USING binary) AS VARCHAR(40) COLLATE binary)),
   (7, CAST (CHR (65 USING binary) AS VARCHAR(40) COLLATE binary));
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: binary tells a NUL from a space
 -- ca | cb     | note
 -- ---+--------+--------------------
 --  8 | 'a b'  | space in the middle
@@ -213,7 +211,7 @@ SELECT 7 AS ca, '[A]' AS cb,
   (SELECT COUNT (*) FROM t_varchar_a WHERE cb = CAST (CHR (65 USING binary) AS VARCHAR(40) COLLATE binary)) AS cnt_base,
   (SELECT COUNT (*) FROM t_varchar_part WHERE cb = CAST (CHR (65 USING binary) AS VARCHAR(40) COLLATE binary)) AS cnt_part;
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: binary tells a NUL from a space
 SELECT 8 AS ca, '[a b]' AS cb,
   (SELECT COUNT (*) FROM t_varchar_a WHERE cb = CAST (CHR (97 USING binary) || CHR (32 USING binary) || CHR (98 USING binary) AS VARCHAR(40) COLLATE binary)) AS cnt_base,
   (SELECT COUNT (*) FROM t_varchar_part WHERE cb = CAST (CHR (97 USING binary) || CHR (32 USING binary) || CHR (98 USING binary) AS VARCHAR(40) COLLATE binary)) AS cnt_part;

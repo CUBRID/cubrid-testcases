@@ -2,11 +2,13 @@
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
  *  A hash list scan hashes a pair of exact number keys (SMALLINT, INT, BIGINT, NUMERIC) as they are, whatever their
- *  precision and scale and whether they are fixed or float, since they hash by value. Before the change, a pair with a
- *  float NUMERIC side was hashed as DOUBLE, which rounds a value whose coefficient passes 2^53, so the scan missed
- *  pairs of equal values, and CONNECT BY turned the hash list scan off for such a NUMERIC PRIOR key and ran the single
- *  table plan. Each case counts the rows of the query and of its NO_HASH_LIST_SCAN twin, and prints PASS when both
- *  equal the expected count.
+ *  precision and scale and whether they are fixed or float, since they hash by value. Before the change:
+ *    - a pair with a float NUMERIC side was hashed as DOUBLE, which rounds a value whose coefficient passes 2^53, so
+ *      the scan missed pairs of equal values
+ *    - CONNECT BY ran the single table plan instead of the hash list scan for a NUMERIC PRIOR key, and for an integer
+ *      PRIOR key against a NUMERIC column whose common domain passes 38 digits (BIGINT and NUMERIC(38,20) in Case 8)
+ *  Each case counts the rows of the query and of its NO_HASH_LIST_SCAN twin, and prints PASS when both equal the
+ *  expected count.
  *
  *  Cases 10 to 14 hold edge values that only NUMERIC has: a negative scale, two float NUMERIC keys of up to 32 integer
  *  digits, and a host variable that makes a coefficient pass 2^53. They follow the hash list scan and CONNECT BY cases

@@ -10,9 +10,9 @@
  *  hashes it. SHOW TRACE shows the path that the case took. CTP masks the digits of a trace, so the answer checks only
  *  the path: one PARTITION line for the one value that the case traces after it counts the rows of every value.
  *
- *  The keys are strings that the loaded collation utf8_de_exp_ai_ci compares equal though their bytes differ (an
- *  accent, upper case, a soft hyphen of weight 0, and the expansions of sharp s and ae). The hash join, the hash GROUP
- *  BY, and the hash list scan of these keys are the cases of cbrd_28060_varchar_utf8_de_exp_ai_ci.
+ *  The keys are strings that utf8_de_exp_ai_ci, a loaded collation of the CTP database, compares equal though their
+ *  bytes differ (an accent, upper case, a soft hyphen of weight 0, and the expansions of sharp s and ae). The hash
+ *  join, the hash GROUP BY, and the hash list scan of these keys are the cases of cbrd_28060_varchar_utf8_de_exp_ai_ci.
  *
  *  Coverage:
  *    Case 1:  utf8_de_exp_ai_ci - t_varchar_part prune per VARCHAR(40) constant reads one partition and matches

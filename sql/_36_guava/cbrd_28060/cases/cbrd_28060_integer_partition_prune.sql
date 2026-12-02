@@ -2,16 +2,19 @@
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
  *  A hash partition prune converts a constant into the type of the key and hashes it, while the comparison of a key and
- *  a constant of two types converts the key. The two agree only when the conversion of the key keeps every key apart,
- *  so the scan reads one partition for a SMALLINT key compared as an INT or a BIGINT, and every partition for an INT
- *  key compared as a FLOAT or a BIGINT key compared as a DOUBLE. Before the change, 33554432 as a FLOAT, which equals
- *  the INT keys 33554432 and 33554433, read the partition of 33554432 only. A constant that the type of the key does
- *  not hold has no partition of an expression on the key, so the scan reads every partition. Before the change, it
- *  failed with a data overflow error. A constant that the type holds reads the partition of the expression value.
+ *  a constant of two types converts the key. The two agree only when the conversion of the key keeps every key apart.
+ *    - A SMALLINT key compared as an INT or a BIGINT: the scan reads one partition.
+ *    - An INT key compared as a FLOAT, or a BIGINT key compared as a DOUBLE: the scan reads every partition. Before the
+ *      change, 33554432 as a FLOAT, which equals the INT keys 33554432 and 33554433, read the partition of 33554432
+ *      only.
+ *
+ *  An expression on the key has no value for a constant that the type of the key does not hold, so the scan reads every
+ *  partition. Before the change, it failed with a data overflow error. A constant that the type holds reads the
+ *  partition of the expression value.
  *
  *  A prune case counts the rows of each constant or bound value in the partitioned table and in its twin without
- *  partitions, and the two counts must match. SHOW TRACE shows one PARTITION line for each partition that the scan of
- *  one value, traced after the counts, reads.
+ *  partitions, and the two counts must match. SHOW TRACE after the counts shows one PARTITION line for each partition
+ *  that the traced scan reads.
  *
  *  Coverage:
  *    Case 1:  SMALLINT - t_smallint_part prune per INT constant reads one partition and matches t_smallint

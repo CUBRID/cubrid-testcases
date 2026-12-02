@@ -66,7 +66,7 @@ DROP TABLE IF EXISTS t_int, t_varchar;
 CREATE TABLE t_int (ca INT);
 CREATE TABLE t_varchar (ca VARCHAR (10), cb INT);
 
--- t_int, ca = 1 to 100
+-- t_int: ca 1 to 100
 INSERT INTO t_int SELECT ROWNUM FROM db_class a, db_class b LIMIT 100;
 
 -- t_varchar

@@ -43,7 +43,7 @@
  *    Case 25: as Case 24 with the cast conjunct written first and START WITH rows: 2 rows
  *    Case 26: prior INT = INT and BIGINT = 1 without a cast: 2 rows
  *    Case 27: trace: Cases 24 and 25 keep the single table plan, Case 26 runs as a hash list scan
- *    Case 28: prior DATE = ENUM with an ENUM label 'a', no START WITH row: no error, 0 rows. The compiler casts the
+ *    Case 28: prior DATE = ENUM with the ENUM label a, no START WITH row: no error, 0 rows. The compiler casts the
  *             ENUM by its label to DATE, which can fail as a string cast does, so this query keeps the single table
  *             plan.
  *    Case 29: prior INT = ENUM with START WITH rows: 4 rows. An ENUM compared with a number takes its index, which

@@ -14,8 +14,8 @@
  *  every value, and SCAN (hash temp(m), ...) for the hash list scan.
  *
  *  For the built-in collation iso88591_en_ci, t_varchar_a, t_varchar_b, and t_varchar_part hold VARCHAR(40) keys: the
- *  strings of cbrd_28060_varchar_utf8_bin that the charset can hold, and the case pairs, accents, and expansions that
- *  the collation compares equal.
+ *  ASCII strings of cbrd_28060_varchar_utf8_bin and strings with Latin-1 characters. iso88591_en_ci compares the ASCII
+ *  case pairs among them equal.
  *
  *  Coverage:
  *    Case 1:  iso88591_en_ci - hash join of t_varchar_a and t_varchar_b returns the pairs of the nested loop join
@@ -36,7 +36,6 @@ set trace on;
 -- splits shows as two groups; with the default yes, the sort merges the two again
 set system parameters 'agg_hash_respect_order=no';
 
--- iso88591_en_ci
 DROP TABLE IF EXISTS t_varchar_part, t_varchar_b, t_varchar_a;
 CREATE TABLE t_varchar_a (ca INT, cb VARCHAR(40) COLLATE iso88591_en_ci);
 CREATE TABLE t_varchar_b (ca INT, cb VARCHAR(40) COLLATE iso88591_en_ci);
@@ -66,7 +65,7 @@ INSERT INTO t_varchar_a VALUES
   (6, CAST (CHR (97 USING iso88591) || CHR (32 USING iso88591) || CHR (32 USING iso88591) AS VARCHAR(40) COLLATE iso88591_en_ci)),
   (7, CAST (CHR (65 USING iso88591) AS VARCHAR(40) COLLATE iso88591_en_ci));
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: iso88591_en_ci compares a NUL as a space
 -- ca | cb     | note
 -- ---+--------+--------------------
 --  8 | 'a b'  | space in the middle
@@ -221,7 +220,7 @@ SELECT 7 AS ca, '[A]' AS cb,
   (SELECT COUNT (*) FROM t_varchar_a WHERE cb = CAST (CHR (65 USING iso88591) AS VARCHAR(40) COLLATE iso88591_en_ci)) AS cnt_base,
   (SELECT COUNT (*) FROM t_varchar_part WHERE cb = CAST (CHR (65 USING iso88591) AS VARCHAR(40) COLLATE iso88591_en_ci)) AS cnt_part;
 
--- 8 to 14: a NUL against a space in the middle, at the end and at the start
+-- 8 to 14: a NUL against a space in the middle, at the end and at the start: iso88591_en_ci compares a NUL as a space
 SELECT 8 AS ca, '[a b]' AS cb,
   (SELECT COUNT (*) FROM t_varchar_a WHERE cb = CAST (CHR (97 USING iso88591) || CHR (32 USING iso88591) || CHR (98 USING iso88591) AS VARCHAR(40) COLLATE iso88591_en_ci)) AS cnt_base,
   (SELECT COUNT (*) FROM t_varchar_part WHERE cb = CAST (CHR (97 USING iso88591) || CHR (32 USING iso88591) || CHR (98 USING iso88591) AS VARCHAR(40) COLLATE iso88591_en_ci)) AS cnt_part;

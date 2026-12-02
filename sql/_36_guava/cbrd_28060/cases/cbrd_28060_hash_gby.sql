@@ -4,9 +4,11 @@
  *  A hash GROUP BY puts each key into a hash table of max_agg_hash_size. When the table overflows, it moves the rest of
  *  the rows into partitions by the hash and groups each partition again (the hash merge). The change lets the keys of
  *  an expansion collation reach the hash merge. If the hash of two keys that compare equal differs, a group splits in
- *  two, so each hash GROUP BY must return the groups of its sort GROUP BY twin. The verification block after each hash
- *  GROUP BY prints PASS when the two queries return the same rows as a multiset. SHOW TRACE shows hash partial with
- *  hash merge partitions in GROUPBY for Cases 1 to 5 and 7 to 9, and hash true with sort false for Case 6.
+ *  two, so each hash GROUP BY must return the groups of its sort GROUP BY twin.
+ *
+ *  The verification block after each hash GROUP BY prints PASS when the two queries return the same rows as a multiset.
+ *  SHOW TRACE shows hash partial with hash merge partitions in GROUPBY for Cases 1 to 5 and 7 to 9, and hash true with
+ *  sort false for Case 6.
  *
  *  Case 6 is the one case whose groups fit the hash table, and it runs for utf8_de_exp_ai_ci only, so it follows the
  *  hash merge cases of the five collations.
@@ -34,8 +36,8 @@
 
 set trace on;
 
--- The hash cases add no_parallel_hash_join and no_parallel_subquery, or parallel(0), so that the trace holds no
--- parallel workers lines, which depend on the number of cores of the server
+-- The hash cases add parallel(0), so that the trace holds no parallel workers lines, which depend on the number of
+-- cores of the server
 
 -- agg_hash_respect_order=no makes a hash GROUP BY return its groups without sorting them, so a group that the hash
 -- splits shows as two groups; with the default yes, the sort merges the two again
@@ -338,7 +340,7 @@ INSERT INTO t_json VALUES (72001, '-0.0', 0);
 CREATE TABLE t_numeric (ca INT, cb NUMERIC);
 
 -- t_numeric takes ca of t_int and spells cb from the number cb of t_int as cc of t_int picks. A NUMERIC without a
--- precision keeps the decimal places of each value, so 1.5, 1.50 and 1.500 are one value with three scales: each
+-- precision keeps the decimal places of each value, so 1.5, 1.50 and 1.500 are one value with three scales. Each
 -- number makes three groups: 1.5, 1.50 and 1.500; 1 and 1.0; 1.25
 -- ca    | cb
 -- ------+-------
