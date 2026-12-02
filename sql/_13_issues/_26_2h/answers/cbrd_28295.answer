@@ -81,7 +81,7 @@ Error:-494
 Case 13: CAST of a VARCHAR column with COLLATE in a collection constructor returns the value     
 
 ===================================================
-{ cast(c0 collate utf8_bin) as char(3))}    
+{ cast((c0 collate utf8_bin) as char(3))}    
 a  ,     
 
 ===================================================
@@ -91,7 +91,7 @@ Case 14: string plus COALESCE of strings with COLLATE in a collection constructo
 ===================================================
 0
 ===================================================
-{'x'+(coalesce('a',  ?:0 )) collate utf8_bin)}    
+{'x'+((coalesce('a',  ?:0 )) collate utf8_bin)}    
 xa,     
 
 ===================================================
