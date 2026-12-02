@@ -8,7 +8,7 @@ Error:-1428
 0
 ===================================================
     
-Case 1: an INSERT of a 17548-byte row with a NULL payload into the BIT(140000) table is rejected with an error and leaves no row; result = error     
+Case 1: an INSERT of a 17548-byte row with a NULL payload into the BIT(140000) table fails because its CREATE was rejected with -1428; result = -493, no table     
 
 ===================================================
 Error:-493
@@ -18,7 +18,7 @@ Error:-493
 Error:-493
 ===================================================
     
-Case 2: an INSERT into the same table with a 1000-byte payload which goes out of row is rejected with the same error and leaves no row; result = error     
+Case 2: an INSERT into the same table with a 1000-byte payload which would go out of row fails the same way; result = -493, no table     
 
 ===================================================
 Error:-493
