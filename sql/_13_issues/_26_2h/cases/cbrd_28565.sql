@@ -65,6 +65,9 @@ select max(o.c) from o where (select count(*) from i where i.c = o.c) = 0 and o.
 select max(o.c + 0) from o where (select count(*) from i where i.c = o.c) = 0 and o.c <= 10;
 
 evaluate 'Case 4: MIN and MAX in one query, both ends rejected (the scan turns back for the second)';
+-- a third key that qualifies: the MIN pass stops at its first qualifying key and leaves the next keys in the
+-- covering list, so with only two qualifying keys the key it leaves next is also the MAX
+insert into o values (0);
 select min(o.c), max(o.c) from o where (select count(*) from i where i.c = o.c) = 0 and o.c <= 10;
 select min(o.c + 0), max(o.c + 0) from o where (select count(*) from i where i.c = o.c) = 0 and o.c <= 10;
 select min(o.c), max(o.c) from o where (select count(*) from i where i.c = o.c) = 0 and o.c > -100;
