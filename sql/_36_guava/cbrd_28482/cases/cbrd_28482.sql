@@ -8,8 +8,8 @@
  *  other than SELECT, INSERT, UPDATE, DELETE, MERGE, CALL, COMMIT and ROLLBACK, an evaluate label included, and a
  *  login. Those keep the record of the texts prepared before, so a text that ran before them is kept again from its
  *  next run. A statement that reads or assigns a session variable is never kept. Each case therefore runs its label
- *  before the statements that it compares, and runs a statement twice before the change that the case checks and
- *  again after it.
+ *  before the statements that it compares, and runs a statement at least twice before the change that the case
+ *  checks and again after it.
  *
  *  Coverage:
  *    Case 1:  one SELECT run with INT, VARCHAR, SMALLINT, DOUBLE and NULL bind values returns the row of each value
@@ -27,12 +27,14 @@
  *    Case 8:  after this connection logs in as another user, an unqualified table name resolves in the schema of that user
  *    Case 9:  after this connection revokes a privilege, the same SELECT of the other user fails
  *    Case 10: a SELECT that reads a session variable reads the value that a SELECT assigned to it
+ *    Case 11: in one transaction, after ROLLBACK TO SAVEPOINT undoes a CREATE TABLE or an ADD COLUMN, the INSERT
+ *             or the SELECT of that column kept before it fails, at READ COMMITTED, REPEATABLE READ and SERIALIZABLE
  *
  *  The login between the two runs of Case 9 empties what the CAS keeps, so Case 9 checks the result only. The cases that need two connections,
  *  server parameters, a held statement handle, or a driver call are in the shell test case of this issue.
  */
 
-drop table if exists t28482_a, t28482_w;
+drop table if exists t28482_a, t28482_w, t28482_sp;
 create table t28482_a (id int primary key, v varchar(20));
 insert into t28482_a values (1, 'one'), (2, 'two'), (3, 'three'), (4, 'a@b.com');
 
@@ -246,7 +248,7 @@ select * from t28482_a where id = ?;
 drop table t28482_a;
 $int, $1
 select * from t28482_a where id = ?;
--- Cases 7 and 10 read this table
+-- Cases 7, 10 and 11 read this table
 create table t28482_a (id int primary key, v varchar(20));
 insert into t28482_a values (1, 'one'), (2, 'two');
 
@@ -312,6 +314,113 @@ select @v28482 := 2 from db_root;
 select id, v from t28482_a where id = @v28482;
 select id, v from t28482_a where id = @v28482;
 drop variable @v28482;
+
+evaluate 'Case 11: in one transaction, after ROLLBACK TO SAVEPOINT undoes CREATE TABLE, the INSERT kept before it fails';
+-- the third INSERT takes the compilation that the second left, and the INSERT after the rollback takes it in turn
+autocommit off;
+savepoint s28482_t;
+create table t28482_sp (id int);
+$int, $1
+insert into t28482_sp values (?);
+$int, $2
+insert into t28482_sp values (?);
+$int, $3
+insert into t28482_sp values (?);
+select id from t28482_sp order by id;
+rollback work to savepoint s28482_t;
+$int, $4
+insert into t28482_sp values (?);
+$int, $5
+insert into t28482_sp values (?);
+select count(*) from db_class where class_name = 't28482_sp';
+rollback;
+evaluate 'Case 11: in one transaction, after ROLLBACK TO SAVEPOINT undoes ADD COLUMN, the SELECT of that column kept before it fails';
+-- t28482_a holds the rows that Case 6 inserted
+savepoint s28482_c;
+alter table t28482_a add column c2 int default 7;
+$int, $1
+select id, c2 from t28482_a where id = ?;
+$int, $2
+select id, c2 from t28482_a where id = ?;
+$int, $1
+select id, c2 from t28482_a where id = ?;
+rollback work to savepoint s28482_c;
+$int, $2
+select id, c2 from t28482_a where id = ?;
+$int, $1
+select id, c2 from t28482_a where id = ?;
+select attr_name from db_attribute where class_name = 't28482_a' order by def_order;
+rollback;
+evaluate 'Case 11: at REPEATABLE READ, in one transaction, after ROLLBACK TO SAVEPOINT undoes CREATE TABLE, the INSERT kept before it fails';
+set transaction isolation level repeatable read;
+savepoint s28482_t;
+create table t28482_sp (id int);
+$int, $1
+insert into t28482_sp values (?);
+$int, $2
+insert into t28482_sp values (?);
+$int, $3
+insert into t28482_sp values (?);
+select id from t28482_sp order by id;
+rollback work to savepoint s28482_t;
+$int, $4
+insert into t28482_sp values (?);
+$int, $5
+insert into t28482_sp values (?);
+select count(*) from db_class where class_name = 't28482_sp';
+rollback;
+evaluate 'Case 11: at REPEATABLE READ, in one transaction, after ROLLBACK TO SAVEPOINT undoes ADD COLUMN, the SELECT of that column kept before it fails';
+savepoint s28482_c;
+alter table t28482_a add column c2 int default 7;
+$int, $1
+select id, c2 from t28482_a where id = ?;
+$int, $2
+select id, c2 from t28482_a where id = ?;
+$int, $1
+select id, c2 from t28482_a where id = ?;
+rollback work to savepoint s28482_c;
+$int, $2
+select id, c2 from t28482_a where id = ?;
+$int, $1
+select id, c2 from t28482_a where id = ?;
+select attr_name from db_attribute where class_name = 't28482_a' order by def_order;
+rollback;
+evaluate 'Case 11: at SERIALIZABLE, in one transaction, after ROLLBACK TO SAVEPOINT undoes CREATE TABLE, the INSERT kept before it fails';
+set transaction isolation level serializable;
+savepoint s28482_t;
+create table t28482_sp (id int);
+$int, $1
+insert into t28482_sp values (?);
+$int, $2
+insert into t28482_sp values (?);
+$int, $3
+insert into t28482_sp values (?);
+select id from t28482_sp order by id;
+rollback work to savepoint s28482_t;
+$int, $4
+insert into t28482_sp values (?);
+$int, $5
+insert into t28482_sp values (?);
+select count(*) from db_class where class_name = 't28482_sp';
+rollback;
+evaluate 'Case 11: at SERIALIZABLE, in one transaction, after ROLLBACK TO SAVEPOINT undoes ADD COLUMN, the SELECT of that column kept before it fails';
+savepoint s28482_c;
+alter table t28482_a add column c2 int default 7;
+$int, $1
+select id, c2 from t28482_a where id = ?;
+$int, $2
+select id, c2 from t28482_a where id = ?;
+$int, $1
+select id, c2 from t28482_a where id = ?;
+rollback work to savepoint s28482_c;
+$int, $2
+select id, c2 from t28482_a where id = ?;
+$int, $1
+select id, c2 from t28482_a where id = ?;
+select attr_name from db_attribute where class_name = 't28482_a' order by def_order;
+rollback;
+set transaction isolation level read committed;
+autocommit on;
 
 drop table u28482_a.t28482_w;
 drop user u28482_a;
