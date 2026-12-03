@@ -26,7 +26,7 @@
 0
 ===================================================
     
-Q1. 12 driving rows: hash join over a parallel scan of t_27474_b     
+Case 1: 12 driving rows: hash join over a parallel scan of t_27474_b     
 
 ===================================================
 count(*)    sum(b.v)    max(b.pad)    
@@ -64,7 +64,7 @@ Trace Statistics:
 
 ===================================================
     
-Q2. same query, parallel execution off: serial nested loop, same result     
+Case 2: same query, parallel execution off: serial nested loop, same result     
 
 ===================================================
 count(*)    sum(b.v)    max(b.pad)    
@@ -91,7 +91,7 @@ Trace Statistics:
 
 ===================================================
     
-Q3. one driving row: nested loop is cheaper even against the parallel discount     
+Case 3: one driving row: nested loop is cheaper even against the parallel discount     
 
 ===================================================
 count(*)    sum(b.v)    max(b.pad)    
@@ -122,7 +122,7 @@ Trace Statistics:
 0
 ===================================================
     
-Q4. no LIMIT: discounted, parallel nested loop driven by t_27474_b     
+Case 4: no LIMIT: discounted, parallel nested loop driven by t_27474_b     
 
 ===================================================
 id    id    
@@ -142,7 +142,7 @@ Query stmt:
 select b.id, m.id from t_?_b b, t_?_m m where b.m_id=m.id and b.v= ?:? 
 ===================================================
     
-Q5. LIMIT stops the joins: no discount, nested loop driven by t_27474_m     
+Case 5: LIMIT stops the joins: no discount, nested loop driven by t_27474_m     
 
 ===================================================
 id    id    
@@ -166,7 +166,7 @@ select b.id, m.id from t_?_b b, t_?_m m where b.m_id=m.id and (inst_num()<= ?:? 
 0
 ===================================================
     
-Q6. LIMIT above an aggregate does not stop the joins: discount kept     
+Case 6: LIMIT above an aggregate does not stop the joins: discount kept     
 
 ===================================================
 count(*)    sum(b.v)    max(b.pad)    
@@ -200,7 +200,7 @@ Query stmt:
 select d.a_?, d.a_?, d.a_? from (select count(*), sum(b.v), max(b.pad) from t_?_d d, t_?_m m, t_?_b b where ((d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? )) and m.d_id=d.id and b.m_id=m.id) d (a_?, a_?, a_?) where (inst_num()<= ?:? )
 ===================================================
     
-Q7. hash join result of 256 pages or more: parallel hash join driving a parallel nested loop     
+Case 7: hash join result of 256 pages or more: parallel hash join driving a parallel nested loop     
 
 ===================================================
 count(*)    sum(b.v)    max(b.pad)    
@@ -227,7 +227,7 @@ Query stmt:
 select /*+ ORDERED USE_NL(d) USE_HASH(b) */ count(*), sum(b.v), max(b.pad) from t_?_m m, t_?_b b, t_?_d d where ((d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? )) and m.d_id=d.id and b.m_id=m.id
 ===================================================
     
-Q8. same join without b.pad, lists under 256 pages: neither the hash join nor the nested loop is discounted     
+Case 8: same join without b.pad, lists under 256 pages: neither the hash join nor the nested loop is discounted     
 
 ===================================================
 count(*)    sum(b.v)    
@@ -252,6 +252,129 @@ idx-join (inner join)
     cost:  ? card ?
 Query stmt:
 select /*+ ORDERED USE_NL(d) USE_HASH(b) */ count(*), sum(b.v) from t_?_m m, t_?_b b, t_?_d d where ((d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? )) and m.d_id=d.id and b.m_id=m.id
+===================================================
+0
+===================================================
+    
+Case 9: PARALLEL(2), at the parallelism-2-or-under boundary: no discount, serial nested loop     
+
+===================================================
+count(*)    sum(b.v)    max(b.pad)    
+14400     709200     fffcc1a3964b4ad665fa2f07d7bfd0861bc3368ddb162d1f2846b60b810ce6c00555bb36e8cfb7af4aaad5472cab1c4903f68714dba796f8d6b268029d0e62c462f6e7ceadd1f1eb64fe5d6936e7122beda9c67d6a20358927319cf3510402df461254593ec0cc1839a590251176c99c8c2a6cec60863b5ffd776ad9ff57495ac6b2aa071387a2e68359d61f88ea16f618c746a0e715b82e90f0b63ba322576fabd5e8f8c5783bc54bc2a3c91ae68118cf1f4d5318c6b0a76eb889ba14443cbe3d8338aae982b9c8be5f66ff9b91823ed95c6aef0aede9da6da41723b5ab4279c80e2e3dfd073a58a7868ba33aed57a9     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (d)
+      INDEX SCAN (m.i_?_m_d) (key range: m.d_id=d.id)
+    INDEX SCAN (b.i_?_b_m) (key range: b.m_id=m.id)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(b.v), max(b.pad) from [dba.t_?_d] d, [dba.t_?_m] m, [dba.t_?_b] b where ((d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? )) and m.d_id=d.id and b.m_id=m.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_d), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_?_m.i_?_m_d), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.t_?_b.i_?_b_m), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 10: PARALLEL(4), past the boundary: discounted like the default degree, parallel hash join     
+
+===================================================
+count(*)    sum(b.v)    max(b.pad)    
+14400     709200     fffcc1a3964b4ad665fa2f07d7bfd0861bc3368ddb162d1f2846b60b810ce6c00555bb36e8cfb7af4aaad5472cab1c4903f68714dba796f8d6b268029d0e62c462f6e7ceadd1f1eb64fe5d6936e7122beda9c67d6a20358927319cf3510402df461254593ec0cc1839a590251176c99c8c2a6cec60863b5ffd776ad9ff57495ac6b2aa071387a2e68359d61f88ea16f618c746a0e715b82e90f0b63ba322576fabd5e8f8c5783bc54bc2a3c91ae68118cf1f4d5318c6b0a76eb889ba14443cbe3d8338aae982b9c8be5f66ff9b91823ed95c6aef0aede9da6da41723b5ab4279c80e2e3dfd073a58a7868ba33aed57a9     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (d)
+      INDEX SCAN (m.i_?_m_d) (key range: m.d_id=d.id)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(b.v), max(b.pad) from [dba.t_?_d] d, [dba.t_?_m] m, [dba.t_?_b] b where ((d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? )) and m.d_id=d.id and b.m_id=m.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      HASHJOIN (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        BUILD (time: ?, fetch: ?, ioread: ?, rows: ?, method: memory)
+        PROBE (time: ?, fetch: ?, ioread: ?, readrows: ?, readkeys: ?, rows: ?)
+              (parallel workers: ?, time: ?..?, readrows: ?..?, readkeys: ?..?, rows: ?..?)
+        SUBQUERY (uncorrelated)
+                 (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_?_d), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (index: dba.t_?_m.i_?_m_d), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_?_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+    
+Case 11: NO_PARALLEL_SCAN alone also serializes the plan     
+
+===================================================
+count(*)    sum(b.v)    max(b.pad)    
+14400     709200     fffcc1a3964b4ad665fa2f07d7bfd0861bc3368ddb162d1f2846b60b810ce6c00555bb36e8cfb7af4aaad5472cab1c4903f68714dba796f8d6b268029d0e62c462f6e7ceadd1f1eb64fe5d6936e7122beda9c67d6a20358927319cf3510402df461254593ec0cc1839a590251176c99c8c2a6cec60863b5ffd776ad9ff57495ac6b2aa071387a2e68359d61f88ea16f618c746a0e715b82e90f0b63ba322576fabd5e8f8c5783bc54bc2a3c91ae68118cf1f4d5318c6b0a76eb889ba14443cbe3d8338aae982b9c8be5f66ff9b91823ed95c6aef0aede9da6da41723b5ab4279c80e2e3dfd073a58a7868ba33aed57a9     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (d)
+      INDEX SCAN (m.i_?_m_d) (key range: m.d_id=d.id)
+    INDEX SCAN (b.i_?_b_m) (key range: b.m_id=m.id)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(b.v), max(b.pad) from [dba.t_?_d] d, [dba.t_?_m] m, [dba.t_?_b] b where ((d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? )) and m.d_id=d.id and b.m_id=m.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_d), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_?_m.i_?_m_d), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.t_?_b.i_?_b_m), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 12: NO_PARALLEL_HASH_JOIN alone also serializes the plan     
+
+===================================================
+count(*)    sum(b.v)    max(b.pad)    
+14400     709200     fffcc1a3964b4ad665fa2f07d7bfd0861bc3368ddb162d1f2846b60b810ce6c00555bb36e8cfb7af4aaad5472cab1c4903f68714dba796f8d6b268029d0e62c462f6e7ceadd1f1eb64fe5d6936e7122beda9c67d6a20358927319cf3510402df461254593ec0cc1839a590251176c99c8c2a6cec60863b5ffd776ad9ff57495ac6b2aa071387a2e68359d61f88ea16f618c746a0e715b82e90f0b63ba322576fabd5e8f8c5783bc54bc2a3c91ae68118cf1f4d5318c6b0a76eb889ba14443cbe3d8338aae982b9c8be5f66ff9b91823ed95c6aef0aede9da6da41723b5ab4279c80e2e3dfd073a58a7868ba33aed57a9     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (d)
+      INDEX SCAN (m.i_?_m_d) (key range: m.d_id=d.id)
+    INDEX SCAN (b.i_?_b_m) (key range: b.m_id=m.id)
+
+  rewritten query: select /*+ NO_PARALLEL_HASH_JOIN */ count(*), sum(b.v), max(b.pad) from [dba.t_?_d] d, [dba.t_?_m] m, [dba.t_?_b] b where ((d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? )) and m.d_id=d.id and b.m_id=m.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_d), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_?_m.i_?_m_d), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.t_?_b.i_?_b_m), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
 ===================================================
 0
 ===================================================
