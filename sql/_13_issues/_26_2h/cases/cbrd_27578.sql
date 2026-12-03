@@ -7,10 +7,10 @@
  *    Case 1: both names qualified, owners differ, refused
  *    Case 2: both names qualified, same owner, allowed
  *    Case 3: new name unqualified, a system catalog name with no owner, refused
- *    Case 4-5: implicit-qualifier variants of Case 2 and Case 1 (an unqualified
- *      name resolves to the connected user instead of an explicit owner)
- *    Case 6-7: ALTER TRIGGER ... OWNER TO still changes the owner, unaffected by the
- *      fix, and the name's qualifier and the owner agree afterwards
+ *    Case 4: both names unqualified, implicit qualifier is the same connected owner, allowed
+ *    Case 5: old name qualified, new name unqualified resolves to the connecting DBA, refused
+ *    Case 6: ALTER TRIGGER ... OWNER TO still changes the owner, unaffected by the fix, allowed
+ *    Case 7: a same-owner qualified rename after Case 6, the qualifier and the owner agree, allowed
  */
 
 -- users
