@@ -19,6 +19,10 @@
 ===================================================
 0
 ===================================================
+    
+Case 1: INT expression = FLOAT constant keeps the ORDER BY, Jira Q1 and Q2     
+
+===================================================
 i+0    id    
 16777217     2     
 16777217     3     
@@ -59,6 +63,10 @@ Trace Statistics:
     SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
+
+===================================================
+    
+Case 2: FLOAT literal on the left, IN list, GROUP BY, derived table and view keep the ORDER BY     
 
 ===================================================
 i+0    id    
@@ -167,6 +175,10 @@ Trace Statistics:
      
 
 ===================================================
+    
+Case 3: NUMERIC(10,2) expression = FLOAT constant keeps the ORDER BY     
+
+===================================================
 cast(n as numeric(10,2))    id    
 16777217.00     2     
 16777217.00     3     
@@ -186,6 +198,10 @@ Trace Statistics:
     SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
+
+===================================================
+    
+Case 4: INT column = FLOAT constant is not replaced by the constant and keeps the ORDER BY, Jira Q3 and Q4     
 
 ===================================================
 i    id    
@@ -228,6 +244,10 @@ Trace Statistics:
      
 
 ===================================================
+    
+Case 5: NUMERIC(10,2) column = FLOAT constant is not replaced by the constant, Jira Q5     
+
+===================================================
 n    id    
 16777217.00     2     
 
@@ -243,6 +263,10 @@ Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.tn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
+
+===================================================
+    
+Case 6: INT expression compared with an integer, DOUBLE, MONETARY or string constant still drops the ORDER BY     
 
 ===================================================
 i+0    
@@ -316,6 +340,10 @@ Trace Statistics:
      
 
 ===================================================
+    
+Case 7: SMALLINT and NUMERIC(6,2) = FLOAT and NUMERIC(10,2) = DOUBLE still drop the ORDER BY     
+
+===================================================
 abs(s)    
 1     
 1     
@@ -370,6 +398,10 @@ Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
+
+===================================================
+    
+Case 8: host variable with recompile - a FLOAT bind keeps the ORDER BY, other bind types drop it     
 
 ===================================================
 0
@@ -451,6 +483,10 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+    
+Case 9: host variable without recompile - the plan of one bind type is not reused for another     
+
+===================================================
 0
 ===================================================
 i+0    id    
@@ -470,6 +506,10 @@ i+0    id
 0
 ===================================================
 0
+===================================================
+    
+Case 10: UPDATE and DELETE do not replace the column by the FLOAT constant     
+
 ===================================================
 2
 ===================================================
