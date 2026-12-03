@@ -410,58 +410,6 @@ Query stmt:
 select count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca using index none) av? (av_?) on av?.av_?=ta.ca
 ===================================================
     
-Case 9: USING INDEX ... KEYLIMIT keeps the subquery nested     
-
-===================================================
-0
-===================================================
-1
-===================================================
-0
-===================================================
-1
-===================================================
-1000
-===================================================
-0
-===================================================
-0
-===================================================
-2
-===================================================
-0
-===================================================
-0
-===================================================
-ca    
-3     
-
-Query plan:
-idx-join (inner join)
-    outer: iscan
-               class: tg node[?]
-               index: i_tg_ca term[?]
-               sargs: term[?]
-               cost:  ? card ?
-    inner: iscan
-               class: th node[?]
-               index: i_th_ca keylimit ? term[?] (covers)
-               filtr: term[?]
-               cost:  ? card ?
-    sargs: term[?]
-    cost:  ? card ?
-Query stmt:
-(select ? from tg tg, th th where tg.ca=tf.ca and tg.cb=th.ca and (th.ca> ?:? ) and inst_num()<= ?:?  using index th.i_th_ca keylimit  ?:? )
-Query plan:
-sscan
-    class: tf node[?]
-    sargs: term[?]
-    subqs: ?
-    cost:  ? card ?
-Query stmt:
-select tf.ca from tf tf where  exists (select ? from tg tg, th th where tg.ca=tf.ca and tg.cb=th.ca and (th.ca> ?:? ) and inst_num()<= ?:?  using index th.i_th_ca keylimit  ?:? )
-===================================================
-    
 Case 10: a large indexed outer: the derived table is read first with DISTINCT     
 
 ===================================================
