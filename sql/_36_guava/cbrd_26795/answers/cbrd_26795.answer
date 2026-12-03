@@ -717,11 +717,11 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.px_wide_t)
 
-  rewritten query: (select /*+ NO_HASH_AGGREGATE NO_PARALLEL_SCAN */ count(*), max([dba.px_wide_t].body) from [dba.px_wide_t] [dba.px_wide_t] group by [dba.px_wide_t].grp)
+  rewritten query: (select /*+ NO_HASH_AGGREGATE NO_PARALLEL_SCAN */ count(*), max([dba.px_wide_t].[body]) from [dba.px_wide_t] [dba.px_wide_t] group by [dba.px_wide_t].grp)
 
   TABLE SCAN (d)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.cnt), sum( char_length(d.mb)) from (select /*+ NO_HASH_AGGREGATE NO_PARALLEL_SCAN */ count(*) as [cnt], max([dba.px_wide_t].body) as [mb] from [dba.px_wide_t] [dba.px_wide_t] group by [dba.px_wide_t].grp) d (cnt, mb)
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.cnt), sum( char_length(d.mb)) from (select /*+ NO_HASH_AGGREGATE NO_PARALLEL_SCAN */ count(*) as [cnt], max([dba.px_wide_t].[body]) as [mb] from [dba.px_wide_t] [dba.px_wide_t] group by [dba.px_wide_t].grp) d (cnt, mb)
 
 
 Trace Statistics:
@@ -748,11 +748,11 @@ trace
 Query Plan:
   TABLE SCAN (dba.px_wide_t)
 
-  rewritten query: (select /*+ NO_PARALLEL_SCAN */ row_number() over (partition by ? order by ?), first_value([dba.px_wide_t].body) over (partition by ? order by ?) from [dba.px_wide_t] [dba.px_wide_t])
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ row_number() over (partition by ? order by ?), first_value([dba.px_wide_t].[body]) over (partition by ? order by ?) from [dba.px_wide_t] [dba.px_wide_t])
 
   TABLE SCAN (d)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast(d.rn as bigint)), sum( char_length(d.fb)) from (select /*+ NO_PARALLEL_SCAN */ row_number() over (partition by ? order by ?) as [rn], first_value([dba.px_wide_t].body) over (partition by ? order by ?) as [fb] from [dba.px_wide_t] [dba.px_wide_t]) d (rn, fb)
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast(d.rn as bigint)), sum( char_length(d.fb)) from (select /*+ NO_PARALLEL_SCAN */ row_number() over (partition by ? order by ?) as [rn], first_value([dba.px_wide_t].[body]) over (partition by ? order by ?) as [fb] from [dba.px_wide_t] [dba.px_wide_t]) d (rn, fb)
 
 
 Trace Statistics:
@@ -780,11 +780,11 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.px_wide_t)
 
-  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_wide_t].id, [dba.px_wide_t].grp, [dba.px_wide_t].body from [dba.px_wide_t] [dba.px_wide_t] order by ? desc , ?)
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_wide_t].id, [dba.px_wide_t].grp, [dba.px_wide_t].[body] from [dba.px_wide_t] [dba.px_wide_t] order by ? desc , ?)
 
   TABLE SCAN (d)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast((rownum) as bigint)* cast(d.id as bigint)), sum( char_length(d.body)) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_wide_t].id, [dba.px_wide_t].grp, [dba.px_wide_t].body from [dba.px_wide_t] [dba.px_wide_t] order by ? desc , ?) d (id, grp, body)
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast((rownum) as bigint)* cast(d.id as bigint)), sum( char_length(d.[body])) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_wide_t].id, [dba.px_wide_t].grp, [dba.px_wide_t].[body] from [dba.px_wide_t] [dba.px_wide_t] order by ? desc , ?) d (id, grp, [body])
 
 
 Trace Statistics:
@@ -1058,11 +1058,11 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.px_rnd_t)
 
-  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_rnd_t].id, [dba.px_rnd_t].body from [dba.px_rnd_t] [dba.px_rnd_t] where ([dba.px_rnd_t].id<= ?:? ) order by ? desc )
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_rnd_t].id, [dba.px_rnd_t].[body] from [dba.px_rnd_t] [dba.px_rnd_t] where ([dba.px_rnd_t].id<= ?:? ) order by ? desc )
 
   TABLE SCAN (d)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast((rownum) as bigint)* cast(d.id as bigint)), sum( char_length(d.body)) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_rnd_t].id, [dba.px_rnd_t].body from [dba.px_rnd_t] [dba.px_rnd_t] where ([dba.px_rnd_t].id<= ?:? ) order by ? desc ) d (id, body)
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast((rownum) as bigint)* cast(d.id as bigint)), sum( char_length(d.[body])) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_rnd_t].id, [dba.px_rnd_t].[body] from [dba.px_rnd_t] [dba.px_rnd_t] where ([dba.px_rnd_t].id<= ?:? ) order by ? desc ) d (id, [body])
 
 
 Trace Statistics:
