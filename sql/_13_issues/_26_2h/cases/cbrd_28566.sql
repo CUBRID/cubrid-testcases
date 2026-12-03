@@ -6,6 +6,9 @@
  *     that the NULL makes necessary failed on a longer element.
  *  2. In server mode, o.c LIKE i.c with i.c equal to the empty string missed the rows of the empty string. The upper
  *     bound of the LIKE range became a value that reached the server as the empty string.
+ *  3. With that bound left to the server, a select list that computes the upper bound of an empty pattern writes the
+ *     largest string into a list file. Its length was counted as 0 bytes while the empty string header was written,
+ *     and a debug server stopped on the size check. A column holding the empty string did the same before the fix.
  *
  *  Coverage:
  *    Case 1: the issue - NOT IN with a NULL element and no match is unknown, the count 0
@@ -15,6 +18,7 @@
  *    Case 5: a set of VARCHAR expressions of different lengths keeps every value whole
  *    Case 6: the issue - o.c LIKE i.c with i.c equal to the empty string in EXISTS, IN and an inner join
  *    Case 7: the same with i.c equal to a percent sign and to x and a percent sign, and o.c LIKE an empty literal
+ *    Case 8: the LIKE bound functions in a select list, on an empty literal and on a column holding the empty string
  */
 
 drop table if exists t, o, i;
@@ -62,5 +66,11 @@ select count(*) from o where exists (select 1 from i where o.c like i.c and i.c 
 select count(*) from o where exists (select 1 from i where o.c like i.c and i.c = 'x%');
 select count(*) from o where o.c like '';
 select count(*) from o, i where o.c like i.c;
+
+evaluate 'Case 8: the LIKE bound functions in a select list, on an empty literal and on a column holding the empty string';
+select /*+ RECOMPILE */ like_match_upper_bound('') from o where c = 'x';
+select /*+ RECOMPILE */ like_match_lower_bound(''), like_match_upper_bound('abf') from o where c = 'x';
+select c, like_match_upper_bound(c), like_match_lower_bound(c) from o order by 1;
+select like_match_upper_bound(c) u, count(*) from o group by like_match_upper_bound(c) order by 1;
 
 drop table o, i;

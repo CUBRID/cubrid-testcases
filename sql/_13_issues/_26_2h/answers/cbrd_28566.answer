@@ -123,4 +123,28 @@ count(*)
 6     
 
 ===================================================
+    
+Case 8: the LIKE bound functions in a select list, on an empty literal and on a column holding the empty string     
+
+===================================================
+like_match_upper_bound('')    
+     
+
+===================================================
+like_match_lower_bound('')    like_match_upper_bound('abf')    
+     abg     
+
+===================================================
+c    like_match_upper_bound(c)    like_match_lower_bound(c)    
+               
+x     y     x     
+xy     xz     xy     
+
+===================================================
+u    count(*)    
+     1     
+xz     1     
+y     1     
+
+===================================================
 0
