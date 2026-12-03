@@ -10,13 +10,14 @@
  *  when a thread without a private heap ever opens one. The output of a release build is the
  *  same before and after the fix.
  *
- *  Each query of Case 1 to 7 runs with PARALLEL(4) and is followed by its serial twin
- *  (NO_PARALLEL_SCAN, or NO_PARALLEL_SUBQUERY for the subquery case). The trace of the parallel
- *  query shows which scan ran in parallel, and the traces of the twins of Case 2 to 4 show that
- *  NO_PARALLEL_SCAN took effect. Case 1 to 4 come from the attached CBRD-27290_testcases.sql.
- *  Case 5 to 9 open the scans on other threads and paths - a worker of the parallel subquery
- *  executor, a worker of the parallel heap scan that runs a correlated derived table for each
- *  row, the re-open for each partition, DML statements and a query inside a PL/CSQL function.
+ *  Each query of Case 1 to 7 runs with PARALLEL(4) and is followed by a twin: the serial query
+ *  (NO_PARALLEL_SCAN), or in Case 5 the same parallel query with NO_PARALLEL_SUBQUERY, which runs
+ *  the derived tables on the main thread. The trace of the parallel query shows which scan ran
+ *  in parallel, and the traces of the twins of Case 2 to 5 show that the hint took effect.
+ *  Case 1 to 4 come from the attached CBRD-27290_testcases.sql. Case 5 to 9 open the scans on
+ *  other threads and paths - a worker of the parallel subquery executor, a worker of the
+ *  parallel heap scan that runs a correlated derived table for each row, the re-open for each
+ *  partition, DML statements and a query inside a PL/CSQL function.
  *
  *  Coverage:
  *    Case 1: heap scan, every row - mergeable list, the rows of each tag same as serial
@@ -24,7 +25,7 @@
  *    Case 3: index scan - parallel index scan, same as serial
  *    Case 4: scan of a sorted derived table (list) - parallel list scan, same as serial
  *    Case 5: heap, index and list scans inside uncorrelated derived tables that the parallel
- *            subquery executor runs on its workers - same as serial
+ *            subquery executor runs on its workers - same as on the main thread
  *    Case 6: index scan of a correlated derived table that each worker of the parallel heap
  *            scan runs for its rows - same as serial
  *    Case 7: partitioned table, heap and index scans opened again for each partition - same as
@@ -93,7 +94,7 @@ select /*+ recompile NO_PARALLEL_SCAN */ count(*) c, sum(x.id) sm, max(x.pad) px
 from (select distinct id, tag, pad from ta order by tag, id) x where x.id > 0;
 show trace;
 
-evaluate 'Case 5: heap, index and list scans on the workers of the parallel subquery executor; result = same as serial';
+evaluate 'Case 5: heap, index and list scans on the workers of the parallel subquery executor; result = same as on the main thread';
 select /*+ recompile PARALLEL(4) */ a.c, a.sm, b.c, b.sm, d.c, d.sm
 from (select count(*) c, sum(id) sm from ta) a,
      (select count(*) c, sum(id) sm from ta where tag >= 0 using index ix_tag(+)) b,
@@ -113,9 +114,9 @@ select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(d.v) sm
 from ta, (select v from tb where tb.k = ta.id) d where ta.id <= 200 using index none;
 
 evaluate 'Case 7: heap and index scans opened again for each partition; result = same as serial';
-select /*+ recompile PARALLEL(4) */ count(*) c, sum(id) sm, max(pad) px from tp;
+select /*+ recompile PARALLEL(4) */ count(*) c, sum(id) sm, max(id) mx from tp;
 show trace;
-select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(id) sm, max(pad) px from tp;
+select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(id) sm, max(id) mx from tp;
 select /*+ recompile PARALLEL(4) */ count(*) c, sum(id) sm, min(pad) mn from tp where tag >= 0 using index ix_ptag(+);
 show trace;
 select /*+ NO_PARALLEL_SCAN */ count(*) c, sum(id) sm, min(pad) mn from tp where tag >= 0 using index ix_ptag(+);
