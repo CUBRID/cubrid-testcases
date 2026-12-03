@@ -4,12 +4,12 @@
  *  The CAS keeps the compilation of a statement that the client closes, when the same text was prepared before on the
  *  connection, and gives it to the next PREPARE of the same text on the same connection. The results must stay those
  *  of a new compilation. CTP runs each statement and closes it, so from the third run of a text on, a run takes the
- *  compilation that the run before it left, unless a statement between them empties what the CAS keeps: any statement
- *  other than SELECT, INSERT, UPDATE, DELETE, MERGE, CALL, COMMIT and ROLLBACK, an evaluate label included, and a
- *  login. Those keep the record of the texts prepared before, so a text that ran before them is kept again from its
- *  next run. A statement that reads or assigns a session variable is never kept. Each case therefore runs its label
- *  before the statements that it compares, and runs a statement at least twice before the change that the case
- *  checks and again after it.
+ *  compilation that the run before it left, unless a statement between them empties what the CAS keeps. In this file
+ *  DDL, SET SYSTEM PARAMETERS, SET TRANSACTION and a login do. COMMIT, ROLLBACK, SAVEPOINT, an evaluate label and SET
+ *  or DROP of a session variable do not. The statements that empty it keep the record of the texts prepared before,
+ *  so a text that ran before them is kept again from its next run. A statement that reads or assigns a session
+ *  variable is never kept. Each case runs its label before the statements that it compares, and runs a statement at
+ *  least twice before the change that the case checks and again after it.
  *
  *  Coverage:
  *    Case 1:  one SELECT run with INT, VARCHAR, SMALLINT, DOUBLE and NULL bind values returns the row of each value
@@ -309,7 +309,6 @@ evaluate 'Case 10: a SELECT that reads a session variable reads the value that a
 set @v28482 = 1;
 select id, v from t28482_a where id = @v28482;
 select id, v from t28482_a where id = @v28482;
--- a SELECT assigns the new value, so no statement between the reads empties what the CAS keeps
 select @v28482 := 2 from db_root;
 select id, v from t28482_a where id = @v28482;
 select id, v from t28482_a where id = @v28482;
