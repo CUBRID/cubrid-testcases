@@ -6,9 +6,10 @@
  *  the statement fetched that clock from the server only when its own text had a clock
  *  function. The predicate comes from the view, so UNIX_TIMESTAMP() was NULL and the
  *  other clock functions read an unset value. The clock DEFAULT of a base column that
- *  the view does not expose was evaluated on the client with the same unset clock.
- *  The fix fetches the clock when the translated statement has such a predicate or
- *  such a DEFAULT.
+ *  the view does not expose was evaluated on the client with the same unset clock, and
+ *  so was a clock function of a view column expression that the translation inverts
+ *  into the inserted value. The fix fetches the clock whenever the translation expands
+ *  a view as the target of an INSERT, UPDATE, or MERGE.
  *
  *  A view on a REUSE_OID table is not updatable, so the base tables use DONT_REUSE_OID.
  *  The current time changes from run to run, so the cases store values far below it
@@ -34,10 +35,12 @@
  *    Case 15: a predicate of UTC_TIMESTAMP and TZ_OFFSET accepts a past value and fails a future value with an error
  *    Case 16: the client path of INSERT_EXECUTION_MODE(0) fills the SYS_DATETIME DEFAULT of a column that the view hides
  *    Case 17: a CHECK OPTION view fills the SYS_DATETIME DEFAULT of a column that it hides
+ *    Case 18: a view column of n + UNIX_TIMESTAMP() stores the inverted value on every INSERT path
+ *    Case 19: a view column of dt - SYS_DATETIME stores the inverted value on the client path
  */
 
-drop view if exists v_casc, v_unix, v_sub_next, v_sysdt, v_curd, v_systs, v_utc, v_plain, v_uxarg, v_nochk, v_dflt_chk, v_dflt_no;
-drop table if exists t_base, t_src, t_trg, t_dflt;
+drop view if exists v_casc, v_unix, v_sub_next, v_sysdt, v_curd, v_systs, v_utc, v_plain, v_uxarg, v_nochk, v_dflt_chk, v_dflt_no, v_inv_chk, v_inv_no, v_inv_dt;
+drop table if exists t_base, t_src, t_trg, t_dflt, t_inv, t_inv_trg, t_inv_dt;
 
 create table t_base (id int, n bigint, d date, dt datetime, ts timestamp) dont_reuse_oid;
 create table t_src (id int, n bigint);
@@ -189,6 +192,36 @@ insert into v_dflt_chk (id, n) values (13, 500);
 select id, n, floor((unix_timestamp() - unix_timestamp(dt)) / 3600) as hours_ago from t_dflt where id >= 10 order by id;
 
 
+create table t_inv (id int primary key, n bigint) dont_reuse_oid;
+create view v_inv_chk as select id, n + unix_timestamp() as x from t_inv where id > 0 with check option;
+create view v_inv_no as select id, n + unix_timestamp() as x from t_inv where id > 0;
+create table t_inv_trg (id int);
+create trigger trg_27609_inv after insert on t_inv_trg execute insert into v_inv_chk (id, x) values (obj.id, 2000000000);
+
+-- x = 2000000000 stores n = 2000000000 - UNIX_TIMESTAMP(), so n + UNIX_TIMESTAMP() is near 2000000000 when it is read
+evaluate 'Case 18: a view column of n + UNIX_TIMESTAMP() stores the inverted value on every INSERT path';
+insert into v_inv_chk (id, x) values (1, 2000000000);
+insert /*+ insert_execution_mode(0) */ into v_inv_no (id, x) values (2, 2000000000);
+insert into v_inv_no (id, x) values (3, 2000000000);
+insert into v_inv_chk (id, x) select 4, 2000000000 from db_root;
+merge into v_inv_chk t using (select 5 as id from db_root) s on (t.id = s.id) when not matched then insert (id, x) values (s.id, 2000000000);
+insert into v_inv_chk (id, x) values (6, 2000000000) on duplicate key update x = 1;
+replace into v_inv_chk (id, x) values (7, 2000000000);
+insert into t_inv_trg values (8);
+update v_inv_chk set x = 2000000000 where id = 3;
+select id, n is null as n_is_null, abs(n + unix_timestamp() - 2000000000) < 3600 as near from t_inv order by id;
+
+
+create table t_inv_dt (id int, dt datetime) dont_reuse_oid;
+create view v_inv_dt as select id, dt - sys_datetime as x from t_inv_dt where id > 0 with check option;
+
+-- x = 1000 stores dt = SYS_DATETIME + 1000 milliseconds
+evaluate 'Case 19: a view column of dt - SYS_DATETIME stores the inverted value on the client path';
+insert into v_inv_dt (id, x) values (1, 1000);
+select id, dt is null as dt_is_null, abs(dt - sys_datetime) < 3600000 as near from t_inv_dt order by id;
+
+
 drop trigger trg_27609;
-drop view v_casc, v_unix, v_sub_next, v_sysdt, v_curd, v_systs, v_utc, v_plain, v_uxarg, v_nochk, v_dflt_chk, v_dflt_no;
-drop table t_base, t_src, t_trg, t_dflt;
+drop trigger trg_27609_inv;
+drop view v_casc, v_unix, v_sub_next, v_sysdt, v_curd, v_systs, v_utc, v_plain, v_uxarg, v_nochk, v_dflt_chk, v_dflt_no, v_inv_chk, v_inv_no, v_inv_dt;
+drop table t_base, t_src, t_trg, t_dflt, t_inv, t_inv_trg, t_inv_dt;
