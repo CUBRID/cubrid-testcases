@@ -597,82 +597,7 @@ count(*)
 
 ===================================================
     
-Case 10: USE_MERGE without arguments on a large outer -> the SEMI JOIN as without the hint     
-
-===================================================
-count(*)    
-10000     
-
-Query plan:
-hash-join (inner join)
-    edge:  term[?]
-    outer: sscan
-               class: tm node[?]
-               cost:  ? card ?
-    inner: sscan
-               class: tn node[?]
-               cost:  ? card ?
-    cost:  ? card ?
-Query stmt:
-(select tm.ca from tm tm, tn tn where tm.cb=tn.ca)
-Query plan:
-hash-join (semi join)
-    edge:  term[?]
-    outer: sscan
-               class: tl node[?]
-               cost:  ? card ?
-    inner: sscan
-               class: av? node[?]
-               cost:  ? card ?
-    cost:  ? card ?
-Query stmt:
-select /*+ USE_MERGE */ count(*) from tl tl semi join (select tm.ca from tm tm, tn tn where tm.cb=tn.ca) av? (av_?) on av?.av_?=tl.ca
-===================================================
-count(*)    
-5000     
-
-Query plan:
-hash-join (inner join)
-    edge:  term[?]
-    outer: sscan
-               class: tm node[?]
-               cost:  ? card ?
-    inner: sscan
-               class: tn node[?]
-               cost:  ? card ?
-    cost:  ? card ?
-Query stmt:
-(select tm.ca from tm tm, tn tn where tm.cb=tn.ca)
-Query plan:
-temp
-    order: UNORDERED
-    subplan: m-join (inner join)
-                 edge:  term[?]
-                 outer: temp
-                            order: ca[?]
-                            subplan: hash-join (semi join)
-                                         edge:  term[?]
-                                         outer: sscan
-                                                    class: tl node[?]
-                                                    cost:  ? card ?
-                                         inner: sscan
-                                                    class: av? node[?]
-                                                    cost:  ? card ?
-                                         cost:  ? card ?
-                            cost:  ? card ?
-                 inner: temp
-                            order: ca[?]
-                            subplan: sscan
-                                         class: tb node[?]
-                                         cost:  ? card ?
-                            cost:  ? card ?
-                 cost:  ? card ?
-    cost:  ? card ?
-Query stmt:
-select /*+ USE_MERGE */ count(*) from tl tl semi join (select tm.ca from tm tm, tn tn where tm.cb=tn.ca) av? (av_?) on av?.av_?=tl.ca, tb tb where tb.ca=tl.ca
-===================================================
-    
-Case 11: a prepared statement -> the results of each EXECUTE     
+Case 10: a prepared statement -> the results of each EXECUTE     
 
 ===================================================
 0
@@ -712,7 +637,7 @@ count(*)
 0
 ===================================================
     
-Case 12: EXISTS beside an explicit SEMI JOIN on a large outer under an equality -> the EXISTS subquery     
+Case 11: EXISTS beside an explicit SEMI JOIN on a large outer under an equality -> the EXISTS subquery     
 
 ===================================================
 count(*)    

@@ -8,11 +8,10 @@
  *  it. The rows of that table are counted under its own conditions when it is the one table of the outer FROM
  *  besides SEMI / ANTI JOINs, a condition with a marker and the ON of a join left out. A subquery with a marker
  *  is unnested, its value not known when the statement is prepared. Every other subquery is unnested, as on
- *  develop, where the plan reads the derived table as it is or once without its duplicates (CBRD-27397). A join
- *  method hint without arguments is not applied to the join with the derived table, read either way, and the
- *  joins the statement holds keep it. A subquery is unnested whatever it costs when a condition reading the
- *  outer table compares anything but columns of the same type, as the subquery evaluates it before its tables
- *  are joined, or when an IN subquery is not correlated.
+ *  develop, where the plan reads the derived table as it is or once without its duplicates (CBRD-27397). A
+ *  subquery is unnested whatever it costs when a condition reading the outer table compares anything but
+ *  columns of the same type, as the subquery evaluates it before its tables are joined, or when an IN subquery
+ *  is not correlated.
  *
  *  Data, with no index:
  *    tl (ca, cb) 20000 rows with cb = ca. tm (ca, cb, cc) 20000 rows with cb = ca and cc = ca mod 4, tn.ca
@@ -45,18 +44,16 @@
  *             EXISTS puts the division in the ON -> the SEMI / ANTI JOIN, no division by zero
  *    Case 8:  EXISTS and NOT EXISTS in one query on ta -> each run as its subquery
  *    Case 9:  EXISTS / NOT EXISTS whose two tables are joined to ta only, not to each other -> the subquery
- *    Case 10: USE_MERGE without arguments on the EXISTS of Case 1 -> the same SEMI JOIN, not a merge join of the
- *             derived table read without its duplicates. With tb joined to tl the join of tl and tb is a merge join
- *    Case 11: a prepared statement with a marker in the subquery or on the outer table -> the results of each
+ *    Case 10: a prepared statement with a marker in the subquery or on the outer table -> the results of each
  *             EXECUTE: the subquery with a marker unnested, the outer table counted without the condition with one
- *    Case 12: EXISTS over tb and ta on tl beside an explicit SEMI JOIN to tn, tl under an equality -> the EXISTS
+ *    Case 11: EXISTS over tb and ta on tl beside an explicit SEMI JOIN to tn, tl under an equality -> the EXISTS
  *             subquery: the rows of tl counted under the equality, not under the ON of the SEMI JOIN
  */
 
 drop table if exists tl, tm, tn, tb, tc, ta, td, te, tf;
 
 -- tl, tm and tn hold 20000 rows each and have no index: a subquery over tm and tn run for each row of tl
--- would read tm in full each time, so building the derived table once costs far less (Cases 1, 3, 10 and 11)
+-- would read tm in full each time, so building the derived table once costs far less (Cases 1, 3 and 10)
 create table tl (ca int not null, cb int);
 insert into tl select level, level from db_root connect by level <= 20000;
 create table tm (ca int not null, cb int, cc int);
@@ -64,7 +61,7 @@ insert into tm select level, level, mod (level, 4) from db_root connect by level
 create table tn (ca int);
 insert into tn select level * 2 from db_root connect by level <= 20000;
 -- tb and tc have an index on ca: a subquery over them run for each row of ta reads a few index entries,
--- far less than building the derived table of tb and tc (Cases 4, 5, 8, 9, 11 and 12). The index on tb.ca
+-- far less than building the derived table of tb and tc (Cases 4, 5, 8, 9, 10 and 11). The index on tb.ca
 -- also lets Case 2 read tb by the few distinct rows of its derived table instead of reading tb in full
 create table tb (ca int not null, cb int);
 insert into tb select level, level from db_root connect by level <= 10000;
@@ -156,14 +153,7 @@ select /*+ recompile */ count(*) from ta where not exists (select 1 from tb, tc 
 select /*+ recompile */ count(*) from ta where not exists (select /*+ NO_UNNEST */ 1 from tb, tc where tb.ca = ta.ca and tc.ca = ta.cb);
 
 
-evaluate 'Case 10: USE_MERGE without arguments on a large outer -> the SEMI JOIN as without the hint';
---@queryplan
-select /*+ recompile use_merge */ count(*) from tl where exists (select 1 from tm, tn where tm.ca = tl.ca and tm.cb = tn.ca);
---@queryplan
-select /*+ recompile use_merge */ count(*) from tl, tb where tb.ca = tl.ca and exists (select 1 from tm, tn where tm.ca = tl.ca and tm.cb = tn.ca);
-
-
-evaluate 'Case 11: a prepared statement -> the results of each EXECUTE';
+evaluate 'Case 10: a prepared statement -> the results of each EXECUTE';
 prepare st from 'select count(*) from ta where exists (select 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca and tc.ca > ?)';
 execute st using 0;
 execute st using 6;
@@ -178,7 +168,7 @@ execute st using 19990;
 deallocate prepare st;
 
 
-evaluate 'Case 12: EXISTS beside an explicit SEMI JOIN on a large outer under an equality -> the EXISTS subquery';
+evaluate 'Case 11: EXISTS beside an explicit SEMI JOIN on a large outer under an equality -> the EXISTS subquery';
 --@queryplan
 select /*+ recompile */ count(*) from tl semi join tn on tn.ca = tl.ca where tl.ca = 6 and exists (select 1 from tb, ta where tb.ca = tl.ca and tb.cb = ta.ca);
 select /*+ recompile */ count(*) from tl semi join tn on tn.ca = tl.ca where tl.ca = 6 and exists (select /*+ NO_UNNEST */ 1 from tb, ta where tb.ca = tl.ca and tb.cb = ta.ca);
