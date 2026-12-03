@@ -126,8 +126,14 @@ Error:-494
 Error:-494
 ===================================================
     
-Case 9: no ON, an ON on the inner table alone, and an ON with separate conditions on the two tables are refused; an ON that also joins the two tables runs and its other condition takes part in the match     
+Case 9: no ON, an ON on the inner table alone, and an ON with separate conditions on the two tables are refused; an ON that also joins the two tables runs and its other condition takes part in the match, for SEMI and ANTI JOIN     
 
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
 ===================================================
 Error:-494
 ===================================================
@@ -139,8 +145,14 @@ ca    cb
 3     30     
 
 ===================================================
+ca    cb    
+null     40     
+1     10     
+2     20     
+
+===================================================
     
-Case 10: a SEMI JOIN in the FROM of a hierarchical query is refused; inside a subquery of that FROM it runs     
+Case 10: a SEMI or ANTI JOIN in the FROM of a hierarchical query is refused; inside a subquery of that FROM it runs     
 
 ===================================================
 Error:-494
@@ -148,6 +160,12 @@ Error:-494
 ca    lv    
 1     1     
 3     2     
+
+===================================================
+Error:-494
+===================================================
+ca    lv    
+2     1     
 
 ===================================================
 0

@@ -30,9 +30,9 @@
  *    Case 8:   an inner column in the ON of a later join is refused, for SEMI and ANTI JOIN
  *    Case 9:   no ON, an ON on the inner table alone, and an ON with separate conditions on the
  *              two tables are refused, an ON that also joins the two tables runs and its other
- *              condition takes part in the match
- *    Case 10:  a SEMI JOIN in the FROM of a hierarchical query is refused, inside a subquery of
- *              that FROM it runs
+ *              condition takes part in the match, for SEMI and ANTI JOIN
+ *    Case 10:  a SEMI or ANTI JOIN in the FROM of a hierarchical query is refused, inside a
+ *              subquery of that FROM it runs
  */
 
 drop table if exists ta, tb, tc, [semi];
@@ -47,12 +47,12 @@ insert into tb values (1, 100), (1, 101), (3, 300), (null, 400);
 
 evaluate 'Case 1: SEMI JOIN returns a left row once for two matching inner rows, a NULL key matches no row, and * holds the left columns only';
 --@queryplan
-select /*+ recompile use_nl */ * from ta semi join tb on tb.ca = ta.ca order by 1, 2;
+select /*+ use_nl */ * from ta semi join tb on tb.ca = ta.ca order by 1, 2;
 
 
 evaluate 'Case 2: ANTI JOIN returns the left rows with no matching inner row, the row with a NULL key included, and * holds the left columns only';
 --@queryplan
-select /*+ recompile use_nl */ * from ta anti join tb on tb.ca = ta.ca order by 1, 2;
+select /*+ use_nl */ * from ta anti join tb on tb.ca = ta.ca order by 1, 2;
 
 
 evaluate 'Case 3: SEMI and ANTI are refused as identifiers unless they are quoted';
@@ -91,16 +91,22 @@ select ta.ca, ta.cb from ta semi join tb on tb.ca = ta.ca inner join tc on tc.ca
 select ta.ca, ta.cb from ta anti join tb on tb.ca = ta.ca inner join tc on tc.ca = tb.ca;
 
 
-evaluate 'Case 9: no ON, an ON on the inner table alone, and an ON with separate conditions on the two tables are refused; an ON that also joins the two tables runs and its other condition takes part in the match';
+evaluate 'Case 9: no ON, an ON on the inner table alone, and an ON with separate conditions on the two tables are refused; an ON that also joins the two tables runs and its other condition takes part in the match, for SEMI and ANTI JOIN';
 select ta.ca, ta.cb from ta semi join tb;
+select ta.ca, ta.cb from ta anti join tb;
 select ta.ca, ta.cb from ta semi join tb on tb.cb > 200;
+select ta.ca, ta.cb from ta anti join tb on tb.cb > 200;
 select ta.ca, ta.cb from ta semi join tb on ta.cb > 10 and tb.cb > 200;
+select ta.ca, ta.cb from ta anti join tb on ta.cb > 10 and tb.cb > 200;
 select ta.ca, ta.cb from ta semi join tb on tb.ca = ta.ca and tb.cb > 200;
+select ta.ca, ta.cb from ta anti join tb on tb.ca = ta.ca and tb.cb > 200 order by 1, 2;
 
 
-evaluate 'Case 10: a SEMI JOIN in the FROM of a hierarchical query is refused; inside a subquery of that FROM it runs';
+evaluate 'Case 10: a SEMI or ANTI JOIN in the FROM of a hierarchical query is refused; inside a subquery of that FROM it runs';
 select ta.ca, level as lv from ta semi join tb on tb.ca = ta.ca start with ta.ca = 1 connect by prior ta.ca = ta.ca - 2;
 select d.ca, level as lv from (select ta.ca from ta semi join tb on tb.ca = ta.ca) d start with d.ca = 1 connect by prior d.ca = d.ca - 2 order by 1, 2;
+select ta.ca, level as lv from ta anti join tb on tb.ca = ta.ca start with ta.ca = 2 connect by prior ta.ca = ta.ca - 2;
+select d.ca, level as lv from (select ta.ca from ta anti join tb on tb.ca = ta.ca) d start with d.ca = 2 connect by prior d.ca = d.ca - 2;
 
 
 drop table ta, tb, tc;
