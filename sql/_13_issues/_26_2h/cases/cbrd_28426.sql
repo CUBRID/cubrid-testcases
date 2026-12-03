@@ -52,7 +52,8 @@
  *  became a key filter and ran it under the leaf. It runs once before the scan now, as a
  *  subquery that never read the table does. Case 18: when the subquery still reads a block
  *  beyond its own after the rewrite, it runs when a row reaches it, once for each execution
- *  of that block, and its term is no key filter, as in case 12.
+ *  of that block, and its term is no key filter, as in case 12. Case 19: each subquery of a
+ *  list takes the level of its own names, whatever the subqueries beside it read.
  *
  *  Coverage:
  *    Case 1:  table subquery in a key filter (NOT IN, ALL, SOME, NULL, empty set)
@@ -73,6 +74,7 @@
  *    Case 16: a table subquery in the argument of an aggregate over a parallel heap scan
  *    Case 17: a table subquery whose reference to the scanned table a rewrite removes
  *    Case 18: such a subquery that still reads a block beyond its own
+ *    Case 19: subqueries side by side in a select list, one of them left reading nothing
  */
 
 drop table if exists t_key, t_left, t_right, t_tree, t_big, t_ref, t_obj, t_dbl_in, t_dbl_out;
@@ -85,6 +87,7 @@ drop serial if exists s_join;
 drop serial if exists s_fold;
 drop serial if exists s_same;
 drop serial if exists s_far;
+drop serial if exists s_side;
 
 -- index (a, b, c): a is 1 to 3, b is 1 to 10 for each a, c is 1 for an odd b and 0 for an even b; 30 rows
 create table t_key (a int, b int, c int, d varchar (10));
@@ -125,6 +128,7 @@ create serial s_join;
 create serial s_fold;
 create serial s_same;
 create serial s_far;
+create serial s_side;
 create or replace function f_same (x int) return int as begin return x; end;
 update statistics on t_key, t_left, t_right, t_tree, t_big, t_obj, t_ref, t_dbl_in, t_dbl_out with fullscan;
 
@@ -328,6 +332,16 @@ select s_far.next_value from db_root;
 select l.a, (select count(*) from t_right r where r.a >= l.a and r.b not in (select k.b from t_key k where k.a = 1 and k.b <= l.a and ('x' is not null or r.a in (1, 2)))) from t_left l order by 1;
 select l.a, (select count(*) from t_right r where r.a >= l.a and r.b not in (select k.b from t_key k where k.a = 1 and k.b <= l.a)) from t_left l order by 1;
 
+
+evaluate 'Case 19: subqueries side by side in a select list: two that read t_left run for each of its rows; one a fold left reading nothing runs once between two that read t_left: the serial gives 2 next; in the list of a block run for each row of t_left it runs once too: 4 next; a subquery reading t_left from two blocks below runs for each row before one that reads t_left: 8 next';
+select /*+ recompile */ l.a, (select r.b from t_right r where r.a <= l.a order by r.b desc for orderby_num () = 1), (select count(*) from t_right r where r.a <= l.a) from t_left l order by 1;
+select /*+ recompile */ l.a, (select count(*) from t_right r where r.a <= l.a), (select s_side.next_value from db_root where 'x' is not null or l.a in (1, 2)), (select sum (r.b) from t_right r where r.a >= l.a) from t_left l order by 1;
+select s_side.next_value from db_root;
+select /*+ recompile */ l.a, (select sum (d.x + d.y) from (select (select s_side.next_value from db_root where 'x' is not null or r.a in (1, 2)) x, (select count(*) from t_key k where k.a = r.a and k.b <= 2) y from t_right r where r.a <= l.a) d) from t_left l order by 1;
+select s_side.next_value from db_root;
+select /*+ recompile */ l.a, (select count(*) from t_right r where r.a = l.a and r.b not in (select s_side.next_value + 10 from db_root where l.b >= 0 and ('x' is not null or r.a in (1, 2)))), (select count(*) from t_right r where r.a <= l.a) from t_left l order by 1;
+select s_side.next_value from db_root;
+
 drop function f_same;
 drop serial s_cnt;
 drop serial s_bm;
@@ -338,5 +352,6 @@ drop serial s_join;
 drop serial s_fold;
 drop serial s_same;
 drop serial s_far;
+drop serial s_side;
 drop table t_ref;
 drop table t_key, t_left, t_right, t_tree, t_big, t_obj, t_dbl_in, t_dbl_out;
