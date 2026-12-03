@@ -403,7 +403,7 @@ Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_zp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
-           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
                       (parallel workers: ?)
@@ -437,5 +437,240 @@ Trace Statistics:
 0
 ===================================================
 0
+===================================================
+    
+Case 7: Phase 2 preserved-side role reversal (LEFT/SEMI/ANTI, parallel small_parts & large_parts, during-join, LIMIT)     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1500
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+'R7_LEFT_H'    count(*)    count(b.id)    sum(nvl(b.v, 0))    max(b.pad)    
+R7_LEFT_H     48300     48000     143994     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (left outer join)
+    TABLE SCAN (p)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH */ 'R?_LEFT_H', count(*), count(b.id), sum(nvl(b.v, ?)), max(b.pad) from [dba.t_rsmall] p left outer join [dba.t_rbig] b on p.k=b.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_rsmall), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          SCAN (table: dba.t_rbig), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+'R7_LEFT_M'    count(*)    count(b.id)    sum(nvl(b.v, 0))    max(b.pad)    
+R7_LEFT_M     48300     48000     143994     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb     
+
+===================================================
+'R7_DJ_H'    count(*)    count(b.id)    sum(nvl(b.v, 0))    
+R7_DJ_H     12894     11994     54837     
+
+===================================================
+'R7_DJ_M'    count(*)    count(b.id)    sum(nvl(b.v, 0))    
+R7_DJ_M     12894     11994     54837     
+
+===================================================
+0
+===================================================
+0
+===================================================
+'R7_SEMI_S'    count(*)    sum(p.id)    
+R7_SEMI_S     1200     900000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (semi join)
+    TABLE SCAN (p)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ USE_HASH NO_PARALLEL_HASH_JOIN */ 'R?_SEMI_S', count(*), sum(p.id) from [dba.t_rsmall] p semi join [dba.t_rbig] b on b.pad<>p.pad and b.k=p.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_rsmall), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_rbig), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+'R7_ANTI_S'    count(*)    sum(p.id)    
+R7_ANTI_S     300     225750     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (anti join)
+    TABLE SCAN (p)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ USE_HASH NO_PARALLEL_HASH_JOIN */ 'R?_ANTI_S', count(*), sum(p.id) from [dba.t_rsmall] p anti join [dba.t_rbig] b on b.pad<>p.pad and b.k=p.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_rsmall), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          SCAN (table: dba.t_rbig), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+'R7_SEMI_P'    count(*)    sum(p.id)    
+R7_SEMI_P     1200     900000     
+
+===================================================
+'R7_SEMI_R'    count(*)    sum(p.id)    
+R7_SEMI_R     1200     900000     
+
+===================================================
+'R7_ANTI_P'    count(*)    sum(p.id)    
+R7_ANTI_P     300     225750     
+
+===================================================
+'R7_ANTI_R'    count(*)    sum(p.id)    
+R7_ANTI_R     300     225750     
+
+===================================================
+id    count(b.id)    
+1     40     
+2     40     
+3     40     
+4     40     
+5     0     
+6     40     
+7     40     
+8     40     
+9     40     
+10     0     
+11     40     
+12     40     
+13     40     
+14     40     
+15     0     
+
+===================================================
+id    count(b.id)    
+1     40     
+2     40     
+3     40     
+4     40     
+5     0     
+6     40     
+7     40     
+8     40     
+9     40     
+10     0     
+11     40     
+12     40     
+13     40     
+14     40     
+15     0     
+
+===================================================
+0
+===================================================
+'R7_LP_LEFT'    count(*)    count(b.id)    sum(nvl(b.v, 0))    
+R7_LP_LEFT     48300     48000     143994     
+
+===================================================
+'R7_LP_SEMI'    count(*)    sum(p.id)    
+R7_LP_SEMI     1200     900000     
+
+===================================================
+'R7_LP_ANTI'    count(*)    sum(p.id)    
+R7_LP_ANTI     300     225750     
+
+===================================================
+0
+===================================================
+    
+Case 8: dedicated HASHBUILD_PROC batch consumer (fixed/varchar/composite/expr + DATETIME fallback)     
+
+===================================================
+0
+===================================================
+0
+===================================================
+4000
+===================================================
+500
+===================================================
+0
+===================================================
+'H8_FIX_S'    count(*)    sum(b.v)    max(b.pad)    
+H8_FIX_S     4500     111450     p99     
+
+===================================================
+'H8_FIX_P'    count(*)    sum(b.v)    max(b.pad)    
+H8_FIX_P     4500     111450     p99     
+
+===================================================
+'H8_FIX_M'    count(*)    sum(b.v)    max(b.pad)    
+H8_FIX_M     4500     111450     p99     
+
+===================================================
+'H8_STR_P'    count(*)    sum(b.v)    max(b.pad)    
+H8_STR_P     12092     300346     p99     
+
+===================================================
+'H8_STR_M'    count(*)    sum(b.v)    max(b.pad)    
+H8_STR_M     12092     300346     p99     
+
+===================================================
+'H8_EXP_P'    count(*)    sum(b.v+p.v)    
+H8_EXP_P     3644     183076     
+
+===================================================
+'H8_EXP_M'    count(*)    sum(b.v+p.v)    
+H8_EXP_M     3644     183076     
+
+===================================================
+'H8_DT_S'    count(*)    sum(b.v)    
+H8_DT_S     10000     245000     
+
+===================================================
+'H8_DT_P'    count(*)    sum(b.v)    
+H8_DT_P     10000     245000     
+
+===================================================
+'H8_DT_M'    count(*)    sum(b.v)    
+H8_DT_M     10000     245000     
+
 ===================================================
 0

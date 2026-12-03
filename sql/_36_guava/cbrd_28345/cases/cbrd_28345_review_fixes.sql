@@ -15,9 +15,13 @@
  *    Case 6: switching max_hash_list_scan_size to 0 after PREPARE executes the prepared hash-join plan
  *            under its prepare-time memory budget (method: hybrid, not unbounded method: memory), while a
  *            freshly compiled query under 0 does not choose HASH JOIN.
+ *    Case 7: Phase 2 preserved-side role reversal on LEFT OUTER, SEMI (EXISTS), and ANTI (NOT EXISTS)
+ *            joins across parallel small_parts and large_parts, during-join predicates, and LIMIT early stop.
+ *    Case 8: dedicated HASHBUILD_PROC batch consumer for filterless fixed, VARCHAR (NULL/empty), composite,
+ *            and expression keys, plus DATETIME row-path eval_prog fallback in serial and parallel builds.
  */
 
-drop table if exists t_drv, t_fan, t_fanb, t_uniq, t_tiny, t_co, t_ci, t_cd, t_ua, t_ub, t_zp, t_zb;
+drop table if exists t_drv, t_fan, t_fanb, t_uniq, t_tiny, t_co, t_ci, t_cd, t_ua, t_ub, t_zp, t_zb, t_rsmall, t_rbig, t_hb_b, t_hb_p;
 
 -- t_drv: 1,000 rows (~16 heap pages, below test_mode=yes parallel_scan_page_threshold=32 and >= 8 pages)
 create table t_drv (ka int, kb int, pad varchar(180));
@@ -199,4 +203,127 @@ show trace;
 set trace off;
 set system parameters 'max_hash_list_scan_size=default';
 
-drop table t_drv, t_fan, t_fanb, t_uniq, t_tiny, t_co, t_ci, t_cd, t_ua, t_ub, t_zp, t_zb;
+
+evaluate 'Case 7: Phase 2 preserved-side role reversal (LEFT/SEMI/ANTI, parallel small_parts & large_parts, during-join, LIMIT)';
+create table t_rsmall (id int, k int, v int, pad varchar(40));
+create table t_rbig (id int, k int, v int, pad varchar(200));
+insert into t_rsmall
+select rownum,
+       case when mod(rownum, 25) = 0 then null
+            when mod(rownum, 5) = 0 then rownum + 10000
+            else mod(rownum, 500) end,
+       mod(rownum, 10),
+       's' || cast(rownum as varchar(16))
+from db_class a, db_class b limit 1500;
+insert into t_rbig
+select rownum, mod(rownum, 500), mod(rownum, 7), repeat('b', 180)
+from db_class a, db_class b, db_class c limit 20000;
+update statistics on t_rsmall, t_rbig with fullscan;
+
+-- 7a. Parallel LEFT OUTER spill reversal (small_parts) + trace reversed: true
+set system parameters 'max_hash_list_scan_size=256K';
+set trace on;
+select /*+ recompile ORDERED USE_HASH */ 'R7_LEFT_H', count(*), count(b.id), sum(nvl(b.v, 0)), max(b.pad)
+from t_rsmall p left outer join t_rbig b on p.k = b.k;
+show trace;
+set trace off;
+select /*+ recompile ORDERED USE_MERGE */ 'R7_LEFT_M', count(*), count(b.id), sum(nvl(b.v, 0)), max(b.pad)
+from t_rsmall p left outer join t_rbig b on p.k = b.k;
+
+-- 7b. Parallel LEFT OUTER spill reversal with during-join predicate
+select /*+ recompile ORDERED USE_HASH */ 'R7_DJ_H', count(*), count(b.id), sum(nvl(b.v, 0))
+from t_rsmall p left outer join t_rbig b on p.k = b.k and b.v > p.v;
+select /*+ recompile ORDERED USE_MERGE */ 'R7_DJ_M', count(*), count(b.id), sum(nvl(b.v, 0))
+from t_rsmall p left outer join t_rbig b on p.k = b.k and b.v > p.v;
+
+-- 7c. SEMI (EXISTS) and ANTI (NOT EXISTS) spill reversal (parallel + serial trace reversed: true)
+set system parameters 'max_hash_list_scan_size=256K';
+set trace on;
+select /*+ recompile USE_HASH NO_PARALLEL_HASH_JOIN */ 'R7_SEMI_S', count(*), sum(p.id)
+from t_rsmall p where exists (select 1 from t_rbig b where b.k = p.k and b.pad <> p.pad);
+show trace;
+select /*+ recompile USE_HASH NO_PARALLEL_HASH_JOIN */ 'R7_ANTI_S', count(*), sum(p.id)
+from t_rsmall p where not exists (select 1 from t_rbig b where b.k = p.k and b.pad <> p.pad);
+show trace;
+set trace off;
+select /*+ recompile USE_HASH */ 'R7_SEMI_P', count(*), sum(p.id)
+from t_rsmall p where exists (select 1 from t_rbig b where b.k = p.k and b.pad <> p.pad);
+select /*+ recompile NO_USE_HASH */ 'R7_SEMI_R', count(*), sum(p.id)
+from t_rsmall p where exists (select 1 from t_rbig b where b.k = p.k and b.pad <> p.pad);
+select /*+ recompile USE_HASH */ 'R7_ANTI_P', count(*), sum(p.id)
+from t_rsmall p where not exists (select 1 from t_rbig b where b.k = p.k and b.pad <> p.pad);
+select /*+ recompile NO_USE_HASH */ 'R7_ANTI_R', count(*), sum(p.id)
+from t_rsmall p where not exists (select 1 from t_rbig b where b.k = p.k and b.pad <> p.pad);
+
+-- 7d. Parallel LEFT OUTER spill reversal with LIMIT early stop
+select /*+ recompile ORDERED USE_HASH */ p.id, count(b.id)
+from t_rsmall p left outer join t_rbig b on p.k = b.k
+group by p.id order by p.id limit 15;
+select /*+ recompile ORDERED USE_MERGE */ p.id, count(b.id)
+from t_rsmall p left outer join t_rbig b on p.k = b.k
+group by p.id order by p.id limit 15;
+
+-- 7e. Tight budget forcing large_parts shared-HT atomic match + parallel unmatched wave
+set system parameters 'max_hash_list_scan_size=64K';
+select /*+ recompile ORDERED USE_HASH */ 'R7_LP_LEFT', count(*), count(b.id), sum(nvl(b.v, 0))
+from t_rsmall p left outer join t_rbig b on p.k = b.k;
+select /*+ recompile USE_HASH */ 'R7_LP_SEMI', count(*), sum(p.id)
+from t_rsmall p where exists (select 1 from t_rbig b where b.k = p.k and b.pad <> p.pad);
+select /*+ recompile USE_HASH */ 'R7_LP_ANTI', count(*), sum(p.id)
+from t_rsmall p where not exists (select 1 from t_rbig b where b.k = p.k and b.pad <> p.pad);
+set system parameters 'max_hash_list_scan_size=default';
+
+
+evaluate 'Case 8: dedicated HASHBUILD_PROC batch consumer (fixed/varchar/composite/expr + DATETIME fallback)';
+create table t_hb_b (id int, k1 int, k2 varchar(32), dt datetime, v int, pad varchar(40));
+create table t_hb_p (id int, k1 int, k2 varchar(32), dt datetime, v int);
+insert into t_hb_b
+select rownum,
+       case when mod(rownum, 20) = 0 then null else mod(rownum, 400) end,
+       case when mod(rownum, 25) = 0 then null
+            when mod(rownum, 17) = 0 then ''
+            else 'k' || cast(mod(rownum, 400) as varchar(16)) end,
+       adddate(datetime'2026-01-01 00:00:00.000', mod(rownum, 200)),
+       mod(rownum, 50),
+       'p' || cast(mod(rownum, 100) as varchar(16))
+from db_class a, db_class b, db_class c limit 4000;
+insert into t_hb_p
+select rownum,
+       case when mod(rownum, 15) = 0 then null else mod(rownum, 400) end,
+       case when mod(rownum, 19) = 0 then null
+            when mod(rownum, 13) = 0 then ''
+            else 'k' || cast(mod(rownum, 400) as varchar(16)) end,
+       adddate(datetime'2026-01-01 00:00:00.000', mod(rownum, 200)),
+       mod(rownum, 50)
+from db_class a, db_class b limit 500;
+update statistics on t_hb_b, t_hb_p with fullscan;
+
+-- 8a. Filterless fixed key (serial and parallel)
+select /*+ recompile ORDERED USE_HASH NO_PARALLEL_HASH_JOIN */ 'H8_FIX_S', count(*), sum(b.v), max(b.pad)
+from t_hb_p p inner join t_hb_b b on p.k1 = b.k1;
+select /*+ recompile ORDERED USE_HASH */ 'H8_FIX_P', count(*), sum(b.v), max(b.pad)
+from t_hb_p p inner join t_hb_b b on p.k1 = b.k1;
+select /*+ recompile ORDERED USE_MERGE */ 'H8_FIX_M', count(*), sum(b.v), max(b.pad)
+from t_hb_p p inner join t_hb_b b on p.k1 = b.k1;
+
+-- 8b. Filterless VARCHAR key (NULL + empty string)
+select /*+ recompile ORDERED USE_HASH */ 'H8_STR_P', count(*), sum(b.v), max(b.pad)
+from t_hb_p p inner join t_hb_b b on p.k2 = b.k2;
+select /*+ recompile ORDERED USE_MERGE */ 'H8_STR_M', count(*), sum(b.v), max(b.pad)
+from t_hb_p p inner join t_hb_b b on p.k2 = b.k2;
+
+-- 8c. Filterless composite + expression key
+select /*+ recompile ORDERED USE_HASH */ 'H8_EXP_P', count(*), sum(b.v + p.v)
+from t_hb_p p inner join t_hb_b b on (p.k1 + 1) = (b.k1 + 1) and p.k2 = b.k2;
+select /*+ recompile ORDERED USE_MERGE */ 'H8_EXP_M', count(*), sum(b.v + p.v)
+from t_hb_p p inner join t_hb_b b on (p.k1 + 1) = (b.k1 + 1) and p.k2 = b.k2;
+
+-- 8d. DATETIME key (row-path fallback honoring eval_prog in serial and parallel)
+select /*+ recompile ORDERED USE_HASH NO_PARALLEL_HASH_JOIN */ 'H8_DT_S', count(*), sum(b.v)
+from t_hb_p p inner join t_hb_b b on p.dt = b.dt;
+select /*+ recompile ORDERED USE_HASH */ 'H8_DT_P', count(*), sum(b.v)
+from t_hb_p p inner join t_hb_b b on p.dt = b.dt;
+select /*+ recompile ORDERED USE_MERGE */ 'H8_DT_M', count(*), sum(b.v)
+from t_hb_p p inner join t_hb_b b on p.dt = b.dt;
+
+drop table t_drv, t_fan, t_fanb, t_uniq, t_tiny, t_co, t_ci, t_cd, t_ua, t_ub, t_zp, t_zb, t_rsmall, t_rbig, t_hb_b, t_hb_p;
