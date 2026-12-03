@@ -63,7 +63,7 @@ create or replace function cal47 return varchar as begin return 'abc'; end;
 select w47() from db_root;
 
 
-evaluate 'Case 3: cal47 replaced with cal47 (a INT) -> cannot find method CAL47 in the executable binary';
+evaluate 'Case 3: cal47 replaced with cal47 (a INT) -> cannot find method dba.cal47 in the executable binary';
 create or replace function cal47 (a int) return int as begin return a; end;
 select w47() from db_root;
 
@@ -77,7 +77,7 @@ evaluate 'Case 5: wct47 () calls ct47 (a INT) -> int:5';
 select wct47() from db_root;
 
 
-evaluate 'Case 6: ct47 replaced with ct47 (a VARCHAR) -> caught: cannot find method CT47 in the executable binary';
+evaluate 'Case 6: ct47 replaced with ct47 (a VARCHAR) -> caught: cannot find method dba.ct47 in the executable binary';
 create or replace function ct47 (a varchar) return varchar as begin return 'vc:' || a; end;
 select wct47() from db_root;
 
