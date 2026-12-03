@@ -17,6 +17,8 @@
 --     (the later one-row values go back to the remembered variant)
 --   - controls: TC-3-02 literal instead of a host variable, TC-3-03 a DELETE that splits nothing,
 --     TC-3-05 a join that matches nothing deletes nothing from tb
+--
+-- Each case re-creates the tables: its DELETEs remove rows, and drop/create restores them faster than deleting ta.
 
 -- TC-1-01
 drop table if exists ta, tb, tc, td;
