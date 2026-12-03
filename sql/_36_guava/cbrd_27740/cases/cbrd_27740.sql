@@ -14,7 +14,8 @@
 --   - TC-1-03 two targets the WHERE clause does not reference (tb, td)
 --   - TC-1-04 BIND_SENSITIVE with a one-row value, a 5,000-row value and a one-row value again
 --   - TC-2-03 the same statement bound by the driver with one-row values around a 5,000-row value
---     (the later one-row values go back to the remembered variant)
+--     (CTP prepares every line again, so this takes the preparing-again path; switching to a remembered variant
+--     needs one statement executed again and is covered by the shell case of cubrid-testcases-private-ex)
 --   - controls: TC-3-02 literal instead of a host variable, TC-3-03 a DELETE that splits nothing,
 --     TC-3-05 a join that matches nothing deletes nothing from tb
 --
