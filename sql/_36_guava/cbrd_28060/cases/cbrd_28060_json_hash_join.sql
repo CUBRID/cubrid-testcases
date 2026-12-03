@@ -129,6 +129,8 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 -- true and "true" (t_json_a.id 3, t_json_b.id 13) are left out: the sort GROUP BY tells them apart, the hash GROUP BY
 -- does not, a difference that this change does not touch
+-- 1.0 (t_json_b.id 11) and "  1  " (t_json_b.id 19) form groups of their own apart from 1, although the joins above
+-- pair them with 1; the sort GROUP BY splits them the same way, which is also outside this change
 DROP TABLE IF EXISTS t_json_ab;
 CREATE TABLE t_json_ab AS SELECT * FROM t_json_a WHERE id <> 3 UNION ALL SELECT * FROM t_json_b WHERE id <> 13;
 
