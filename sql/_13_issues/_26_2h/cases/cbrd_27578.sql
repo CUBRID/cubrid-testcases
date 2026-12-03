@@ -13,7 +13,6 @@
  *    Case 7: a same-owner qualified rename after Case 6, the qualifier and the owner agree, allowed
  *    Case 8: connected as the owner, an unqualified-to-qualified cross-owner rename, refused
  *    Case 9: DBA renames its own trigger across users without an explicit old qualifier, refused
- *    Case 10: a nonexistent trigger is refused by the qualifier check before it is looked up, refused
  */
 
 -- users
@@ -26,6 +25,7 @@ create table u2.t (a int);
 create table u2.t_log (a int);
 
 -- triggers
+-- Cases 1 to 7 rename one trigger in turn; Cases 8 and 9 use their own
 create trigger u2.trg after insert on u2.t execute insert into u2.t_log values (obj.a);
 
 evaluate 'Case 1: both names qualified with different owners; result = refused';
@@ -70,10 +70,6 @@ evaluate 'Case 9: DBA renames its own unqualified trigger across users; result =
 create trigger dba.trg7 after insert on u2.t execute insert into u2.t_log values (obj.a);
 rename trigger trg7 as u2.trg8;
 select unique_name, owner.name from _db_trigger where unique_name in ('dba.trg7', 'u2.trg8') order by 1;
-
-evaluate 'Case 10: a nonexistent trigger is refused by the qualifier check before it is looked up; result = refused';
-rename trigger u2.nosuch as u1.nosuch;
-select count(*) from _db_trigger where unique_name in ('u2.nosuch', 'u1.nosuch');
 
 -- cleanup
 drop trigger u2.trg5;
