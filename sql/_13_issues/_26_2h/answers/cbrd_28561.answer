@@ -111,4 +111,38 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+    
+Case 6: a CASE whose condition calls RANDOM () is no constant, so the scan reads every partition     
+
+===================================================
+0
+===================================================
+c0    c1    
+1     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_?_h)
+
+  rewritten query: select [dba.t_?_h].c?, [dba.t_?_h].c? from [dba.t_?_h] [dba.t_?_h] where [dba.t_?_h].c?=(case when  random()>=? then ? else ? end) order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_h), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_?_h__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_?_h__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_?_h__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_?_h__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+c0    c1    
+1     1     
+
+===================================================
 0

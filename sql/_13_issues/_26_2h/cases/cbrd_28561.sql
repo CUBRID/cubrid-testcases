@@ -14,6 +14,7 @@
  *    Case 3:  CASE under arithmetic, RANGE partitions
  *    Case 4:  CASE in a LIKE condition and under NOT, RANGE partitions
  *    Case 5:  a CASE over constants and a host variable still prunes to one partition
+ *    Case 6:  a CASE whose condition calls RANDOM () is no constant, so the scan reads every partition
  *  Each case is checked against the same query over a table that is not partitioned, and the trace of
  *  Case 5 shows the scan of one partition.
  */
@@ -57,5 +58,14 @@ execute s using 1;
 show trace;
 set trace off;
 deallocate prepare s;
+
+evaluate 'Case 6: a CASE whose condition calls RANDOM () is no constant, so the scan reads every partition';
+-- random () >= 0 always holds, so every row compares with 1, but each row draws a random number of its own: the
+-- trace shows how many of the four partitions of t_28561_h the scan reads
+set trace on;
+select c0, c1 from t_28561_h where c0 = (case when random () >= 0 then 1 else 2 end) order by 1, 2;
+show trace;
+set trace off;
+select c0, c1 from t_28561_n where c0 = (case when random () >= 0 then 1 else 2 end) order by 1, 2;
 
 drop table t_28561_h, t_28561_r, t_28561_n;
