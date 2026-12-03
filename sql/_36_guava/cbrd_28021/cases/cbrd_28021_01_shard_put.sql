@@ -14,7 +14,8 @@
 -- its heap takes about 3,500 pages, over the 2,048 of parallel_index_build_page_threshold, so it builds in parallel
 -- too. g has 7 keys of about 21,400 rows each, whose OIDs go to the overflow OID pages, which the shard workers mail
 -- to the leader as well: the builds on (g) give one sum on and off, and the count and the sum of the ids of each key
--- read through the index match those of the heap.
+-- read through the index match those of the heap. p is 'p' on every row: a build whose keys do not split into two
+-- ranges leaves the shard put for the merge of the main thread, and reads the same.
 
 drop table if exists s;
 drop table if exists sig;
@@ -28,7 +29,7 @@ insert into s
 
 create table lk (id int not null, k varchar(3000));
 insert into lk
-  select r, concat (lpad (r, 8, '0'), sha2 (r * 32 + 1, 512), sha2 (r * 32 + 2, 512), sha2 (r * 32 + 3, 512),
+  select r, concat (sha2 (r * 32 + 1, 512), lpad (r, 8, '0'), sha2 (r * 32 + 2, 512), sha2 (r * 32 + 3, 512),
          sha2 (r * 32 + 4, 512), sha2 (r * 32 + 5, 512), sha2 (r * 32 + 6, 512), sha2 (r * 32 + 7, 512),
          sha2 (r * 32 + 8, 512), sha2 (r * 32 + 9, 512), sha2 (r * 32 + 10, 512), sha2 (r * 32 + 11, 512),
          sha2 (r * 32 + 12, 512), sha2 (r * 32 + 13, 512), sha2 (r * 32 + 14, 512), sha2 (r * 32 + 15, 512),
@@ -94,16 +95,30 @@ create index i_s on s (k);
 insert into sig select 'k', 'off', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select orderby_num () as r, id from s where k >= '' using index i_s order by k limit 1000000000) x;
 drop index i_s on s;
 
--- lk: every key in the overflow key file
+-- lk: every key in the overflow key file. Each key begins with a digest, so the order of the keys is not the order of
+-- the rows in the heap, and the index is read in its own order, numbered by rownum like id
 insert into sig select 'lk', 'heap', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select orderby_num () as r, id from lk where k >= '' using index none order by k limit 1000000000) x;
 set system parameters 'index_build_parallel_leaf=yes';
 create index i_lk on lk (k);
-insert into sig select 'lk', 'on', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select orderby_num () as r, id from lk where k >= '' using index i_lk order by k limit 1000000000) x;
+insert into sig select 'lk', 'on', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select rownum as r, id from lk where k >= '' using index i_lk) x;
 drop index i_lk on lk;
 set system parameters 'index_build_parallel_leaf=no';
 create index i_lk on lk (k);
-insert into sig select 'lk', 'off', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select orderby_num () as r, id from lk where k >= '' using index i_lk order by k limit 1000000000) x;
+insert into sig select 'lk', 'off', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select rownum as r, id from lk where k >= '' using index i_lk) x;
 drop index i_lk on lk;
+
+-- p: one key on every row, which does not split into two key ranges, so the build takes the merge of the main thread
+-- with the parameter on too; its OIDs go to the overflow OID pages
+set system parameters 'index_build_parallel_leaf=yes';
+create index i_s on s (p);
+insert into sig select 'p', 'on', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select rownum as r, id from s where p >= '' using index i_s) x;
+select count (*), sum (cast (id as bigint)) from (select id from s where p >= '' using index i_s) x;
+drop index i_s on s;
+set system parameters 'index_build_parallel_leaf=no';
+create index i_s on s (p);
+insert into sig select 'p', 'off', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select rownum as r, id from s where p >= '' using index i_s) x;
+drop index i_s on s;
+select count (*), sum (cast (id as bigint)) from (select id from s where p >= '' using index none) x;
 
 -- unique: on id it builds, on k it fails with the violation and leaves no index
 insert into sig select 'unique id', 'heap', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select orderby_num () as r, id from s where id >= 0 using index none order by id limit 1000000000) x;
