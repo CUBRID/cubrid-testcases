@@ -14,7 +14,8 @@
  *    Case 3:  CASE under arithmetic, RANGE partitions
  *    Case 4:  CASE in a LIKE condition and under NOT, RANGE partitions
  *    Case 5:  a CASE over constants and a host variable still prunes to one partition
- *  Each case is checked against the same query over a table that is not partitioned.
+ *  Each case is checked against the same query over a table that is not partitioned, and the trace of
+ *  Case 5 shows the scan of one partition.
  */
 
 drop table if exists t_28561_h, t_28561_r, t_28561_n;
@@ -29,27 +30,31 @@ insert into t_28561_n values (1, 1, 'a'), (2, 2, 'b'), (3, 3, 'c'), (4, 1, 'd'),
 insert into t_28561_h select * from t_28561_n;
 insert into t_28561_r select * from t_28561_n;
 
--- Case 1: rows where c0 equals 1 when c1 is 1, else 2
+evaluate 'Case 1: simple CASE over another column, HASH partitions';
 select c0, c1 from t_28561_h where c0 = (case c1 when 1 then 1 else 2 end) order by 1, 2;
 select c0, c1 from t_28561_n where c0 = (case c1 when 1 then 1 else 2 end) order by 1, 2;
 
--- Case 2
+evaluate 'Case 2: searched CASE whose condition reads a column, HASH partitions';
 select c0, c1 from t_28561_h where c0 = (case when c1 > 1 then c1 else 4 end) order by 1, 2;
 select c0, c1 from t_28561_n where c0 = (case when c1 > 1 then c1 else 4 end) order by 1, 2;
 
--- Case 3
+evaluate 'Case 3: CASE under arithmetic, RANGE partitions';
 select c0, c1 from t_28561_r where c0 = (case c1 when 5 then 2 else c1 end) + 0 order by 1, 2;
 select c0, c1 from t_28561_n where c0 = (case c1 when 5 then 2 else c1 end) + 0 order by 1, 2;
 
--- Case 4
+evaluate 'Case 4: CASE in a LIKE condition and under NOT, RANGE partitions';
 select c0, c2 from t_28561_r where c0 = (case when c2 like 'a%' then 2 else 3 end) order by 1, 2;
 select c0, c2 from t_28561_n where c0 = (case when c2 like 'a%' then 2 else 3 end) order by 1, 2;
 select c0, c2 from t_28561_r where c0 = (case when not (c1 = 1) then 3 else 1 end) order by 1, 2;
 select c0, c2 from t_28561_n where c0 = (case when not (c1 = 1) then 3 else 1 end) order by 1, 2;
 
--- Case 5: a CASE over constants and a host variable
+evaluate 'Case 5: a CASE over constants and a host variable still prunes to one partition';
 prepare s from 'select c0, c1 from t_28561_r where c0 = (case when ? = 1 then 3 else 5 end)';
+-- the trace shows how many partitions of t_28561_r the scan reads
+set trace on;
 execute s using 1;
+show trace;
+set trace off;
 deallocate prepare s;
 
 drop table t_28561_h, t_28561_r, t_28561_n;
