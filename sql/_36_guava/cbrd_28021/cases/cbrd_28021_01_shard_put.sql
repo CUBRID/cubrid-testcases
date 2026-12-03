@@ -10,7 +10,11 @@
 -- read the same, so the shell testcase cbrd_28021_shard_put checks that the shards keep them together.
 -- Where the key is unique (id, (g, id desc), n, unique id, lk), the heap sorted by the key gives the same sum as
 -- well, so a build that is wrong both ways still fails. lk holds 14000 keys of about 2,950 bytes, over
--- DB_PAGESIZE / 8, so every key goes to the overflow key file, whose pages the shard workers mail to the leader.
+-- DB_PAGESIZE / 8, so every key goes to the overflow key file, whose pages the shard workers mail to the leader;
+-- its heap takes about 3,500 pages, over the 2,048 of parallel_index_build_page_threshold, so it builds in parallel
+-- too. g has 7 keys of about 21,400 rows each, whose OIDs go to the overflow OID pages, which the shard workers mail
+-- to the leader as well: the builds on (g) give one sum on and off, and the count and the sum of the ids of each key
+-- read through the index match those of the heap.
 
 drop table if exists s;
 drop table if exists sig;
@@ -66,6 +70,18 @@ set system parameters 'index_build_parallel_leaf=no';
 create index i_s on s (n);
 insert into sig select 'n', 'off', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select rownum as r, id from s where n >= 0 using index i_s) x;
 drop index i_s on s;
+
+-- g: seven keys, about 21,400 rows to a key, whose OIDs go to the overflow OID pages
+set system parameters 'index_build_parallel_leaf=yes';
+create index i_s on s (g);
+insert into sig select 'g', 'on', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select rownum as r, id from s where g >= 0 using index i_s) x;
+select g, count (*), sum (id) from (select g, id from s where g >= 0 using index i_s) x group by g order by g;
+drop index i_s on s;
+set system parameters 'index_build_parallel_leaf=no';
+create index i_s on s (g);
+insert into sig select 'g', 'off', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select rownum as r, id from s where g >= 0 using index i_s) x;
+drop index i_s on s;
+select g, count (*), sum (id) from (select g, id from s where g >= 0 using index none) x group by g order by g;
 
 -- k: two rows to a key, in two cases. The optimizer reads a range of a utf8_en_ci column from the heap; the ORDER BY
 -- with a LIMIT makes it read the index, in its order, which orderby_num numbers
