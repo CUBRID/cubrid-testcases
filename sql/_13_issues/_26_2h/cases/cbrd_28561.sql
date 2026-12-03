@@ -35,12 +35,13 @@ select c0, c1 from t_28561_h where c0 = (case c1 when 1 then 1 else 2 end) order
 select c0, c1 from t_28561_n where c0 = (case c1 when 1 then 1 else 2 end) order by 1, 2;
 
 evaluate 'Case 2: searched CASE whose condition reads a column, HASH partitions';
-select c0, c1 from t_28561_h where c0 = (case when c1 > 1 then c1 else 4 end) order by 1, 2;
-select c0, c1 from t_28561_n where c0 = (case when c1 > 1 then c1 else 4 end) order by 1, 2;
+-- the branches are constants: a branch that reads a column is no constant even before the fix
+select c0, c1 from t_28561_h where c0 = (case when c1 > 1 then 3 else 4 end) order by 1, 2;
+select c0, c1 from t_28561_n where c0 = (case when c1 > 1 then 3 else 4 end) order by 1, 2;
 
 evaluate 'Case 3: CASE under arithmetic, RANGE partitions';
-select c0, c1 from t_28561_r where c0 = (case c1 when 5 then 2 else c1 end) + 0 order by 1, 2;
-select c0, c1 from t_28561_n where c0 = (case c1 when 5 then 2 else c1 end) + 0 order by 1, 2;
+select c0, c1 from t_28561_r where c0 = (case c1 when 5 then 2 else 1 end) + 0 order by 1, 2;
+select c0, c1 from t_28561_n where c0 = (case c1 when 5 then 2 else 1 end) + 0 order by 1, 2;
 
 evaluate 'Case 4: CASE in a LIKE condition and under NOT, RANGE partitions';
 select c0, c2 from t_28561_r where c0 = (case when c2 like 'a%' then 2 else 3 end) order by 1, 2;
