@@ -333,4 +333,82 @@ cc
 dd     
 
 ===================================================
+    
+Case 9: NVL of the key next to an aggregate of the plain key column, in either order; result = 3 and z four times     
+
+===================================================
+count(distinct k_str)    max(nvl(k_str, 'z'))    
+3     z     
+
+Query plan:
+sscan
+    class: t_ils node[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ count(distinct t_ils.k_str), max(nvl(t_ils.k_str, 'z')) from t_ils t_ils
+===================================================
+count(distinct k_str)    max(nvl(k_str, 'z'))    
+3     z     
+
+===================================================
+max(nvl(k_str, 'z'))    count(distinct k_str)    
+z     3     
+
+Query plan:
+sscan
+    class: t_ils node[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ max(nvl(t_ils.k_str, 'z')), count(distinct t_ils.k_str) from t_ils t_ils
+===================================================
+max(nvl(k_str, 'z'))    count(distinct k_str)    
+z     3     
+
+===================================================
+    
+Case 10: an aggregate in a subquery belongs to the subquery and keeps the loose index scan; result = 3 and b twice, 3 and y twice     
+
+===================================================
+count(distinct k_str)    (select max(s_val) from t_sub)    
+3     b     
+
+Query plan:
+sscan
+    class: t_sub node[?]
+    cost:  ? card ?
+Query stmt:
+(select max(t_sub.s_val) from t_sub t_sub)
+Query plan:
+iscan
+    class: t_ils node[?]
+    index: i_ils_key (covers) (loose index scan on prefix ?)
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ count(distinct t_ils.k_str), (select max(t_sub.s_val) from t_sub t_sub) from t_ils t_ils
+===================================================
+count(distinct k_str)    (select max(s_val) from t_sub)    
+3     b     
+
+===================================================
+count(distinct k_str)    max(k_str)    
+3     y     
+
+Query plan:
+sscan
+    class: t_sub node[?]
+    cost:  ? card ?
+Query stmt:
+(select min(t_sub.s_val) from t_sub t_sub)
+Query plan:
+iscan
+    class: t_ils node[?]
+    index: i_ils_key (covers) (loose index scan on prefix ?)
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ count(distinct t_ils.k_str), max(t_ils.k_str) from t_ils t_ils having max(t_ils.k_str)>(select min(t_sub.s_val) from t_sub t_sub)
+===================================================
+count(distinct k_str)    max(k_str)    
+3     y     
+
+===================================================
 0
