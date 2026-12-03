@@ -18,8 +18,10 @@
  *    Case 9: the table it creates gets the collation of the set operation, from a COLLATE of an operand
  *    Case 10: CREATE VIEW and ALTER VIEW over a CTE or a derived table whose WHERE is false keep them queries, so
  *             the view can be read and shown (it kept "(null)" in their place, a statement no reader parses)
+ *    Case 11: ALTER VIEW ADD QUERY and CHANGE QUERY of such a set operation add and change a query of the view
+ *             (ADD QUERY added none, and CHANGE QUERY failed)
  */
-drop view if exists v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6;
+drop view if exists v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6, v28385_7;
 drop table if exists t28385;
 create table t28385 (a int, s varchar(10));
 insert into t28385 values (1, 'x'), (2, 'y'), (2, 'y');
@@ -105,6 +107,14 @@ select count (*) from v28385_6;
 alter view v28385_4 as with c as (select a, s from t28385 where 1 = 2) select a, s from c;
 select count (*) from v28385_4;
 
-drop view v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6;
+evaluate 'Case 11: ALTER VIEW ADD QUERY and CHANGE QUERY of such a set operation; result = 2 queries after ADD QUERY, 2 after CHANGE QUERY, then no row';
+create view v28385_7 as select a, s from t28385;
+alter view v28385_7 add query select a, s from t28385 where 1 = 2 union all select a, s from t28385 where 1 = 2;
+select vclass_name, count (vclass_def) from db_vclass where vclass_name = 'v28385_7' group by vclass_name;
+alter view v28385_7 change query 1 select a, s from t28385 where 1 = 2 union all select a, s from t28385 where 1 = 2;
+select vclass_name, count (vclass_def) from db_vclass where vclass_name = 'v28385_7' group by vclass_name;
+select count (*) from v28385_7;
+
+drop view v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6, v28385_7;
 drop table c28385_1, c28385_2, c28385_3, c28385_4, d28385, ci28385;
 drop table t28385;
