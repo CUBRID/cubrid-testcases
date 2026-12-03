@@ -12,9 +12,9 @@
  *  and their tokens. Case 5 runs an UPDATE shaped like that of Case 4 twice and shows the trace
  *  of the second run, whose plan comes from the plan cache, and its twin compiles the plan again.
  *  The output is the same with and without the change. A regression shows as output that differs
- *  from this answer file, or as a debug build that stops on the assert in heap_classrepr_pin_end ()
- *  when a representation that an execution lent is freed on another thread. The cases live in
- *  their own file because they need the large table r28583_pq.
+ *  from this answer file, or as a debug build that stops on the assert in
+ *  heap_classrepr_free_to_cache () when a representation that an execution lent is freed on
+ *  another thread. The cases live in their own file because they need the large table r28583_pq.
  *
  *  Coverage:
  *    Case 1:  GROUP BY over a parallel heap scan

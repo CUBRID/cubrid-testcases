@@ -9,7 +9,7 @@
  *  that brings the class record still go through the cache. The fix changes no result, so each
  *  case prints the rows its statements wrote, and the answer file is the same on a build without
  *  the fix. A regression shows as output that differs from this answer file, or as a debug build
- *  that stops on the assert in heap_classrepr_pin_end () when a representation that an execution
+ *  that stops on the assert in heap_classrepr_free_to_cache () when a representation that an execution
  *  lent is freed on another thread. cbrd_28583_parallel holds the cases with parallel plans.
  *
  *  Coverage:
