@@ -1,0 +1,123 @@
+===================================================
+0
+===================================================
+    
+Case 1: CREATE TABLE with a table-level foreign key to a non-key column fails with -920     
+
+===================================================
+Error:-920
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 2: CREATE TABLE with a column-level REFERENCES to a non-key column fails with -920     
+
+===================================================
+Error:-920
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 3: ALTER TABLE adding a foreign key to a non-key column fails with -920     
+
+===================================================
+0
+===================================================
+Error:-920
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 4: CREATE TABLE stores a composite foreign key that pairs x with b and y with c     
+
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t28532_4     CREATE TABLE [t28532_4] ([b] INTEGER NOT NULL, [c] CHARACTER VARYING(10) NOT NULL, [x] INTEGER, [y] CHARACTER VARYING(10),  CONSTRAINT [pk_t28532_4_b_c] PRIMARY KEY  ([b], [c]),  CONSTRAINT [fk_t28532_4_x_y] FOREIGN KEY  ([x], [y]) REFERENCES [dba.t28532_4] ([b], [c]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 5: a row that refers to an existing parent row is inserted     
+
+===================================================
+1
+===================================================
+1
+===================================================
+b    c    x    y    
+1     one     null     null     
+2     two     1     one     
+
+===================================================
+    
+Case 6: ALTER TABLE stores a composite foreign key that pairs x with b and y with c     
+
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t28532_6     CREATE TABLE [t28532_6] ([b] INTEGER NOT NULL, [c] CHARACTER VARYING(10) NOT NULL, [x] INTEGER, [y] CHARACTER VARYING(10),  CONSTRAINT [pk_t28532_6_b_c] PRIMARY KEY  ([b], [c]),  CONSTRAINT [fk_t28532_6_x_y] FOREIGN KEY  ([x], [y]) REFERENCES [dba.t28532_6] ([b], [c]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 7: CREATE TABLE with an INTEGER column referencing a VARCHAR key column fails with -921     
+
+===================================================
+Error:-921
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 8: ALTER TABLE with an INTEGER column referencing a VARCHAR key column fails with -921     
+
+===================================================
+0
+===================================================
+Error:-921
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 9: CREATE TABLE with a column referencing a key column of another collation fails with -921     
+
+===================================================
+Error:-921
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 10: CREATE TABLE stores a three-column foreign key that pairs f1 with p1, f2 with p2 and f3 with p3     
+
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t28532_10     CREATE TABLE [t28532_10] ([p1] INTEGER NOT NULL, [p2] CHARACTER VARYING(10) NOT NULL, [p3] DATE NOT NULL, [f1] INTEGER, [f2] CHARACTER VARYING(10), [f3] DATE,  CONSTRAINT [pk_t28532_10_p1_p2_p3] PRIMARY KEY  ([p1], [p2], [p3]),  CONSTRAINT [fk_t28532_10_f3_f1_f2] FOREIGN KEY  ([f1], [f2], [f3]) REFERENCES [dba.t28532_10] ([p1], [p2], [p3]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 11: CREATE TABLE stores a foreign key (b, c) that overlaps the primary key (a, b) and pairs b with a and c with b     
+
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t28532_11     CREATE TABLE [t28532_11] ([a] INTEGER NOT NULL, [b] INTEGER NOT NULL, [c] INTEGER,  CONSTRAINT [pk_t28532_11_a_b] PRIMARY KEY  ([a], [b]),  CONSTRAINT [fk_t28532_11_b_c] FOREIGN KEY  ([b], [c]) REFERENCES [dba.t28532_11] ([a], [b]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+0

@@ -1,0 +1,973 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+300000
+===================================================
+0
+===================================================
+300000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+    
+R1: ORDER BY view, select-list subquery reference and FROM reference (expected 3,2,1)     
+
+===================================================
+g1    g2    max(x.a)    
+3,2,1     x,y,z     3     
+
+===================================================
+g    a    b    
+3,2,1     1     z     
+3,2,1     2     y     
+3,2,1     3     x     
+
+===================================================
+    
+R2: an ORDER BY view read only by COUNT(*) in two subqueries (expected 3, 3)     
+
+===================================================
+0
+===================================================
+(select count(*) from v_27351_ordc v1)    (select count(*) from v_27351_ordc v2)    
+3     3     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      TABLE SCAN (v?)
+
+  rewritten query: (select ?, max(v?.b) from [dba.t_?_ord] v? group by v?.a order by ? desc )
+
+  TABLE SCAN (v?)
+
+  rewritten query: (select count(*) from (select ?, max(v?.b) from [dba.t_?_ord] v? group by v?.a order by ? desc ) v? (?))
+
+  TABLE SCAN (v?)
+
+  rewritten query: (select count(*) from (select ?, max(v?.b) from [dba.t_?_ord] v? group by v?.a order by ? desc ) v? (?))
+
+  TABLE SCAN (db_root)
+
+  rewritten query: select (select count(*) from (select ?, max(v?.b) from [dba.t_?_ord] v? group by v?.a order by ? desc ) v? (?)), (select count(*) from (select ?, max(v?.b) from [dba.t_?_ord] v? group by v?.a order by ? desc ) v? (?)) from db_root db_root
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+R3: view read by an uncorrelated subquery inside a derived table (expected 1000, 500500)     
+
+===================================================
+0
+===================================================
+count(*)    sum(x.c)    
+1000     500500     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (a)
+
+  rewritten query: (select a.l_suppkey from [dba.t_?_li] a where (a.l_shipdate>= ?:?  and a.l_shipdate< ?:? ) group by a.l_suppkey)
+
+  TABLE SCAN (r)
+
+  rewritten query: (select count(*) from (select ? from [dba.t_?_li] r where (r.l_shipdate>= ?:?  and r.l_shipdate< ?:? ) group by r.l_suppkey) r (?))
+
+  SORT (distinct)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (s?)
+      INDEX SCAN (s?.pk_t_?_su_s_suppkey) (key range: s?.s_suppkey=s?.s_suppkey, key filter: (s?.s_suppkey<=(select count(*) from (select ? from [dba.t_?_li] r where (r.l_shipdate>= ?:?  and r.l_shipdate< ?:? ) group by r.l_suppkey) r (?))), covered: true)
+
+  rewritten query: (select /*+ ORDERED USE_NL */ distinct s?.s_suppkey from [dba.t_?_su] s?, [dba.t_?_su] s? where s?.s_suppkey=s?.s_suppkey and (s?.s_suppkey<=(select count(*) from (select ? from [dba.t_?_li] r where (r.l_shipdate>= ?:?  and r.l_shipdate< ?:? ) group by r.l_suppkey) r (?))))
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (x)
+    TABLE SCAN (a)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN PARALLEL(?) */ count(*), sum(x.c) from (select a.l_suppkey from [dba.t_?_li] a where (a.l_shipdate>= ?:?  and a.l_shipdate< ?:? ) group by a.l_suppkey) a (supplier_no), (select /*+ ORDERED USE_NL */ distinct s?.s_suppkey as [c] from [dba.t_?_su] s?, [dba.t_?_su] s? where s?.s_suppkey=s?.s_suppkey and (s?.s_suppkey<=(select count(*) from (select ? from [dba.t_?_li] r where (r.l_shipdate>= ?:?  and r.l_shipdate< ?:? ) group by r.l_suppkey) r (?)))) x (c) where a.supplier_no=x.c
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_li), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_su), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(x.c)    
+1000     500500     
+
+===================================================
+    
+R4: an error of the shared view body shows although the outer table is empty     
+
+===================================================
+Error:-539
+===================================================
+    
+R5: IN subquery under OR run again by the workers of a parallel scan (expected the same as PARALLEL(0))     
+
+===================================================
+count(*)    sum(t.x)    
+300000     14399278     
+
+===================================================
+count(*)    sum(t.x)    
+300000     14399278     
+
+===================================================
+    
+R6: scalar subquery in a condition pushed into the input of a hash join (expected the same as PARALLEL(0))     
+
+===================================================
+count(*)    sum(t.x)    
+259792     14158024     
+
+===================================================
+count(*)    sum(t.x)    
+259792     14158024     
+
+===================================================
+    
+R7: scalar subquery alone in the select list run by the workers of a parallel scan (expected no NULL)     
+
+===================================================
+k    sq    s    
+0     13304     13205     
+0     13304     13205     
+0     13304     13205     
+1     13304     13168     
+1     13304     13168     
+1     13304     13168     
+2     13304     13201     
+2     13304     13201     
+2     13304     13201     
+
+===================================================
+k    sq    s    
+0     13304     13205     
+0     13304     13205     
+0     13304     13205     
+1     13304     13168     
+1     13304     13168     
+1     13304     13168     
+2     13304     13201     
+2     13304     13201     
+2     13304     13201     
+
+===================================================
+    
+R8: XASL cache, a query sharing a view and then a query reading two views that differ in a constant     
+
+===================================================
+count(*)    sum(a.s)    sum(b.s)    
+10     495450     495450     
+
+===================================================
+count(*)    sum(a.s)    sum(b.s)    
+10     495450     95050     
+
+===================================================
+count(*)    sum(a.s)    sum(b.s)    
+10     95050     495450     
+
+===================================================
+    
+R9: SQL PREPARE with host variables, each EXECUTE uses the plan cached at PREPARE and returns the rows of its value     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(o.s)    sum(i.s)    
+10     495450     495450     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (o)
+
+  rewritten query: (select sum(o.x), o.k from [dba.t_?_hv] o where (o.x> ?:? ) group by o.k)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    TABLE SCAN (i)
+
+  rewritten query: select count(*), sum(o.s), sum(i.s) from (select sum(o.x), o.k from [dba.t_?_hv] o where (o.x> ?:? ) group by o.k) o (s, k), (select sum(i.x), i.k from [dba.t_?_hv] i where (i.x> ?:? ) group by i.k) i (s, k) where o.k=i.k and o.s+i.s> ?:? 
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_hv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+count(*)    sum(o.s)    sum(i.s)    
+10     495450     495450     
+
+===================================================
+1
+===================================================
+count(*)    sum(o.s)    sum(i.s)    
+5     248850     248850     
+
+===================================================
+1
+===================================================
+id    miss    
+2     0     
+3     0     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(o.s)    sum(i.s)    
+1     49320     49320     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (o)
+
+  rewritten query: (select sum(o.x), o.k from [dba.t_?_hv] o where o.k= ?:?  and (o.x> ?:? ) group by o.k)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (o)
+    TABLE SCAN (i)
+
+  rewritten query: select count(*), sum(o.s), sum(i.s) from (select sum(o.x), o.k from [dba.t_?_hv] o where o.k= ?:?  and (o.x> ?:? ) group by o.k) o (s, k), (select sum(i.x), i.k from [dba.t_?_hv] i where i.k= ?:?  and (i.x> ?:? ) group by i.k) i (s, k) where o.k=i.k
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_hv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(o.s)    sum(i.s)    
+1     49410     49410     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(o.s)    sum(i.s)    
+1     49320     49320     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (o)
+
+  rewritten query: (select sum(o.x), o.k from [dba.t_?_hv] o where o.k= ?:?  and (o.x> ?:? ) group by o.k)
+
+  SORT (group by)
+    TABLE SCAN (i)
+
+  rewritten query: (select sum(i.x), i.k from [dba.t_?_hv] i where i.k= ?:?  and (i.x> ?:? ) group by i.k)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (o)
+    TABLE SCAN (i)
+
+  rewritten query: select count(*), sum(o.s), sum(i.s) from (select sum(o.x), o.k from [dba.t_?_hv] o where o.k= ?:?  and (o.x> ?:? ) group by o.k) o (s, k), (select sum(i.x), i.k from [dba.t_?_hv] i where i.k= ?:?  and (i.x> ?:? ) group by i.k) i (s, k)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_hv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_hv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(o.s)    sum(i.s)    
+1     49320     49410     
+
+===================================================
+0
+===================================================
+    
+R10: constants differing only in case under a case-insensitive session collation, or in a trailing space     
+
+===================================================
+0
+===================================================
+0
+===================================================
+c    n    s    c    n    s    
+X     2     3     x     3     60     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (a)
+
+  rewritten query: (select a.c, count(*), sum(a.x) from [dba.t_?_cl] a where a.c= ?:?  group by a.c)
+
+  SORT (group by)
+    TABLE SCAN (b)
+
+  rewritten query: (select b.c, count(*), sum(b.x) from [dba.t_?_cl] b where b.c= ?:?  group by b.c)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ PARALLEL(?) */ a.c, a.n, a.s, b.c, b.n, b.s from (select a.c, count(*), sum(a.x) from [dba.t_?_cl] a where a.c= ?:?  group by a.c) a (c, n, s), (select b.c, count(*), sum(b.x) from [dba.t_?_cl] b where b.c= ?:?  group by b.c) b (c, n, s)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_cl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_cl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+c    n    s    c    n    s    
+x     3     60     x     3     60     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (a)
+
+  rewritten query: (select a.c, count(*), sum(a.x) from [dba.t_?_cl] a where a.c= ?:?  group by a.c)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ PARALLEL(?) */ a.c, a.n, a.s, b.c, b.n, b.s from (select a.c, count(*), sum(a.x) from [dba.t_?_cl] a where a.c= ?:?  group by a.c) a (c, n, s), (select b.c, count(*), sum(b.x) from [dba.t_?_cl] b where b.c= ?:?  group by b.c) b (c, n, s)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_cl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+c    n    c    n    
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (a)
+
+  rewritten query: (select a.c, count(*) from [dba.t_?_cl] a where a.c= ?:?  group by a.c)
+
+  SORT (group by)
+    TABLE SCAN (b)
+
+  rewritten query: (select b.c, count(*) from [dba.t_?_cl] b where b.c= ?:?  group by b.c)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ PARALLEL(?) */ a.c, a.n, b.c, b.n from (select a.c, count(*) from [dba.t_?_cl] a where a.c= ?:?  group by a.c) a (c, n), (select b.c, count(*) from [dba.t_?_cl] b where b.c= ?:?  group by b.c) b (c, n)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_cl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_cl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+R11: a statement not prepared for a long string constant, executed with two values (expected 301 10 495450 495450 then 301 5 248850 248850, shared)     
+
+===================================================
+0
+===================================================
+0
+===================================================
+l    count(*)    sum(a.s)    sum(b.s)    
+301     10     495450     495450     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (a)
+
+  rewritten query: (select a.k, sum(a.x) from [dba.t_?_hv] a where (a.x> ?:? ) group by a.k)
+
+  SORT (order by)
+    SORT (group by)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (a)
+        TABLE SCAN (b)
+
+  rewritten query: select  char_length( concat( cast(a.k as varchar), 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')), count(*), sum(a.s), sum(b.s) from (select a.k, sum(a.x) from [dba.t_?_hv] a where (a.x> ?:? ) group by a.k) a (k, s), (select sum(b.x), b.k from [dba.t_?_hv] b where (b.x> ?:? ) group by b.k) b (s, k) where a.k=b.k and a.s+b.s> ?:?  group by  char_length( concat( cast(a.k as varchar), 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_hv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+l    count(*)    sum(a.s)    sum(b.s)    
+301     5     248850     248850     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (a)
+
+  rewritten query: (select a.k, sum(a.x) from [dba.t_?_hv] a where (a.x> ?:? ) group by a.k)
+
+  SORT (order by)
+    SORT (group by)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (a)
+        TABLE SCAN (b)
+
+  rewritten query: select  char_length( concat( cast(a.k as varchar), 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')), count(*), sum(a.s), sum(b.s) from (select a.k, sum(a.x) from [dba.t_?_hv] a where (a.x> ?:? ) group by a.k) a (k, s), (select sum(b.x), b.k from [dba.t_?_hv] b where (b.x> ?:? ) group by b.k) b (s, k) where a.k=b.k and a.s+b.s> ?:?  group by  char_length( concat( cast(a.k as varchar), 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_hv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+R12: references in a subquery with the QUERY_CACHE hint and outside it, reading other columns (expected 3012, 201)     
+
+===================================================
+0
+===================================================
+sub_sum    outer_max_b    
+3012     201     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (va)
+
+  rewritten query: (select max(va.a) from [dba.t_?_qc] va group by va.id)
+
+  SORT (group by)
+    TABLE SCAN (vb)
+
+  rewritten query: (select max(vb.c) from [dba.t_?_qc] vb group by vb.id)
+
+  SORT (group by)
+    TABLE SCAN (vc)
+
+  rewritten query: (select max(vc.b) from [dba.t_?_qc] vc group by vc.id)
+
+  TABLE SCAN (vc)
+
+  rewritten query: (select max(vc.b) from (select max(vc.b) from [dba.t_?_qc] vc group by vc.id) vc (b))
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (va)
+    TABLE SCAN (vb)
+
+  rewritten query: (select /*+ QUERY_CACHE */ max(va.a)+max(vb.c) from (select max(va.a) from [dba.t_?_qc] va group by va.id) va (a), (select max(vb.c) from [dba.t_?_qc] vb group by vb.id) vb (c))
+
+  TABLE SCAN (db_root)
+
+  rewritten query: select (select /*+ QUERY_CACHE */ max(va.a)+max(vb.c) from (select max(va.a) from [dba.t_?_qc] va group by va.id) va (a), (select max(vb.c) from [dba.t_?_qc] vb group by vb.id) vb (c)), (select max(vc.b) from (select max(vc.b) from [dba.t_?_qc] vc group by vc.id) vc (b)) from db_root db_root
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_?_qc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_?_qc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_?_qc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+R13: a CTE with the INLINE hint read twice whose body reads a view (expected 3, then 1,1,2,2,3,3, then 3)     
+
+===================================================
+count(*)    
+3     
+
+===================================================
+a    
+1     
+1     
+2     
+2     
+3     
+3     
+
+===================================================
+count(*)    
+3     
+
+===================================================
+    
+R14: analytic functions read only by references other than the first (expected the rows of the last query)     
+
+===================================================
+0
+===================================================
+k    rn    rn    
+1     12     12     
+2     8     8     
+3     7     7     
+4     6     6     
+5     5     5     
+6     4     4     
+7     3     3     
+8     2     2     
+9     1     1     
+10     11     11     
+11     10     10     
+12     9     9     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (a.pk_t_?_su_s_suppkey) (key range: (a.s_suppkey<= ?:? ))
+
+  rewritten query: (select a.s_suppkey, row_number() over (order by ? desc ) from [dba.t_?_su] a where (a.s_suppkey<= ?:? ))
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (a)
+        TABLE SCAN (b)
+      TABLE SCAN (c)
+
+  rewritten query: select /*+ PARALLEL(?) */ a.k, b.rn, c.rn from (select a.s_suppkey from [dba.t_?_su] a where (a.s_suppkey<= ?:? )) a (k), (select row_number() over (order by b.s_name desc ), b.s_suppkey from [dba.t_?_su] b where (b.s_suppkey<= ?:? )) b (rn, k), (select row_number() over (order by c.s_name desc ), c.s_suppkey from [dba.t_?_su] c where (c.s_suppkey<= ?:? )) c (rn, k) where a.k=b.k and b.k=c.k order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+k    rn    rk    
+1     12     4     
+2     8     4     
+3     7     4     
+4     6     3     
+5     5     3     
+6     4     3     
+7     3     2     
+8     2     2     
+9     1     2     
+10     11     1     
+11     10     1     
+12     9     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (a.pk_t_?_su_s_suppkey) (key range: (a.s_suppkey<= ?:? ))
+
+  rewritten query: (select a.s_suppkey, row_number() over (order by ? desc ), rank() over (partition by ? order by ? desc ), ( mod(a.s_suppkey, ?)) from [dba.t_?_su] a where (a.s_suppkey<= ?:? ))
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (a)
+        TABLE SCAN (b)
+      TABLE SCAN (c)
+
+  rewritten query: select /*+ PARALLEL(?) */ a.k, b.rn, c.rk from (select a.s_suppkey from [dba.t_?_su] a where (a.s_suppkey<= ?:? )) a (k), (select row_number() over (order by b.s_name desc ), b.s_suppkey from [dba.t_?_su] b where (b.s_suppkey<= ?:? )) b (rn, k), (select rank() over (partition by ? order by ? desc ), c.s_suppkey, ( mod(c.s_suppkey, ?)) from [dba.t_?_su] c where (c.s_suppkey<= ?:? )) c (rk, k) where a.k=b.k and b.k=c.k order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.t_?_su.pk_t_?_su_s_suppkey), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+          ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+k    rn    rk    
+1     12     4     
+2     8     4     
+3     7     4     
+4     6     3     
+5     5     3     
+6     4     3     
+7     3     2     
+8     2     2     
+9     1     2     
+10     11     1     
+11     10     1     
+12     9     1     
+
+===================================================
+    
+R15: class-type first column with an analytic function (expected 98, 1:1,2:2,3:3,4:4, then 8, 1,2,3,4)     
+
+===================================================
+(select count(obj)+max(k)+max(x) from v_27351_objan v1)    (select group_concat( cast(k as varchar)||':'|| cast(rn as varchar) order by 1) from v_27351_objan v2)    
+98     1:1,2:2,3:3,4:4     
+
+===================================================
+(select count(obj)+max(k) from v_27351_objan v1)    (select group_concat( cast(rn as varchar) order by 1) from v_27351_objan v2)    
+8     1,2,3,4     
+
+===================================================
+    
+R16: inline view with a class-type first column and an analytic function (expected rn = k)     
+
+===================================================
+k    rn    
+1     1     
+2     2     
+3     3     
+4     4     
+
+===================================================
+k    rn    x    
+1     1     90     
+2     2     80     
+3     3     70     
+4     4     60     
+
+===================================================
+k    rn    obj.id    
+1     1     1     
+2     2     2     
+3     3     3     
+4     4     4     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
