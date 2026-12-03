@@ -382,8 +382,9 @@ drop table t_28019_d, t_28019_e;
 
 -- an empty operand stays a query until the set operation folds it, whether it is in parentheses at the top of a
 -- statement, in a derived table or a nested set operation whose operands are all empty (CBRD-28242): it tells its
--- collation, so the rows are compared in utf8_bin and the duplicate 'a' is removed, as in the twins. The rows of a
--- derived table are ordered by their bytes, those of the statement without ORDER BY come in the order of the table
+-- collation, so the rows are compared in utf8_bin and the duplicate 'a' is removed, as in the twins. The queries
+-- over a derived table order the rows by their bytes, and the statement without ORDER BY prints them in the order
+-- in which the duplicate elimination sorts them, also by their bytes
 evaluate 'Case 33: an empty operand by the literal FALSE tells its collation; result = A, a, b for each query and its twin';
 (select c collate utf8_bin from t_ci where false) union select c from t_ci;
 (select c collate utf8_bin from t_ci where length (c) > 100) union select c from t_ci order by 1;

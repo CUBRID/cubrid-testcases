@@ -62,8 +62,8 @@ evaluate 'Case 4: a UNION removes the duplicates in the collation of the empty o
 -- t28242_ci is utf8_en_ci, in which 'a' and 'A' of t28242_bin are the same
 select count(*) from (with c as (select s from t28242_ci where 1 = 0) (select s x from c) union (select s from t28242_bin)) u;
 select count(*) from (with c as (select s from t28242_ci where rand() < 0) (select s x from c) union (select s from t28242_bin)) u;
-select count(*) from ((select s x from t28242_bin) union (select s from t28242_ci where 1 = 0)) u;
-select count(*) from ((select s x from t28242_bin) union (select s from t28242_ci where rand() < 0)) u;
+select count(*) from (with c as (select s from t28242_ci where 1 = 0) (select s x from t28242_bin) union (select s from c)) u;
+select count(*) from (with c as (select s from t28242_ci where rand() < 0) (select s x from t28242_bin) union (select s from c)) u;
 
 evaluate 'Case 5: the empty operand is a set operation of empty operands';
 select count(*) from ((select s x from t28242_d where 1 = 0 union select s from t28242_d where 1 = 0) union (select s from t28242_d)) u;
