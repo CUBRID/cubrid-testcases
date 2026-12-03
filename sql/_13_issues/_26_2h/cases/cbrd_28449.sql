@@ -9,9 +9,20 @@
  *  The fix takes these terms as inexact, while integer, DOUBLE, MONETARY and string constants, and operands
  *  that fit in FLOAT, still let the ORDER BY be dropped.
  *
+ *  The other direction has the same cause. A FLOAT column compared with 16777217 reads the literal as the
+ *  FLOAT value 16777216, and a DOUBLE column reads 9007199254740993 as 9007199254740992, but the rewriter
+ *  copied the literal itself into the other terms on the column. A literal of another type than a numeric
+ *  column also changed the type that the other terms compare in. The fix puts the literal cast to the
+ *  column type into the other terms, and the literal inside that cast is still auto-parameterized, so
+ *  statements that differ only in the literal share a plan and still return their own rows. A constant of
+ *  another type that is not a literal, such as a cast, no longer replaces the column, so the ORDER BY on
+ *  the column stays.
+ *
  *  Each case prints the rows and the trace, whose rewritten query shows whether the ORDER BY is still there.
  *  A query whose ORDER BY is dropped selects only values that are equal on every result row, so its rows do
- *  not depend on the output order.
+ *  not depend on the output order. Cases 11 to 16 print the rows, and the plan of some queries, whose
+ *  rewritten query shows the cast that replaced the column. Each query whose column is replaced is followed
+ *  by its twin on f + 0, d + 0 or i + 0, which is not replaced.
  *
  *  Coverage:
  *    Case 1:  INT expression = FLOAT constant keeps the ORDER BY, Jira Q1 and Q2
@@ -20,10 +31,18 @@
  *    Case 4:  INT column = FLOAT constant is not replaced by the constant and keeps the ORDER BY, Jira Q3 and Q4
  *    Case 5:  NUMERIC(10,2) column = FLOAT constant is not replaced by the constant, Jira Q5
  *    Case 6:  INT expression compared with an integer, DOUBLE, MONETARY or string constant still drops the ORDER BY
- *    Case 7:  SMALLINT and NUMERIC(6,2) = FLOAT constant and NUMERIC(10,2) = DOUBLE constant still drop the ORDER BY
+ *    Case 7:  SMALLINT expression = FLOAT constant still drops the ORDER BY, while a NUMERIC(6,2) column = cast to FLOAT
+ *             and a NUMERIC(10,2) column = cast to DOUBLE, constants of another type that are not literals, keep it
  *    Case 8:  host variable with recompile - a FLOAT bind keeps the ORDER BY, other bind types drop it
- *    Case 9:  host variable without recompile - the plan of one bind type is not reused for another
+ *    Case 9:  host variable without recompile - the plan of one bind type is not reused for another, the trace
+ *             of a FLOAT bind keeps the ORDER BY and the trace of an integer bind drops it
  *    Case 10: UPDATE and DELETE do not replace the column by the FLOAT constant
+ *    Case 11: FLOAT column = integer literal that FLOAT rounds - the other terms read the column as the FLOAT value
+ *    Case 12: DOUBLE column = BIGINT literal that DOUBLE rounds - the other terms read the column as the DOUBLE value
+ *    Case 13: FLOAT column = integer literal that FLOAT holds - the column is still replaced, with the same rows
+ *    Case 14: numeric column = literal of another type - the other terms still compare in the type of the column
+ *    Case 15: statements that differ only in the literal, without recompile - each returns its own row
+ *    Case 16: UPDATE and DELETE on a FLOAT column = integer literal that FLOAT rounds change no row
  */
 
 drop view if exists vx;
@@ -82,7 +101,7 @@ show trace;
 select i + 0 from tx where i + 0 = '16777217' order by 1 desc;
 show trace;
 
-evaluate 'Case 7: SMALLINT and NUMERIC(6,2) = FLOAT and NUMERIC(10,2) = DOUBLE still drop the ORDER BY';
+evaluate 'Case 7: SMALLINT expression = FLOAT drops the ORDER BY, NUMERIC columns = a cast of another type keep it';
 select abs (s) from tx where abs (s) = cast (1 as float) order by 1 desc;
 show trace;
 select m from tx where m = cast (1234.56 as float) order by 1 desc;
@@ -103,12 +122,15 @@ execute st using '16777216';
 show trace;
 deallocate prepare st;
 
-evaluate 'Case 9: host variable without recompile - the plan of one bind type is not reused for another';
+evaluate 'Case 9: host variable without recompile - the plan of one bind type is not reused for another; result = FLOAT bind sorts, integer bind skips the sort';
 -- unlike Case 8, no recompile: this case checks the cached plan path across bind types
 prepare st2 from 'select i + 0, id from tx where i + 0 = ? order by 1 desc, 2';
 execute st2 using 16777216;
+show trace;
 execute st2 using 16777216.0f;
+show trace;
 execute st2 using 16777216;
+show trace;
 deallocate prepare st2;
 set trace off;
 
@@ -120,7 +142,59 @@ create table ts as select * from tx;
 delete from ts where n = cast (16777216 as float) and n <> 16777216;
 select id from ts order by id;
 
+drop table if exists tr;
+create table tr (id int primary key, f float, d double, i int, v varchar(10));
+insert into tr values (1, 16777216, 9007199254740992, 1, 'a'), (2, 1000, 1000, 2, 'a'), (3, 0.5, 0.5, 5, 'a'), (5, 16777220, 9007199254740994, 7, 'a');
+
+evaluate 'Case 11: FLOAT column = integer literal that FLOAT rounds; result = 0 rows, then row 1';
+--@queryplan
+select f, id from tr where f = 16777217 and f <> 16777216 order by id;
+select f, id from tr where f + 0 = 16777217 and f <> 16777216 order by id;
+--@queryplan
+select f, id from tr where f = 16777217 and f = 16777216 order by id;
+select f, id from tr where f + 0 = 16777217 and f = 16777216 order by id;
+
+evaluate 'Case 12: DOUBLE column = BIGINT literal that DOUBLE rounds; result = 0 rows, then row 1';
+--@queryplan
+select d, id from tr where d = 9007199254740993 and d <> 9007199254740992 order by id;
+select d, id from tr where d + 0 = 9007199254740993 and d <> 9007199254740992 order by id;
+select d, id from tr where d = 9007199254740993 and d = 9007199254740992 order by id;
+select d, id from tr where d + 0 = 9007199254740993 and d = 9007199254740992 order by id;
+
+evaluate 'Case 13: FLOAT column = integer literal that FLOAT holds is still replaced; result = 0 rows, then row 2';
+--@queryplan
+select f, id from tr where f = 1000 and f <> 1000 order by id;
+select f, id from tr where f + 0 = 1000 and f <> 1000 order by id;
+--@queryplan
+select f, id from tr where f = 1000 and f = 1000 order by id;
+select f, id from tr where f + 0 = 1000 and f = 1000 order by id;
+
+evaluate 'Case 14: numeric column = literal of another type keeps the type of the other terms; result = 0 rows, row 3, row 3, 0 rows';
+--@queryplan
+select f, id from tr where f = 0.5e0 and f <> 0.50000001 order by id;
+select f, id from tr where f + 0 = 0.5e0 and f <> 0.50000001 order by id;
+select f, id from tr where f = 0.5e0 and f = 0.50000001 order by id;
+select f, id from tr where f + 0 = 0.5e0 and f = 0.50000001 order by id;
+--@queryplan
+select i, id from tr where i = 5e0 and i <> 5.00000000000000000001 order by id;
+select i, id from tr where i + 0 = 5e0 and i <> 5.00000000000000000001 order by id;
+select i, id from tr where i = 5e0 and i = 5.00000000000000000001 order by id;
+select i, id from tr where i + 0 = 5e0 and i = 5.00000000000000000001 order by id;
+
+evaluate 'Case 15: statements that differ only in the literal share a plan and each returns its own row; result = row 1, row 5, row 1';
+-- no recompile: the second and third statements reuse the cached plan of the first
+select f, id from tr where f = 16777217 and id = cast (f as int) - 16777215;
+select f, id from tr where f = 16777219 and id = cast (f as int) - 16777215;
+select f, id from tr where f = 16777217 and id = cast (f as int) - 16777215;
+
+evaluate 'Case 16: UPDATE and DELETE on a FLOAT column = integer literal that FLOAT rounds change no row';
+update tr set v = 'u' where f = 16777217 and f <> 16777216;
+select id, v from tr order by id;
+delete from tr where f = 16777217 and f <> 16777216;
+select id, f from tr order by id;
+
 drop view vx;
 drop table tx;
 drop table tn;
 drop table ts;
+drop table tr;

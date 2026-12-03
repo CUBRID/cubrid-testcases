@@ -341,7 +341,7 @@ Trace Statistics:
 
 ===================================================
     
-Case 7: SMALLINT and NUMERIC(6,2) = FLOAT and NUMERIC(10,2) = DOUBLE still drop the ORDER BY     
+Case 7: SMALLINT expression = FLOAT drops the ORDER BY, NUMERIC columns = a cast of another type keep it     
 
 ===================================================
 abs(s)    
@@ -372,13 +372,15 @@ m
 trace    
 
 Query Plan:
-  TABLE SCAN (dba.tx)
+  SORT (order by)
+    TABLE SCAN (dba.tx)
 
-  rewritten query: select [dba.tx].m from [dba.tx] [dba.tx] where [dba.tx].m= cast(?.? as float)
+  rewritten query: select [dba.tx].m from [dba.tx] [dba.tx] where [dba.tx].m= cast(?.? as float) order by ? desc 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -390,13 +392,15 @@ n
 trace    
 
 Query Plan:
-  TABLE SCAN (dba.tx)
+  SORT (order by)
+    TABLE SCAN (dba.tx)
 
-  rewritten query: select [dba.tx].n from [dba.tx] [dba.tx] where [dba.tx].n= cast(? as double)
+  rewritten query: select [dba.tx].n from [dba.tx] [dba.tx] where [dba.tx].n= cast(? as double) order by ? desc 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -484,7 +488,7 @@ Trace Statistics:
 0
 ===================================================
     
-Case 9: host variable without recompile - the plan of one bind type is not reused for another     
+Case 9: host variable without recompile - the plan of one bind type is not reused for another; result = FLOAT bind sorts, integer bind skips the sort     
 
 ===================================================
 0
@@ -493,14 +497,39 @@ i+0    id
 16777216     1     
 
 ===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tx.pk_tx_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
 i+0    id    
 16777217     2     
 16777217     3     
 16777216     1     
 
 ===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
 i+0    id    
 16777216     1     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tx.pk_tx_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
 
 ===================================================
 0
@@ -528,6 +557,208 @@ id    v
 id    
 1     
 
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+    
+Case 11: FLOAT column = integer literal that FLOAT rounds; result = 0 rows, then row 1     
+
+===================================================
+f    id    
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.f, tr.id from tr tr where ( cast(? as float))<>? and tr.f= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+f    id    
+
+===================================================
+f    id    
+16777216.0     1     
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.f, tr.id from tr tr where ( cast(? as float))=? and tr.f= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+f    id    
+16777216.0     1     
+
+===================================================
+    
+Case 12: DOUBLE column = BIGINT literal that DOUBLE rounds; result = 0 rows, then row 1     
+
+===================================================
+d    id    
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.d, tr.id from tr tr where ( cast(? as double))<>? and tr.d= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+d    id    
+
+===================================================
+d    id    
+9.007199e+15     1     
+
+===================================================
+d    id    
+9.007199e+15     1     
+
+===================================================
+    
+Case 13: FLOAT column = integer literal that FLOAT holds is still replaced; result = 0 rows, then row 2     
+
+===================================================
+f    id    
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.f, tr.id from tr tr where ( cast(? as float))<>? and tr.f= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+f    id    
+
+===================================================
+f    id    
+1000.0     2     
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.f, tr.id from tr tr where ( cast(? as float))=? and tr.f= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+f    id    
+1000.0     2     
+
+===================================================
+    
+Case 14: numeric column = literal of another type keeps the type of the other terms; result = 0 rows, row 3, row 3, 0 rows     
+
+===================================================
+f    id    
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.f, tr.id from tr tr where ( cast(?.?e? as float))<>?.? and tr.f= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+f    id    
+
+===================================================
+f    id    
+0.5     3     
+
+===================================================
+f    id    
+0.5     3     
+
+===================================================
+i    id    
+5     3     
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.i, tr.id from tr tr where ( cast(?e? as integer))<>?.? and tr.i= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+i    id    
+5     3     
+
+===================================================
+i    id    
+
+===================================================
+i    id    
+
+===================================================
+    
+Case 15: statements that differ only in the literal share a plan and each returns its own row; result = row 1, row 5, row 1     
+
+===================================================
+f    id    
+16777216.0     1     
+
+===================================================
+f    id    
+16777220.0     5     
+
+===================================================
+f    id    
+16777216.0     1     
+
+===================================================
+    
+Case 16: UPDATE and DELETE on a FLOAT column = integer literal that FLOAT rounds change no row     
+
+===================================================
+0
+===================================================
+id    v    
+1     a     
+2     a     
+3     a     
+5     a     
+
+===================================================
+0
+===================================================
+id    f    
+1     16777216.0     
+2     1000.0     
+3     0.5     
+5     16777220.0     
+
+===================================================
+0
 ===================================================
 0
 ===================================================
