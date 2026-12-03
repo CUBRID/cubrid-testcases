@@ -21,9 +21,6 @@
  *            called in PL/CSQL and in SQL
  *    Case 7: PL/CSQL - the saved code of a package named record and of a procedure with the
  *            parameters named body, package, record and type is compiled again
- *
- *    Case 3: known wrong result, CBRD-27526 (open)
- *    Case 6: known wrong result, CBRD-27526 (open)
  */
 
 drop table if exists t28130, body, package, t28130_log;
