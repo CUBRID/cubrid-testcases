@@ -112,7 +112,7 @@ evaluate 'Case 9: local procedure with INSERT in a loop: 3';
 create or replace package pk30_ins as function f return int; end;
 create or replace package body pk30_ins as function f return int as n int; procedure lp (i int) as begin insert into log30 values (i); end; begin delete from log30; for i in 1 .. 3 loop lp (i); end loop; select count(*) into n from log30; return n; end; end;
 create or replace function w30_ins return int as begin return pk30_ins.f (); end;
-select w30_ins () from dual;
+call w30_ins ();
 
 
 -- f (n) adds lf (1) to lf (3) to g (n - 1), g (n) = f (n - 1), f (0) = g (0) = 0

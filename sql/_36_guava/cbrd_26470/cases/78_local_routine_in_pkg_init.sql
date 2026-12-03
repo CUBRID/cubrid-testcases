@@ -247,25 +247,25 @@ evaluate 'Case 1: local procedure without SQL -> 1';
 select w78_1() from dual;
 
 evaluate 'Case 2: local procedure with INSERT -> 1';
-select w78_2() from dual;
+call w78_2();
 
 evaluate 'Case 3: INSERT in a loop of a local procedure -> 3';
-select w78_3() from dual;
+call w78_3();
 
 evaluate 'Case 4: local procedure called in a loop of the initializer -> 3';
-select w78_4() from dual;
+call w78_4();
 
 evaluate 'Case 5: recursive local procedure with INSERT -> 3';
-select w78_5() from dual;
+call w78_5();
 
 evaluate 'Case 6: nested local procedure called in a loop -> 3';
-select w78_6() from dual;
+call w78_6();
 
 evaluate 'Case 7: INSERT in a loop of the initializer -> 3';
-select w78_7() from dual;
+call w78_7();
 
 evaluate 'Case 8: SELECT in a loop of a local function -> 6';
-select w78_8() from dual;
+call w78_8();
 
 drop function w78_1, w78_2, w78_3, w78_4, w78_5, w78_6, w78_7, w78_8;
 drop package if exists p78_1;

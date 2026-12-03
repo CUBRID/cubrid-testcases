@@ -90,7 +90,7 @@ BEGIN
   END;
 END;
 CREATE OR REPLACE FUNCTION wk76 RETURN INT AS BEGIN RETURN pk76.f(); END;
-select wk76() from dual;
+call wk76();
 
 evaluate 'Case 11: top-level declarations of a stored function -> created, 116';
 CREATE OR REPLACE FUNCTION sf76 RETURN INT AS
