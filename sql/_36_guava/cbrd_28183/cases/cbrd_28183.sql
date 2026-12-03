@@ -27,6 +27,7 @@
  *    Case 15: a null-supplying table is not grouped alone when an aggregate argument is not NULL on its
  *             NULL-extended rows
  *    Case 16: an aggregate before another conjunct or operand does not hide it
+ *    Case 17: a small table joined to C only through another table keeps the block
  */
 
 drop table if exists t_ord, t_cust, t_nat;
@@ -194,5 +195,14 @@ select c_nat, sum(o_amount) from t_cust, t_ord where c_id = o_cust group by c_na
 --@queryplan
 select c_nat, sum(o_amount) + abs(o_id) * 0 from t_cust, t_ord where c_id = o_cust group by c_nat order by 1;
 
-drop table t_li, t_val, t_key;
+evaluate 'Case 17: a small table joined to C only through another table keeps the block; result = plan without gbp';
+-- t_pick holds 2 of the 5 values of c_nat, and joins t_ord only through t_cust
+drop table if exists t_pick;
+create table t_pick (p_id int primary key);
+insert into t_pick values (1), (2);
+update statistics on t_pick with fullscan;
+--@queryplan
+select p_id, sum(o_amount) from t_pick, t_cust, t_ord where p_id = c_nat and c_id = o_cust group by p_id order by 1;
+
+drop table t_li, t_val, t_key, t_pick;
 drop table t_ord, t_cust, t_nat;

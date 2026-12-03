@@ -1715,6 +1715,44 @@ temp(group by)
 Query stmt:
 select t_cust.c_nat, sum(t_ord.o_amount)+ abs(t_ord.o_id)*? from t_cust t_cust, t_ord t_ord where t_cust.c_id=t_ord.o_cust group by t_cust.c_nat
 ===================================================
+    
+Case 17: a small table joined to C only through another table keeps the block; result = plan without gbp     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+p_id    sum(o_amount)    
+1     529669     
+2     488575     
+
+Query plan:
+temp(group by)
+    subplan: idx-join (inner join)
+                 outer: idx-join (inner join)
+                            outer: sscan
+                                       class: t_pick node[?]
+                                       cost:  ? card ?
+                            inner: iscan
+                                       class: t_cust node[?]
+                                       index: fk_t_cust_c_nat term[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: iscan
+                            class: t_ord node[?]
+                            index: fk_t_ord_o_cust term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_pick.p_id, sum(t_ord.o_amount) from t_pick t_pick, t_cust t_cust, t_ord t_ord where t_pick.p_id=t_cust.c_nat and t_cust.c_id=t_ord.o_cust group by t_pick.p_id
+===================================================
 0
 ===================================================
 0
