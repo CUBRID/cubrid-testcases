@@ -38,6 +38,9 @@ with w as (select c as k, count(*) m from t1 group by k having k > 1
 select sum(m) from w;
 
 -- c > 1: 22, 23, 33
+-- on release/11.4, p_order_by and p_order_by_cte below fail with a syntax error (-889) until the backport of
+-- CBRD-27584 (CUBRID/cubrid#8479) is merged: the rewritten query is printed from the compiled tree, and the
+-- alias "s" copied into "s * v_sign" is printed as "... as [s] * ?:1". the answer is the result after the merge.
 evaluate 'Static SQL: an alias and a PL/CSQL variable in ORDER BY of a derived table: 56 (33 + 23)';
 create or replace procedure p_order_by as
     v_lo int := 1;
@@ -50,6 +53,7 @@ end;
 
 call p_order_by();
 
+-- fails on release/11.4 until the backport of CBRD-27584 (CUBRID/cubrid#8479) is merged (see p_order_by above)
 evaluate 'Static SQL: the same with a CTE: 56 (33 + 23)';
 create or replace procedure p_order_by_cte as
     v_lo int := 1;
