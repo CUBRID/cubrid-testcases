@@ -16,9 +16,9 @@
  *  ta.ca 1 and 3 have a match through tb and tc, ta.ca 1 twice. ta.ca 2 has a tb row but no tc row.
  *  ta.ca and tb.ca are NOT NULL for the NOT IN of Case 3, the index on tc.ca is there for Case 8.
  *  ta holds ten rows of each value: with one row of each, running the subquery for each ta row costs less than
- *  building and joining the derived table (CBRD-27929), so the subquery would be run as written. With 30 rows the
- *  planner reads a derived table of three rows first with DISTINCT, as in Case 10, so the statements whose derived
- *  table is the inner of a SEMI JOIN carry LEADING(ta) to keep ta read first.
+ *  building and joining the derived table (CBRD-27929), so the subquery would be run as written. With 30 rows a
+ *  SEMI JOIN reads its derived table of three rows first with DISTINCT and joins ta to it, as in Case 10. An ANTI
+ *  JOIN has no such form and reads ta first.
  *
  *  Coverage:
  *    Case 1:  EXISTS / NOT EXISTS over two tables -> SEMI / ANTI JOIN with a derived table inner
@@ -60,7 +60,7 @@ update statistics on ta, tb, tc with fullscan;
 
 evaluate 'Case 1: EXISTS / NOT EXISTS over two tables -> SEMI / ANTI JOIN with a derived table inner';
 --@queryplan
-select /*+ recompile leading(ta) */ count(*) from ta where exists (select 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca);
+select /*+ recompile */ count(*) from ta where exists (select 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca);
 --@queryplan
 select /*+ recompile */ count(*) from ta where not exists (select 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca);
 
@@ -72,7 +72,7 @@ select /*+ recompile */ count(*) from ta where not exists (select 1 from tc, tb 
 
 evaluate 'Case 3: IN / NOT IN over two tables';
 --@queryplan
-select /*+ recompile leading(ta) */ count(*) from ta where ta.ca in (select tb.ca from tb, tc where tb.cb = tc.ca);
+select /*+ recompile */ count(*) from ta where ta.ca in (select tb.ca from tb, tc where tb.cb = tc.ca);
 --@queryplan
 select /*+ recompile */ count(*) from ta where ta.ca not in (select tb.ca from tb, tc where tb.cb = tc.ca);
 
@@ -90,23 +90,23 @@ select /*+ recompile */ count(*) from ta where ta.ca in (select tb.ca from tb, t
 
 evaluate 'Case 6: the subquery joins its tables with JOIN ... ON or LEFT JOIN ... ON';
 --@queryplan
-select /*+ recompile leading(ta) */ count(*) from ta where exists (select 1 from tb join tc on tb.cb = tc.ca where tb.ca = ta.ca);
+select /*+ recompile */ count(*) from ta where exists (select 1 from tb join tc on tb.cb = tc.ca where tb.ca = ta.ca);
 --@queryplan
-select /*+ recompile leading(ta) */ count(*) from ta where exists (select 1 from tb left join tc on tb.cb = tc.ca where tb.ca = ta.ca);
+select /*+ recompile */ count(*) from ta where exists (select 1 from tb left join tc on tb.cb = tc.ca where tb.ca = ta.ca);
 --@queryplan
-select /*+ recompile leading(ta) */ count(*) from ta where exists (select 1 from tb left join tc on tb.cb = tc.ca where tb.ca = ta.ca and tc.ca is null);
+select /*+ recompile */ count(*) from ta where exists (select 1 from tb left join tc on tb.cb = tc.ca where tb.ca = ta.ca and tc.ca is null);
 
 
 evaluate 'Case 7: a hint of the subquery (ORDERED) stays inside the derived table';
 --@queryplan
-select /*+ recompile leading(ta) */ count(*) from ta where exists (select /*+ ordered */ 1 from tc, tb where tb.ca = ta.ca and tb.cb = tc.ca);
+select /*+ recompile */ count(*) from ta where exists (select /*+ ordered */ 1 from tc, tb where tb.ca = ta.ca and tb.cb = tc.ca);
 
 
 evaluate 'Case 8: a hint applying to the whole SELECT stays inside the derived table';
 --@queryplan
-select /*+ recompile leading(ta) */ count(*) from ta where exists (select /*+ no_covering_idx */ 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca);
+select /*+ recompile */ count(*) from ta where exists (select /*+ no_covering_idx */ 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca);
 --@queryplan
-select /*+ recompile leading(ta) */ count(*) from ta where exists (select 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca using index none);
+select /*+ recompile */ count(*) from ta where exists (select 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca using index none);
 
 
 evaluate 'Case 9: USING INDEX ... KEYLIMIT keeps the subquery nested';
@@ -152,7 +152,7 @@ select /*+ recompile */ count(*) from ta where ta.ca not in (select tn.ca from t
 
 evaluate 'Case 14: EXISTS and NOT EXISTS over several tables in one WHERE';
 --@queryplan
-select /*+ recompile leading(ta) */ count(*) from ta where exists (select 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca)
+select /*+ recompile */ count(*) from ta where exists (select 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca)
   and not exists (select 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca and tc.ca = 400);
 
 

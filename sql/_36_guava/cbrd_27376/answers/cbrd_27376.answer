@@ -37,18 +37,20 @@ idx-join (inner join)
 Query stmt:
 (select tb.ca from tb tb, tc tc where tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ LEADING(ta) */ count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
+select count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
 ===================================================
 count(*)    
 10     
@@ -132,18 +134,20 @@ idx-join (inner join)
 Query stmt:
 (select tb.ca from tb tb, tc tc where tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ LEADING(ta) */ count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on ta.ca=av?.av_?
+select count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on ta.ca=av?.av_?
 ===================================================
 count(*)    
 10     
@@ -239,18 +243,20 @@ idx-join (inner join)
 Query stmt:
 (select tb.ca from tb tb, tc tc where tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ LEADING(ta) */ count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
+select count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
 ===================================================
 count(*)    
 30     
@@ -268,18 +274,20 @@ idx-join (left outer join)
 Query stmt:
 (select tb.ca from tb tb left outer join tc tc on tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ LEADING(ta) */ count(*) from ta ta semi join (select tb.ca from tb tb left outer join tc tc on tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
+select count(*) from ta ta semi join (select tb.ca from tb tb left outer join tc tc on tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
 ===================================================
 count(*)    
 10     
@@ -299,18 +307,20 @@ idx-join (left outer join)
 Query stmt:
 (select tb.ca from tb tb left outer join tc tc on tb.cb=tc.ca where tc.ca is null )
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ LEADING(ta) */ count(*) from ta ta semi join (select tb.ca from tb tb left outer join tc tc on tb.cb=tc.ca where tc.ca is null ) av? (av_?) on av?.av_?=ta.ca
+select count(*) from ta ta semi join (select tb.ca from tb tb left outer join tc tc on tb.cb=tc.ca where tc.ca is null ) av? (av_?) on av?.av_?=ta.ca
 ===================================================
     
 Case 7: a hint of the subquery (ORDERED) stays inside the derived table     
@@ -333,18 +343,20 @@ nl-join (inner join)
 Query stmt:
 (select /*+ ORDERED */ tb.ca from tc tc, tb tb where tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ LEADING(ta) */ count(*) from ta ta semi join (select /*+ ORDERED */ tb.ca from tc tc, tb tb where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
+select count(*) from ta ta semi join (select /*+ ORDERED */ tb.ca from tc tc, tb tb where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
 ===================================================
     
 Case 8: a hint applying to the whole SELECT stays inside the derived table     
@@ -366,18 +378,20 @@ idx-join (inner join)
 Query stmt:
 (select /*+ NO_COVERING_IDX */ tb.ca from tb tb, tc tc where tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ LEADING(ta) */ count(*) from ta ta semi join (select /*+ NO_COVERING_IDX */ tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
+select count(*) from ta ta semi join (select /*+ NO_COVERING_IDX */ tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
 ===================================================
 count(*)    
 20     
@@ -396,18 +410,20 @@ nl-join (inner join)
 Query stmt:
 (select tb.ca from tb tb, tc tc where tb.cb=tc.ca using index none)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ LEADING(ta) */ count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca using index none) av? (av_?) on av?.av_?=ta.ca
+select count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca using index none) av? (av_?) on av?.av_?=ta.ca
 ===================================================
     
 Case 9: USING INDEX ... KEYLIMIT keeps the subquery nested     
@@ -629,24 +645,26 @@ nl-join (cross join)
 Query stmt:
 (select tb.ca from tb tb, tc tc where tb.cb= ?:?  and tc.ca= ?:?  and tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (anti join)
     edge:  term[?]
-    outer: nl-join (anti join)
+    outer: nl-join (inner join)
                edge:  term[?]
-               outer: sscan
-                          class: ta node[?]
+               outer: temp(distinct)
+                          subplan: sscan
+                                       class: av? node[?]
+                                       cost:  ? card ?
                           cost:  ? card ?
                inner: sscan
-                          class: av?_? node[?]
+                          class: ta node[?]
                           sargs: term[?]
                           cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: av?_? node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ LEADING(ta) */ count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca anti join (select tb.ca from tb tb, tc tc where tb.cb= ?:?  and tc.ca= ?:?  and tb.cb=tc.ca) av?_? (av_?) on av?_?.av_?=ta.ca
+select count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca anti join (select tb.ca from tb tb, tc tc where tb.cb= ?:?  and tc.ca= ?:?  and tb.cb=tc.ca) av?_? (av_?) on av?_?.av_?=ta.ca
 ===================================================
 0
