@@ -1,4 +1,4 @@
---TEST: test with bit strings and blob/clob data types and normal syntax
+--TEST: test with bit strings and bfile/cfile data types and normal syntax
 --+holdcas on;
 set system parameters 'dont_reuse_heap_file=yes';
 
@@ -50,10 +50,10 @@ select col1, bfile_to_bit(col3), col2, lag(col2) over(1) next_v from lag_bbc;
 select next_v from (select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), lag(col1, 3, B'1110') over(partition by col1) next_v from lag_bbc) order by 1;
 --TEST: partition by bit varying
 select next_v from (select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), lag(col2) over(partition by col2) next_v from lag_bbc) order by 1;
---TEST: partition by blob
+--TEST: partition by bfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), lag(col1) over(partition by col3) next_v from lag_bbc order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), lag(bfile_to_bit(col3), 1, X'23') over(partition by bfile_to_bit(col3)) next_v from lag_bbc order by 1;
---TEST: partition by clob
+--TEST: partition by cfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), lag(col2, 10, X'FFFF') over(partition by col4) next_v from lag_bbc order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 select next_v from (select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), lag(cfile_to_char(col4), 2, 'aaa') over(partition by cfile_to_char(col4)) next_v from lag_bbc) order by 1;
 
@@ -64,9 +64,9 @@ select next_v from (select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), 
 select col1, lag(col1, 1, null) over(order by col1) next_v from lag_bbc order by 1, 2;
 --TEST: order by 2 column names
 select col2, bfile_to_bit(col3), lag(col2, 3, B'0001') over(order by col2, bfile_to_bit(col3) asc) next_v from lag_bbc order by 1, 2, 3;
---TEST: order by blob column
+--TEST: order by bfile column
 select col2, bfile_to_bit(col3), lag(col3, 1, X'12') over(order by col3) next_v from lag_bbc;
---TEST: order by clob column
+--TEST: order by cfile column
 select col2, bfile_to_bit(col3), cfile_to_char(col4), lag(bfile_to_bit(col3)) over(order by col4 desc) next_v from lag_bbc;
 --TEST: order by more than 2 column names
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), lag(col4) over(order by col1, col2 desc, bfile_to_bit(col3), cfile_to_char(col4) asc) next_v from lag_bbc order by 1, 2, 3, 4, 5;
@@ -94,9 +94,9 @@ select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), lag(col2) over(order
 select col1, col2, bfile_to_bit(col3), lag(col1, 100, X'1000') over(partition by col1 order by col1, bfile_to_bit(col3)) from lag_bbc;
 --TEST: partition by bit varying
 select col2, cfile_to_char(col4), col1, lag(col2, 2, B'1000') over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from lag_bbc;
---TEST: partition by blob
+--TEST: partition by bfile
 select bfile_to_bit(col3), lag(bfile_to_bit(col3), 3) over(partition by col3 order by bfile_to_bit(col3), cfile_to_char(col4)) next_v, col2 from lag_bbc;
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), col1, lag(cfile_to_char(col4), 1, char_to_cfile('aaa')) over(partition by col4 order by cfile_to_char(col4), 2 desc) next_v from lag_bbc;
 select cfile_to_char(col4), col1, lag(col2) over(partition by cfile_to_char(col4) order by 2, 1 desc) next_v from lag_bbc order by 1,2,3;
 --TEST: syntax error

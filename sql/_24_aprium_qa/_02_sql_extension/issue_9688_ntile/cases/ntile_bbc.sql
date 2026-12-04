@@ -1,4 +1,4 @@
---TEST: test with bit strings and blob/clob data types and normal syntax
+--TEST: test with bit strings and bfile/cfile data types and normal syntax
 
 
 create table ntile_bbc(
@@ -49,10 +49,10 @@ select col1, bfile_to_bit(col3), col2, ntile(6) over(1) b_num from (select * fro
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), ntile(1) over(partition by col1) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3)) order by 1,2,3,4;
 --TEST: partition by bit varying
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), ntile(2) over(partition by col2) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3)) order by 1,2,3,4;
---TEST: partition by blob
+--TEST: partition by bfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), ntile(3) over(partition by col3) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3)) order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), ntile(4) over(partition by bfile_to_bit(col3)) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3)) order by 1,2,3,4,5;
---TEST: partition by clob
+--TEST: partition by cfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), ntile(5) over(partition by col4) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3)) order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), ntile(6) over(partition by cfile_to_char(col4)) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3)) order by 1,2,3,4,5;
 
@@ -63,9 +63,9 @@ select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), ntile(6) over(partit
 select col1, ntile(1) over(order by col1) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3)) order by 1, 2;
 --TEST: order by 2 column names
 select col2, bfile_to_bit(col3), ntile(3) over(order by col2, bfile_to_bit(col3) asc) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3)) order by 1, 2, 3;
---TEST: order by blob column
+--TEST: order by bfile column
 select col2, bfile_to_bit(col3), ntile(5) over(order by col3) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3));
---TEST: order by clob column
+--TEST: order by cfile column
 select col2, bfile_to_bit(col3), cfile_to_char(col4), ntile(7) over(order by col4 desc) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3));
 --TEST: order by more than 2 column names
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), ntile(9) over(order by col1, col2 desc, bfile_to_bit(col3), cfile_to_char(col4) asc) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3)) order by 1, 2, 3, 4, 5;
@@ -93,9 +93,9 @@ select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), ntile(25) over(order
 select col1, col2, bfile_to_bit(col3), ntile(2) over(partition by col1 order by col1, bfile_to_bit(col3)) from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3));
 --TEST: partition by bit varying
 select col2, cfile_to_char(col4), col1, ntile(4) over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3));
---TEST: partition by blob
+--TEST: partition by bfile
 select bfile_to_bit(col3), ntile(6) over(partition by col3 order by bfile_to_bit(col3), cfile_to_char(col4)) b_num, col2 from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3));
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), col1, ntile(8) over(partition by col4 order by cfile_to_char(col4), 2 desc) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3));
 select cfile_to_char(col4), col1, ntile(10) over(partition by cfile_to_char(col4) order by 2, 1 desc) b_num from (select * from ntile_bbc order by 1,2,bfile_to_bit(col3));
 --TEST: syntax error

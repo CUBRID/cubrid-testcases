@@ -4,9 +4,9 @@
 drop table if exists t1;
 create table t1(s1 char(5)  collate utf8_en_cs, s2 varchar  collate utf8_en_ci, s3 cfile);
 show full columns from t1;
-insert into t1 values('char1', 'string1', 'clob1'), ('char2', 'string2', 'clob2'), ('char3', 'string3', 'clob3');
+insert into t1 values('char1', 'string1', 'cfile1'), ('char2', 'string2', 'cfile2'), ('char3', 'string3', 'cfile3');
 
-create table t2(e1 enum('char1', 'char2', 'char3') collate utf8_en_cs, e2 enum('string1', 'string2', 'string3')  collate utf8_en_ci, e3 enum('clob1', 'clob2', 'clob3')  collate utf8_en_cs);
+create table t2(e1 enum('char1', 'char2', 'char3') collate utf8_en_cs, e2 enum('string1', 'string2', 'string3')  collate utf8_en_ci, e3 enum('cfile1', 'cfile2', 'cfile3')  collate utf8_en_cs);
 show full columns from t2;
 
 insert into t2 select * from t1;
