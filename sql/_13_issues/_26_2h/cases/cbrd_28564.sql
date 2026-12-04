@@ -7,9 +7,10 @@
  *  reads the key is TRUE for a NULL key, and the group of NULL and the NULL row of DISTINCT were lost. A query with
  *  aggregates and no GROUP BY skipped the check, although NVL of the key reads a value from that row. The loose index
  *  scan is now used only when a term or a NOT NULL key column rules such a row out, or when every aggregate of such a
- *  query reads a plain key column, which is NULL in that row. An aggregate in a subquery belongs to the subquery
- *  and is not checked. Each query with the hint is followed by its twin without the hint, and the plans show where
- *  the loose index scan stays.
+ *  query reads a plain key column, which is NULL in that row. The ON condition of an inner join or of an IN subquery
+ *  counts as such a term, since that join drops the rows it does not match, while the ON condition of an outer join
+ *  does not. An aggregate in a subquery belongs to the subquery and is not checked. Each query with the hint is
+ *  followed by its twin without the hint, and the plans show where the loose index scan stays.
  *
  *  Coverage:
  *    Case 1: the query of the issue, a GROUP BY with a correlated NOT EXISTS, keeps the group of NULL
@@ -22,8 +23,9 @@
  *    Case 8: a key term on the indexed expression of a function index keeps the loose index scan
  *    Case 9: NVL of the key next to an aggregate of the plain key column turns the loose index scan off, in either order
  *    Case 10: an aggregate in a subquery belongs to the subquery and keeps the loose index scan
+ *    Case 11: the ON condition of an IN subquery, and of an inner join next to an outer join, rejects a NULL key and keeps the loose index scan
  */
-drop table if exists t_sub, t_ils, t_ils_nn, t_ils_fn;
+drop table if exists t_sub, t_ils, t_ils_nn, t_ils_fn, t_in;
 create table t_sub (s_val varchar(10));
 insert into t_sub values ('a'), ('b');
 create table t_ils (k_num smallint, k_str varchar(24));
@@ -41,6 +43,9 @@ create index i_fn_key on t_ils_fn (lower(a), b, c, d, e, f, g, h);
 insert into t_ils_fn values (1, 'Aa', 1, 1, 1, 1, 1, 1, 1), (2, 'bB', 2, 2, 2, 2, 2, 2, 2), (3, 'cc', 3, 3, 3, 3, 3, 3, 3);
 insert into t_ils_fn values (4, 'Dd', 4, 4, 4, 4, 4, 4, 4), (5, null, null, null, null, null, null, null, null);
 update statistics on t_ils_fn with fullscan;
+create table t_in (s_val varchar(24));
+insert into t_in values (''), ('x'), ('x');
+update statistics on t_in with fullscan;
 
 evaluate 'Case 1: the query of the issue keeps the group of NULL; result = NULL, empty, x, y twice';
 --@queryplan
@@ -108,4 +113,12 @@ select count(distinct k_str), (select max(s_val) from t_sub) from t_ils;
 select /*+ index_ls */ count(distinct k_str), max(k_str) from t_ils having max(k_str) > (select min(s_val) from t_sub);
 select count(distinct k_str), max(k_str) from t_ils having max(k_str) > (select min(s_val) from t_sub);
 
-drop table t_sub, t_ils, t_ils_nn, t_ils_fn;
+evaluate 'Case 11: the ON condition of an IN subquery and of an inner join next to an outer join keeps the loose index scan; result = empty, x four times';
+--@queryplan
+select /*+ index_ls */ distinct k_str from t_ils where k_str in (select s_val from t_in) order by 1;
+select distinct k_str from t_ils where k_str in (select s_val from t_in) order by 1;
+--@queryplan
+select /*+ index_ls */ distinct t_ils.k_str from t_ils left outer join t_sub on t_sub.s_val = t_ils.k_str inner join t_in on t_in.s_val = t_ils.k_str order by 1;
+select distinct t_ils.k_str from t_ils left outer join t_sub on t_sub.s_val = t_ils.k_str inner join t_in on t_in.s_val = t_ils.k_str order by 1;
+
+drop table t_sub, t_ils, t_ils_nn, t_ils_fn, t_in;

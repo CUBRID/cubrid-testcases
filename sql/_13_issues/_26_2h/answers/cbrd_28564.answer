@@ -31,6 +31,12 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
     
 Case 1: the query of the issue keeps the group of NULL; result = NULL, empty, x, y twice     
 
@@ -409,6 +415,69 @@ select /*+ INDEX_LS */ count(distinct t_ils.k_str), max(t_ils.k_str) from t_ils 
 ===================================================
 count(distinct k_str)    max(k_str)    
 3     y     
+
+===================================================
+    
+Case 11: the ON condition of an IN subquery and of an inner join next to an outer join keeps the loose index scan; result = empty, x four times     
+
+===================================================
+k_str    
+     
+x     
+
+Query plan:
+temp(distinct)
+    subplan: idx-join (inner join)
+                 outer: temp(distinct)
+                            subplan: sscan
+                                         class: t_in node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: iscan
+                            class: t_ils node[?]
+                            index: i_ils_key term[?] (covers) (loose index scan on prefix ?)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_ils.k_str from t_ils t_ils semi join t_in t_in on t_ils.k_str=t_in.s_val order by ?
+===================================================
+k_str    
+     
+x     
+
+===================================================
+k_str    
+     
+x     
+
+Query plan:
+temp(distinct)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: idx-join (inner join)
+                            outer: sscan
+                                       class: t_in node[?]
+                                       cost:  ? card ?
+                            inner: iscan
+                                       class: t_ils node[?]
+                                       index: i_ils_key term[?] (covers) (loose index scan on prefix ?)
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_sub node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_ils.k_str from t_ils t_ils left outer join t_sub t_sub on t_sub.s_val=t_ils.k_str inner join t_in t_in on t_in.s_val=t_ils.k_str order by ?
+===================================================
+k_str    
+     
+x     
 
 ===================================================
 0
