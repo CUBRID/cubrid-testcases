@@ -24,8 +24,8 @@ create table clob_conversion(
 	col19 multiset,
 	col20 list,
 	col21 sequence,
-	col22 blob,
-	col23 clob
+	col22 bfile,
+	col23 cfile
 );
 
 
@@ -51,66 +51,66 @@ insert into clob_conversion values (
         {1,2,3,4,5},
         {1,2,3,4,5},
         {1,2,3,4,5},
-        bit_to_blob(X'aabbc'),
-        char_to_clob('aabbcc')
+        bit_to_bfile(X'aabbc'),
+        char_to_cfile('aabbcc')
 );
 
 
-select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,blob_to_bit(col22),clob_to_char(col23) from clob_conversion;
+select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,bfile_to_bit(col22),cfile_to_char(col23) from clob_conversion;
 
 
 --[er]datetime
-update clob_conversion set col1 = char_to_clob('aabbcc');
+update clob_conversion set col1 = char_to_cfile('aabbcc');
 --[er]date
-update clob_conversion set col2 = char_to_clob('aabbcc');
+update clob_conversion set col2 = char_to_cfile('aabbcc');
 --[er]time
-update clob_conversion set col3 = char_to_clob('aabbcc');
+update clob_conversion set col3 = char_to_cfile('aabbcc');
 --[er]timestamp
-update clob_conversion set col4 = char_to_clob('aabbcc');
+update clob_conversion set col4 = char_to_cfile('aabbcc');
 --[er]double
-update clob_conversion set col5 = char_to_clob('aabbcc');
+update clob_conversion set col5 = char_to_cfile('aabbcc');
 --[er]float
-update clob_conversion set col6 = char_to_clob('aabbcc');
+update clob_conversion set col6 = char_to_cfile('aabbcc');
 --[er]numeric
-update clob_conversion set col7 = char_to_clob('aabbcc');
+update clob_conversion set col7 = char_to_cfile('aabbcc');
 --[er]bigint
-update clob_conversion set col8 = char_to_clob('aabbcc');
+update clob_conversion set col8 = char_to_cfile('aabbcc');
 --[er]int
-update clob_conversion set col9 = char_to_clob('aabbcc');
+update clob_conversion set col9 = char_to_cfile('aabbcc');
 --[er]short
-update clob_conversion set col10 = char_to_clob('aabbcc');
+update clob_conversion set col10 = char_to_cfile('aabbcc');
 --[er]monetary
-update clob_conversion set col11 = char_to_clob('aabbcc');
+update clob_conversion set col11 = char_to_cfile('aabbcc');
 --[er]bit
-update clob_conversion set col12 = char_to_clob('aabbcc');
+update clob_conversion set col12 = char_to_cfile('aabbcc');
 --[er]varbit
-update clob_conversion set col13 = char_to_clob('aabbcc');
+update clob_conversion set col13 = char_to_cfile('aabbcc');
 
 --[er]char
-update clob_conversion set col14 = char_to_clob('aabbcc');
+update clob_conversion set col14 = char_to_cfile('aabbcc');
 --[er]varchar
-update clob_conversion set col15 = char_to_clob('aabbcc');
+update clob_conversion set col15 = char_to_cfile('aabbcc');
 --[er]nchar
-update clob_conversion set col16 = char_to_clob('aabbcc');
+update clob_conversion set col16 = char_to_cfile('aabbcc');
 --[er]varnchar
-update clob_conversion set col17 = char_to_clob('aabbcc');
+update clob_conversion set col17 = char_to_cfile('aabbcc');
 select col14, col15, col16, col17 from clob_conversion;
 
 --[er]set
-update clob_conversion set col18 = char_to_clob('aabbcc');
+update clob_conversion set col18 = char_to_cfile('aabbcc');
 --[er]multiset
-update clob_conversion set col19 = char_to_clob('aabbcc');
+update clob_conversion set col19 = char_to_cfile('aabbcc');
 --[er]list
-update clob_conversion set col20 = char_to_clob('aabbcc');
+update clob_conversion set col20 = char_to_cfile('aabbcc');
 --[er]sequence
-update clob_conversion set col21 = char_to_clob('aabbcc');
+update clob_conversion set col21 = char_to_cfile('aabbcc');
 --[er]blob
-update clob_conversion set col22 = char_to_clob('aabbcc');
+update clob_conversion set col22 = char_to_cfile('aabbcc');
 --[nr]clob
-update clob_conversion set col23 = char_to_clob('aabbcc');
-select clob_to_char(col23) from clob_conversion;
+update clob_conversion set col23 = char_to_cfile('aabbcc');
+select cfile_to_char(col23) from clob_conversion;
 
-select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,blob_to_bit(col22),clob_to_char(col23) from clob_conversion;
+select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,bfile_to_bit(col22),cfile_to_char(col23) from clob_conversion;
 
 
 delete from clob_conversion;

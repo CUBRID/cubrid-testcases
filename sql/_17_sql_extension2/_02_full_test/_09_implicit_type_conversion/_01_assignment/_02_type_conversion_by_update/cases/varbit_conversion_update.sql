@@ -24,8 +24,8 @@ create table varbit_conversion(
 	col19 multiset,
 	col20 list,
 	col21 sequence,
-	col22 blob,
-	col23 clob
+	col22 bfile,
+	col23 cfile
 );
 
 
@@ -51,12 +51,12 @@ insert into varbit_conversion values (
         {1,2,3,4,5},
         {1,2,3,4,5},
         {1,2,3,4,5},
-        bit_to_blob(X'aabbc'),
-        char_to_clob('aabbcc')
+        bit_to_bfile(X'aabbc'),
+        char_to_cfile('aabbcc')
 );
 
 
-select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,blob_to_bit(col22),clob_to_char(col23) from varbit_conversion;
+select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,bfile_to_bit(col22),cfile_to_char(col23) from varbit_conversion;
 
 
 --[er]datetime
@@ -109,12 +109,12 @@ update varbit_conversion set col20 = cast(B'1010111' as bit varying(10));
 update varbit_conversion set col21 = cast(B'1010111' as bit varying(10));
 --[er]blob
 update varbit_conversion set col22 = cast(B'1010111' as bit varying(10));
-select blob_to_bit(col22) from varbit_conversion;
+select bfile_to_bit(col22) from varbit_conversion;
 --[er]clob
 update varbit_conversion set col23 = cast(B'1010111' as bit varying(10));
 
 
-select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,blob_to_bit(col22),clob_to_char(col23) from varbit_conversion;
+select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,bfile_to_bit(col22),cfile_to_char(col23) from varbit_conversion;
 
 
 delete from varbit_conversion;

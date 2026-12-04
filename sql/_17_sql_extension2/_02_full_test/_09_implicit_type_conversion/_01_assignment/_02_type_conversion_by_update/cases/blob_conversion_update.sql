@@ -24,8 +24,8 @@ create table blob_conversion(
 	col19 multiset,
 	col20 list,
 	col21 sequence,
-	col22 blob,
-	col23 clob
+	col22 bfile,
+	col23 cfile
 );
 
 
@@ -52,69 +52,69 @@ insert into blob_conversion values (
         {1,2,3,4,5},
         {1,2,3,4,5},
         {1,2,3,4,5},
-        bit_to_blob(X'aabbc'),
-        char_to_clob('aabbcc')
+        bit_to_bfile(X'aabbc'),
+        char_to_cfile('aabbcc')
 );
 
 
-select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,blob_to_bit(col22),clob_to_char(col23) from blob_conversion;
+select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,bfile_to_bit(col22),cfile_to_char(col23) from blob_conversion;
 
 
 --[er]datetime
-update blob_conversion set col1 = bit_to_blob(B'1010111');
+update blob_conversion set col1 = bit_to_bfile(B'1010111');
 --[er]date
-update blob_conversion set col2 = bit_to_blob(B'1010111');
+update blob_conversion set col2 = bit_to_bfile(B'1010111');
 --[er]time
-update blob_conversion set col3 = bit_to_blob(B'1010111');
+update blob_conversion set col3 = bit_to_bfile(B'1010111');
 --[er]timestamp
-update blob_conversion set col4 = bit_to_blob(B'1010111');
+update blob_conversion set col4 = bit_to_bfile(B'1010111');
 --[er]double
-update blob_conversion set col5 = bit_to_blob(B'1010111');
+update blob_conversion set col5 = bit_to_bfile(B'1010111');
 --[er]float
-update blob_conversion set col6 = bit_to_blob(B'1010111');
+update blob_conversion set col6 = bit_to_bfile(B'1010111');
 --[er]numeric
-update blob_conversion set col7 = bit_to_blob(B'1010111');
+update blob_conversion set col7 = bit_to_bfile(B'1010111');
 --[er]bigint
-update blob_conversion set col8 = bit_to_blob(B'1010111');
+update blob_conversion set col8 = bit_to_bfile(B'1010111');
 --[er]int
-update blob_conversion set col9 = bit_to_blob(B'1010111');
+update blob_conversion set col9 = bit_to_bfile(B'1010111');
 --[er]short
-update blob_conversion set col10 = bit_to_blob(B'1010111');
+update blob_conversion set col10 = bit_to_bfile(B'1010111');
 --[er]monetary
-update blob_conversion set col11 = bit_to_blob(B'1010111');
+update blob_conversion set col11 = bit_to_bfile(B'1010111');
 
 --[er]bit
-update blob_conversion set col12 = bit_to_blob(B'1010111');
+update blob_conversion set col12 = bit_to_bfile(B'1010111');
 --[er]varbit
-update blob_conversion set col13 = bit_to_blob(B'1010111');
+update blob_conversion set col13 = bit_to_bfile(B'1010111');
 select col12, col13 from blob_conversion;
 
 --[er]char
-update blob_conversion set col14 = bit_to_blob(B'1010111');
+update blob_conversion set col14 = bit_to_bfile(B'1010111');
 --[er]varchar
-update blob_conversion set col15 = bit_to_blob(B'1010111');
+update blob_conversion set col15 = bit_to_bfile(B'1010111');
 --[er]nchar
-update blob_conversion set col16 = bit_to_blob(B'1010111');
+update blob_conversion set col16 = bit_to_bfile(B'1010111');
 --[er]varnchar
-update blob_conversion set col17 = bit_to_blob(B'1010111');
+update blob_conversion set col17 = bit_to_bfile(B'1010111');
 --[er]set
-update blob_conversion set col18 = bit_to_blob(B'1010111');
+update blob_conversion set col18 = bit_to_bfile(B'1010111');
 --[er]multiset
-update blob_conversion set col19 = bit_to_blob(B'1010111');
+update blob_conversion set col19 = bit_to_bfile(B'1010111');
 --[er]list
-update blob_conversion set col20 = bit_to_blob(B'1010111');
+update blob_conversion set col20 = bit_to_bfile(B'1010111');
 --[er]sequence
-update blob_conversion set col21 = bit_to_blob(B'1010111');
+update blob_conversion set col21 = bit_to_bfile(B'1010111');
 
 --[nr]blob
-update blob_conversion set col22 = bit_to_blob(B'1010111');
-select blob_to_bit(col22) from blob_conversion;
+update blob_conversion set col22 = bit_to_bfile(B'1010111');
+select bfile_to_bit(col22) from blob_conversion;
 
 --[er]clob
-update blob_conversion set col23 = bit_to_blob(B'1010111');
+update blob_conversion set col23 = bit_to_bfile(B'1010111');
 
 
-select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,blob_to_bit(col22),clob_to_char(col23) from blob_conversion;
+select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,bfile_to_bit(col22),cfile_to_char(col23) from blob_conversion;
 
 
 delete from blob_conversion;

@@ -24,8 +24,8 @@ create table bit_conversion(
 	col19 multiset,
 	col20 list,
 	col21 sequence,
-	col22 blob,
-	col23 clob
+	col22 bfile,
+	col23 cfile
 );
 
 
@@ -79,7 +79,7 @@ insert into bit_conversion(col20) values (cast(B'1010111' as bit(10)));
 insert into bit_conversion(col21) values (cast(B'1010111' as bit(10)));
 --[ok]blob
 insert into bit_conversion(col22) values (cast(B'1010111' as bit(10)));
-select blob_to_bit(col22) from bit_conversion order by 1;
+select bfile_to_bit(col22) from bit_conversion order by 1;
 --[er]clob
 insert into bit_conversion(col23) values (cast(B'1010111' as bit(10)));
 

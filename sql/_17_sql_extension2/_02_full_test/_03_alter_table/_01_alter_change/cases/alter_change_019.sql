@@ -1,35 +1,35 @@
 --change the type of a blob column to other types
 
 create class coo(
-        col1 blob,
-        col2 blob,
-        col3 blob,
-        col4 blob,
-        col5 blob,
-        col6 blob,
-        col7 blob,
-        col8 blob,
-        col9 blob,
-        col10 blob,
-        col11 blob,
-        col12 blob,
-        col13 blob,
-        col14 blob,
-        col15 blob,
-        col16 blob,
-        col17 blob,
-        col18 blob,
-        col19 blob,
-	col20 blob
+        col1 bfile,
+        col2 bfile,
+        col3 bfile,
+        col4 bfile,
+        col5 bfile,
+        col6 bfile,
+        col7 bfile,
+        col8 bfile,
+        col9 bfile,
+        col10 bfile,
+        col11 bfile,
+        col12 bfile,
+        col13 bfile,
+        col14 bfile,
+        col15 bfile,
+        col16 bfile,
+        col17 bfile,
+        col18 bfile,
+        col19 bfile,
+	col20 bfile
 );
 
 insert into coo (col1, col2, col3, col4, col5, col6, col7, col8, col9, col10, col11, col12, col13, col14,col15, col16, col17, col18, col19, col20)
- values(bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), 
-	bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'), bit_to_blob(X'abcd'));
+ values(bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), 
+	bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'), bit_to_bfile(X'abcd'));
 
 insert into coo (col1, col2, col3, col4, col5, col6, col7, col8, col9, col10, col11, col12, col13, col14,col15, col16, col17, col18, col19, col20)
- values(bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), 
-	bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'), bit_to_blob(B'1010101'));
+ values(bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), 
+	bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'), bit_to_bfile(B'1010101'));
 
 show columns in coo;
 
@@ -68,9 +68,9 @@ select ppp from coo order by 1;
 alter table coo change col17 qqq sequence;
 select qqq from coo order by 1;
 --change to the same type
-alter table coo change col18 rrr blob;
-select blob_to_bit(rrr) from coo order by 1;
-alter table coo change col19 sss clob;
+alter table coo change col18 rrr bfile;
+select bfile_to_bit(rrr) from coo order by 1;
+alter table coo change col19 sss cfile;
 select sss from coo order by 1;
 alter table coo change col20 ttt datetime;
 select ttt from coo order by 1;

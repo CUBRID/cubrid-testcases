@@ -3,9 +3,9 @@
 --trigger action: insert/delete/update 1 table.
 
 
-CREATE TABLE with_trigger(a float, b date unique, c string, d clob);
-INSERT INTO with_trigger VALUES (1.1, '2010-09-26', 'AAA', char_to_clob('aaa')), (2.2, '2009-04-15', 'BBB', char_to_clob('bbb')), (3.3, '02/28/2008', 'CCC', char_to_clob('ccc'));
-SELECT a, b, c, clob_to_char(d) FROM with_trigger order by 1;
+CREATE TABLE with_trigger(a float, b date unique, c string, d cfile);
+INSERT INTO with_trigger VALUES (1.1, '2010-09-26', 'AAA', char_to_cfile('aaa')), (2.2, '2009-04-15', 'BBB', char_to_cfile('bbb')), (3.3, '02/28/2008', 'CCC', char_to_cfile('ccc'));
+SELECT a, b, c, cfile_to_char(d) FROM with_trigger order by 1;
 
 CREATE TABLE trigger_actions(id int auto_increment, a smallint, b string, c numeric);
 
@@ -22,16 +22,16 @@ CREATE TRIGGER trig_bef_upd BEFORE UPDATE ON with_trigger EXECUTE
 CREATE TRIGGER trig_aft_upd AFTER UPDATE ON with_trigger EXECUTE
 	UPDATE trigger_actions SET c=44 WHERE a=33;
 
-INSERT INTO with_trigger VALUES (4.4, '2010-09-26', 'DDD', char_to_clob('ddd')) ON DUPLICATE KEY UPDATE c='DUPLICATED', a=a+10;
-SELECT a, b, c, clob_to_char(d) FROM with_trigger order by 1;
+INSERT INTO with_trigger VALUES (4.4, '2010-09-26', 'DDD', char_to_cfile('ddd')) ON DUPLICATE KEY UPDATE c='DUPLICATED', a=a+10;
+SELECT a, b, c, cfile_to_char(d) FROM with_trigger order by 1;
 SELECT * FROM trigger_actions order by 1;
 
-INSERT INTO with_trigger VALUES (5.5, '2000-11-08', 'FFF', char_to_clob('fff')) ON DUPLICATE KEY UPDATE c='DUPLICATED', a=a+10;
-SELECT a, b, c, clob_to_char(d) FROM with_trigger order by 1;
+INSERT INTO with_trigger VALUES (5.5, '2000-11-08', 'FFF', char_to_cfile('fff')) ON DUPLICATE KEY UPDATE c='DUPLICATED', a=a+10;
+SELECT a, b, c, cfile_to_char(d) FROM with_trigger order by 1;
 SELECT * FROM trigger_actions order by 1;
 
-INSERT INTO with_trigger VALUES (6.6, '11/08/2000', 'GGG', char_to_clob('ggg')) ON DUPLICATE KEY UPDATE c='DUPLICATED', a=a+10;
-SELECT a, b, c, clob_to_char(d) FROM with_trigger order by 1;
+INSERT INTO with_trigger VALUES (6.6, '11/08/2000', 'GGG', char_to_cfile('ggg')) ON DUPLICATE KEY UPDATE c='DUPLICATED', a=a+10;
+SELECT a, b, c, cfile_to_char(d) FROM with_trigger order by 1;
 SELECT * FROM trigger_actions order by 1;
 
 DELETE FROM with_trigger;
