@@ -1,5 +1,5 @@
 --01_nulls_first_last_002.sql
---insert data with all data type including blob&clob
+--insert data with all data type including bfile&cfile
 drop table if exists lprocess2_tb;
 create class lprocess2_tb(
         id int primary key not null auto_increment,
@@ -143,7 +143,7 @@ drop table if exists lprocess2_tb;
 
 
 
---insert data with all data type including blob&clob
+--insert data with all data type including bfile&cfile
 drop table if exists lprocess2_tb;
 create class lprocess2_tb(
         id int primary key not null auto_increment,
@@ -185,7 +185,7 @@ insert into lprocess2_tb (col1, col2, col3, col4, col5, col6, col7, col8, col9, 
 select id , bfile_length(col18) as a from lprocess2_tb order by a nulls last,id;
 select id , bfile_length(col18) as a from lprocess2_tb order by a nulls first,id;
 
---get data length of clob column
+--get data length of cfile column
 select id ,cfile_length(col19) as a from lprocess2_tb order by a nulls last,id;
 select id ,cfile_length(col19) as a from lprocess2_tb order by a nulls first,id;
 
@@ -194,7 +194,7 @@ select id ,cfile_length(col19) as a from lprocess2_tb order by a nulls first,id;
 select col1, col2, col3, col4, col5, col6, col7, col8, col9, col10, col11, col12, col13, col14,col15, col16, col17, bfile_to_bit(col18), cfile_to_char(col19) from lprocess2_tb where bfile_length(col18)>0 and cfile_length(col19)<30 order by 1;
 
 
---2.test with all cubrid-supported data types other than blob and clob
+--2.test with all cubrid-supported data types other than bfile and cfile
 
 --CHAR(n)
 select bfile_length(col1) from lprocess2_tb order by 1 nulls first;
@@ -212,7 +212,7 @@ select cfile_length(col3) from lprocess2_tb order by 1 nulls first;
 select bfile_length(col4) from lprocess2_tb order by 1 nulls first;
 select cfile_length(col4) from lprocess2_tb order by 1 nulls first;
 
---BIT VARYING(n) to clob
+--BIT VARYING(n) to cfile
 select bfile_length(col5) from lprocess2_tb order by 1 nulls first;
 select cfile_length(col5) from lprocess2_tb order by 1 nulls first;
 

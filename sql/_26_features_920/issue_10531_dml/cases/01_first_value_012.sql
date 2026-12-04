@@ -1,5 +1,5 @@
 
---insert data with all data type including blob&clob
+--insert data with all data type including bfile&cfile
 drop table if exists lprocess2_tb;
 create table lprocess2_tb(
         id int primary key not null auto_increment,
