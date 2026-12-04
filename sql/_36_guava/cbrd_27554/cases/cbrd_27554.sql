@@ -17,7 +17,8 @@
  *    Case 2:  u_sel with SELECT sees every table, view, partition, index,
  *             constraint and trigger of u_own, but not its foreign server
  *    Case 3:  u_grp sees t_vis through its group g_sel and t_pub through PUBLIC
- *    Case 4:  schemata shows u_ins only its own schema and PUBLIC
+ *    Case 4:  schemata shows u_ins only its own schema and PUBLIC, and u_grp
+ *             also the schema of its group g_sel
  *    Case 5:  the owner u_own sees the foreign server and the table privilege
  *             that u_sel granted to u_regrantee
  *    Case 6:  u_ins sees only the privileges granted to it or to PUBLIC
@@ -76,7 +77,9 @@ evaluate 'Case 3: u_grp sees t_vis through its group g_sel and t_pub through PUB
 select 'tables', table_name from information_schema.tables where table_schema = 'U_OWN' union all select 'views', table_name from information_schema.views where table_schema = 'U_OWN' union all select 'columns', table_name || '.' || column_name from information_schema.columns where table_schema = 'U_OWN' union all select 'partitions', partition_name from information_schema.partitions where table_schema = 'U_OWN' union all select 'statistics', index_name || '.' || column_name from information_schema.statistics where table_schema = 'U_OWN' union all select 'key_column_usage', constraint_name from information_schema.key_column_usage where table_schema = 'U_OWN' union all select 'table_constraints', constraint_name from information_schema.table_constraints where table_schema = 'U_OWN' union all select 'referential_constraints', constraint_name from information_schema.referential_constraints where constraint_schema = 'U_OWN' union all select 'triggers', trigger_name from information_schema.triggers where trigger_schema = 'U_OWN' union all select 'sequences', sequence_name from information_schema.sequences where sequence_schema = 'U_OWN' union all select 'foreign_servers', foreign_server_name from information_schema.foreign_servers where foreign_server_name = 'srv_vis' order by 1, 2;
 
 call login('u_ins', '') on class db_user;
-evaluate 'Case 4: schemata shows u_ins only its own schema and PUBLIC';
+evaluate 'Case 4: schemata shows u_ins only its own schema and PUBLIC, and u_grp also the schema of its group g_sel';
+select schema_name from information_schema.schemata order by schema_name;
+call login('u_grp', '') on class db_user;
 select schema_name from information_schema.schemata order by schema_name;
 
 call login('u_own', '') on class db_user;
