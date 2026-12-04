@@ -190,56 +190,56 @@ drop table t;
 
 
 
--- clob
+-- cfile
 create table t(i char(4), d cfile);
 insert into t values ('pass', '1');
 
-create or replace procedure proc_clob() as
+create or replace procedure proc_cfile() as
     ii string;
 begin
     select i into ii from t where cfile_to_char(d) = '1';
     dbms_output.put_line(ii);
 end;
 
-create or replace function func_clob() return string as
+create or replace function func_cfile() return string as
     ii string;
 begin
     select i into ii from t where cfile_to_char(d) = '1';
     return ii;
 end;
 
-call proc_clob();
-select func_clob() from dual;
+call proc_cfile();
+select func_cfile() from dual;
 
-drop procedure proc_clob;
-drop function func_clob;
+drop procedure proc_cfile;
+drop function func_cfile;
 drop table t;
 
 
 
--- blob
+-- bfile
 create table t(i char(4), d bfile);
 insert into t values ('pass', b'1');
 
-create or replace procedure proc_blob() as
+create or replace procedure proc_bfile() as
     ii string;
 begin
     select i into ii from t where bfile_to_bit(d) = b'1';
     dbms_output.put_line(ii);
 end;
 
-create or replace function func_blob() return string as
+create or replace function func_bfile() return string as
     ii string;
 begin
     select i into ii from t where bfile_to_bit(d) = b'1';
     return ii;
 end;
 
-call proc_blob();
-select func_blob() from dual;
+call proc_bfile();
+select func_bfile() from dual;
 
-drop procedure proc_blob;
-drop function func_blob;
+drop procedure proc_bfile;
+drop function func_bfile;
 drop table t;
 
 

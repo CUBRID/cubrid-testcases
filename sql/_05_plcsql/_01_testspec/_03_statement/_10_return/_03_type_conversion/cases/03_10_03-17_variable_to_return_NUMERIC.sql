@@ -335,8 +335,8 @@ drop function t_ENUM_NUMERIC ;
 
 
 
-call print_message('t_BLOB_NUMERIC(38,15). This scenario is a failure.');
-create or replace function t_BLOB_NUMERIC(variables_type string, return_type string, param_value BFILE ) RETURN NUMERIC IS 
+call print_message('t_BFILE_NUMERIC(38,15). This scenario is a failure.');
+create or replace function t_BFILE_NUMERIC(variables_type string, return_type string, param_value BFILE ) RETURN NUMERIC IS 
    VAR BFILE  ;
 begin
    VAR := param_value ;
@@ -344,14 +344,14 @@ begin
     
    RETURN VAR ; 
 end;
-select  t_BLOB_NUMERIC('BLOB', 'NUMERIC(38,15)', BIT_TO_BFILE(X'000010') ), 
- typeof( t_BLOB_NUMERIC('BLOB', 'NUMERIC(38,15)', BIT_TO_BFILE(X'000010') ) ) ;
-drop function t_BLOB_NUMERIC ;
+select  t_BFILE_NUMERIC('BFILE', 'NUMERIC(38,15)', BIT_TO_BFILE(X'000010') ), 
+ typeof( t_BFILE_NUMERIC('BFILE', 'NUMERIC(38,15)', BIT_TO_BFILE(X'000010') ) ) ;
+drop function t_BFILE_NUMERIC ;
 
 
 
-call print_message('t_CLOB_NUMERIC(38,15). This scenario is a failure.');
-create or replace function t_CLOB_NUMERIC(variables_type string, return_type string, param_value CFILE ) RETURN NUMERIC IS 
+call print_message('t_CFILE_NUMERIC(38,15). This scenario is a failure.');
+create or replace function t_CFILE_NUMERIC(variables_type string, return_type string, param_value CFILE ) RETURN NUMERIC IS 
    VAR CFILE  ;
 begin
    VAR := param_value ;
@@ -359,9 +359,9 @@ begin
     
    RETURN VAR ; 
 end;
-select  t_CLOB_NUMERIC('CLOB', 'NUMERIC(38,15)', CHAR_TO_CFILE('This is a Dog') ), 
- typeof( t_CLOB_NUMERIC('CLOB', 'NUMERIC(38,15)', CHAR_TO_CFILE('This is a Dog') ) ) ;
-drop function t_CLOB_NUMERIC ;
+select  t_CFILE_NUMERIC('CFILE', 'NUMERIC(38,15)', CHAR_TO_CFILE('This is a Dog') ), 
+ typeof( t_CFILE_NUMERIC('CFILE', 'NUMERIC(38,15)', CHAR_TO_CFILE('This is a Dog') ) ) ;
+drop function t_CFILE_NUMERIC ;
 
 
 

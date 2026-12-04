@@ -181,20 +181,20 @@ call t_ENUM_BIT('ENUM', 'BIT', 'yellow' ) ;
 drop procedure t_ENUM_BIT ;
 
 
-call print_message('t_BLOB_BIT. This scenario is a failure.');
-create or replace procedure t_BLOB_BIT(sql_type string, procedure_type string, param BIT ) as begin
+call print_message('t_BFILE_BIT. This scenario is a failure.');
+create or replace procedure t_BFILE_BIT(sql_type string, procedure_type string, param BIT ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_BIT('BLOB', 'BIT', BIT_TO_BFILE(X'000010') ) ;
-drop procedure t_BLOB_BIT ;
+call t_BFILE_BIT('BFILE', 'BIT', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_BIT ;
 
 
-call print_message('t_CLOB_BIT. This scenario is a failure.');
-create or replace procedure t_CLOB_BIT(sql_type string, procedure_type string, param BIT ) as begin
+call print_message('t_CFILE_BIT. This scenario is a failure.');
+create or replace procedure t_CFILE_BIT(sql_type string, procedure_type string, param BIT ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_BIT('CLOB', 'BIT', CHAR_TO_CFILE('This is a Dog') ) ;
-drop procedure t_CLOB_BIT ;
+call t_CFILE_BIT('CFILE', 'BIT', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_BIT ;
 
 
 call print_message('t_JSON_BIT. This scenario is a failure.');

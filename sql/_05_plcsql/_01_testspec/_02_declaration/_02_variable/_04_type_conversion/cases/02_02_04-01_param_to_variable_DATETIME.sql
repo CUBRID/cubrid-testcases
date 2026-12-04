@@ -291,8 +291,8 @@ call t_ENUM_DATETIME('ENUM', 'DATETIME', 'yellow' ) ;
 drop procedure t_ENUM_DATETIME ;
 
 
-call print_message('t_BLOB_DATETIME. This scenario is a failure.');
-create or replace procedure t_BLOB_DATETIME(param_type string, variables_type string, param BFILE ) as 
+call print_message('t_BFILE_DATETIME. This scenario is a failure.');
+create or replace procedure t_BFILE_DATETIME(param_type string, variables_type string, param BFILE ) as 
 VAR DATETIME := param ;
 VAR1 DATETIME  ;
 begin
@@ -300,12 +300,12 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_BLOB_DATETIME('BLOB', 'DATETIME', BIT_TO_BFILE(X'000010') ) ;
-drop procedure t_BLOB_DATETIME ;
+call t_BFILE_DATETIME('BFILE', 'DATETIME', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_DATETIME ;
 
 
-call print_message('t_CLOB_DATETIME. This scenario is a failure.');
-create or replace procedure t_CLOB_DATETIME(param_type string, variables_type string, param CFILE ) as 
+call print_message('t_CFILE_DATETIME. This scenario is a failure.');
+create or replace procedure t_CFILE_DATETIME(param_type string, variables_type string, param CFILE ) as 
 VAR DATETIME := param ;
 VAR1 DATETIME  ;
 begin
@@ -313,8 +313,8 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_CLOB_DATETIME('CLOB', 'DATETIME', CHAR_TO_CFILE('This is a Dog') ) ;
-drop procedure t_CLOB_DATETIME ;
+call t_CFILE_DATETIME('CFILE', 'DATETIME', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_DATETIME ;
 
 
 call print_message('t_JSON_DATETIME. This scenario is a failure.');

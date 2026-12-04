@@ -335,8 +335,8 @@ drop function t_ENUM_DATETIMETZ ;
 
 
 
-call print_message('t_BLOB_DATETIMETZ. This scenario is a failure.');
-create or replace function t_BLOB_DATETIMETZ(variables_type string, return_type string, param_value BFILE ) RETURN DATETIMETZ IS 
+call print_message('t_BFILE_DATETIMETZ. This scenario is a failure.');
+create or replace function t_BFILE_DATETIMETZ(variables_type string, return_type string, param_value BFILE ) RETURN DATETIMETZ IS 
    VAR BFILE  ;
 begin
    VAR := param_value ;
@@ -344,14 +344,14 @@ begin
     
    RETURN VAR ; 
 end;
-select  t_BLOB_DATETIMETZ('BLOB', 'DATETIMETZ', BIT_TO_BFILE(X'000010') ), 
- typeof( t_BLOB_DATETIMETZ('BLOB', 'DATETIMETZ', BIT_TO_BFILE(X'000010') ) ) ;
-drop function t_BLOB_DATETIMETZ ;
+select  t_BFILE_DATETIMETZ('BFILE', 'DATETIMETZ', BIT_TO_BFILE(X'000010') ), 
+ typeof( t_BFILE_DATETIMETZ('BFILE', 'DATETIMETZ', BIT_TO_BFILE(X'000010') ) ) ;
+drop function t_BFILE_DATETIMETZ ;
 
 
 
-call print_message('t_CLOB_DATETIMETZ. This scenario is a failure.');
-create or replace function t_CLOB_DATETIMETZ(variables_type string, return_type string, param_value CFILE ) RETURN DATETIMETZ IS 
+call print_message('t_CFILE_DATETIMETZ. This scenario is a failure.');
+create or replace function t_CFILE_DATETIMETZ(variables_type string, return_type string, param_value CFILE ) RETURN DATETIMETZ IS 
    VAR CFILE  ;
 begin
    VAR := param_value ;
@@ -359,9 +359,9 @@ begin
     
    RETURN VAR ; 
 end;
-select  t_CLOB_DATETIMETZ('CLOB', 'DATETIMETZ', CHAR_TO_CFILE('This is a Dog') ), 
- typeof( t_CLOB_DATETIMETZ('CLOB', 'DATETIMETZ', CHAR_TO_CFILE('This is a Dog') ) ) ;
-drop function t_CLOB_DATETIMETZ ;
+select  t_CFILE_DATETIMETZ('CFILE', 'DATETIMETZ', CHAR_TO_CFILE('This is a Dog') ), 
+ typeof( t_CFILE_DATETIMETZ('CFILE', 'DATETIMETZ', CHAR_TO_CFILE('This is a Dog') ) ) ;
+drop function t_CFILE_DATETIMETZ ;
 
 
 

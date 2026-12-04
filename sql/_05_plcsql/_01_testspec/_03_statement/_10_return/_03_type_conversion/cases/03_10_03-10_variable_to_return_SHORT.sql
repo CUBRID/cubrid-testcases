@@ -335,8 +335,8 @@ drop function t_ENUM_SHORT ;
 
 
 
-call print_message('t_BLOB_SHORT. This scenario is a failure.');
-create or replace function t_BLOB_SHORT(variables_type string, return_type string, param_value BFILE ) RETURN SHORT IS 
+call print_message('t_BFILE_SHORT. This scenario is a failure.');
+create or replace function t_BFILE_SHORT(variables_type string, return_type string, param_value BFILE ) RETURN SHORT IS 
    VAR BFILE  ;
 begin
    VAR := param_value ;
@@ -344,14 +344,14 @@ begin
     
    RETURN VAR ; 
 end;
-select  t_BLOB_SHORT('BLOB', 'SHORT', BIT_TO_BFILE(X'000010') ), 
- typeof( t_BLOB_SHORT('BLOB', 'SHORT', BIT_TO_BFILE(X'000010') ) ) ;
-drop function t_BLOB_SHORT ;
+select  t_BFILE_SHORT('BFILE', 'SHORT', BIT_TO_BFILE(X'000010') ), 
+ typeof( t_BFILE_SHORT('BFILE', 'SHORT', BIT_TO_BFILE(X'000010') ) ) ;
+drop function t_BFILE_SHORT ;
 
 
 
-call print_message('t_CLOB_SHORT. This scenario is a failure.');
-create or replace function t_CLOB_SHORT(variables_type string, return_type string, param_value CFILE ) RETURN SHORT IS 
+call print_message('t_CFILE_SHORT. This scenario is a failure.');
+create or replace function t_CFILE_SHORT(variables_type string, return_type string, param_value CFILE ) RETURN SHORT IS 
    VAR CFILE  ;
 begin
    VAR := param_value ;
@@ -359,9 +359,9 @@ begin
     
    RETURN VAR ; 
 end;
-select  t_CLOB_SHORT('CLOB', 'SHORT', CHAR_TO_CFILE('This is a Dog') ), 
- typeof( t_CLOB_SHORT('CLOB', 'SHORT', CHAR_TO_CFILE('This is a Dog') ) ) ;
-drop function t_CLOB_SHORT ;
+select  t_CFILE_SHORT('CFILE', 'SHORT', CHAR_TO_CFILE('This is a Dog') ), 
+ typeof( t_CFILE_SHORT('CFILE', 'SHORT', CHAR_TO_CFILE('This is a Dog') ) ) ;
+drop function t_CFILE_SHORT ;
 
 
 

@@ -181,20 +181,20 @@ call t_ENUM_TIME('ENUM', 'TIME', 'yellow' ) ;
 drop procedure t_ENUM_TIME ;
 
 
-call print_message('t_BLOB_TIME. This scenario is a failure.');
-create or replace procedure t_BLOB_TIME(sql_type string, procedure_type string, param TIME ) as begin
+call print_message('t_BFILE_TIME. This scenario is a failure.');
+create or replace procedure t_BFILE_TIME(sql_type string, procedure_type string, param TIME ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_TIME('BLOB', 'TIME', BIT_TO_BFILE(X'000010') ) ;
-drop procedure t_BLOB_TIME ;
+call t_BFILE_TIME('BFILE', 'TIME', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_TIME ;
 
 
-call print_message('t_CLOB_TIME. This scenario is a failure.');
-create or replace procedure t_CLOB_TIME(sql_type string, procedure_type string, param TIME ) as begin
+call print_message('t_CFILE_TIME. This scenario is a failure.');
+create or replace procedure t_CFILE_TIME(sql_type string, procedure_type string, param TIME ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_TIME('CLOB', 'TIME', CHAR_TO_CFILE('This is a Dog') ) ;
-drop procedure t_CLOB_TIME ;
+call t_CFILE_TIME('CFILE', 'TIME', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_TIME ;
 
 
 call print_message('t_JSON_TIME. This scenario is a failure.');

@@ -14,8 +14,8 @@ create table type_unsupport (
    T_BITVARYING BIT VARYING(64) default 0xaa,
    T_JSON JSON,
    T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-   T_BLOB BFILE,
-   T_CLOB CFILE,
+   T_BFILE BFILE,
+   T_CFILE CFILE,
    T_SET SET default {'c','c','c','b','b','a'},
    T_MULTISET MULTISET default {'c','c','c','b','b','a'},
    T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -79,17 +79,17 @@ begin
 end;
 
 
-EVALUATE 'BLOB';
-create or replace procedure type_unsupport(  v_BLOB               dba.type_unsupport.T_BLOB%type ) as
+EVALUATE 'BFILE';
+create or replace procedure type_unsupport(  v_BFILE               dba.type_unsupport.T_BFILE%type ) as
 begin 
-   dbms_output.put_line('v_BLOB         ' || v_BLOB        );
+   dbms_output.put_line('v_BFILE         ' || v_BFILE        );
 end;
 
 
-EVALUATE 'CLOB';
-create or replace procedure type_unsupport( v_CLOB               dba.type_unsupport.T_CLOB%type ) as
+EVALUATE 'CFILE';
+create or replace procedure type_unsupport( v_CFILE               dba.type_unsupport.T_CFILE%type ) as
 begin 
-   dbms_output.put_line('v_CLOB         ' || v_CLOB        );
+   dbms_output.put_line('v_CFILE         ' || v_CFILE        );
 end;
 
 

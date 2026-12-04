@@ -133,10 +133,10 @@ end;
 drop table IF EXISTS type_unsupport ;
 create table type_unsupport (
    ID INT AUTO_INCREMENT,
-   T_BLOB BFILE
+   T_BFILE BFILE
 );
 
-evaluate '09. %rowtype, BLOB';
+evaluate '09. %rowtype, BFILE';
 create or replace procedure test_rowtype as
     r type_unsupport%ROWTYPE;
 begin
@@ -149,11 +149,11 @@ end;
 drop table IF EXISTS type_unsupport ;
 create table type_unsupport (
    ID INT AUTO_INCREMENT,
-   T_CLOB CFILE
+   T_CFILE CFILE
 );
 
 
-evaluate '10. %rowtype, CLOB';
+evaluate '10. %rowtype, CFILE';
 create or replace procedure test_rowtype as
     r type_unsupport%ROWTYPE;
 begin

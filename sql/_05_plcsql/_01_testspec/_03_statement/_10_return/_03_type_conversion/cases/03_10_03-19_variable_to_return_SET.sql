@@ -335,8 +335,8 @@ drop function t_ENUM_SET ;
 
 
 
-call print_message('t_BLOB_SET. This scenario is a failure.');
-create or replace function t_BLOB_SET(variables_type string, return_type string, param_value BFILE ) RETURN SET IS 
+call print_message('t_BFILE_SET. This scenario is a failure.');
+create or replace function t_BFILE_SET(variables_type string, return_type string, param_value BFILE ) RETURN SET IS 
    VAR BFILE  ;
 begin
    VAR := param_value ;
@@ -344,14 +344,14 @@ begin
     
    RETURN VAR ; 
 end;
-select  t_BLOB_SET('BLOB', 'SET', BIT_TO_BFILE(X'000010') ), 
- typeof( t_BLOB_SET('BLOB', 'SET', BIT_TO_BFILE(X'000010') ) ) ;
-drop function t_BLOB_SET ;
+select  t_BFILE_SET('BFILE', 'SET', BIT_TO_BFILE(X'000010') ), 
+ typeof( t_BFILE_SET('BFILE', 'SET', BIT_TO_BFILE(X'000010') ) ) ;
+drop function t_BFILE_SET ;
 
 
 
-call print_message('t_CLOB_SET. This scenario is a failure.');
-create or replace function t_CLOB_SET(variables_type string, return_type string, param_value CFILE ) RETURN SET IS 
+call print_message('t_CFILE_SET. This scenario is a failure.');
+create or replace function t_CFILE_SET(variables_type string, return_type string, param_value CFILE ) RETURN SET IS 
    VAR CFILE  ;
 begin
    VAR := param_value ;
@@ -359,9 +359,9 @@ begin
     
    RETURN VAR ; 
 end;
-select  t_CLOB_SET('CLOB', 'SET', CHAR_TO_CFILE('This is a Dog') ), 
- typeof( t_CLOB_SET('CLOB', 'SET', CHAR_TO_CFILE('This is a Dog') ) ) ;
-drop function t_CLOB_SET ;
+select  t_CFILE_SET('CFILE', 'SET', CHAR_TO_CFILE('This is a Dog') ), 
+ typeof( t_CFILE_SET('CFILE', 'SET', CHAR_TO_CFILE('This is a Dog') ) ) ;
+drop function t_CFILE_SET ;
 
 
 

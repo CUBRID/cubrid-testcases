@@ -181,20 +181,20 @@ call t_ENUM_TIMESTAMP('ENUM', 'TIMESTAMP', 'yellow' ) ;
 drop procedure t_ENUM_TIMESTAMP ;
 
 
-call print_message('t_BLOB_TIMESTAMP. This scenario is a failure.');
-create or replace procedure t_BLOB_TIMESTAMP(sql_type string, procedure_type string, param TIMESTAMP ) as begin
+call print_message('t_BFILE_TIMESTAMP. This scenario is a failure.');
+create or replace procedure t_BFILE_TIMESTAMP(sql_type string, procedure_type string, param TIMESTAMP ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_TIMESTAMP('BLOB', 'TIMESTAMP', BIT_TO_BFILE(X'000010') ) ;
-drop procedure t_BLOB_TIMESTAMP ;
+call t_BFILE_TIMESTAMP('BFILE', 'TIMESTAMP', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_TIMESTAMP ;
 
 
-call print_message('t_CLOB_TIMESTAMP. This scenario is a failure.');
-create or replace procedure t_CLOB_TIMESTAMP(sql_type string, procedure_type string, param TIMESTAMP ) as begin
+call print_message('t_CFILE_TIMESTAMP. This scenario is a failure.');
+create or replace procedure t_CFILE_TIMESTAMP(sql_type string, procedure_type string, param TIMESTAMP ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_TIMESTAMP('CLOB', 'TIMESTAMP', CHAR_TO_CFILE('This is a Dog') ) ;
-drop procedure t_CLOB_TIMESTAMP ;
+call t_CFILE_TIMESTAMP('CFILE', 'TIMESTAMP', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_TIMESTAMP ;
 
 
 call print_message('t_JSON_TIMESTAMP. This scenario is a failure.');

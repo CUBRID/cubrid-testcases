@@ -176,20 +176,20 @@ call t_ENUM_NUMERIC('ENUM', 'NUMERIC', 'yellow' ) ;
 drop procedure t_ENUM_NUMERIC ;
 
 
-call print_message('t_BLOB_NUMERIC. This scenario is a failure.');
-create or replace procedure t_BLOB_NUMERIC(sql_type string, procedure_type string, param NUMERIC ) as begin
+call print_message('t_BFILE_NUMERIC. This scenario is a failure.');
+create or replace procedure t_BFILE_NUMERIC(sql_type string, procedure_type string, param NUMERIC ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_NUMERIC('BLOB', 'NUMERIC', BIT_TO_BFILE(X'000010') ) ;
-drop procedure t_BLOB_NUMERIC ;
+call t_BFILE_NUMERIC('BFILE', 'NUMERIC', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_NUMERIC ;
 
 
-call print_message('t_CLOB_NUMERIC. This scenario is a failure.');
-create or replace procedure t_CLOB_NUMERIC(sql_type string, procedure_type string, param NUMERIC ) as begin
+call print_message('t_CFILE_NUMERIC. This scenario is a failure.');
+create or replace procedure t_CFILE_NUMERIC(sql_type string, procedure_type string, param NUMERIC ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_NUMERIC('CLOB', 'NUMERIC', CHAR_TO_CFILE('This is a Dog') ) ;
-drop procedure t_CLOB_NUMERIC ;
+call t_CFILE_NUMERIC('CFILE', 'NUMERIC', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_NUMERIC ;
 
 
 call print_message('t_JSON_NUMERIC. This scenario is a failure.');

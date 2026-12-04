@@ -31,8 +31,8 @@ T_TIMESTAMPTZ TIMESTAMPTZ,
 T_DATETIMELTZ DATETIMELTZ,
 T_DATETIMETZ DATETIMETZ,
 T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-T_BLOB BFILE,
-T_CLOB CFILE,
+T_BFILE BFILE,
+T_CFILE CFILE,
 T_SET SET default {'c','c','c','b','b','a'},
 T_MULTISET MULTISET default {'c','c','c','b','b','a'},
 T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -47,7 +47,7 @@ T_CHAR, T_VARCHAR,
 T_VARCHAR_DATE, T_VARCHAR_TIME, T_VARCHAR_DATETIME, T_VARCHAR_NUMBER,
 T_BIT, T_BITVARYING, T_TIMESTAMPLTZ, T_TIMESTAMPTZ, 
 T_DATETIMELTZ, T_DATETIMETZ, 
-T_ENUM, T_BLOB, T_CLOB, 
+T_ENUM, T_BFILE, T_CFILE, 
 T_SET, T_MULTISET, T_SEQUENCE, T_LIST, T_JSON
 )
 values
@@ -67,7 +67,7 @@ T_CHAR, T_VARCHAR,
 T_VARCHAR_DATE, T_VARCHAR_TIME, T_VARCHAR_DATETIME, T_VARCHAR_NUMBER,
 T_BIT, T_BITVARYING, T_TIMESTAMPLTZ, T_TIMESTAMPTZ, 
 T_DATETIMELTZ, T_DATETIMETZ, 
-T_ENUM, T_BLOB, T_CLOB, 
+T_ENUM, T_BFILE, T_CFILE, 
 T_SET, T_MULTISET, T_SEQUENCE, T_LIST, T_JSON
 )
 values
@@ -451,35 +451,35 @@ drop procedure t_ENUM_FLOAT ;
 
 
 
-call print_message('t_BLOB_FLOAT. This scenario is a failure.');
-create or replace procedure t_BLOB_FLOAT(param_type string, variables_type string ) as 
+call print_message('t_BFILE_FLOAT. This scenario is a failure.');
+create or replace procedure t_BFILE_FLOAT(param_type string, variables_type string ) as 
 VAR FLOAT  ;
 begin
-    SELECT T_BLOB INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
+    SELECT T_BFILE INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
-    SELECT  T_BLOB INTO VAR FROM plcsql_type_tbl WHERE ID = 2 ;
+    SELECT  T_BFILE INTO VAR FROM plcsql_type_tbl WHERE ID = 2 ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
 
 
 end;
-call t_BLOB_FLOAT('BLOB', 'FLOAT'  ) ;
-drop procedure t_BLOB_FLOAT ;
+call t_BFILE_FLOAT('BFILE', 'FLOAT'  ) ;
+drop procedure t_BFILE_FLOAT ;
 
 
 
-call print_message('t_CLOB_FLOAT. This scenario is a failure.');
-create or replace procedure t_CLOB_FLOAT(param_type string, variables_type string ) as 
+call print_message('t_CFILE_FLOAT. This scenario is a failure.');
+create or replace procedure t_CFILE_FLOAT(param_type string, variables_type string ) as 
 VAR FLOAT  ;
 begin
-    SELECT T_CLOB INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
+    SELECT T_CFILE INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
-    SELECT  T_CLOB INTO VAR FROM plcsql_type_tbl WHERE ID = 2 ;
+    SELECT  T_CFILE INTO VAR FROM plcsql_type_tbl WHERE ID = 2 ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
 
 
 end;
-call t_CLOB_FLOAT('CLOB', 'FLOAT'  ) ;
-drop procedure t_CLOB_FLOAT ;
+call t_CFILE_FLOAT('CFILE', 'FLOAT'  ) ;
+drop procedure t_CFILE_FLOAT ;
 
 
 

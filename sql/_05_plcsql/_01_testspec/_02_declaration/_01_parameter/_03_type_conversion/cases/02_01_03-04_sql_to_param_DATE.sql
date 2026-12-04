@@ -187,20 +187,20 @@ call t_ENUM_DATE('ENUM', 'DATE', 'yellow' ) ;
 drop procedure t_ENUM_DATE ;
 
 
-call print_message('t_BLOB_DATE. This scenario is a failure.');
-create or replace procedure t_BLOB_DATE(sql_type string, procedure_type string, param DATE ) as begin
+call print_message('t_BFILE_DATE. This scenario is a failure.');
+create or replace procedure t_BFILE_DATE(sql_type string, procedure_type string, param DATE ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_DATE('BLOB', 'DATE', BIT_TO_BFILE(X'000010') ) ;
-drop procedure t_BLOB_DATE ;
+call t_BFILE_DATE('BFILE', 'DATE', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_DATE ;
 
 
-call print_message('t_CLOB_DATE. This scenario is a failure.');
-create or replace procedure t_CLOB_DATE(sql_type string, procedure_type string, param DATE ) as begin
+call print_message('t_CFILE_DATE. This scenario is a failure.');
+create or replace procedure t_CFILE_DATE(sql_type string, procedure_type string, param DATE ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_DATE('CLOB', 'DATE', CHAR_TO_CFILE('This is a Dog') ) ;
-drop procedure t_CLOB_DATE ;
+call t_CFILE_DATE('CFILE', 'DATE', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_DATE ;
 
 
 call print_message('t_JSON_DATE. This scenario is a failure.');

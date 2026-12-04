@@ -335,8 +335,8 @@ drop function t_ENUM_TIMESTAMPLTZ ;
 
 
 
-call print_message('t_BLOB_TIMESTAMPLTZ. This scenario is a failure.');
-create or replace function t_BLOB_TIMESTAMPLTZ(variables_type string, return_type string, param_value BFILE ) RETURN TIMESTAMPLTZ IS 
+call print_message('t_BFILE_TIMESTAMPLTZ. This scenario is a failure.');
+create or replace function t_BFILE_TIMESTAMPLTZ(variables_type string, return_type string, param_value BFILE ) RETURN TIMESTAMPLTZ IS 
    VAR BFILE  ;
 begin
    VAR := param_value ;
@@ -344,14 +344,14 @@ begin
     
    RETURN VAR ; 
 end;
-select  t_BLOB_TIMESTAMPLTZ('BLOB', 'TIMESTAMPLTZ', BIT_TO_BFILE(X'000010') ), 
- typeof( t_BLOB_TIMESTAMPLTZ('BLOB', 'TIMESTAMPLTZ', BIT_TO_BFILE(X'000010') ) ) ;
-drop function t_BLOB_TIMESTAMPLTZ ;
+select  t_BFILE_TIMESTAMPLTZ('BFILE', 'TIMESTAMPLTZ', BIT_TO_BFILE(X'000010') ), 
+ typeof( t_BFILE_TIMESTAMPLTZ('BFILE', 'TIMESTAMPLTZ', BIT_TO_BFILE(X'000010') ) ) ;
+drop function t_BFILE_TIMESTAMPLTZ ;
 
 
 
-call print_message('t_CLOB_TIMESTAMPLTZ. This scenario is a failure.');
-create or replace function t_CLOB_TIMESTAMPLTZ(variables_type string, return_type string, param_value CFILE ) RETURN TIMESTAMPLTZ IS 
+call print_message('t_CFILE_TIMESTAMPLTZ. This scenario is a failure.');
+create or replace function t_CFILE_TIMESTAMPLTZ(variables_type string, return_type string, param_value CFILE ) RETURN TIMESTAMPLTZ IS 
    VAR CFILE  ;
 begin
    VAR := param_value ;
@@ -359,9 +359,9 @@ begin
     
    RETURN VAR ; 
 end;
-select  t_CLOB_TIMESTAMPLTZ('CLOB', 'TIMESTAMPLTZ', CHAR_TO_CFILE('This is a Dog') ), 
- typeof( t_CLOB_TIMESTAMPLTZ('CLOB', 'TIMESTAMPLTZ', CHAR_TO_CFILE('This is a Dog') ) ) ;
-drop function t_CLOB_TIMESTAMPLTZ ;
+select  t_CFILE_TIMESTAMPLTZ('CFILE', 'TIMESTAMPLTZ', CHAR_TO_CFILE('This is a Dog') ), 
+ typeof( t_CFILE_TIMESTAMPLTZ('CFILE', 'TIMESTAMPLTZ', CHAR_TO_CFILE('This is a Dog') ) ) ;
+drop function t_CFILE_TIMESTAMPLTZ ;
 
 
 

@@ -181,20 +181,20 @@ call t_ENUM_ENUM('ENUM', 'ENUM', 'yellow' ) ;
 drop procedure t_ENUM_ENUM ;
 
 
-call print_message('t_BLOB_ENUM. This scenario is a failure.');
-create or replace procedure t_BLOB_ENUM(sql_type string, procedure_type string, param ENUM ) as begin
+call print_message('t_BFILE_ENUM. This scenario is a failure.');
+create or replace procedure t_BFILE_ENUM(sql_type string, procedure_type string, param ENUM ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_ENUM('BLOB', 'ENUM', BIT_TO_BFILE(X'000010') ) ;
-drop procedure t_BLOB_ENUM ;
+call t_BFILE_ENUM('BFILE', 'ENUM', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_ENUM ;
 
 
-call print_message('t_CLOB_ENUM. This scenario is a failure.');
-create or replace procedure t_CLOB_ENUM(sql_type string, procedure_type string, param ENUM ) as begin
+call print_message('t_CFILE_ENUM. This scenario is a failure.');
+create or replace procedure t_CFILE_ENUM(sql_type string, procedure_type string, param ENUM ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_ENUM('CLOB', 'ENUM', CHAR_TO_CFILE('This is a Dog') ) ;
-drop procedure t_CLOB_ENUM ;
+call t_CFILE_ENUM('CFILE', 'ENUM', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_ENUM ;
 
 
 call print_message('t_JSON_ENUM. This scenario is a failure.');

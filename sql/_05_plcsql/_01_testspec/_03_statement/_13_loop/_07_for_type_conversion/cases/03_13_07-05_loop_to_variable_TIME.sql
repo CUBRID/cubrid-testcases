@@ -31,8 +31,8 @@ T_TIMESTAMPTZ TIMESTAMPTZ,
 T_DATETIMELTZ DATETIMELTZ,
 T_DATETIMETZ DATETIMETZ,
 T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-T_BLOB BFILE,
-T_CLOB CFILE,
+T_BFILE BFILE,
+T_CFILE CFILE,
 T_SET SET default {'c','c','c','b','b','a'},
 T_MULTISET MULTISET default {'c','c','c','b','b','a'},
 T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -47,7 +47,7 @@ T_CHAR, T_VARCHAR,
 T_VARCHAR_DATE, T_VARCHAR_TIME, T_VARCHAR_DATETIME, T_VARCHAR_NUMBER,
 T_BIT, T_BITVARYING, T_TIMESTAMPLTZ, T_TIMESTAMPTZ, 
 T_DATETIMELTZ, T_DATETIMETZ, 
-T_ENUM, T_BLOB, T_CLOB, 
+T_ENUM, T_BFILE, T_CFILE, 
 T_SET, T_MULTISET, T_SEQUENCE, T_LIST, T_JSON
 )
 values
@@ -67,7 +67,7 @@ T_CHAR, T_VARCHAR,
 T_VARCHAR_DATE, T_VARCHAR_TIME, T_VARCHAR_DATETIME, T_VARCHAR_NUMBER,
 T_BIT, T_BITVARYING, T_TIMESTAMPLTZ, T_TIMESTAMPTZ, 
 T_DATETIMELTZ, T_DATETIMETZ, 
-T_ENUM, T_BLOB, T_CLOB, 
+T_ENUM, T_BFILE, T_CFILE, 
 T_SET, T_MULTISET, T_SEQUENCE, T_LIST, T_JSON
 )
 values
@@ -495,10 +495,10 @@ drop procedure t_ENUM_TIME ;
 
 
 
-call print_message('t_BLOB_TIME. This scenario is a failure.');
-create or replace procedure t_BLOB_TIME(param_type string, variables_type string ) as 
+call print_message('t_BFILE_TIME. This scenario is a failure.');
+create or replace procedure t_BFILE_TIME(param_type string, variables_type string ) as 
      CURSOR my_cursor1 IS 
-          SELECT T_BLOB as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
+          SELECT T_BFILE as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
    VAR TIME  ;
 begin
@@ -508,15 +508,15 @@ begin
     END LOOP;
     
 end;
-call t_BLOB_TIME('BLOB', 'TIME'  ) ;
-drop procedure t_BLOB_TIME ;
+call t_BFILE_TIME('BFILE', 'TIME'  ) ;
+drop procedure t_BFILE_TIME ;
 
 
 
-call print_message('t_CLOB_TIME. This scenario is a failure.');
-create or replace procedure t_CLOB_TIME(param_type string, variables_type string ) as 
+call print_message('t_CFILE_TIME. This scenario is a failure.');
+create or replace procedure t_CFILE_TIME(param_type string, variables_type string ) as 
      CURSOR my_cursor1 IS 
-          SELECT T_CLOB as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
+          SELECT T_CFILE as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
    VAR TIME  ;
 begin
@@ -526,8 +526,8 @@ begin
     END LOOP;
     
 end;
-call t_CLOB_TIME('CLOB', 'TIME'  ) ;
-drop procedure t_CLOB_TIME ;
+call t_CFILE_TIME('CFILE', 'TIME'  ) ;
+drop procedure t_CFILE_TIME ;
 
 
 

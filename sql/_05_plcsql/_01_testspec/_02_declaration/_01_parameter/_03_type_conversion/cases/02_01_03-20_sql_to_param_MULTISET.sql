@@ -181,20 +181,20 @@ call t_ENUM_MULTISET('ENUM', 'MULTISET', 'yellow' ) ;
 drop procedure t_ENUM_MULTISET ;
 
 
-call print_message('t_BLOB_MULTISET. This scenario is a failure.');
-create or replace procedure t_BLOB_MULTISET(sql_type string, procedure_type string, param MULTISET ) as begin
+call print_message('t_BFILE_MULTISET. This scenario is a failure.');
+create or replace procedure t_BFILE_MULTISET(sql_type string, procedure_type string, param MULTISET ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_MULTISET('BLOB', 'MULTISET', BIT_TO_BFILE(X'000010') ) ;
-drop procedure t_BLOB_MULTISET ;
+call t_BFILE_MULTISET('BFILE', 'MULTISET', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_MULTISET ;
 
 
-call print_message('t_CLOB_MULTISET. This scenario is a failure.');
-create or replace procedure t_CLOB_MULTISET(sql_type string, procedure_type string, param MULTISET ) as begin
+call print_message('t_CFILE_MULTISET. This scenario is a failure.');
+create or replace procedure t_CFILE_MULTISET(sql_type string, procedure_type string, param MULTISET ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_MULTISET('CLOB', 'MULTISET', CHAR_TO_CFILE('This is a Dog') ) ;
-drop procedure t_CLOB_MULTISET ;
+call t_CFILE_MULTISET('CFILE', 'MULTISET', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_MULTISET ;
 
 
 call print_message('t_JSON_MULTISET. This scenario is a failure.');

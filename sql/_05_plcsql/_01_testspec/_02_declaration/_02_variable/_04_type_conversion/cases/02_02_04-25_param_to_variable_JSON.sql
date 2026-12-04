@@ -291,8 +291,8 @@ call t_ENUM_JSON('ENUM', 'JSON', 'yellow' ) ;
 drop procedure t_ENUM_JSON ;
 
 
-call print_message('t_BLOB_JSON. This scenario is a failure.');
-create or replace procedure t_BLOB_JSON(param_type string, variables_type string, param BFILE ) as 
+call print_message('t_BFILE_JSON. This scenario is a failure.');
+create or replace procedure t_BFILE_JSON(param_type string, variables_type string, param BFILE ) as 
 VAR JSON := param ;
 VAR1 JSON  ;
 begin
@@ -300,12 +300,12 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_BLOB_JSON('BLOB', 'JSON', BIT_TO_BFILE(X'000010') ) ;
-drop procedure t_BLOB_JSON ;
+call t_BFILE_JSON('BFILE', 'JSON', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_JSON ;
 
 
-call print_message('t_CLOB_JSON. This scenario is a failure.');
-create or replace procedure t_CLOB_JSON(param_type string, variables_type string, param CFILE ) as 
+call print_message('t_CFILE_JSON. This scenario is a failure.');
+create or replace procedure t_CFILE_JSON(param_type string, variables_type string, param CFILE ) as 
 VAR JSON := param ;
 VAR1 JSON  ;
 begin
@@ -313,8 +313,8 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_CLOB_JSON('CLOB', 'JSON', CHAR_TO_CFILE('This is a Dog') ) ;
-drop procedure t_CLOB_JSON ;
+call t_CFILE_JSON('CFILE', 'JSON', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_JSON ;
 
 
 call print_message('t_JSON_JSON. This scenario is a failure.');

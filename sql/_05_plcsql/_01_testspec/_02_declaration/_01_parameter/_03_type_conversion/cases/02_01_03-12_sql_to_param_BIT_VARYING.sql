@@ -181,20 +181,20 @@ call t_ENUM_BITVARYING('ENUM', 'BIT VARYING', 'yellow' ) ;
 drop procedure t_ENUM_BITVARYING ;
 
 
-call print_message('t_BLOB_BIT VARYING. This scenario is a failure.');
-create or replace procedure t_BLOB_BITVARYING(sql_type string, procedure_type string, param BIT VARYING ) as begin
+call print_message('t_BFILE_BIT VARYING. This scenario is a failure.');
+create or replace procedure t_BFILE_BITVARYING(sql_type string, procedure_type string, param BIT VARYING ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_BITVARYING('BLOB', 'BIT VARYING', BIT_TO_BFILE(X'000010') ) ;
-drop procedure t_BLOB_BITVARYING ;
+call t_BFILE_BITVARYING('BFILE', 'BIT VARYING', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_BITVARYING ;
 
 
-call print_message('t_CLOB_BIT VARYING. This scenario is a failure.');
-create or replace procedure t_CLOB_BITVARYING(sql_type string, procedure_type string, param BIT VARYING ) as begin
+call print_message('t_CFILE_BIT VARYING. This scenario is a failure.');
+create or replace procedure t_CFILE_BITVARYING(sql_type string, procedure_type string, param BIT VARYING ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_BITVARYING('CLOB', 'BIT VARYING', CHAR_TO_CFILE('This is a Dog') ) ;
-drop procedure t_CLOB_BITVARYING ;
+call t_CFILE_BITVARYING('CFILE', 'BIT VARYING', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_BITVARYING ;
 
 
 call print_message('t_JSON_BIT VARYING. This scenario is a failure.');
