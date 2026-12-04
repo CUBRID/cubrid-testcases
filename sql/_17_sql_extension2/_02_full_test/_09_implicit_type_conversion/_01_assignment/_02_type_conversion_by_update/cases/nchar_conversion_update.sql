@@ -109,10 +109,10 @@ update nchar_conversion set col19 = cast(n'11/08/2010 16:10:22.123' as nchar(30)
 update nchar_conversion set col20 = cast(n'11/08/2010 16:10:22.123' as nchar(30));
 --[er]sequence
 update nchar_conversion set col21 = cast(n'11/08/2010 16:10:22.123' as nchar(30));
---[ok]blob
+--[ok]bfile
 update nchar_conversion set col22 = cast(n'11/08/2010 16:10:22.123' as nchar(30));
 select bfile_to_bit(col22) from nchar_conversion;
---[ok]clob
+--[ok]cfile
 update nchar_conversion set col23 = cast(n'11/08/2010 16:10:22.123' as nchar(30));
 select cfile_to_char(col23) from nchar_conversion;
 

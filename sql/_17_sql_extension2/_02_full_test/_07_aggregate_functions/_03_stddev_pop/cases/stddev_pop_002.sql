@@ -1,4 +1,4 @@
---pass a group of int/blob/clob arguments
+--pass a group of int/bfile/cfile arguments
 
 
 create table voo(col1 int, col2 bfile, col3 cfile);

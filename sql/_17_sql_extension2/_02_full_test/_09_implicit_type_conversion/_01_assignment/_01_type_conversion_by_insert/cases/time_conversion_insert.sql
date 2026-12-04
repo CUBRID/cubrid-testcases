@@ -76,9 +76,9 @@ insert into time_conversion(col19) values (time'16:47:22');
 insert into time_conversion(col20) values (time'16:47:22');
 --[er]sequence
 insert into time_conversion(col21) values (time'16:47:22');
---[er]blob
+--[er]bfile
 insert into time_conversion(col22) values (time'16:47:22');
---[er]clob
+--[er]cfile
 insert into time_conversion(col23) values (time'16:47:22');
 
 

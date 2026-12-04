@@ -107,9 +107,9 @@ update int_conversion set col19 = cast(12345 as int);
 update int_conversion set col20 = cast(12345 as int);
 --[er]sequence
 update int_conversion set col21 = cast(12345 as int);
---[er]blob
+--[er]bfile
 update int_conversion set col22 = cast(12345 as int);
---[er]clob
+--[er]cfile
 update int_conversion set col23 = cast(12345 as int);
 
 

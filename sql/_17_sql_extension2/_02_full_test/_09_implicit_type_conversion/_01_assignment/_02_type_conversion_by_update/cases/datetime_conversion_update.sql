@@ -106,9 +106,9 @@ update datetime_conversion set col19 = datetime'11/08/2010 16:10:22.123';
 update datetime_conversion set col20 = datetime'11/08/2010 16:10:22.123';
 --[er]sequence
 update datetime_conversion set col21 = datetime'11/08/2010 16:10:22.123';
---[er]blob
+--[er]bfile
 update datetime_conversion set col22 = datetime'11/08/2010 16:10:22.123';
---[er]clob
+--[er]cfile
 update datetime_conversion set col23 = datetime'11/08/2010 16:10:22.123';
 
 

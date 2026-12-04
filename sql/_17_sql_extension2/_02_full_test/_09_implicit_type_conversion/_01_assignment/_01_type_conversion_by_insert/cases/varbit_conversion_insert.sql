@@ -77,10 +77,10 @@ insert into varbit_conversion(col19) values (cast(B'1010111' as bit varying(20))
 insert into varbit_conversion(col20) values (cast(B'1010111' as bit varying(20)));
 --[er]sequence
 insert into varbit_conversion(col21) values (cast(B'1010111' as bit varying(20)));
---[ok]blob
+--[ok]bfile
 insert into varbit_conversion(col22) values (cast(B'1010111' as bit varying(20)));
 select bfile_to_bit(col22) from varbit_conversion order by 1;
---[er]clob
+--[er]cfile
 insert into varbit_conversion(col23) values (cast(B'1010111' as bit varying(20)));
 
 

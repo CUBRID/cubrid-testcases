@@ -107,9 +107,9 @@ update multiset_conversion set col20 = cast({1, 2, 3, 4, 4, 5} as multiset);
 update multiset_conversion set col21 = cast({1, 2, 3, 4, 5, 5} as multiset);
 select col18, col19, col20, col21 from multiset_conversion;
 
---[er]blob
+--[er]bfile
 update multiset_conversion set col22 = cast({1, 2, 3, 4, 5} as multiset);
---[er]clob
+--[er]cfile
 update multiset_conversion set col23 = cast({1, 2, 3, 4, 5} as multiset);
 
 

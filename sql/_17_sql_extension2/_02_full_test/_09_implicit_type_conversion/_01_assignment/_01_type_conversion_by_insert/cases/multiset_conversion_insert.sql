@@ -75,9 +75,9 @@ select col20 from multiset_conversion order by 1;
 --[ok]sequence
 insert into multiset_conversion(col21) values (cast({1, 2, 1, 3, 6, 4, 5} as multiset));
 select col21 from multiset_conversion order by 1;
---[er]blob
+--[er]bfile
 insert into multiset_conversion(col22) values (cast({1, 2, 3, 4, 5} as multiset));
---[er]clob
+--[er]cfile
 insert into multiset_conversion(col23) values (cast({1, 2, 3, 4, 5} as multiset));
 
 

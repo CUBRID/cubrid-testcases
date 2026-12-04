@@ -82,9 +82,9 @@ insert into bigint_conversion(col19) values (cast(12345678901 as bigint));
 insert into bigint_conversion(col20) values (cast(12345678901 as bigint));
 --[er]sequence
 insert into bigint_conversion(col21) values (cast(12345678901 as bigint));
---[er]blob
+--[er]bfile
 insert into bigint_conversion(col22) values (cast(12345678901 as bigint));
---[er]clob
+--[er]cfile
 insert into bigint_conversion(col23) values (cast(12345678901 as bigint));
 
 

@@ -88,9 +88,9 @@ insert into varnchar_conversion(col19) values (cast(n'11/08/2010 16:10:22.123' a
 insert into varnchar_conversion(col20) values (cast(n'11/08/2010 16:10:22.123' as nchar varying(30)));
 --[er]sequence
 insert into varnchar_conversion(col21) values (cast(n'11/08/2010 16:10:22.123' as nchar varying(30)));
---[er]blob
+--[er]bfile
 insert into varnchar_conversion(col22) values (cast(n'11/08/2010 16:10:22.123' as nchar varying(30)));
---[er]clob
+--[er]cfile
 insert into varnchar_conversion(col23) values (cast(n'11/08/2010 16:10:22.123' as nchar varying(30)));
 
 

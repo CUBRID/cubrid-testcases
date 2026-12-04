@@ -82,9 +82,9 @@ insert into int_conversion(col19) values (cast(12345 as int));
 insert into int_conversion(col20) values (cast(12345 as int));
 --[er]sequence
 insert into int_conversion(col21) values (cast(12345 as int));
---[er]blob
+--[er]bfile
 insert into int_conversion(col22) values (cast(12345 as int));
---[er]clob
+--[er]cfile
 insert into int_conversion(col23) values (cast(12345 as int));
 
 

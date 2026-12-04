@@ -109,10 +109,10 @@ update varchar_conversion set col19 = cast('11/08/2010 16:10:22.123' as char var
 update varchar_conversion set col20 = cast('11/08/2010 16:10:22.123' as char varying);
 --[er]sequence
 update varchar_conversion set col21 = cast('11/08/2010 16:10:22.123' as char varying);
---[ok]blob
+--[ok]bfile
 update varchar_conversion set col22 = cast('11/08/2010 16:10:22.123' as char varying);
 select bfile_to_bit(col22) from varchar_conversion;
---[ok]clob
+--[ok]cfile
 update varchar_conversion set col23 = cast('11/08/2010 16:10:22.123' as char varying);
 select cfile_to_char(col23) from varchar_conversion;
 

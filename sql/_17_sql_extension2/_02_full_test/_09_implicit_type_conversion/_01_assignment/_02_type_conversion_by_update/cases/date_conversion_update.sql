@@ -106,9 +106,9 @@ update date_conversion set col19 = date'2010-11-08';
 update date_conversion set col20 = date'2010-11-08';
 --[er]sequence
 update date_conversion set col21 = date'2010-11-08';
---[er]blob
+--[er]bfile
 update date_conversion set col22 = date'2010-11-08';
---[er]clob
+--[er]cfile
 update date_conversion set col23 = date'2010-11-08';
 
 

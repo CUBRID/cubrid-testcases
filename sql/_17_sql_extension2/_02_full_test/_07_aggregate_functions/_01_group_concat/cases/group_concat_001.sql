@@ -1,4 +1,4 @@
--- test with blob/clob data
+-- test with bfile/cfile data
 
 
 create table goo (name char(10), img bfile, doc cfile);

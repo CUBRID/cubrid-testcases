@@ -75,9 +75,9 @@ select col20 from set_conversion order by 1;
 --[ok]sequence
 insert into set_conversion(col21) values (cast({1, 2, 3, 4, 5} as set));
 select col21 from set_conversion order by 1;
---[er]blob
+--[er]bfile
 insert into set_conversion(col22) values (cast({1, 2, 3, 4, 5} as set));
---[er]clob
+--[er]cfile
 insert into set_conversion(col23) values (cast({1, 2, 3, 4, 5} as set));
 
 

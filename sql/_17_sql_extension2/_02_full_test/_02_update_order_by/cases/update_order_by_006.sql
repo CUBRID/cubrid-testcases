@@ -1,5 +1,5 @@
 --simple case: order by different data types:
---int, bit varying(n), blob, clob
+--int, bit varying(n), bfile, cfile
 
 create table uoo(
 	col1 int,

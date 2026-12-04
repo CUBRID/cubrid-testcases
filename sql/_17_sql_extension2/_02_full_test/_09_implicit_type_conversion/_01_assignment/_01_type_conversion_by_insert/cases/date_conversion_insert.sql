@@ -78,9 +78,9 @@ insert into date_conversion(col19) values (date'2010-11-08');
 insert into date_conversion(col20) values (date'2010-11-08');
 --[er]sequence
 insert into date_conversion(col21) values (date'2010-11-08');
---[er]blob
+--[er]bfile
 insert into date_conversion(col22) values (date'2010-11-08');
---[er]clob
+--[er]cfile
 insert into date_conversion(col23) values (date'2010-11-08');
 
 

@@ -107,9 +107,9 @@ update monetary_conversion set col19 = cast(1234.56 as monetary);
 update monetary_conversion set col20 = cast(1234.56 as monetary);
 --[er]sequence
 update monetary_conversion set col21 = cast(1234.56 as monetary);
---[er]blob
+--[er]bfile
 update monetary_conversion set col22 = cast(1234.56 as monetary);
---[er]clob
+--[er]cfile
 update monetary_conversion set col23 = cast(1234.56 as monetary);
 
 

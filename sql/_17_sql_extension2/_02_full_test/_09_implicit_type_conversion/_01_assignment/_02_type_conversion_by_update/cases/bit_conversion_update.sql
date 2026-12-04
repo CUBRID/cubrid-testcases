@@ -107,10 +107,10 @@ update bit_conversion set col19 = cast(B'1010111' as bit(10));
 update bit_conversion set col20 = cast(B'1010111' as bit(10));
 --[er]sequence
 update bit_conversion set col21 = cast(B'1010111' as bit(10));
---[er]blob
+--[er]bfile
 update bit_conversion set col22 = cast(B'1010111' as bit(10));
 select bfile_to_bit(col22) from bit_conversion;
---[er]clob
+--[er]cfile
 update bit_conversion set col23 = cast(B'1010111' as bit(10));
 
 

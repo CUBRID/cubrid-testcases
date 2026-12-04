@@ -107,9 +107,9 @@ update float_conversion set col19 = cast(1234.5678901 as float);
 update float_conversion set col20 = cast(1234.5678901 as float);
 --[er]sequence
 update float_conversion set col21 = cast(1234.5678901 as float);
---[er]blob
+--[er]bfile
 update float_conversion set col22 = cast(1234.5678901 as float);
---[er]clob
+--[er]cfile
 update float_conversion set col23 = cast(1234.5678901 as float);
 
 

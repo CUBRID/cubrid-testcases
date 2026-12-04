@@ -1,4 +1,4 @@
---change the type of a clob column to other types
+--change the type of a cfile column to other types
 
 create class coo(
         col1 cfile,
@@ -24,12 +24,12 @@ create class coo(
 );
 
 insert into coo (col1, col2, col3, col4, col5, col6, col7, col8, col9, col10, col11, col12, col13, col14,col15, col16, col17, col18, col19, col20)
- values(char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), 
-	char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'), char_to_cfile('clob1'));
+ values(char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), 
+	char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'), char_to_cfile('cfile1'));
 
 insert into coo (col1, col2, col3, col4, col5, col6, col7, col8, col9, col10, col11, col12, col13, col14,col15, col16, col17, col18, col19, col20)
- values(char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), 
-	char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'), char_to_cfile('clob2'));
+ values(char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), 
+	char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'), char_to_cfile('cfile2'));
 
 show columns in coo;
 

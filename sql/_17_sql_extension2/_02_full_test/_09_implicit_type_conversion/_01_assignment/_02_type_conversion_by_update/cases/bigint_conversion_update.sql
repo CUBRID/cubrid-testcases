@@ -107,9 +107,9 @@ update bigint_conversion set col19 = cast(12345678901 as bigint);
 update bigint_conversion set col20 = cast(12345678901 as bigint);
 --[er]sequence
 update bigint_conversion set col21 = cast(12345678901 as bigint);
---[er]blob
+--[er]bfile
 update bigint_conversion set col22 = cast(12345678901 as bigint);
---[er]clob
+--[er]cfile
 update bigint_conversion set col23 = cast(12345678901 as bigint);
 
 

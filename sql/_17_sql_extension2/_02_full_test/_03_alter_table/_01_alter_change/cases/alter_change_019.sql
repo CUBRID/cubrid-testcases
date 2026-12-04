@@ -1,4 +1,4 @@
---change the type of a blob column to other types
+--change the type of a bfile column to other types
 
 create class coo(
         col1 bfile,

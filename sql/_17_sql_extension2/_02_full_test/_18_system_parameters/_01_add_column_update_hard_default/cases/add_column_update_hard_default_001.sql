@@ -48,7 +48,7 @@ alter table foo add column col20 sequence(smallint) not null;
 
 select col18, col19, col20 from foo;
 
---blob/clob
+--bfile/cfile
 alter table foo add column col21 bfile not null;
 alter table foo add column col22 cfile not null;
 

@@ -107,9 +107,9 @@ update numeric_conversion set col19 = cast(1234.5678901 as numeric);
 update numeric_conversion set col20 = cast(1234.5678901 as numeric);
 --[er]sequence
 update numeric_conversion set col21 = cast(1234.5678901 as numeric);
---[er]blob
+--[er]bfile
 update numeric_conversion set col22 = cast(1234.5678901 as numeric);
---[er]clob
+--[er]cfile
 update numeric_conversion set col23 = cast(1234.5678901 as numeric);
 
 

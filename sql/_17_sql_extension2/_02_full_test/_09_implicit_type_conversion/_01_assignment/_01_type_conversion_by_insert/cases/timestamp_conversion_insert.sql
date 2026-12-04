@@ -79,9 +79,9 @@ insert into timestamp_conversion(col19) values (timestamp'2010-11-08 16:47:22 PM
 insert into timestamp_conversion(col20) values (timestamp'2010-11-08 16:47:22 PM');
 --[er]sequence
 insert into timestamp_conversion(col21) values (timestamp'2010-11-08 16:47:22 PM');
---[er]blob
+--[er]bfile
 insert into timestamp_conversion(col22) values (timestamp'2010-11-08 16:47:22 PM');
---[er]clob
+--[er]cfile
 insert into timestamp_conversion(col23) values (timestamp'2010-11-08 16:47:22 PM');
 
 

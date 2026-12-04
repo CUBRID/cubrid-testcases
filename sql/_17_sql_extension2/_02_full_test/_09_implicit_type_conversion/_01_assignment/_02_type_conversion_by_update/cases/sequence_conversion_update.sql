@@ -107,9 +107,9 @@ update sequence_conversion set col20 = cast({1, 2, 3, 4, 4, 5} as sequence);
 update sequence_conversion set col21 = cast({1, 2, 3, 4, 5, 5} as sequence);
 select col18, col19, col20, col21 from sequence_conversion;
 
---[er]blob
+--[er]bfile
 update sequence_conversion set col22 = cast({1, 2, 3, 4, 5} as sequence);
---[er]clob
+--[er]cfile
 update sequence_conversion set col23 = cast({1, 2, 3, 4, 5} as sequence);
 
 

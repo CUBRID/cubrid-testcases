@@ -106,9 +106,9 @@ update time_conversion set col19 = time'16:47:22';
 update time_conversion set col20 = time'16:47:22';
 --[er]sequence
 update time_conversion set col21 = time'16:47:22';
---[er]blob
+--[er]bfile
 update time_conversion set col22 = time'16:47:22';
---[er]clob
+--[er]cfile
 update time_conversion set col23 = time'16:47:22';
 
 

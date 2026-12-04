@@ -107,9 +107,9 @@ update double_conversion set col19 = cast(1234.5678901 as double);
 update double_conversion set col20 = cast(1234.5678901 as double);
 --[er]sequence
 update double_conversion set col21 = cast(1234.5678901 as double);
---[er]blob
+--[er]bfile
 update double_conversion set col22 = cast(1234.5678901 as double);
---[er]clob
+--[er]cfile
 update double_conversion set col23 = cast(1234.5678901 as double);
 
 

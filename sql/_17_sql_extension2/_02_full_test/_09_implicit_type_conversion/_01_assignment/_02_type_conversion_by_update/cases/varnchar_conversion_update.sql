@@ -109,10 +109,10 @@ update varnchar_conversion set col19 = cast(n'11/08/2010 16:10:22.123' as nchar 
 update varnchar_conversion set col20 = cast(n'11/08/2010 16:10:22.123' as nchar varying);
 --[er]sequence
 update varnchar_conversion set col21 = cast(n'11/08/2010 16:10:22.123' as nchar varying);
---[ok]blob
+--[ok]bfile
 update varnchar_conversion set col22 = cast(n'11/08/2010 16:10:22.123' as nchar varying);
 select bfile_to_bit(col22) from varnchar_conversion;
---[ok]clob
+--[ok]cfile
 update varnchar_conversion set col23 = cast(n'11/08/2010 16:10:22.123' as nchar varying);
 select cfile_to_char(col23) from varnchar_conversion;
 

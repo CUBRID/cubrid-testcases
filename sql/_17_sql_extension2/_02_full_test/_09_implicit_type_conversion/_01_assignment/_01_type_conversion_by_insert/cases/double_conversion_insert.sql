@@ -81,9 +81,9 @@ insert into double_conversion(col19) values (cast(1234.5678901 as double));
 insert into double_conversion(col20) values (cast(1234.5678901 as double));
 --[er]sequence
 insert into double_conversion(col21) values (cast(1234.5678901 as double));
---[er]blob
+--[er]bfile
 insert into double_conversion(col22) values (cast(1234.5678901 as double));
---[er]clob
+--[er]cfile
 insert into double_conversion(col23) values (cast(1234.5678901 as double));
 
 

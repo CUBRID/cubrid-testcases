@@ -106,9 +106,9 @@ update timestamp_conversion set col19 = timestamp'2010-11-08 16:47:22 PM';
 update timestamp_conversion set col20 = timestamp'2010-11-08 16:47:22 PM';
 --[er]sequence
 update timestamp_conversion set col21 = timestamp'2010-11-08 16:47:22 PM';
---[er]blob
+--[er]bfile
 update timestamp_conversion set col22 = timestamp'2010-11-08 16:47:22 PM';
---[er]clob
+--[er]cfile
 update timestamp_conversion set col23 = timestamp'2010-11-08 16:47:22 PM';
 
 

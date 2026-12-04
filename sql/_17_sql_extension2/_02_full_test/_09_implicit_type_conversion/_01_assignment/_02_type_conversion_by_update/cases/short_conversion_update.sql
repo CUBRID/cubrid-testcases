@@ -107,9 +107,9 @@ update short_conversion set col19 = cast(1234 as short);
 update short_conversion set col20 = cast(1234 as short);
 --[er]sequence
 update short_conversion set col21 = cast(1234 as short);
---[er]blob
+--[er]bfile
 update short_conversion set col22 = cast(1234 as short);
---[er]clob
+--[er]cfile
 update short_conversion set col23 = cast(1234 as short);
 
 

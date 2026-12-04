@@ -107,9 +107,9 @@ update set_conversion set col20 = cast({1, 2, 3, 4, 5} as set);
 update set_conversion set col21 = cast({1, 2, 3, 4, 5} as set);
 select col18, col19, col20, col21 from set_conversion;
 
---[er]blob
+--[er]bfile
 update set_conversion set col22 = cast({1, 2, 3, 4, 5} as set);
---[er]clob
+--[er]cfile
 update set_conversion set col23 = cast({1, 2, 3, 4, 5} as set);
 
 

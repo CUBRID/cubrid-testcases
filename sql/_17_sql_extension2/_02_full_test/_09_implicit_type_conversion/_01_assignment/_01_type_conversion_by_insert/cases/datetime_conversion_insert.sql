@@ -79,9 +79,9 @@ insert into datetime_conversion(col19) values (datetime'11/08/2010 16:10:22.123'
 insert into datetime_conversion(col20) values (datetime'11/08/2010 16:10:22.123');
 --[er]sequence
 insert into datetime_conversion(col21) values (datetime'11/08/2010 16:10:22.123');
---[er]blob
+--[er]bfile
 insert into datetime_conversion(col22) values (datetime'11/08/2010 16:10:22.123');
---[er]clob
+--[er]cfile
 insert into datetime_conversion(col23) values (datetime'11/08/2010 16:10:22.123');
 
 

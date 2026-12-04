@@ -82,9 +82,9 @@ insert into short_conversion(col19) values (cast(1234 as short));
 insert into short_conversion(col20) values (cast(1234 as short));
 --[er]sequence
 insert into short_conversion(col21) values (cast(1234 as short));
---[er]blob
+--[er]bfile
 insert into short_conversion(col22) values (cast(1234 as short));
---[er]clob
+--[er]cfile
 insert into short_conversion(col23) values (cast(1234 as short));
 
 

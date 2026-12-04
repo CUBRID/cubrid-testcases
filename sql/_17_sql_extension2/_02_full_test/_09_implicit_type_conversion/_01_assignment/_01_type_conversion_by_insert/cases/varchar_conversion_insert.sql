@@ -88,9 +88,9 @@ insert into varchar_conversion(col19) values (cast('11/08/2010 16:10:22.123' as 
 insert into varchar_conversion(col20) values (cast('11/08/2010 16:10:22.123' as varchar(30)));
 --[er]sequence
 insert into varchar_conversion(col21) values (cast('11/08/2010 16:10:22.123' as varchar(30)));
---[er]blob
+--[er]bfile
 insert into varchar_conversion(col22) values (cast('11/08/2010 16:10:22.123' as varchar(30)));
---[er]clob
+--[er]cfile
 insert into varchar_conversion(col23) values (cast('11/08/2010 16:10:22.123' as varchar(30)));
 select cfile_to_char(col23) from varchar_conversion order by 1;
 
