@@ -1,9 +1,9 @@
---TEST: insert into a blob column with bin() function
+--TEST: insert into a bfile column with bin() function
 
 
 create table b1(a bfile, b int);
 
---TEST: insert data into blob column with bin() function
+--TEST: insert data into bfile column with bin() function
 insert into b1 values(bit_to_bfile(bin(100)), 1);
 insert into b1 values(bit_to_bfile(bin(23456)), 2), (bit_to_bfile(bin(989342)), 3);
 
