@@ -54,11 +54,13 @@ execute q_eq using 2;
 show trace;
 deallocate prepare q_eq;
 
+-- Case 4 checks the count only: trace is off before it, so no trace of its execution is left for the next file
+set trace off;
+
 evaluate 'Case 4: a NULL bound to x = ? returns no row; result = 0';
 prepare q_null from 'select /*+ parallel(0) */ count(b.v) from t_hv_skew a, t_hv_pk b where a.x = ? and b.k = a.k';
 execute q_null using NULL;
 deallocate prepare q_null;
 
-set trace off;
 drop table t_hv_same, t_hv_skew, t_hv_pk;
 --+ holdcas off;
