@@ -104,7 +104,7 @@ hash-join (inner join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select count(*), sum(r.v) from t_lft_nh l, t_mid_nh m, t_rgt r where l.k=m.k and m.id=r.id
+select /*+ NO_PUSH_GROUP_BY */ count(*), sum(r.v) from t_lft_nh l, t_mid_nh m, t_rgt r where l.k=m.k and m.id=r.id
 ===================================================
     
 Case 3: with histograms and overlapping values the matched frequencies count - t_rgt joins t_mid_ov before t_lft     
@@ -114,22 +114,31 @@ count(*)    sum(r.v)
 500000     250250000     
 
 Query plan:
-hash-join (inner join)
-    edge:  term[?]
-    outer: idx-join (inner join)
-               outer: sscan
-                          class: m node[?]
-                          cost:  ? card ?
-               inner: iscan
-                          class: r node[?]
-                          index: pk_t_rgt_id term[?]
-                          cost:  ? card ?
+temp(group by)
+    subplan: idx-join (inner join)
+                 outer: sscan
+                            class: m node[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: r node[?]
+                            index: pk_t_rgt_id term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select m.k, sum( cast(r.v as bigint)), count(*) from t_mid_ov m, t_rgt r where m.id=r.id group by m.k)
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: gbp_? node[?]
                cost:  ? card ?
-    inner: sscan
+    inner: iscan
                class: l node[?]
+               index: ix_lft_k term[?] (covers)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select count(*), sum(r.v) from t_lft l, t_mid_ov m, t_rgt r where l.k=m.k and m.id=r.id
+select  cast(nvl(sum(nvl(gbp_?.gbp_a_?, ?)), ?) as bigint),  cast(sum(gbp_?.gbp_a_?) as integer) from t_lft l, (select m.k, sum( cast(r.v as bigint)), count(*) from t_mid_ov m, t_rgt r where m.id=r.id group by m.k) gbp_? (gbp_a_?, gbp_a_?, gbp_a_?) where l.k=gbp_?.gbp_a_?
 ===================================================
 0
