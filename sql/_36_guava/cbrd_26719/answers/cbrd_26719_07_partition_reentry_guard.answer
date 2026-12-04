@@ -34,21 +34,16 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
-      HASHJOIN (time: ?, fetch: ?, fetch_time: ?, ioread: ?, parallel workers: ?)
-        SPLIT (time: ?, fetch: ?, ioread: ?, partitions: ?)
-        PARALLEL (time: ?, fetch: ?, ioread: ?)
-          BUILD (time: ?..?, fetch: ?, ioread: ?, rows: ?, method: memory)
-          PROBE (time: ?..?, fetch: ?, ioread: ?, readrows: ?, readkeys: ?, rows: ?)
-        SUBQUERY (uncorrelated)
-                 (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.t_med), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_med), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
      
 
 ===================================================
@@ -86,118 +81,76 @@ trace
       "fetch_time": ?,
       "ioread": ?,
       "SCAN": {
-        "access": "temp",
-        "temp": {
+        "access": "table (dba.t_big)",
+        "heap": {
           "time": ?,
           "fetch": ?,
           "ioread": ?,
           "readrows": ?,
           "rows": ?
         },
-        "parallel temp": {
+        "parallel heap": {
           "parallel_workers": ?,
           "time": "?..?",
           "readrows": "?..?",
           "rows": "?..?",
           "gather": "buildvalue"
-        }
-      },
-      "SUBQUERY (uncorrelated)": [
-        {
-          "HASHJOIN": {
-            "time": ?,
+        },
+        "SCAN": {
+          "access": "hash_probe",
+          "hash_build": ?,
+          "time": ?,
+          "readrows": ?,
+          "readkeys": ?,
+          "rows": ?,
+          "spill": {
+            "parallel_workers": ?,
+            "time_min": ?,
+            "time_max": ?,
             "fetch": ?,
-            "fetch_time": ?,
             "ioread": ?,
-            "parallel workers": ?,
-            "split": {
+            "readrows": ?,
+            "rows": ?
+          }
+        },
+        "SUBQUERY (uncorrelated)": [
+          {
+            "HASH BUILD": {
               "time": ?,
               "fetch": ?,
+              "fetch_time": ?,
               "ioread": ?,
-              "partitions": ?
-            },
-            "parallel": {
-              "time": ?,
-              "build": {
-                "time": "?..?",
-                "fetch": ?,
-                "ioread": ?,
+              "rows": ?,
+              "method": "hybrid",
+              "number": ?,
+              "parallel_workers": ?,
+              "RUNTIME FILTER": {
+                "keys": ?,
                 "rows": ?,
-                "method": "memory"
+                "dropped": ?,
+                "off_after_rows": ?
               },
-              "probe": {
-                "time": "?..?",
-                "fetch": ?,
-                "ioread": ?,
-                "readrows": ?,
-                "readkeys": ?,
-                "rows": ?
-              }
-            },
-            "SUBQUERY (uncorrelated)": [
-              {
-                "parallel subquery execution": {
+              "SCAN": {
+                "access": "table (dba.t_med)",
+                "heap": {
+                  "time": ?,
+                  "fetch": ?,
+                  "ioread": ?,
+                  "readrows": ?,
+                  "rows": ?
+                },
+                "parallel heap": {
                   "parallel_workers": ?,
-                  "time": ?,
-                  "fetch": ?,
-                  "fetch_time": ?,
-                  "ioread": ?
-                }
-              },
-              {
-                "SELECT": {
-                  "time": ?,
-                  "fetch": ?,
-                  "fetch_time": ?,
-                  "ioread": ?,
-                  "SCAN": {
-                    "access": "table (dba.t_med)",
-                    "heap": {
-                      "time": ?,
-                      "fetch": ?,
-                      "ioread": ?,
-                      "readrows": ?,
-                      "rows": ?
-                    },
-                    "parallel heap": {
-                      "parallel_workers": ?,
-                      "time": "?..?",
-                      "readrows": "?..?",
-                      "rows": "?..?",
-                      "gather": "mergeable list"
-                    }
-                  }
-                }
-              },
-              {
-                "SELECT": {
-                  "time": ?,
-                  "fetch": ?,
-                  "fetch_time": ?,
-                  "ioread": ?,
-                  "SCAN": {
-                    "access": "table (dba.t_big)",
-                    "heap": {
-                      "time": ?,
-                      "fetch": ?,
-                      "ioread": ?,
-                      "readrows": ?,
-                      "rows": ?
-                    },
-                    "parallel heap": {
-                      "parallel_workers": ?,
-                      "time": "?..?",
-                      "readrows": "?..?",
-                      "rows": "?..?",
-                      "gather": "mergeable list"
-                    }
-                  }
+                  "time": "?..?",
+                  "readrows": "?..?",
+                  "rows": "?..?",
+                  "gather": "mergeable list"
                 }
               }
-            ]
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   }
 }     
