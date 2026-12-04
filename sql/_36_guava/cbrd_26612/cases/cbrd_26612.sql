@@ -109,6 +109,9 @@ insert into t_est_part values (1), (2), (2);
 
 call login('dba', '') on class db_user;
 
+-- Case 15 needs a dba schema without t_est
+drop table if exists t_est;
+
 -- u_est.t_est still holds the row that Case 14 inserted
 evaluate 'Case 15: the DBA gets NULL for t_est, which is not in the dba schema, and the estimates for u_est.t_est';
 select estimated_table_rows ('t_est'), index_cardinality ('t_est', 'i_est_v', 0);
