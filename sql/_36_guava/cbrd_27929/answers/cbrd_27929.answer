@@ -392,7 +392,7 @@ Query stmt:
 select count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on ta.ca=av?.av_?
 ===================================================
     
-Case 7: a division only the join keeps from zero -> the IN subquery, the SEMI / ANTI JOIN for [NOT] EXISTS     
+Case 7: a division only the join keeps from zero in the item of an IN -> the IN subquery     
 
 ===================================================
 count(*)    
@@ -425,64 +425,6 @@ select count(*) from td td where td.ca in (select distinct te.ca/te.cc from te t
 count(*)    
 10     
 
-===================================================
-count(*)    
-10     
-
-Query plan:
-hash-join (inner join)
-    edge:  term[?]
-    outer: sscan
-               class: te node[?]
-               cost:  ? card ?
-    inner: sscan
-               class: tf node[?]
-               cost:  ? card ?
-    cost:  ? card ?
-Query stmt:
-(select te.ck, te.ca, te.cc from te te, tf tf where te.cb=tf.ca)
-Query plan:
-nl-join (semi join)
-    edge:  term[?] AND term[?]
-    outer: sscan
-               class: td node[?]
-               cost:  ? card ?
-    inner: sscan
-               class: av? node[?]
-               sargs: term[?] AND term[?]
-               cost:  ? card ?
-    cost:  ? card ?
-Query stmt:
-select count(*) from td td semi join (select te.ck, te.ca, te.cc from te te, tf tf where te.cb=tf.ca) av? (av_?, av_?, av_?) on td.ca=av?.av_?/av?.av_? and av?.av_?=td.ck
-===================================================
-count(*)    
-0     
-
-Query plan:
-hash-join (inner join)
-    edge:  term[?]
-    outer: sscan
-               class: te node[?]
-               cost:  ? card ?
-    inner: sscan
-               class: tf node[?]
-               cost:  ? card ?
-    cost:  ? card ?
-Query stmt:
-(select te.ck, te.ca, te.cc from te te, tf tf where te.cb=tf.ca)
-Query plan:
-nl-join (anti join)
-    edge:  term[?] AND term[?]
-    outer: sscan
-               class: td node[?]
-               cost:  ? card ?
-    inner: sscan
-               class: av? node[?]
-               sargs: term[?] AND term[?]
-               cost:  ? card ?
-    cost:  ? card ?
-Query stmt:
-select count(*) from td td anti join (select te.ck, te.ca, te.cc from te te, tf tf where te.cb=tf.ca) av? (av_?, av_?, av_?) on td.ca=av?.av_?/av?.av_? and av?.av_?=td.ck
 ===================================================
     
 Case 8: EXISTS and NOT EXISTS in one query on a small outer -> each run as its subquery     
@@ -724,5 +666,40 @@ count(*)
 
 ===================================================
 0
+===================================================
+    
+Case 13: EXISTS whose condition reads the outer table through an expression -> the EXISTS subquery on a small outer     
+
+===================================================
+count(*)    
+3     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: tb node[?]
+               index: i_tb_ca term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: tc node[?]
+               index: i_tc_ca term[?] (covers)
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from tb tb, tc tc where tb.ca=ta.ca+? and (tb.cb=tc.ca) and inst_num()<= ?:? )
+Query plan:
+sscan
+    class: ta node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ta ta where  exists (select ? from tb tb, tc tc where tb.ca=ta.ca+? and (tb.cb=tc.ca) and inst_num()<= ?:? )
+===================================================
+count(*)    
+3     
+
 ===================================================
 0

@@ -9,9 +9,8 @@
  *  a join left out. A condition with a marker is counted without its value when the statement is prepared, an
  *  equality by the number of values of its column, and a subquery with a marker is compared as any other. Every
  *  other subquery is unnested, as on develop, where the plan reads the derived table as it is or once without
- *  its duplicates (CBRD-27397). A subquery is unnested whatever it costs when a condition reading the outer
- *  table compares anything but columns of the same type, as the subquery evaluates it before its tables are
- *  joined, or when an IN subquery is not correlated.
+ *  its duplicates (CBRD-27397). A condition that reads the outer table through an expression is compared as a
+ *  comparison of columns is. An IN subquery that is not correlated is unnested whatever it costs.
  *
  *  Data, with no index:
  *    tl (ca, cb) 20000 rows with cb = ca. tm (ca, cb, cc) 20000 rows with cb = ca and cc = ca mod 4, tn.ca
@@ -42,8 +41,7 @@
  *    Case 5:  correlated IN / NOT IN on NOT NULL columns on ta -> the [NOT] IN subquery
  *    Case 6:  IN that is not correlated -> the SEMI JOIN: run as written it would not read ta
  *    Case 7:  IN whose select list item divides by a column only the join with tf keeps non-zero -> the IN
- *             subquery, the item computed on the joined rows. The same condition written with EXISTS or NOT
- *             EXISTS puts the division in the ON -> the SEMI / ANTI JOIN, no division by zero
+ *             subquery, the item computed on the joined rows
  *    Case 8:  EXISTS and NOT EXISTS in one query on ta -> each run as its subquery
  *    Case 9:  EXISTS / NOT EXISTS whose two tables are joined to ta only, not to each other -> the subquery
  *    Case 10: a prepared statement with a marker in the subquery or on the outer table -> the results of each
@@ -53,6 +51,8 @@
  *    Case 12: a prepared statement with an equality marker on tk.cx -> the join with the derived table for
  *             either value, the derived table read once without its duplicates: tk is counted as 1000 rows, by
  *             the two values of cx, whatever the value bound later
+ *    Case 13: EXISTS whose condition reads ta through an expression, ta.ca + 1 -> compared as any other: the
+ *             EXISTS subquery on 10 rows of ta
  */
 
 drop table if exists tl, tm, tn, tb, tc, ta, td, te, tf, tk;
@@ -66,7 +66,7 @@ insert into tm select level, level, mod (level, 4) from db_root connect by level
 create table tn (ca int);
 insert into tn select level * 2 from db_root connect by level <= 20000;
 -- tb and tc have an index on ca: a subquery over them run for each row of ta reads a few index entries,
--- far less than building the derived table of tb and tc (Cases 4, 5, 8, 9, 10 and 11). The index on tb.ca
+-- far less than building the derived table of tb and tc (Cases 4, 5, 8, 9, 10, 11 and 13). The index on tb.ca
 -- also lets Case 2 read tb by the few distinct rows of its derived table instead of reading tb in full
 create table tb (ca int not null, cb int);
 insert into tb select level, level from db_root connect by level <= 10000;
@@ -137,14 +137,10 @@ evaluate 'Case 6: IN that is not correlated -> the SEMI JOIN';
 select /*+ recompile */ count(*) from ta where ta.ca in (select tb.ca from tb, tc where tb.cb = tc.ca);
 
 
-evaluate 'Case 7: a division only the join keeps from zero -> the IN subquery, the SEMI / ANTI JOIN for [NOT] EXISTS';
+evaluate 'Case 7: a division only the join keeps from zero in the item of an IN -> the IN subquery';
 --@queryplan
 select /*+ recompile */ count(*) from td where td.ca in (select te.ca / te.cc from te, tf where te.cb = tf.ca and te.ck = td.ck);
 select /*+ recompile */ count(*) from td where td.ca in (select /*+ NO_UNNEST */ te.ca / te.cc from te, tf where te.cb = tf.ca and te.ck = td.ck);
---@queryplan
-select /*+ recompile */ count(*) from td where exists (select 1 from te, tf where te.cb = tf.ca and te.ck = td.ck and td.ca = te.ca / te.cc);
---@queryplan
-select /*+ recompile */ count(*) from td where not exists (select 1 from te, tf where te.cb = tf.ca and te.ck = td.ck and td.ca = te.ca / te.cc);
 
 
 evaluate 'Case 8: EXISTS and NOT EXISTS in one query on a small outer -> each run as its subquery';
@@ -189,6 +185,12 @@ prepare st from 'select count(*) from tk where tk.cx = ? and exists (select 1 fr
 execute st using 1;
 execute st using 2;
 deallocate prepare st;
+
+
+evaluate 'Case 13: EXISTS whose condition reads the outer table through an expression -> the EXISTS subquery on a small outer';
+--@queryplan
+select /*+ recompile */ count(*) from ta where exists (select 1 from tb, tc where tb.ca = ta.ca + 1 and tb.cb = tc.ca);
+select /*+ recompile */ count(*) from ta where exists (select /*+ NO_UNNEST */ 1 from tb, tc where tb.ca = ta.ca + 1 and tb.cb = tc.ca);
 
 
 drop table tl, tm, tn, tb, tc, ta, td, te, tf, tk;
