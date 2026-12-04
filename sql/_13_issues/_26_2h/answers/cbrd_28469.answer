@@ -66,21 +66,21 @@ count(*)
 
 ===================================================
     
-Case 2: CREATE TABLE with 8 hash partitions gives the table and each partition an updated_time equal to its created_time     
+Case 2: CREATE TABLE with 8 hash partitions gives the table and each partition an updated_time equal to its created_time, and each partition the created_time of the table     
 
 ===================================================
 0
 ===================================================
-class_name    updated_is_created    
-t_hash     1     
-t_hash__p__p0     1     
-t_hash__p__p1     1     
-t_hash__p__p2     1     
-t_hash__p__p3     1     
-t_hash__p__p4     1     
-t_hash__p__p5     1     
-t_hash__p__p6     1     
-t_hash__p__p7     1     
+class_name    updated_is_created    created_is_table    
+t_hash     1     1     
+t_hash__p__p0     1     1     
+t_hash__p__p1     1     1     
+t_hash__p__p2     1     1     
+t_hash__p__p3     1     1     
+t_hash__p__p4     1     1     
+t_hash__p__p5     1     1     
+t_hash__p__p6     1     1     
+t_hash__p__p7     1     1     
 
 ===================================================
 count(*)    
@@ -312,6 +312,14 @@ count(*)
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
 3
 ===================================================
 0
@@ -406,9 +414,9 @@ null
 ===================================================
 0
 ===================================================
-50
+53
 ===================================================
-13
+16
 ===================================================
 6
 ===================================================
@@ -459,11 +467,15 @@ i_a     1     1
 
 ===================================================
     
-Case 5: CREATE UNIQUE INDEX gives u_b a created_time later than that of i_a     
+Case 5: CREATE UNIQUE INDEX gives u_b a created_time later than that of i_a and changes the updated_time of the table     
 
 ===================================================
 index_name    created_after_i_a    
 u_b     1     
+
+===================================================
+class_name    updated_changed    
+t_add_idx     1     
 
 ===================================================
     
@@ -487,13 +499,13 @@ i_trunc     1     1     1
 
 ===================================================
     
-Case 8: ALTER INDEX REBUILD keeps the created_time of the index     
+Case 8: ALTER INDEX REBUILD keeps the created_time of the index and changes its updated_time     
 
 ===================================================
 0
 ===================================================
-index_name    created_kept    
-i_rebuild     1     
+index_name    created_kept    updated_changed    
+i_rebuild     1     1     
 
 ===================================================
     
@@ -692,10 +704,14 @@ t_ai_restart     1     1
 
 ===================================================
     
-Case 28: ALTER INDEX COMMENT changes the updated_time of the table     
+Case 28: ALTER INDEX COMMENT changes the updated_time of the index and of the table     
 
 ===================================================
 0
+===================================================
+index_name    updated_changed    
+i_comment     1     
+
 ===================================================
 class_name    updated_changed    
 t_idx_comment     1     
@@ -1326,6 +1342,34 @@ Case 85: COMMIT of the change_owner keeps the new updated_time of t_tx_owner
 ===================================================
 class_name    updated_changed    
 t_tx_owner     1     
+
+===================================================
+    
+Case 86: ALTER INDEX INVISIBLE changes the updated_time of the index and of the table     
+
+===================================================
+0
+===================================================
+index_name    updated_changed    
+i_invisible     1     
+
+===================================================
+class_name    updated_changed    
+t_idx_invisible     1     
+
+===================================================
+    
+Case 87: ALTER INDEX VISIBLE changes the updated_time of the index and of the table     
+
+===================================================
+0
+===================================================
+index_name    updated_changed    
+i_visible     1     
+
+===================================================
+class_name    updated_changed    
+t_idx_visible     1     
 
 ===================================================
 0

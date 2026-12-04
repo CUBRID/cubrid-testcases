@@ -13,14 +13,16 @@
  *
  *  Coverage:
  *    Case 1:  CREATE TABLE gives each of 5 tables an updated_time equal to its created_time
- *    Case 2:  CREATE TABLE with 8 hash partitions does the same for the table and each partition
+ *    Case 2:  CREATE TABLE with 8 hash partitions gives the table and each partition an updated_time equal
+ *             to its created_time, and each partition the created_time of the table
  *    Case 3:  CREATE TABLE with an AUTO_INCREMENT PK gives each of 10 tables an updated_time equal to its
  *             created_time, and its PK index and serial the table created_time
  *    Case 4:  CREATE UNIQUE INDEX u_b keeps the created_time and updated_time of index i_a
- *    Case 5:  CREATE UNIQUE INDEX gives u_b a created_time later than that of i_a
+ *    Case 5:  CREATE UNIQUE INDEX gives u_b a created_time later than that of i_a and changes the updated_time
+ *             of the table
  *    Case 6:  DROP INDEX u_b keeps the created_time and updated_time of index i_a
  *    Case 7:  TRUNCATE keeps the times of the index and the updated_time of the table
- *    Case 8:  ALTER INDEX REBUILD keeps the created_time of the index
+ *    Case 8:  ALTER INDEX REBUILD keeps the created_time of the index and changes its updated_time
  *    Case 9:  MODIFY of an indexed column keeps the created_time and updated_time of the index
  *    Case 10: CHANGE a a BIGINT of an indexed column keeps the updated_time of the index
  *    Case 11: RENAME TABLE keeps the times of a function index and a filter index
@@ -40,7 +42,7 @@
  *    Case 25: OWNER TO the same owner changes the updated_time of the table
  *    Case 26: COMMENT with the same comment changes the updated_time of the table
  *    Case 27: AUTO_INCREMENT = 100 changes the table updated_time and keeps the serial updated_time
- *    Case 28: ALTER INDEX COMMENT changes the updated_time of the table
+ *    Case 28: ALTER INDEX COMMENT changes the updated_time of the index and of the table
  *    Case 29: ALTER TABLE RENAME TO changes the updated_time of the renamed table
  *    Case 30: ALTER INDEX REBUILD on a synonym changes the updated_time of the table
  *    Case 31: DROP INDEX on a synonym changes the updated_time of the table
@@ -100,6 +102,8 @@
  *    Case 83: ROLLBACK of that ADD COLUMN keeps the updated_time and removes the column
  *    Case 84: a transaction that read the table sees the new updated_time after its change_owner
  *    Case 85: COMMIT of that change_owner keeps the new updated_time
+ *    Case 86: ALTER INDEX INVISIBLE changes the updated_time of the index and of the table
+ *    Case 87: ALTER INDEX VISIBLE changes the updated_time of the index and of the table
  */
 
 drop view if exists v_alter, v_replace;
@@ -116,7 +120,7 @@ drop table if exists t_super, t_super2, t_ai_owner, t_ai_rename_col, t_ai_rename
 drop table if exists t_grant, t_revoke, t_stats, t_fk_target, t_fk_target2, t_add_part_keep, t_analyze;
 drop table if exists t_auth_owner, t_trg_comment, t_trg_owner, t_syn_a, t_syn_b, t_cho_refused, t_cho_part;
 drop table if exists t_long_promote, t_dot_promote, t_sp_fail, t_sp_loop, t_deferred, t_deferred_fire;
-drop table if exists t_rowcount, t_rowcount_target, t_sp_a, t_sp_b, t_tx_add, t_tx_owner;
+drop table if exists t_rowcount, t_rowcount_target, t_sp_a, t_sp_b, t_tx_add, t_tx_owner, t_idx_invisible, t_idx_visible;
 drop synonym if exists s_rebuild;
 drop synonym if exists s_drop;
 drop synonym if exists s_replace;
@@ -138,9 +142,10 @@ select count (*)
   from db_class
  where class_name in ('t_plain1', 't_plain2', 't_plain3', 't_plain4', 't_plain5') and owner_name = 'DBA';
 
-evaluate 'Case 2: CREATE TABLE with 8 hash partitions gives the table and each partition an updated_time equal to its created_time';
+evaluate 'Case 2: CREATE TABLE with 8 hash partitions gives the table and each partition an updated_time equal to its created_time, and each partition the created_time of the table';
 create table t_hash (a int) partition by hash (a) partitions 8;
-select class_name, if (updated_time = created_time, 1, 0) updated_is_created
+select class_name, if (updated_time = created_time, 1, 0) updated_is_created,
+       if (created_time = (select created_time from db_class where class_name = 't_hash' and owner_name = 'DBA'), 1, 0) created_is_table
   from db_class
  where class_name = 't_hash' or class_name in (select partition_class_name from db_partition where class_name = 't_hash')
  order by class_name;
@@ -235,6 +240,11 @@ create table t_same_comment (a int) comment = 'c';
 create table t_ai_restart (id int auto_increment);
 create table t_idx_comment (a int);
 create index i_comment on t_idx_comment (a);
+-- for Cases 86 and 87: one table each, so the second ALTER INDEX cannot pass on the stamp of the first
+create table t_idx_invisible (a int);
+create index i_invisible on t_idx_invisible (a);
+create table t_idx_visible (a int);
+create index i_visible on t_idx_visible (a) invisible;
 create table t_rename (a int);
 create table t_syn_rebuild (a int);
 create index i_syn_rebuild on t_syn_rebuild (a);
@@ -343,12 +353,14 @@ insert into t_saved select 'class', class_name, created_time, updated_time
                       't_change_owner', 't_cho_same', 't_pair_a', 't_super', 't_sub2', 't_grant', 't_revoke', 't_stats',
                       't_fk_target', 't_fk_target2', 't_add_part_keep__p__p0', 't_analyze', 't_analyze__p__p0',
                       't_analyze__p__p1', 't_cho_refused', 't_cho_part__p__p0', 't_long_promote', 't_dot_promote',
-                      't_sp_fail', 't_deferred', 't_rowcount_target', 't_sp_a', 't_tx_add', 't_tx_owner');
+                      't_sp_fail', 't_deferred', 't_rowcount_target', 't_sp_a', 't_tx_add', 't_tx_owner', 't_add_idx',
+                      't_idx_invisible', 't_idx_visible');
 insert into t_saved select 'index', class_name || '.' || index_name, created_time, updated_time
   from db_index
  where owner_name = 'DBA'
    and class_name in ('t_add_idx', 't_trunc', 't_rebuild', 't_modify_idx', 't_change_idx', 't_ridx', 't_remove_part',
-                      't_coalesce', 't_fidx_col', 't_fk_parent', 't_fk_child', 't_compact');
+                      't_coalesce', 't_fidx_col', 't_fk_parent', 't_fk_child', 't_compact', 't_idx_comment',
+                      't_idx_invisible', 't_idx_visible');
 insert into t_saved select 'serial', name, created_time, updated_time
   from _db_serial
  where owner.name = 'DBA'
@@ -395,10 +407,12 @@ select d.index_name, if (d.created_time = s.created_time, 1, 0) created_kept, if
  where d.class_name = 't_add_idx' and d.index_name = 'i_a' and s.kind = 'index' and s.name = 't_add_idx.i_a';
 
 -- Case 5 reads the u_b that Case 4 created
-evaluate 'Case 5: CREATE UNIQUE INDEX gives u_b a created_time later than that of i_a';
+evaluate 'Case 5: CREATE UNIQUE INDEX gives u_b a created_time later than that of i_a and changes the updated_time of the table';
 select d.index_name, if (d.created_time > s.created_time, 1, 0) created_after_i_a
   from db_index d, t_saved s
  where d.class_name = 't_add_idx' and d.index_name = 'u_b' and s.kind = 'index' and s.name = 't_add_idx.i_a';
+select c.class_name, if (c.updated_time > s.updated_time, 1, 0) updated_changed
+  from db_class c, t_saved s where c.class_name = 't_add_idx' and s.kind = 'class' and s.name = c.class_name;
 
 evaluate 'Case 6: DROP INDEX u_b keeps the created_time and updated_time of index i_a';
 drop index u_b on t_drop_idx;
@@ -415,9 +429,9 @@ select d.index_name, if (d.created_time = s.created_time, 1, 0) index_created_ke
  where d.class_name = 't_trunc' and d.index_name = 'i_trunc' and s.kind = 'index' and s.name = 't_trunc.i_trunc'
    and c.class_name = 't_trunc' and sc.kind = 'class' and sc.name = c.class_name;
 
-evaluate 'Case 8: ALTER INDEX REBUILD keeps the created_time of the index';
+evaluate 'Case 8: ALTER INDEX REBUILD keeps the created_time of the index and changes its updated_time';
 alter index i_rebuild on t_rebuild rebuild;
-select d.index_name, if (d.created_time = s.created_time, 1, 0) created_kept
+select d.index_name, if (d.created_time = s.created_time, 1, 0) created_kept, if (d.updated_time > s.updated_time, 1, 0) updated_changed
   from db_index d, t_saved s
  where d.class_name = 't_rebuild' and d.index_name = 'i_rebuild' and s.kind = 'index' and s.name = 't_rebuild.i_rebuild';
 
@@ -532,8 +546,11 @@ select c.class_name, if (c.updated_time > s.updated_time, 1, 0) table_updated_ch
  where c.class_name = 't_ai_restart' and s.kind = 'class' and s.name = c.class_name
    and x.class_name = 't_ai_restart' and sx.kind = 'serial' and sx.name = x.name;
 
-evaluate 'Case 28: ALTER INDEX COMMENT changes the updated_time of the table';
+evaluate 'Case 28: ALTER INDEX COMMENT changes the updated_time of the index and of the table';
 alter index i_comment on t_idx_comment comment 'c';
+select d.index_name, if (d.updated_time > s.updated_time, 1, 0) updated_changed
+  from db_index d, t_saved s
+ where d.class_name = 't_idx_comment' and d.index_name = 'i_comment' and s.kind = 'index' and s.name = 't_idx_comment.i_comment';
 select c.class_name, if (c.updated_time > s.updated_time, 1, 0) updated_changed
   from db_class c, t_saved s where c.class_name = 't_idx_comment' and s.kind = 'class' and s.name = c.class_name;
 
@@ -866,6 +883,22 @@ select c.class_name, if (c.updated_time > s.updated_time, 1, 0) updated_changed
 
 autocommit on;
 
+evaluate 'Case 86: ALTER INDEX INVISIBLE changes the updated_time of the index and of the table';
+alter index i_invisible on t_idx_invisible invisible;
+select d.index_name, if (d.updated_time > s.updated_time, 1, 0) updated_changed
+  from db_index d, t_saved s
+ where d.class_name = 't_idx_invisible' and d.index_name = 'i_invisible' and s.kind = 'index' and s.name = 't_idx_invisible.i_invisible';
+select c.class_name, if (c.updated_time > s.updated_time, 1, 0) updated_changed
+  from db_class c, t_saved s where c.class_name = 't_idx_invisible' and s.kind = 'class' and s.name = c.class_name;
+
+evaluate 'Case 87: ALTER INDEX VISIBLE changes the updated_time of the index and of the table';
+alter index i_visible on t_idx_visible visible;
+select d.index_name, if (d.updated_time > s.updated_time, 1, 0) updated_changed
+  from db_index d, t_saved s
+ where d.class_name = 't_idx_visible' and d.index_name = 'i_visible' and s.kind = 'index' and s.name = 't_idx_visible.i_visible';
+select c.class_name, if (c.updated_time > s.updated_time, 1, 0) updated_changed
+  from db_class c, t_saved s where c.class_name = 't_idx_visible' and s.kind = 'class' and s.name = c.class_name;
+
 drop variable @base_value;
 drop trigger tr_comment;
 drop trigger u_other.tr_owner;
@@ -896,7 +929,7 @@ drop table t_grant, t_revoke, t_stats, t_fk_target, t_fk_target2, t_add_part_kee
 drop table u_other.t_auth_owner, u_merge_grantor.t_merge, t_trg_comment, t_trg_owner, t_syn_a, t_syn_b;
 drop table t_cho_refused, t_cho_part, t_long_promote, t_dot_promote, t_sp_fail, t_sp_loop;
 drop table u_other.t_deferred, t_deferred_fire, t_rowcount, t_rowcount_target, t_sp_a, t_sp_b;
-drop table t_tx_add, t_tx_owner;
+drop table t_tx_add, t_tx_owner, t_idx_invisible, t_idx_visible;
 drop user u_groups;
 drop user g_groups;
 drop user u_of_dropped;
