@@ -23,6 +23,8 @@
  *    Case 12: HASH partitions print NULL
  *    Case 13: partition_description is a VARCHAR column
  *    Case 14: a PL/CSQL function that calls COLLECTION_TO_STRING compiles
+ *    Case 15: a CHAR element prints in quotes with its trailing blanks
+ *    Case 16: an empty string element prints as two quotes
  */
 
 evaluate 'Case 1: a SET of integers prints in braces with comma and space';
@@ -91,5 +93,17 @@ begin
 end;
 select f_coll_to_string();
 
+drop table if exists t_coll_str;
+create table t_coll_str (c set(char(5)), v sequence(varchar(10)));
+insert into t_coll_str values ({'ab', 'cd'}, {'', 'a'});
+
+evaluate 'Case 15: a CHAR element prints in quotes with its trailing blanks';
+select collection_to_string(set{cast('ab' as char(5)), cast('cd' as char(5))});
+select collection_to_string(c) from t_coll_str;
+
+evaluate 'Case 16: an empty string element prints as two quotes';
+select collection_to_string(sequence{'', 'a'});
+select collection_to_string(v) from t_coll_str;
+
 drop function f_coll_to_string;
-drop table t_coll, t_coll_type, t_range, t_list, t_hash;
+drop table t_coll, t_coll_type, t_range, t_list, t_hash, t_coll_str;
