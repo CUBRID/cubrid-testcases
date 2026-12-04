@@ -15,12 +15,14 @@
  *    Case 9: DBA renames its own trigger across users without an explicit old qualifier, refused
  */
 
+-- tables left by an earlier run
+drop table if exists u2.t, u2.t_log;
+
 -- users
 create user u1;
 create user u2;
 
 -- tables
-drop table if exists u2.t, u2.t_log;
 create table u2.t (a int);
 create table u2.t_log (a int);
 
@@ -50,7 +52,6 @@ evaluate 'Case 5: new name unqualified, resolves to the connecting DBA, not the 
 rename trigger u2.trg3 as trg4;
 select unique_name, owner.name from _db_trigger where owner.name in ('U1', 'U2') order by 1;
 
--- Case 5 was refused, so trg3 is unchanged
 evaluate 'Case 6: ALTER TRIGGER ... OWNER TO still changes the owner; result = allowed';
 alter trigger u2.trg3 owner to u1;
 select unique_name, owner.name from _db_trigger where owner.name in ('U1', 'U2') order by 1;
