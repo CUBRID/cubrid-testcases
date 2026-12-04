@@ -11,6 +11,10 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
 25
 ===================================================
 10000
@@ -373,6 +377,117 @@ Trace Statistics:
         SCAN (index: dba.t_?_b.i_?_b_m), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
      
 
+===================================================
+0
+===================================================
+    
+Case 13: PARALLEL(3), first degree past the boundary: divisor 1.5, b input scan discounted     
+
+===================================================
+count(*)    sum(b.v)    
+14400     709200     
+
+Query plan:
+idx-join (inner join)
+    outer: hash-join (inner join)
+               edge:  term[?]
+               outer: sscan
+                          class: m node[?]
+                          cost:  ? card ?
+               inner: parallel sscan
+                          class: b node[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: d node[?]
+               index: pk_t_?_d_id term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL(d) USE_HASH(b) PARALLEL(?) */ count(*), sum(b.v) from t_?_m m, t_?_b b, t_?_d d where ((d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? )) and m.d_id=d.id and b.m_id=m.id
+===================================================
+    
+Case 14: PARALLEL(2), same plan shape: divisor 1.0, b input scan not discounted     
+
+===================================================
+count(*)    sum(b.v)    
+14400     709200     
+
+Query plan:
+idx-join (inner join)
+    outer: hash-join (inner join)
+               edge:  term[?]
+               outer: sscan
+                          class: m node[?]
+                          cost:  ? card ?
+               inner: sscan
+                          class: b node[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: d node[?]
+               index: pk_t_?_d_id term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL(d) USE_HASH(b) PARALLEL(?) */ count(*), sum(b.v) from t_?_m m, t_?_b b, t_?_d d where ((d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? ) or (d.[name]= ?:? )) and m.d_id=d.id and b.m_id=m.id
+===================================================
+0
+===================================================
+    
+Case 15: FOR UPDATE keeps the scans serial: no discount, unlike Case 4     
+
+===================================================
+id    id    
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: b node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: m node[?]
+               index: pk_t_?_m_id term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select b.id, m.id from t_?_b b, t_?_m m where b.m_id=m.id and b.v= ?:?  for update of b, m
+===================================================
+    
+Case 16: the Case 4 join as the source of MERGE: no discount, unlike Case 4     
+
+===================================================
+0
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: b node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: m node[?]
+               index: pk_t_?_m_id term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select b.id, m.id from t_?_b b, t_?_m m where b.m_id=m.id and b.v= ?:? )
+Query plan:
+idx-join (anti join)
+    outer: sscan
+               class: q node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: x node[?]
+               index: pk_t_?_x_id term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select q.bid, q.mid from (select b.id as [bid], m.id as [mid] from t_?_b b, t_?_m m where b.m_id=m.id and b.v= ?:? ) q (bid, mid) anti join t_?_x x on (x.id=q.bid)
+===================================================
+0
 ===================================================
 0
 ===================================================

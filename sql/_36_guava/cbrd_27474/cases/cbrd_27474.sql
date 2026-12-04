@@ -22,14 +22,21 @@
  *    Case 10: PARALLEL(4), past the boundary, discounted like the default degree
  *    Case 11: NO_PARALLEL_SCAN alone also serializes the plan
  *    Case 12: NO_PARALLEL_HASH_JOIN alone also serializes the plan
+ *    Case 13: PARALLEL(3) on the Case 8 join, divisor 1.5, b input scan discounted
+ *    Case 14: PARALLEL(2) on the same join, divisor 1.0, b input scan not discounted
+ *    Case 15: FOR UPDATE keeps the scans serial, no discount, unlike Case 4
+ *    Case 16: the Case 4 join as the source of MERGE, no discount, unlike Case 4
  */
 
 drop table if exists t_27474_d;
 drop table if exists t_27474_m;
 drop table if exists t_27474_b;
+drop table if exists t_27474_x;
 create table t_27474_d (id int primary key, name varchar(20));
 create table t_27474_m (id int primary key, d_id int, pad char(40));
 create table t_27474_b (id int primary key, m_id int, v int, pad varchar(600));
+-- the target of the MERGE of Case 16
+create table t_27474_x (id int primary key, m_id int);
 
 -- 25 rows, 1 page: stays the driving side, never crosses a parallel threshold
 insert into t_27474_d
@@ -152,6 +159,40 @@ show trace;
 
 set trace off;
 
+-- the degree divided by 2.0 gives the divisor: 1.0 at PARALLEL(2), no discount;
+-- 1.5 at PARALLEL(3), the first degree with a discount
+evaluate 'Case 13: PARALLEL(3), first degree past the boundary: divisor 1.5, b input scan discounted';
+--@queryplan
+select /*+ recompile ordered use_hash(b) use_nl(d) parallel(3) */ count (*), sum (b.v)
+from t_27474_m m, t_27474_b b, t_27474_d d
+where d.name in ('N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8', 'N9', 'N10', 'N11', 'N12') and m.d_id = d.id and b.m_id = m.id;
+
+evaluate 'Case 14: PARALLEL(2), same plan shape: divisor 1.0, b input scan not discounted';
+--@queryplan
+select /*+ recompile ordered use_hash(b) use_nl(d) parallel(2) */ count (*), sum (b.v)
+from t_27474_m m, t_27474_b b, t_27474_d d
+where d.name in ('N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8', 'N9', 'N10', 'N11', 'N12') and m.d_id = d.id and b.m_id = m.id;
+
+-- the executor runs these serially whatever the plan; plans only, as in Case 4
+set optimization level 514;
+
+evaluate 'Case 15: FOR UPDATE keeps the scans serial: no discount, unlike Case 4';
+--@queryplan
+select /*+ recompile */ b.id, m.id
+from t_27474_b b, t_27474_m m
+where b.m_id = m.id and b.v = 7
+for update;
+
+evaluate 'Case 16: the Case 4 join as the source of MERGE: no discount, unlike Case 4';
+--@queryplan
+merge /*+ recompile */ into t_27474_x x
+using (select b.id as bid, m.id as mid from t_27474_b b, t_27474_m m where b.m_id = m.id and b.v = 7) q
+on (x.id = q.bid)
+when not matched then insert values (q.bid, q.mid);
+
+set optimization level 1;
+
+drop table t_27474_x;
 drop table t_27474_d;
 drop table t_27474_m;
 drop table t_27474_b;
