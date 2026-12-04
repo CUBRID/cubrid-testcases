@@ -16,8 +16,9 @@
  *    Case 7: INSERT ... SELECT and REPLACE ... SELECT of such a set operation add no row
  *    Case 8: CREATE TABLE ... AS SELECT, CREATE VIEW and ALTER VIEW over it get the columns of its twin
  *    Case 9: the table it creates gets the collation of the set operation, from a COLLATE of an operand
- *    Case 10: CREATE VIEW and ALTER VIEW over a CTE or a derived table whose WHERE is false keep them queries, so
- *             the view can be read and shown (it kept "(null)" in their place, a statement no reader parses)
+ *    Case 10: CREATE VIEW and ALTER VIEW over a CTE or a derived table whose WHERE is false: the CTE or the derived
+ *             table folds as in any other statement, and the view can be read and shown because CBRD-28222 prints
+ *             the folded query in its place (it printed "(null)", a statement no reader parses)
  *    Case 11: ALTER VIEW ADD QUERY and CHANGE QUERY of such a set operation add and change a query of the view
  *             (ADD QUERY added none, and CHANGE QUERY failed)
  */
