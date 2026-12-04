@@ -643,7 +643,7 @@ select colc, ida from tb where colc = 0 order by colc asc, ida desc limit 5;
 drop index iyc on tb;
 
 -- ============================================================
-evaluate 'Case 26: index on a non LOB column of a table that holds a CLOB - both give count 20000, sum 200010000, min 1, max 20000 for ida, and count 20000 with min ...0001 max ...020000 for cola';
+evaluate 'Case 26: index on a non LOB column of a table that holds a CFILE - both give count 20000, sum 200010000, min 1, max 20000 for ida, and count 20000 with min ...0001 max ...020000 for cola';
 -- ============================================================
 drop table if exists lb;
 create table lb (ida int, cola varchar(20), colb cfile, colc char(200), pad bit(16000));
