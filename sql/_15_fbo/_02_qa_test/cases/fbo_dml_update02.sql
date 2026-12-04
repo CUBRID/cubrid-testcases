@@ -1,6 +1,6 @@
 
 -- constraints, foreign key not on blob/clob column.
-create class update2_album (id char(10) primary key, title varchar(100), artist cfile, bfile bfile);
+create class update2_album (id char(10) primary key, title varchar(100), artist cfile, bf bfile);
 create class update2_track (albumn char(10), dsk INTEGER, posn INTEGER, song cfile,fb bfile, foreign key (albumn) references update2_album(id));
 
 insert into update2_album values ('001','aaaa', char_to_cfile('aaaa'), bit_to_bfile(B'101') );
@@ -19,7 +19,7 @@ insert into update2_track values ( '003' , 6,6,char_to_cfile('6767'), bit_to_bfi
 update update2_album set id= '006' where id= '001';
 update update2_album set id= '006' where id= '005';
 
-select id,title,cfile_to_char(artist),bfile_to_bit(bfile) from update2_album order by id;
+select id,title,cfile_to_char(artist),bfile_to_bit(bf) from update2_album order by id;
 select albumn,dsk,posn,cfile_to_char(song),bfile_to_bit(fb) from update2_track order by 1,2;
 
 delete from update2_track;
