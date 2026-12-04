@@ -1,7 +1,7 @@
---test DATA_LENGTH(<blob_or_clob_attr>) function
+--test DATA_LENGTH(<bfile_or_cfile_attr>) function
 
 
---insert data with all data type including blob&clob
+--insert data with all data type including bfile&cfile
 create class lprocess2_tb(
         col1 char(20),
         col2 nchar(20),
@@ -34,17 +34,17 @@ select col1, col2, col3, col4, col5, col6, col7, col8, col9, col10, col11, col12
 
 --1. normal test
 
---get data length of blob column
+--get data length of bfile column
 select bfile_length(col18) from lprocess2_tb order by 1;
 
---get data length of clob column
+--get data length of cfile column
 select cfile_length(col19) from lprocess2_tb order by 1;
 
 --data_length() in where clause
 select col1, col2, col3, col4, col5, col6, col7, col8, col9, col10, col11, col12, col13, col14,col15, col16, col17, bfile_to_bit(col18), cfile_to_char(col19) from lprocess2_tb where bfile_length(col18)>0 and cfile_length(col19)<30 order by 1;
 
 
---2. test with all cubrid-supported data types other than blob and clob
+--2. test with all cubrid-supported data types other than bfile and cfile
 
 --CHAR(n)
 select bfile_length(col1) from lprocess2_tb;
@@ -62,7 +62,7 @@ select cfile_length(col3) from lprocess2_tb;
 select bfile_length(col4) from lprocess2_tb;
 select cfile_length(col4) from lprocess2_tb;
 
---BIT VARYING(n) to clob
+--BIT VARYING(n) to cfile
 select bfile_length(col5) from lprocess2_tb;
 select cfile_length(col5) from lprocess2_tb;
 

@@ -1,6 +1,6 @@
---test blob_to_bit (<blob_type_attr>) function
+--test bfile_to_bit (<bfile_type_attr>) function
 
---insert data with all data type including blob&clob
+--insert data with all data type including bfile&cfile
 create class f_tobyte(
         col1 char(20),
         col2 nchar(20),
@@ -31,7 +31,7 @@ insert into f_tobyte (col1, col2, col3, col4, col5, col6, col7, col8, col9, col1
 
 select col1, col2, col3, col4, col5, col6, col7, col8, col9, col10, col11, col12, col13, col14, col15, col16, col17, bfile_to_bit(col18), cfile_to_char(col19)  from f_tobyte order by 1;
 
---1. normal test, convert blob type to bit string
+--1. normal test, convert bfile type to bit string
 --select col18 from f_tobyte;
 select bfile_to_bit(col18) from f_tobyte order by 1;
 
@@ -39,7 +39,7 @@ select bfile_to_bit(col18) from f_tobyte order by 1;
 select bfile_to_bit(col4) from f_tobyte order by 1;
 select bfile_to_bit(col5) from f_tobyte order by 1;
 
---3. convert all supported types other than clob and character to character string
+--3. convert all supported types other than cfile and character to character string
 
 --convert CHAR(n) to byte
 select bfile_to_bit(col1) from f_tobyte order by 1;
@@ -86,11 +86,11 @@ select bfile_to_bit(col16) from f_tobyte order by 1;
 --convert SEQUENCE to byte
 select bfile_to_bit(col17) from f_tobyte order by 1;
 
---convert BLOB to byte
+--convert BFILE to byte
 select bfile_to_bit(col19) from f_tobyte order by 1;
 
 --convert empty string to byte
---select blob_to_bit("") from f_tobyte;
+--select bfile_to_bit("") from f_tobyte;
 
 --convert NULL to byte
 select bfile_to_bit(NULL) from f_tobyte;

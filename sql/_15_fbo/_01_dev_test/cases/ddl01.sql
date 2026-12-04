@@ -7,7 +7,7 @@
 create class y1 (a int, b cfile primary key, c string);
 
 -- constraints, default value
---select char_to_clob('ddd') into :b from db_root;
+--select char_to_cfile('ddd') into :b from db_root;
 create class y2 (a int, b cfile default char_to_cfile('ddd')); 
 
 -- constraints, not null

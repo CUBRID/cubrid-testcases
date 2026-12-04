@@ -1,5 +1,5 @@
 
--- constraints, foreign key not on blob/clob column.
+-- constraints, foreign key not on bfile/cfile column.
 create class update2_album (id char(10) primary key, title varchar(100), artist cfile, bf bfile);
 create class update2_track (albumn char(10), dsk INTEGER, posn INTEGER, song cfile,fb bfile, foreign key (albumn) references update2_album(id));
 

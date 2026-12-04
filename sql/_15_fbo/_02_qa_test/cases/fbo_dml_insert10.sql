@@ -1,4 +1,4 @@
---insert data into super/sub class with blob/clob column
+--insert data into super/sub class with bfile/cfile column
 
 create class insert10_t1 (name varchar(20), age integer, photo bfile);
 create class sub_insert10_t1 as subclass of insert10_t1(doc cfile);

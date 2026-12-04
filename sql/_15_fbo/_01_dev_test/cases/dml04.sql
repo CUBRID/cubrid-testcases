@@ -2,7 +2,7 @@
 --delete from x;
 --drop x;
 
--- several blob/clob columns  at a class
+-- several bfile/cfile columns  at a class
 create class x (a cfile, b bfile, c cfile, d bfile);
 insert into x(a,b,c,d) values (char_to_cfile('x'), bit_to_bfile(x'aa00'), char_to_cfile('y'), bit_to_bfile(x'ff11bb'));
 insert into x(a,b,c,d) values (char_to_cfile('x'), bit_to_bfile(x'aa00'), char_to_cfile('y'), bit_to_bfile(x'ff11bb'));

@@ -1,4 +1,4 @@
---insert data with all data type including blob&clob
+--insert data with all data type including bfile&cfile
 create class insert_tb(
         col1 char(20),
         col2 nchar(20),

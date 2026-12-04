@@ -1,4 +1,4 @@
--- constraints, primary key not on blob/clob column.
+-- constraints, primary key not on bfile/cfile column.
 create class update1_pk3 (a int primary key, b bfile , c cfile); 
 
 insert into update1_pk3 values (1,bit_to_bfile(B'101'),char_to_cfile('test fbo1'));

@@ -1,18 +1,18 @@
---create table by hash partition on blob/clob column and insert data
+--create table by hash partition on bfile/cfile column and insert data
 
---blob
+--bfile
 create class insert9_t1 (a integer auto_increment, b bfile)
         PARTITION BY HASH (b)
         partitions 4;
 
---clob
+--cfile
 create class insert9_t1 (a integer auto_increment, b cfile)
         PARTITION BY RANGE(b)
         PARTITIONS 4;
 
 
 
---create table by hash partition on non-blob/clob column and insert data
+--create table by hash partition on non-bfile/cfile column and insert data
 
 create class insert9_t1 (a integer auto_increment, b bfile)
         PARTITION BY HASH (a)

@@ -1,6 +1,6 @@
---create table by list partition on blob/clob column and insert data
+--create table by list partition on bfile/cfile column and insert data
 
---blob
+--bfile
 create class insert7_t1 (a integer, b bfile)
         PARTITION BY LIST (a) (
             PARTITION p0 VALUES IN (1, 3, 5, 7, 9),
@@ -20,7 +20,7 @@ select a, bfile_to_bit(b) from insert7_t1__p__p0 order by a;
 select a, bfile_to_bit(b) from insert7_t1__p__p1 order by a;
 select a, bfile_to_bit(b) from insert7_t1__p__p2 order by a;
 
---insert a value which is not included in the partition value into blob column
+--insert a value which is not included in the partition value into bfile column
 --error
 insert into insert7_t1 (a, b) values(101, bit_to_bfile(X'1111'));
 
@@ -28,7 +28,7 @@ delete from insert7_t1;
 drop table insert7_t1;
 
 
---clob
+--cfile
 create class insert7_t2 (a integer auto_increment, b cfile, c char(10))
         PARTITION BY LIST (c) (
             PARTITION p0 VALUES IN ('aaa', 'bbb', 'ccc', 'ddd'),
@@ -48,7 +48,7 @@ select a, cfile_to_char(b), c from insert7_t2__p__p0 order by a;
 select a, cfile_to_char(b), c from insert7_t2__p__p1 order by a;
 select a, cfile_to_char(b), c from insert7_t2__p__p2 order by a;
 
---insert a value which is not included in the partition value into blob column
+--insert a value which is not included in the partition value into bfile column
 --error
 insert into insert7_t2 (b, c) values(char_to_cfile('fff6'), 'abcd');
 

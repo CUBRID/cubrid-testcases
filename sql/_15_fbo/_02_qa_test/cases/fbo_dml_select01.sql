@@ -4,7 +4,7 @@ insert into select_t1 values (null, bit_to_bfile(X'10011'),char_to_cfile('aaa'),
 insert into select_t1 values (null, bit_to_bfile(X'10111'),char_to_cfile('bbb'),'BCD');
 insert into select_t1 values (null, bit_to_bfile(X'11011'),char_to_cfile('ccc'),'CDE');
 
---1 test of FULL JOIN with blob/clob;
+--1 test of FULL JOIN with bfile/cfile;
 select * from select_t1, select_t1 as select_t1 order by select_t1.nr,t2.nr;
 --2 test LIKE/NOT LIKE predicate;
 select * from select_t1 where c = 'aaa';
@@ -17,11 +17,11 @@ select nr, str from select_t1 where c not like char_to_cfile('aaa') order by 1;
 select nr, str from select_t1 where c not like char_to_cfile('aaa%') order by 1;
 select * from select_t1 where b not like bit_to_bfile(X'10111');
 select * from select_t1 where b not like bit_to_bfile(X'10111%');
--- 3 test ORDER BY on blob/clob column;
+-- 3 test ORDER BY on bfile/cfile column;
 select nr,bfile_to_bit(b),cfile_to_char(c),str from select_t1 order by str;
 select * from select_t1 order by b;
 select * from select_t1 order by c;
--- 4 test DISTINCT / UNIQUE /DISTINCTROW on blob/clob column;
+-- 4 test DISTINCT / UNIQUE /DISTINCTROW on bfile/cfile column;
 select distinct str from select_t1 order by 1;
 select distinct bfile_to_bit(b) from select_t1 order by 1;
 select distinct cfile_to_char(c) from select_t1 order by 1;
@@ -29,7 +29,7 @@ select distinct cfile_to_char(c) from select_t1 order by 1;
 select DISTINCTROW str from select_t1 order by 1;
 select DISTINCTROW bfile_to_bit(b) from select_t1 order by 1;
 select DISTINCTROW cfile_to_char(c) from select_t1 order by 1;
--- 5 test GROUP BY on blob/clob column;
+-- 5 test GROUP BY on bfile/cfile column;
 select str from select_t1 group by str order by 1;
 select str,count(*) from select_t1 group by str order by 1;
 select b from select_t1 group by b;
@@ -44,7 +44,7 @@ select nr,bfile_to_bit(b),cfile_to_char(c),str from select_t1
 UNION 
 select nr,bfile_to_bit(b),cfile_to_char(c),str from select_t1 order by nr;
 
--- 7 select ALL + where condition with blob column
+-- 7 select ALL + where condition with bfile column
 select all nr,bfile_to_bit(b),cfile_to_char(c),str from select_t1 order by 1; 
 select all all nr,bfile_to_bit(b),cfile_to_char(c),str from select_t1;
 select all distinct nr,bfile_to_bit(b),cfile_to_char(c),str from select_t1;

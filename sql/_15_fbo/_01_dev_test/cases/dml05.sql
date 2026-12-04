@@ -2,7 +2,7 @@
 --delete from x;
 --drop x;
 
--- several blob/clob columns  at a class
+-- several bfile/cfile columns  at a class
 create class x (id int primary key, a cfile, b char(4), c bfile, d bit(80));
 insert into x(id,a,b,c,d) values (1, NULL, '0f0f', NULL, x'0f0f');
 insert into x(id,a,b,c,d) values (2, NULL, '', NULL, x'');

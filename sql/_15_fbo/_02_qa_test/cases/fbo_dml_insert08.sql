@@ -1,6 +1,6 @@
---create table by range partition on blob/clob column and insert data
+--create table by range partition on bfile/cfile column and insert data
 
---blob
+--bfile
 --error
 create class insert8_t1 (a integer auto_increment, b bfile)
         PARTITION BY RANGE(data_length(b)) (
@@ -9,7 +9,7 @@ create class insert8_t1 (a integer auto_increment, b bfile)
             PARTITION p2 VALUES LESS THAN (15)
         );
 
---clob
+--cfile
 --error
 create class insert8_t1 (a integer auto_increment, b cfile)
         PARTITION BY RANGE(b) (
@@ -19,7 +19,7 @@ create class insert8_t1 (a integer auto_increment, b cfile)
         );
 
 
---create table by range partition on non-blob/clob column and insert data
+--create table by range partition on non-bfile/cfile column and insert data
 
 create class insert8_t1 (a integer auto_increment, b bfile, c smallint)
         PARTITION BY RANGE(c) (

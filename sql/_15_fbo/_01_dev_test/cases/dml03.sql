@@ -3,7 +3,7 @@ set system parameters 'create_table_reuseoid=no';
 --delete from x;
 --drop x;
 
--- several blob/clob columns  at a class
+-- several bfile/cfile columns  at a class
 create class x (a cfile, b bfile, c cfile, d bfile);
 insert into x(a,c) values (char_to_cfile('x'), char_to_cfile('y'));
 

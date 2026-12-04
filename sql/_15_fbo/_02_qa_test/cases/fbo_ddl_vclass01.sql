@@ -1,4 +1,4 @@
--- create view from a table which have blob/clob column.
+-- create view from a table which have bfile/cfile column.
 create table vc_tb(a int, b bfile,c cfile);
 
 insert into vc_tb values (1, bit_to_bfile(B'10010'), char_to_cfile('abcdef'));

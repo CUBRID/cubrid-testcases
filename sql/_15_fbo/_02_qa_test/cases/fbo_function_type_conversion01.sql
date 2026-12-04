@@ -1,6 +1,6 @@
---test clob_to_char(<clob_type_attr>) function
+--test cfile_to_char(<cfile_type_attr>) function
 
---insert data with all data type including blob&clob
+--insert data with all data type including bfile&cfile
 create class f_tochar(
         col1 char(20),
         col2 nchar(20),
@@ -31,7 +31,7 @@ insert into f_tochar (col1, col2, col3, col4, col5, col6, col7, col8, col9, col1
 
 select col1, col2, col3, col4, col5, col6, col7, col8, col9, col10, col11, col12, col13, col14, col15, col16, col17, bfile_to_bit(col18), cfile_to_char(col19) from f_tochar order by 1;
 
---1. normal test, convert clob type to character string
+--1. normal test, convert cfile type to character string
 --select col19 from f_tochar;
 select cfile_to_char(col19) from f_tochar order by 1;
 
@@ -40,7 +40,7 @@ select cfile_to_char(col1) from f_tochar order by 1;
 select cfile_to_char(col2) from f_tochar order by 1;
 select cfile_to_char(col3) from f_tochar order by 1;
 
---3. convert all supported types other than clob and character to character string
+--3. convert all supported types other than cfile and character to character string
 
 --convert BIT(n) to char
 select cfile_to_char(col4) from f_tochar order by 1;
@@ -84,11 +84,11 @@ select cfile_to_char(col16) from f_tochar order by 1;
 --convert SEQUENCE to char
 select cfile_to_char(col17) from f_tochar order by 1;
 
---convert BLOB to char
+--convert BFILE to char
 select cfile_to_char(col18) from f_tochar order by 1;
 
 --convert empty string to char
---select clob_to_char("") from f_tochar;
+--select cfile_to_char("") from f_tochar;
 select cfile_to_char('') from f_tochar;
 
 --convert NULL to char

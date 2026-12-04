@@ -1,5 +1,5 @@
 -- need change answer file, bug 3738
---do insert/update/delete operations in the table with more than 1 blob/clob column.
+--do insert/update/delete operations in the table with more than 1 bfile/cfile column.
 create table mix2_xxx(a int auto_increment, b bfile, c cfile, d string, e cfile, f bfile, g float, h bfile, i cfile);
 create table mix2_yyy(aa int, bb string, cc cfile);
 
