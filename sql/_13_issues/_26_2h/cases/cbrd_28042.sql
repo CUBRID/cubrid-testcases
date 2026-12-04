@@ -28,11 +28,19 @@
  *    Case 11: an empty hierarchy accepts NOT NULL as before
  *    Case 12: a hierarchy whose rows were all deleted accepts NOT NULL as before
  *    Case 13: a partitioned table with rows rejects NOT NULL and fills DEFAULT SYS_DATETIME as before
+ *    Case 14: a view with a subview rejects NOT NULL and takes DEFAULT SYS_DATETIME as before
+ *    Case 15: rows only in a subclass of another user who did not grant SELECT reject NOT NULL
+ *
+ *  After each refused ALTER the case checks both the catalog and the rows.
+ *  Case 15 runs the ALTER as the owner of the superclass, who cannot read the
+ *  subclasses. The check read their heaps through an authorized fetch, which
+ *  failed and crashed the standalone engine.
  */
 
 drop table if exists t_leaf_b, t_mid_b, t_root_b, t_leaf_c, t_mid_c, t_root_c, t_leaf_j, t_mid_j, t_root_j;
 drop table if exists t_sub_a, t_sup_a, t_sub_d, t_sup_d, t_sub_g, t_sup_g, t_sub_m, t_sup_m, t_sup_n, t_sub_h, t_sup_h;
 drop table if exists t_sub_r, t_sup_r, t_leaf_e, t_mid_e, t_root_e, t_sub_x, t_sup_x, t_solo, t_part;
+drop view if exists v_sub_v, v_sup_v;
 
 
 evaluate 'Case 1: NOT NULL without DEFAULT fails when the class has rows and an empty subclass; an error is expected';
@@ -84,6 +92,7 @@ insert into t_mid_c values (1), (2);
 alter table t_root_c add column n int not null;
 alter table t_mid_c add column m int not null;
 select class_name, attr_name from db_attribute where class_name in ('t_root_c', 't_mid_c', 't_leaf_c') order by class_name, attr_name;
+select * from all t_root_c order by a;
 
 
 evaluate 'Case 6: with two superclasses only the one that has rows rejects NOT NULL; one error is expected';
@@ -94,6 +103,8 @@ insert into t_sup_m values (1);
 alter table t_sup_m add column n int not null;
 alter table t_sup_n add column k int not null;
 select class_name, attr_name from db_attribute where class_name in ('t_sup_m', 't_sup_n', 't_sub_m') order by class_name, attr_name;
+select * from all t_sup_m order by a;
+select * from all t_sup_n order by b;
 
 
 evaluate 'Case 7: add_column_update_hard_default fills the rows of a class that has an empty subclass';
@@ -132,6 +143,7 @@ create table t_leaf_j under t_mid_j;
 insert into t_leaf_j values (1);
 alter table t_root_j add column n int not null;
 select count(*) from db_attribute where class_name in ('t_root_j', 't_mid_j', 't_leaf_j') and attr_name = 'n';
+select * from all t_root_j order by a;
 
 
 evaluate 'Case 11: an empty hierarchy accepts NOT NULL as before';
@@ -163,6 +175,37 @@ select attr_name from db_attribute where class_name = 't_part' order by attr_nam
 select count(*), count(d), count(distinct d) from t_part;
 
 
+evaluate 'Case 14: a view with a subview rejects NOT NULL and takes DEFAULT SYS_DATETIME as before; one error is expected';
+create vclass v_sup_v (a int);
+create vclass v_sub_v under v_sup_v;
+alter vclass v_sup_v add attribute n int not null;
+alter vclass v_sup_v add attribute d datetime default sys_datetime;
+select class_name, attr_name from db_attribute where class_name in ('v_sup_v', 'v_sub_v') order by class_name, attr_name;
+
+
+evaluate 'Case 15: rows only in a subclass of another user who did not grant SELECT reject NOT NULL; an error is expected';
+create user u_sup_28042;
+create user u_sub_28042;
+--+ holdcas on;
+call login('u_sup_28042', '') on class db_user;
+create table t_sup_o (a int);
+grant select on t_sup_o to u_sub_28042;
+call login('u_sub_28042', '') on class db_user;
+create table t_sub_o under u_sup_28042.t_sup_o;
+create table t_leaf_o under t_sub_o;
+insert into t_sub_o values (1);
+call login('u_sup_28042', '') on class db_user;
+alter table t_sup_o add column n int not null;
+call login('dba', '') on class db_user;
+--+ holdcas off;
+select owner_name, class_name, attr_name from db_attribute where owner_name in ('U_SUP_28042', 'U_SUB_28042') order by owner_name, class_name, attr_name;
+select * from all u_sup_28042.t_sup_o order by a;
+
+
 drop table t_leaf_b, t_mid_b, t_root_b, t_leaf_c, t_mid_c, t_root_c, t_leaf_j, t_mid_j, t_root_j;
 drop table t_sub_a, t_sup_a, t_sub_d, t_sup_d, t_sub_g, t_sup_g, t_sub_m, t_sup_m, t_sup_n, t_sub_h, t_sup_h;
 drop table t_sub_r, t_sup_r, t_leaf_e, t_mid_e, t_root_e, t_sub_x, t_sup_x, t_solo, t_part;
+drop view v_sub_v, v_sup_v;
+drop table u_sub_28042.t_leaf_o, u_sub_28042.t_sub_o, u_sup_28042.t_sup_o;
+drop user u_sub_28042;
+drop user u_sup_28042;
