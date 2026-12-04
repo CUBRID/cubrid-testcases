@@ -1,0 +1,138 @@
+/**
+ *  This test case verifies CBRD-28635: Skip predicate evaluation for the rows before the lower bound of a row number predicate
+ *
+ *  LIMIT m, n turns into the row number predicate num > m and num <= m + n, on ORDERBY_NUM after ORDER BY, on
+ *  INST_NUM without ORDER BY and on GROUPBY_NUM after GROUP BY. The executor now reads the lower bound num > v or
+ *  num >= v of such a predicate once per execution, when v is a literal or a host variable, and returns false for
+ *  the rows up to it without evaluating the predicate. The results do not change. The cases print the rows that
+ *  tell the rows apart at the bounds 0, 1, the row count and past it, with literals and host variables, and
+ *  compare a query with its twin, whose lower bound sits inside an OR so that no lower bound is read.
+ *
+ *  Coverage:
+ *    Case 1:  ORDER BY with LIMIT at the offsets 0, 1, the row count and past it
+ *    Case 2:  FOR ORDERBY_NUM with greater than, at least, a fraction, a negative value, a reversed comparison
+ *    Case 3:  ORDER BY with LIMIT and its twin, through a sort and through DISTINCT
+ *    Case 4:  no ORDER BY - LIMIT and INST_NUM over an index scan, at the same bounds
+ *    Case 5:  an ORDER BY that the index scan skips - LIMIT and its twin
+ *    Case 6:  GROUP BY with LIMIT and HAVING GROUPBY_NUM at the same bounds, and WITH ROLLUP
+ *    Case 7:  a bound that reads an aggregate is evaluated for each group, in two runs
+ *    Case 8:  host variables bound to LIMIT and to each row number, with NULL
+ *    Case 9:  analytic functions and a hash join with LIMIT and their twins
+ *    Case 10: a string bound, as a literal and as a host variable, keeps the evaluation of each row
+ *    Case 11: a correlated subquery with LIMIT runs again for each outer row and starts its counter again
+ *    Case 12: LIMIT in each branch of UNION ALL counts the rows of its own branch
+ */
+
+drop table if exists t_row, t_grp;
+
+create table t_row (a int primary key, b int, g int);
+insert into t_row select rownum, mod (rownum * 7, 20), mod (rownum, 5) from db_class x, db_class y limit 20;
+create table t_grp (g int, name varchar(10));
+insert into t_grp values (0, 'zero'), (1, 'one'), (2, 'two'), (3, 'three'), (4, 'four');
+
+evaluate 'Case 1: ORDER BY with LIMIT at the offsets 0, 1, the row count and past it';
+select a, b from t_row order by b, a limit 0, 3;
+select a, b from t_row order by b, a limit 1, 3;
+select a, b from t_row order by b, a limit 17, 5;
+select a, b from t_row order by b, a limit 20, 3;
+select a, b from t_row order by b, a limit 25, 3;
+select count(*) from (select a from t_row order by b, a limit 20, 3) x;
+
+evaluate 'Case 2: FOR ORDERBY_NUM with greater than, at least, a fraction, a negative value, a reversed comparison';
+select a, b from t_row order by b, a for orderby_num () > 17;
+select a, b from t_row order by b, a for orderby_num () >= 18;
+select a, b from t_row order by b, a for orderby_num () > 17.5;
+select a, b from t_row order by b, a for orderby_num () >= 17.5 and orderby_num () < 20;
+select a, b from t_row order by b, a for orderby_num () > -1 and orderby_num () <= 2;
+select a, b from t_row order by b, a for 17 < orderby_num ();
+select a, b from t_row order by b, a for orderby_num () between 18 and 19;
+select a, b from t_row order by b, a for orderby_num () > 20;
+
+evaluate 'Case 3: ORDER BY with LIMIT and its twin, through a sort and through DISTINCT';
+select a, b from t_row order by b desc, a limit 15, 3;
+select a, b from t_row order by b desc, a for orderby_num () <= 18 and (orderby_num () > 15 or orderby_num () < 0);
+select distinct g from t_row order by g limit 2, 5;
+select distinct g from t_row order by g for orderby_num () <= 7 and (orderby_num () > 2 or orderby_num () < 0);
+
+evaluate 'Case 4: no ORDER BY - LIMIT and INST_NUM over an index scan, at the same bounds';
+select a from t_row where a > 0 using index pk_t_row_a limit 0, 2;
+select a from t_row where a > 0 using index pk_t_row_a limit 1, 2;
+select a from t_row where a > 0 using index pk_t_row_a limit 18, 5;
+select a from t_row where a > 0 using index pk_t_row_a limit 20, 5;
+select a from t_row where a > 0 and inst_num () > 17 using index pk_t_row_a;
+select a from t_row where a > 0 and inst_num () >= 17.5 using index pk_t_row_a;
+select a from t_row where a > 0 and 18 < rownum using index pk_t_row_a;
+select a from t_row where a > 0 and (inst_num () > 17 or inst_num () < 0) using index pk_t_row_a;
+select count(*) from (select a from t_row limit 15, 10) x;
+
+evaluate 'Case 5: an ORDER BY that the index scan skips - LIMIT and its twin';
+--@queryplan
+select a from t_row where a > 0 order by a limit 15, 3;
+select a from t_row where a > 0 order by a for orderby_num () <= 18 and (orderby_num () > 15 or orderby_num () < 0);
+
+evaluate 'Case 6: GROUP BY with LIMIT and HAVING GROUPBY_NUM at the same bounds, and WITH ROLLUP';
+select g, count(*), sum(a) from t_row group by g limit 0, 2;
+select g, count(*), sum(a) from t_row group by g limit 1, 2;
+select g, count(*), sum(a) from t_row group by g limit 5, 2;
+select g, count(*), sum(a) from t_row group by g having groupby_num () > 3;
+select g, count(*), sum(a) from t_row group by g having groupby_num () >= 3.5;
+select g, count(*), sum(a) from t_row group by g having 3 < groupby_num ();
+select g, count(*), sum(a) from t_row group by g having groupby_num () > 3 or groupby_num () < 0;
+select g, count(*), sum(a) from t_row group by g having count(*) > 3 and groupby_num () > 2;
+select g, count(*), sum(a) from t_row group by g with rollup limit 3, 5;
+
+evaluate 'Case 7: a bound that reads an aggregate is evaluated for each group, in two runs';
+prepare q_agg from 'select g, max(a) from t_row group by g having groupby_num () > max(a) - 17';
+execute q_agg;
+execute q_agg;
+deallocate prepare q_agg;
+
+evaluate 'Case 8: host variables bound to LIMIT and to each row number, with NULL';
+prepare q_ord from 'select a, b from t_row order by b, a limit ?, ?';
+execute q_ord using 17, 5;
+execute q_ord using 0, 2;
+execute q_ord using 20, 2;
+deallocate prepare q_ord;
+prepare q_ordnum from 'select a, b from t_row order by b, a for orderby_num () > ?';
+execute q_ordnum using 18;
+execute q_ordnum using null;
+deallocate prepare q_ordnum;
+prepare q_inst from 'select a from t_row where a > 0 and inst_num () > ? using index pk_t_row_a';
+execute q_inst using 18;
+execute q_inst using 18.5;
+execute q_inst using null;
+deallocate prepare q_inst;
+prepare q_grp from 'select g, count(*) from t_row group by g having groupby_num () > ?';
+execute q_grp using 3;
+execute q_grp using null;
+deallocate prepare q_grp;
+
+evaluate 'Case 9: analytic functions and a hash join with LIMIT and their twins';
+select a, b, sum(b) over () s, row_number () over (order by b, a) r from t_row order by r limit 15, 3;
+select a, count(*) over () c from t_row where a > 0 and inst_num () > 17 using index pk_t_row_a;
+select a, count(*) over () c from t_row where a > 0 and (inst_num () > 17 or inst_num () < 0) using index pk_t_row_a;
+-- the rows of a hash join come in no fixed order, so these cases print only how many rows each offset leaves
+--@queryplan
+select /*+ use_hash */ count(*) from t_row r, t_grp p where r.g = p.g;
+select count(*) from (select /*+ use_hash */ r.a from t_row r, t_grp p where r.g = p.g limit 15, 10) x;
+select count(*) from (select /*+ use_hash */ r.a from t_row r, t_grp p where r.g = p.g and (inst_num () > 15 or inst_num () < 0)) x;
+select count(*) from (select /*+ use_hash */ r.a from t_row r, t_grp p where r.g = p.g limit 19, 10) x;
+select count(*) from (select /*+ use_hash */ r.a from t_row r, t_grp p where r.g = p.g limit 20, 10) x;
+
+evaluate 'Case 10: a string bound, as a literal and as a host variable, keeps the evaluation of each row';
+select a, b from t_row order by b, a for orderby_num () > '17';
+select a from t_row where a > 0 and inst_num () > '18' using index pk_t_row_a;
+select g, count(*) from t_row group by g having groupby_num () > '3';
+prepare q_str from 'select a, b from t_row order by b, a limit ?, ?';
+execute q_str using '17', '5';
+deallocate prepare q_str;
+
+evaluate 'Case 11: a correlated subquery with LIMIT runs again for each outer row and starts its counter again';
+select p.g, (select count(*) from (select r.a from t_row r where r.g = p.g order by r.a limit 2, 5) x) c from t_grp p order by p.g;
+select p.g, (select max(r.a) from t_row r where r.g = p.g and inst_num () > 3) m from t_grp p order by p.g;
+
+evaluate 'Case 12: LIMIT in each branch of UNION ALL counts the rows of its own branch';
+select a from ((select a from t_row order by a limit 18, 5) union all (select a from t_row order by a desc limit 18, 5)) u order by a;
+select g from ((select g from t_row group by g limit 3, 5) union all (select g from t_row group by g limit 4, 5)) u order by g;
+
+drop table t_row, t_grp;
