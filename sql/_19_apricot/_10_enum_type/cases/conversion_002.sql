@@ -1,5 +1,5 @@
 --conversion from enum to string types.
-create table t1(e1 enum('char', 'varchar', 'EF121', '1234567890ABCDEF', 'clob'));
+create table t1(e1 enum('char', 'varchar', 'EF121', '1234567890ABCDEF', 'cfile'));
 insert into t1 values (3), (1), (2), (4), (5);
 
 select * from t1 order by 1;
