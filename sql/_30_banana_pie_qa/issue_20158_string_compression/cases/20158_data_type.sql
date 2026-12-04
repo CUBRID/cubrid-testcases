@@ -58,7 +58,7 @@ select i1,s1,s2,s3,length(s1),length(s2),length(s3),disk_size(s1),disk_size(s2),
 drop table var_t;
 
 
---- clob/blob
+--- cfile/bfile
 drop table if exists t;
 
 create table t(b bfile,c cfile,s1 string);
