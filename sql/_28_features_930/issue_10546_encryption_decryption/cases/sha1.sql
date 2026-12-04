@@ -108,7 +108,7 @@ select sha1(col23) from coo order by 1;
 delete from coo;
 drop table coo;
 
---pass argument with blob_to_bit() and clob_to_char() function
+--pass argument with bfile_to_bit() and cfile_to_char() function
 
 
 create table moo(a int, b bfile, c cfile);
