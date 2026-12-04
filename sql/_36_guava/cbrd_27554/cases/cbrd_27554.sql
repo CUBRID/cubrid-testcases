@@ -33,6 +33,7 @@ create user u_regrantee;
 
 -- for Cases 1 to 3 and 5: a server takes a new owner only from the DBA
 drop server if exists srv_vis;
+drop server if exists u_own.srv_vis;
 create server srv_vis (host='localhost', port=33000, dbname=basic, user=dba);
 alter server srv_vis owner to u_own;
 
