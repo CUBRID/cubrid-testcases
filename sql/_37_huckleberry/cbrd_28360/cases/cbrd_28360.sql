@@ -18,6 +18,8 @@
  *    Case 5:  analytic functions and MEDIAN, whose key compares in the interpolation domain
  *    Case 6:  a sort of several runs and a DISTINCT whose sort buffer fills with duplicates and is reused
  *    Case 7:  the trace shows the sort of ORDER BY and of GROUP BY
+ *    Case 8:  equal keys that come one after another - the same bytes 300 in a row, and keys that differ only in case
+ *             under utf8_en_ci - are grouped and ordered with the other keys
  */
 
 drop table if exists t_nk, t_runs;
@@ -187,4 +189,18 @@ select lower (vci), count(*) from t_nk where mod(id, 3) = 0 group by vci order b
 show trace;
 set trace off;
 
-drop table t_nk, t_runs;
+-- 6,000 rows in 20 blocks of 300 in a row: g2 has the same bytes within a block, gci alternates 'GRP' and 'grp' in
+-- it; the blocks come in k order, which is not the order of g2 ('grp10' sorts before 'grp2')
+create table t_rep (id int, g2 varchar(20) collate utf8_bin, gci varchar(20) collate utf8_en_ci);
+insert into t_rep
+select k, 'grp' || (k / 300), case mod(k, 2) when 0 then 'GRP' else 'grp' end || (k / 300)
+from (select rownum - 1 as k from db_class a, db_class b, db_class c, db_class d limit 6000) x;
+
+evaluate 'Case 8: equal keys one after another are grouped and ordered with the others; result = 20 groups of 300';
+select /*+ recompile no_hash_aggregate parallel(0) */ g2, count(*), min(id), max(id) from t_rep group by g2 order by g2;
+select /*+ recompile no_hash_aggregate parallel(0) */ lower (gci), count(*), min(id), max(id) from t_rep group by gci order by 1;
+select /*+ recompile parallel(0) */ count(*) from (select distinct g2 from t_rep) x;
+select 'rep desc', count(*), sum(case when p < g2 or (p = g2 and r > id) then 1 else 0 end), min(case when p < g2 or (p = g2 and r > id) then id end)
+  from (select id, g2, lag (g2) over (order by g2 desc, id) p, lag (id) over (order by g2 desc, id) r from t_rep) x;
+
+drop table t_nk, t_runs, t_rep;
