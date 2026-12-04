@@ -61,17 +61,17 @@ drop table var_t;
 --- clob/blob
 drop table if exists t;
 
-create table t(b blob,c clob,s1 string);
+create table t(b bfile,c cfile,s1 string);
 
-insert into t(b,c) values(char_to_blob(repeat('abc',300)),char_to_clob(repeat('def',300)));
+insert into t(b,c) values(char_to_bfile(repeat('abc',300)),char_to_cfile(repeat('def',300)));
 
-insert into t(s1) select clob_to_char(c) from t;
+insert into t(s1) select cfile_to_char(c) from t;
 
 create index idx_t on t(s1);
 
-select clob_to_char(c),s1 from t order by 1;
+select cfile_to_char(c),s1 from t order by 1;
 
-select disk_size(clob_to_char(c)) from t order by 1;
+select disk_size(cfile_to_char(c)) from t order by 1;
 
 select disk_size(s1) from t order by 1;
 
