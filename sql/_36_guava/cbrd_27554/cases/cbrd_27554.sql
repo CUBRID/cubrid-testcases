@@ -39,6 +39,9 @@ alter server srv_vis owner to u_own;
 --+ holdcas on;
 call login('u_own', '') on class db_user;
 
+drop view if exists v_vis;
+drop table if exists t_child, t_vis, t_part, t_pub;
+drop serial if exists s_vis;
 create table t_vis (id int, v int, constraint pk_vis primary key (id));
 create index i_vis_v on t_vis (v);
 create table t_child (pid int, constraint fk_child foreign key (pid) references t_vis (id));
