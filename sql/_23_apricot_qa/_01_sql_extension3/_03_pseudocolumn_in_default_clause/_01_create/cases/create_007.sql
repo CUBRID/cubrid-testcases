@@ -73,7 +73,7 @@ show columns in create07;
 drop table if exists create07;
 
 
---error, blob/clob types
+--error, bfile/cfile types
 create table create07(col bfile default CURRENT_USER);
 drop table if exists create07;
 create table create07(col cfile default CURRENT_USER);

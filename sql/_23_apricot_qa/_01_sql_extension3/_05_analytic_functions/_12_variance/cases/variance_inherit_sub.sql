@@ -40,9 +40,9 @@ insert into variance_bbc values(B'1111', X'abc', X'19', 'mysql', 45634);
 select col1, col2, variance(col5) over() from variance_bbc order by 1, 2;
 --TEST: bit varying, with alias+all
 select col2, bfile_to_bit(col3), variance(all col5) over() variance from variance_bbc order by 1, bfile_to_bit(col3);
---TEST: blob, with where clause
+--TEST: bfile, with where clause
 select bfile_to_bit(col3), cfile_to_char(col4), variance(col5) over() variance from variance_bbc where col1 > B'1011' order by bfile_to_bit(col3), cfile_to_char(col4);
---TEST: clob, distinct
+--TEST: cfile, distinct
 select cfile_to_char(col4), col1, variance(distinct col5) over() variance from variance_bbc order by cfile_to_char(col4), 2;
 --TEST: syntax error
 select col5, variance(col5) over() variance from variance_bbc order by 1, 2;
@@ -56,9 +56,9 @@ select col1, bfile_to_bit(col3), col2, variance(col5) over(1) variance from vari
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), variance(unique col5) over(partition by col1) variance from variance_bbc order by 1, 2, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by bit varying
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), variance(distinctrow col5) over(partition by col2) variance from variance_bbc order by 2, 1, bfile_to_bit(col3), cfile_to_char(col4);
---TEST: partition by blob
+--TEST: partition by bfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), variance(col5) over(partition by 3) variance from variance_bbc order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
---TEST: partition by clob
+--TEST: partition by cfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), variance(all col5) over(partition by 4) variance from variance_bbc order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 
 
@@ -94,9 +94,9 @@ select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), variance(col5) over(
 select col1, col2, bfile_to_bit(col3), variance(distinct col5) over(partition by col1 order by 1, 2, bfile_to_bit(col3)) from variance_bbc;
 --TEST: partition by bit varying
 select col2, cfile_to_char(col4), col1, variance(col5) over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from variance_bbc;
---TEST: partition by blob
+--TEST: partition by bfile
 select variance from (select bfile_to_bit(col3), variance(all col5) over(partition by 1 order by bfile_to_bit(col3), cfile_to_char(col4), 3) variance, col2 from variance_bbc) order by 1;
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), col1, variance(unique col5) over(partition by 1 order by cfile_to_char(col4), 2 desc) variance from variance_bbc;
 --TEST: syntax error
 select col1, col2, variance(distinctrow col5) over(order by col1, col2 partition by col2) from variance_bbc;

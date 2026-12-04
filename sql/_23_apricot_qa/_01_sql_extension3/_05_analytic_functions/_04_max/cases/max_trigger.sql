@@ -50,9 +50,9 @@ insert into max_trigger values(B'1111', X'abc', X'19', 'mysql', 234);
 select col1, col2, max(col5) over() from max_trigger order by 1, 2;
 --TEST: bit varying, with alias+all
 select col2, bfile_to_bit(col3), max(all col1) over() maximum from max_trigger order by 1, bfile_to_bit(col3);
---TEST: blob, with where clause
+--TEST: bfile, with where clause
 select bfile_to_bit(col3), cfile_to_char(col4), max(col2) over() maximum from max_trigger where col1 > B'1011' order by bfile_to_bit(col3), cfile_to_char(col4);
---TEST: clob, distinct
+--TEST: cfile, distinct
 select cfile_to_char(col4), col1, max(distinct cfile_to_char(col4)) over() maximum from max_trigger order by cfile_to_char(col4), 2;
 --TEST: syntax error
 select col1, bfile_to_bit(col3), cfile_to_char(distinct col5), max(*) over maximum from max_trigger;
@@ -67,10 +67,10 @@ select id, str, max(id) over() maximum from max_action order by id;
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), max(unique bfile_to_bit(col3)) over(partition by col1) maximum from max_trigger order by 1, 2, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by bit varying
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), max(distinct col5) over(partition by col2) maximum from max_trigger order by 2, 1, bfile_to_bit(col3), cfile_to_char(col4);
---TEST: partition by blob
+--TEST: partition by bfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), max(unique col1) over(partition by col3) maximum from max_trigger order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), max(unique col1) over(partition by bfile_to_bit(col3)) maximum from max_trigger order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
---TEST: partition by clob
+--TEST: partition by cfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), max(all col2) over(partition by col4) maximum from max_trigger order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), max(all col2) over(partition by cfile_to_char(col4)) maximum from max_trigger order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 --TEST: trigger action table, partition by int
@@ -112,9 +112,9 @@ select id, str, max(id) over(order by id) maximum from max_action order by 1;
 select col1, col2, bfile_to_bit(col3), max(distinct col1) over(partition by col1 order by 1, 2, bfile_to_bit(col3)) from max_trigger;
 --TEST: partition by bit varying
 select col2, cfile_to_char(col4), col1, max(col2) over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from max_trigger;
---TEST: partition by blob
+--TEST: partition by bfile
 select bfile_to_bit(col3), max(all col5) over(partition by 1 order by bfile_to_bit(col3), cfile_to_char(col4), 3) maximum, col2 from max_trigger order by 1, 2;
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), col1, max(unique cfile_to_char(col4)) over(partition by 1 order by cfile_to_char(col4), 2 desc) maximum from max_trigger;
 --TEST: syntax error
 select col1, col2, max(distinct bfile_to_bit(col3)) over(order by col1, col2 partition by col2) from max_trigger;

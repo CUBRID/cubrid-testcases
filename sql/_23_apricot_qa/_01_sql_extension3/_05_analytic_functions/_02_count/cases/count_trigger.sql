@@ -49,9 +49,9 @@ insert into count_trigger values(B'1111', X'abc', X'19', char_to_cfile('mysql'))
 select col1, col2, count(col1) over() from count_trigger order by 1, 2;
 --TEST: bit varying, with alias+all
 select col2, bfile_to_bit(col3), count(all col2) over() cnt from count_trigger order by 1, bfile_to_bit(col3);
---TEST: blob, with where clause
+--TEST: bfile, with where clause
 select bfile_to_bit(col3), cfile_to_char(col4), count(col3) over() cnt from count_trigger where col1 > B'1011' order by bfile_to_bit(col3), cfile_to_char(col4);
---TEST: clob, distinct
+--TEST: cfile, distinct
 select cfile_to_char(col4), col1, count(distinct col4) over() cnt from count_trigger order by cfile_to_char(col4), 2;
 --TEST: syntax error
 select col1, bfile_to_bit(col3), cfile_to_char(col4), count(*) over cnt from count_trigger;
@@ -66,9 +66,9 @@ select id, str, count(*) over() cnt from count_action order by id;
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), count(*) over(partition by col1) cnt from count_trigger order by 1, 2, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by bit varying
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), count(distinct col4) over(partition by col2) cnt from count_trigger order by 2, 1, bfile_to_bit(col3), cfile_to_char(col4);
---TEST: partition by blob
+--TEST: partition by bfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), count(*) over(partition by 3) cnt from count_trigger order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
---TEST: partition by clob
+--TEST: partition by cfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), count(all col2) over(partition by 4) cnt from count_trigger order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 --TEST: trigger action table, partition by int
 select id, str, count(str) over(partition by id) cnt from count_action order by id;
@@ -109,9 +109,9 @@ select id, str, count(str) over(order by id) cnt from count_action order by 1;
 select col1, col2, bfile_to_bit(col3), count(distinct col4) over(partition by col1 order by 1, 2, bfile_to_bit(col3)) from count_trigger;
 --TEST: partition by bit varying
 select col2, cfile_to_char(col4), col1, count(col2) over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from count_trigger;
---TEST: partition by blob
+--TEST: partition by bfile
 select bfile_to_bit(col3), count(all col4) over(partition by 1 order by bfile_to_bit(col3), cfile_to_char(col4), 3) cnt, col2 from count_trigger;
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), col1, count(*) over(partition by 1 order by cfile_to_char(col4), 2 desc) cnt from count_trigger;
 --TEST: syntax error
 select col1, col2, count(distinct col3) over(order by col1, col2 partition by col2) from count_trigger;

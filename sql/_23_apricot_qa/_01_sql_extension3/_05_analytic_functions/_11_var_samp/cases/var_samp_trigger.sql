@@ -49,9 +49,9 @@ insert into var_samp_trigger values(B'1111', X'abc', X'19', 'mysql', 234);
 select col1, col2, var_samp(col5) over() from var_samp_trigger order by 1, 2;
 --TEST: bit varying, with alias+all
 select col2, bfile_to_bit(col3), var_samp(all col5) over() var_samp from var_samp_trigger order by 1, bfile_to_bit(col3);
---TEST: blob, with where clause
+--TEST: bfile, with where clause
 select bfile_to_bit(col3), cfile_to_char(col4), var_samp(col5) over() var_samp from var_samp_trigger where col1 > B'1011' order by bfile_to_bit(col3), cfile_to_char(col4);
---TEST: clob, distinct
+--TEST: cfile, distinct
 select cfile_to_char(col4), col1, var_samp(distinct col5) over() var_samp from var_samp_trigger order by cfile_to_char(col4), 2;
 --TEST: syntax error
 select col1, bfile_to_bit(col3), cfile_to_char(distinct col5), var_samp(*) over var_samp from var_samp_trigger;
@@ -66,9 +66,9 @@ select id, str, var_samp(id) over() var_samp from var_samp_action order by id;
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), var_samp(unique col5) over(partition by col1) var_samp from var_samp_trigger order by 1, 2, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by bit varying
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), var_samp(distinct col5) over(partition by col2) var_samp from var_samp_trigger order by 2, 1, bfile_to_bit(col3), cfile_to_char(col4);
---TEST: partition by blob
+--TEST: partition by bfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), var_samp(distinctrow col5) over(partition by 3) var_samp from var_samp_trigger order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
---TEST: partition by clob
+--TEST: partition by cfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), var_samp(all col5) over(partition by 4) var_samp from var_samp_trigger order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 --TEST: trigger action table, partition by int
 select id, str, var_samp(id) over(partition by id) var_samp from var_samp_action order by id;
@@ -109,9 +109,9 @@ select id, str, var_samp(id) over(order by id) var_samp from var_samp_action ord
 select col1, col2, bfile_to_bit(col3), var_samp(distinct col5) over(partition by col1 order by 1, 2, bfile_to_bit(col3)) from var_samp_trigger;
 --TEST: partition by bit varying
 select col2, cfile_to_char(col4), col1, var_samp(col5) over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from var_samp_trigger;
---TEST: partition by blob
+--TEST: partition by bfile
 select bfile_to_bit(col3), var_samp(all col5) over(partition by 1 order by bfile_to_bit(col3), cfile_to_char(col4), 3) var_samp, col2 from var_samp_trigger;
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), col1, var_samp(unique col5) over(partition by 1 order by cfile_to_char(col4), 2 desc) var_samp from var_samp_trigger;
 --TEST: syntax error
 select col1, col2, var_samp(distinct col5) over(order by col1, col2 partition by col2) from var_samp_trigger;

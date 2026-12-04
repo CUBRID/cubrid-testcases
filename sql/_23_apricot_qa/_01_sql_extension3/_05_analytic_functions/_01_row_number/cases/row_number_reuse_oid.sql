@@ -1,4 +1,4 @@
---TEST: test with bit strings and blob/clob data types and normal syntax
+--TEST: test with bit strings and bfile/cfile data types and normal syntax
 
 --+ holdcas on;
 set system parameters 'dont_reuse_heap_file=yes';
@@ -37,9 +37,9 @@ insert into rownum_bbc values(B'1111', X'abc', X'19', 'mysql');
 select row_num from (select  col1, col2, row_number() over() row_num from rownum_bbc) order by 1;
 --TEST: with alias
 select row_num from (select  col2, bfile_to_bit(col3), row_number() over() row_num from rownum_bbc) order by 1;
---TEST: blob
+--TEST: bfile
 select row_num from (select  bfile_to_bit(col3), cfile_to_char(col4), row_number() over() row_num from rownum_bbc where col1 > B'1011') order by 1;
---TEST: clob
+--TEST: cfile
 select row_num from (select  cfile_to_char(col4), col1, row_number() over() row_num from rownum_bbc) order by 1;
 --TEST: syntax error
 select col1, bfile_to_bit(col3), cfile_to_char(col4), row_number() over row_num from rownum_bbc;
@@ -52,10 +52,10 @@ select col1, bfile_to_bit(col3), col2, row_number() over(1) row_num from rownum_
 select row_num from (select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(partition by col1) row_num from rownum_bbc) order by 1;
 --TEST: partition by bit varying
 select row_num from (select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(partition by col2) row_num from rownum_bbc) order by 1;
---TEST: partition by blob
+--TEST: partition by bfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(partition by col3) row_num from rownum_bbc order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
 select row_num from (select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(partition by bfile_to_bit(col3)) row_num from rownum_bbc) order by 1;
---TEST: partition by clob
+--TEST: partition by cfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(partition by col4) row_num from rownum_bbc order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 select row_num from (select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(partition by cfile_to_char(col4)) row_num from rownum_bbc) order by 1;
 
@@ -66,9 +66,9 @@ select row_num from (select col1, col2, bfile_to_bit(col3), cfile_to_char(col4),
 select col1, row_number() over(order by col1) row_num from rownum_bbc order by 1, 2;
 --TEST: order by 2 column names
 select col2, bfile_to_bit(col3), row_number() over(order by col2, bfile_to_bit(col3) asc) row_num from rownum_bbc order by 1, 2, 3;
---TEST: order by blob column
+--TEST: order by bfile column
 select col2, bfile_to_bit(col3), row_number() over(order by col3) row_num from rownum_bbc order by 1, 2, 3;
---TEST: order by clob column
+--TEST: order by cfile column
 select col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(order by col4 desc) row_num from rownum_bbc order by 1, 2, 3, 4;
 --TEST: order by more than 2 column names
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(order by col1, col2 desc, bfile_to_bit(col3), cfile_to_char(col4) asc) row_num from rownum_bbc order by 1, 2, 3, 4, 5;
@@ -96,9 +96,9 @@ select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(or
 select col1, col2, bfile_to_bit(col3), row_number() over(partition by col1 order by col1, bfile_to_bit(col3)) from rownum_bbc;
 --TEST: partition by bit varying
 select col2, cfile_to_char(col4), col1, row_number() over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from rownum_bbc;
---TEST: partition by blob
+--TEST: partition by bfile
 select bfile_to_bit(col3), row_number() over(partition by col3 order by bfile_to_bit(col3), cfile_to_char(col4)) row_num, col2 from rownum_bbc;
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), col1, row_number() over(partition by col4 order by cfile_to_char(col4), 2 desc) row_num from rownum_bbc;
 select cfile_to_char(col4), col1, row_number() over(partition by cfile_to_char(col4) order by 2, 1 desc) row_num from rownum_bbc;
 --TEST: syntax error

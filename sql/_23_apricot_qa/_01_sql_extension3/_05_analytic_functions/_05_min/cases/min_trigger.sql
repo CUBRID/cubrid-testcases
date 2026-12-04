@@ -49,9 +49,9 @@ insert into min_trigger values(B'1111', X'abc', X'19', 'mysql', 234);
 select col1, col2, min(col5) over() from min_trigger order by 1, 2;
 --TEST: bit varying, with alias+all
 select col2, bfile_to_bit(col3), min(all col1) over() minimum from min_trigger order by 1, bfile_to_bit(col3);
---TEST: blob, with where clause
+--TEST: bfile, with where clause
 select bfile_to_bit(col3), cfile_to_char(col4), min(col2) over() minimum from min_trigger where col1 > B'1011' order by bfile_to_bit(col3), cfile_to_char(col4);
---TEST: clob, distinct
+--TEST: cfile, distinct
 select cfile_to_char(col4), col1, min(distinct cfile_to_char(col4)) over() minimum from min_trigger order by cfile_to_char(col4), 2;
 --TEST: syntax error
 select col1, bfile_to_bit(col3), cfile_to_char(distinct col5), min(*) over minimum from min_trigger;
@@ -66,9 +66,9 @@ select id, str, min(str) over() minimum from min_action order by id;
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), min(unique bfile_to_bit(col3)) over(partition by col1) minimum from min_trigger order by 1, 2, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by bit varying
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), min(distinct col5) over(partition by col2) minimum from min_trigger order by 2, 1, bfile_to_bit(col3), cfile_to_char(col4);
---TEST: partition by blob
+--TEST: partition by bfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), min(distinctrow col1) over(partition by 3) minimum from min_trigger order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
---TEST: partition by clob
+--TEST: partition by cfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), min(all col2) over(partition by 4) minimum from min_trigger order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 --TEST: trigger action table, partition by int
 select id, str, min(str) over(partition by id) minimum from min_action order by id;
@@ -109,9 +109,9 @@ select id, str, min(id) over(order by id) minimum from min_action order by 1;
 select col1, col2, bfile_to_bit(col3), min(distinct col1) over(partition by col1 order by 1, 2, bfile_to_bit(col3)) from min_trigger;
 --TEST: partition by bit varying
 select col2, cfile_to_char(col4), col1, min(col2) over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from min_trigger;
---TEST: partition by blob
+--TEST: partition by bfile
 select bfile_to_bit(col3), min(all col5) over(partition by 1 order by bfile_to_bit(col3), cfile_to_char(col4), 3) minimum, col2 from min_trigger;
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), col1, min(unique cfile_to_char(col4)) over(partition by 1 order by cfile_to_char(col4), 2 desc) minimum from min_trigger;
 --TEST: syntax error
 select col1, col2, min(distinct bfile_to_bit(col3)) over(order by col1, col2 partition by col2) from min_trigger;

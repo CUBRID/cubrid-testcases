@@ -48,9 +48,9 @@ insert into rank_trigger values(B'1111', X'abc', X'19', char_to_cfile('mysql'));
 select col1, col2, rank() over() from rank_trigger order by 1, 2;
 --TEST: with alias
 select col2, bfile_to_bit(col3), rank() over() rank from rank_trigger order by 1, bfile_to_bit(col3);
---TEST: blob
+--TEST: bfile
 select bfile_to_bit(col3), cfile_to_char(col4), rank() over() rank from rank_trigger where col1 > B'1011' order by bfile_to_bit(col3), cfile_to_char(col4);
---TEST: clob
+--TEST: cfile
 select cfile_to_char(col4), col1, rank() over() rank from rank_trigger order by cfile_to_char(col4), 2;
 --TEST: syntax error
 select *, rank() over() rank from count)numeric;
@@ -66,9 +66,9 @@ select id, str, rank() over() rank from rank_action order by id;
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), rank() over(partition by col1) rank from rank_trigger order by 1, 2, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by bit varying
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), rank() over(partition by col2) rank from rank_trigger order by 2, 1, bfile_to_bit(col3), cfile_to_char(col4);
---TEST: partition by blob
+--TEST: partition by bfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), rank() over(partition by 3) rank from rank_trigger order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
---TEST: partition by clob
+--TEST: partition by cfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), rank() over(partition by 4) rank from rank_trigger order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 --TEST: trigger action table, partition by int
 select id, str, rank() over(partition by id) rank from rank_action order by id;
@@ -110,9 +110,9 @@ select id, str, rank() over(order by id) rank from rank_action order by 1;
 select col1, col2, bfile_to_bit(col3), rank() over(partition by col1 order by col1, bfile_to_bit(col3)) from rank_trigger;
 --TEST: partition by bit varying
 select col2, cfile_to_char(col4), col1, rank() over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from rank_trigger;
---TEST: partition by blob
+--TEST: partition by bfile
 select bfile_to_bit(col3), rank() over(partition by 1 order by bfile_to_bit(col3), cfile_to_char(col4)) row_num, col2 from rank_trigger order by 1, 2;
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), col1, rank() over(partition by 1 order by cfile_to_char(col4), 2 desc) rank from rank_trigger;
 --TEST: syntax error
 select col1, col2, rank() over(order by col1, col2 partition by col2) from rank_trigger;

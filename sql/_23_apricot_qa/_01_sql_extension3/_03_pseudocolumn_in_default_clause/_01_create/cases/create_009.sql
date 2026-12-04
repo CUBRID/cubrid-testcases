@@ -57,7 +57,7 @@ create table create09(col nchar(20) unique not null default UNIX_TIMESTAMP());
 drop table if exists create09;
 
 
---TEST: error, blob/clob types
+--TEST: error, bfile/cfile types
 create table create09(col bfile unique default UNIX_TIMESTAMP());
 drop table if exists create09;
 create table create09(col cfile not null default UNIX_TIMESTAMP());

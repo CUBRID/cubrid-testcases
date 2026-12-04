@@ -8,7 +8,7 @@ create table exp (
 
 
 drop table if exists exp;
---TEST: error, use clob as enum value
+--TEST: error, use cfile as enum value
 create table exp (
 	col enum('a', char_to_cfile('abc'), 'c')
 );

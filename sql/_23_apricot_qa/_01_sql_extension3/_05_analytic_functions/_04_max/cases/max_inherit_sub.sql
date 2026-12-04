@@ -41,9 +41,9 @@ insert into max_bbc values(B'1111', X'abc', X'19', char_to_cfile('mysql'), 45634
 select col1, col2, max(col5) over() from max_bbc order by 1, 2;
 --TEST: bit varying, with alias+all
 select col2, bfile_to_bit(col3), max(all col1) over() maximum from max_bbc order by 1, bfile_to_bit(col3);
---TEST: blob, with where clause
+--TEST: bfile, with where clause
 select bfile_to_bit(col3), cfile_to_char(col4), max(bfile_to_bit(col3)) over() maximum from max_bbc where col1 > B'1011' order by bfile_to_bit(col3), cfile_to_char(col4);
---TEST: clob, distinct
+--TEST: cfile, distinct
 select cfile_to_char(col4), col1, max(distinct col2) over() maximum from max_bbc order by cfile_to_char(col4), 2;
 --TEST: syntax error
 select col5, max(col5) over() maximum from max_bbc order by 1, 2;
@@ -57,9 +57,9 @@ select col1, bfile_to_bit(col3), col2, max(col5) over(1) maximum from max_bbc;
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), max(unique col5) over(partition by col1) maximum from max_bbc order by 1, 2, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by bit varying
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), max(unique cfile_to_char(col4)) over(partition by col2) maximum from max_bbc order by 2, 1, bfile_to_bit(col3), cfile_to_char(col4);
---TEST: partition by blob
+--TEST: partition by bfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), max(bfile_to_bit(col3)) over(partition by 3) maximum from max_bbc order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
---TEST: partition by clob
+--TEST: partition by cfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), max(all col2) over(partition by 4) maximum from max_bbc order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 
 
@@ -95,9 +95,9 @@ select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), max(col5) over(order
 select col1, col2, bfile_to_bit(col3), max(distinct col1) over(partition by col1 order by 1, 2, bfile_to_bit(col3)) from max_bbc;
 --TEST: partition by bit varying
 select col2, cfile_to_char(col4), col1, max(col2) over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from max_bbc;
---TEST: partition by blob
+--TEST: partition by bfile
 select bfile_to_bit(col3), max(all col5) over(partition by 1 order by bfile_to_bit(col3), cfile_to_char(col4), 3) maximum, col2 from max_bbc order by 1, 2;
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), col1, max(unique bfile_to_bit(col3)) over(partition by 1 order by cfile_to_char(col4), 2 desc) maximum from max_bbc;
 --TEST: syntax error
 select col1, col2, max(unique colb_to_char(col4)) over(order by col1, col2 partition by col2) from max_bbc;

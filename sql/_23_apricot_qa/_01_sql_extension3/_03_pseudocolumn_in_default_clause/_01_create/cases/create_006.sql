@@ -75,7 +75,7 @@ show columns in create06;
 drop table if exists create06;
 
 
---TEST: error, blob/clob types
+--TEST: error, bfile/cfile types
 create table create06(col bfile default USER);
 drop table if exists create06;
 create table create06(col cfile default USER);

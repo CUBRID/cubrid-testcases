@@ -42,9 +42,9 @@ insert into avg_bbc values(B'1111', X'abc', X'19', 'mysql', 45634);
 select col1, col2, avg(col5) over() from avg_bbc order by 1, 2;
 --TEST: bit varying, with alias+all
 select col2, bfile_to_bit(col3), avg(all col5) over() average from avg_bbc order by 1, bfile_to_bit(col3);
---TEST: blob, with where clause
+--TEST: bfile, with where clause
 select bfile_to_bit(col3), cfile_to_char(col4), avg(col5) over() average from avg_bbc where col1 > B'1011' order by 1, 2, 3;
---TEST: clob, distinct
+--TEST: cfile, distinct
 select cfile_to_char(col4), col1, avg(distinct col5) over() average from avg_bbc order by cfile_to_char(col4), 2;
 --TEST: syntax error
 select col5, avg(col5) over() average from avg_bbc order by 1, 2;
@@ -58,9 +58,9 @@ select col1, bfile_to_bit(col3), col2, avg(col5) over(1) average from avg_bbc;
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), avg(unique col5) over(partition by col1) average from avg_bbc order by 1, 2, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by bit varying
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), avg(distinctrow col5) over(partition by col2) average from avg_bbc order by 2, 1, bfile_to_bit(col3), cfile_to_char(col4);
---TEST: partition by blob
+--TEST: partition by bfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), avg(col5) over(partition by 3) average from avg_bbc order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
---TEST: partition by clob
+--TEST: partition by cfile
 select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), avg(all col5) over(partition by 4) average from avg_bbc order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 
 
@@ -96,9 +96,9 @@ select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), avg(col5) over(order
 select col1, col2, bfile_to_bit(col3), avg(distinct col5) over(partition by col1 order by 1, 2, bfile_to_bit(col3)) from avg_bbc;
 --TEST: partition by bit varying
 select col2, cfile_to_char(col4), col1, avg(col5) over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from avg_bbc;
---TEST: partition by blob
+--TEST: partition by bfile
 select bfile_to_bit(col3), avg(all col5) over(partition by 1 order by bfile_to_bit(col3), cfile_to_char(col4), 3) average, col2 from avg_bbc order by 1, 2;
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), col1, avg(unique col5) over(partition by 1 order by cfile_to_char(col4), 2 desc) average from avg_bbc;
 --TEST: syntax error
 select col1, col2, avg(distinctrow col5) over(order by col1, col2 partition by col2) from avg_bbc;

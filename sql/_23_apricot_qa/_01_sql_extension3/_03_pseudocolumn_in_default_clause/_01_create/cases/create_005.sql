@@ -62,7 +62,7 @@ create table create05(col nchar varying(20) default SYSDATETIME);
 drop table if exists create05;
 
 
---TEST: error, blob/clob types
+--TEST: error, bfile/cfile types
 create table create05(col bfile default SYSDATETIME);
 drop table if exists create05;
 create table create05(col cfile default SYSDATETIME);

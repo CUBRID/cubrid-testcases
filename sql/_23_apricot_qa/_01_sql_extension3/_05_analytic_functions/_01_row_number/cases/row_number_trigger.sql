@@ -47,9 +47,9 @@ insert into rownum_trigger values(B'1111', X'abc', X'19', char_to_cfile('mysql')
 select row_num from (select  col1, col2, row_number() over() row_num from rownum_trigger) order by 1;
 --TEST: with alias
 select row_num from (select  col2, bfile_to_bit(col3), row_number() over() row_num from rownum_trigger) order by 1;
---TEST: blob
+--TEST: bfile
 select row_num from (select  bfile_to_bit(col3), cfile_to_char(col4), row_number() over() row_num from rownum_trigger where col1 > B'1011') order by 1;
---TEST: clob
+--TEST: cfile
 select row_num from (select  cfile_to_char(col4), col1, row_number() over() row_num from rownum_trigger) order by 1;
 --TEST: syntax error
 select col1, bfile_to_bit(col3), cfile_to_char(col4), row_number() over row_num from rownum_trigger;
@@ -64,9 +64,9 @@ select id, str, row_number() over() row_num from rownum_action order by 1, 2, 3;
 select row_num from (select  col1, col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(partition by col1) row_num from rownum_trigger) order by 1;
 --TEST: partition by bit varying
 select row_num from (select  col1, col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(partition by col2) row_num from rownum_trigger) order by 1;
---TEST: partition by blob
+--TEST: partition by bfile
 select row_num from (select  col1, col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(partition by 3) row_num from rownum_trigger) order by 1;
---TEST: partition by clob
+--TEST: partition by cfile
 select row_num from (select  col1, col2, bfile_to_bit(col3), cfile_to_char(col4), row_number() over(partition by 4) row_num from rownum_trigger) order by 1;
 --TEST: trigger action table, partition by int
 select id, str, row_number() over(partition by id) from rownum_action order by 1, 2, 3;
@@ -108,9 +108,9 @@ select id, str, row_number() over(order by id) row_num from rownum_action order 
 select col1, col2, bfile_to_bit(col3), row_number() over(partition by col1 order by col1, bfile_to_bit(col3)) from rownum_trigger;
 --TEST: partition by bit varying
 select col2, cfile_to_char(col4), col1, row_number() over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from rownum_trigger;
---TEST: partition by blob
+--TEST: partition by bfile
 select bfile_to_bit(col3), row_number() over(partition by 1 order by bfile_to_bit(col3), cfile_to_char(col4)) row_num, col2 from rownum_trigger;
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), col1, row_number() over(partition by 1 order by cfile_to_char(col4), 2 desc) row_num from rownum_trigger;
 --TEST: syntax error
 select col1, col2, row_number() over(order by col1, col2 partition by col2) from rownum_trigger;
