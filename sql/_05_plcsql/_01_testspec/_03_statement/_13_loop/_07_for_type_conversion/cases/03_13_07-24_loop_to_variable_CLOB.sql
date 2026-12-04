@@ -31,8 +31,8 @@ T_TIMESTAMPTZ TIMESTAMPTZ,
 T_DATETIMELTZ DATETIMELTZ,
 T_DATETIMETZ DATETIMETZ,
 T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-T_BLOB BLOB,
-T_CLOB CLOB,
+T_BLOB BFILE,
+T_CLOB CFILE,
 T_SET SET default {'c','c','c','b','b','a'},
 T_MULTISET MULTISET default {'c','c','c','b','b','a'},
 T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -57,7 +57,7 @@ values
 '09/01/2005', '05:05:05 pm', '09/01/2005 05:05:05 pm', '123',
 B'1',0xcf,timestampltz'1970-01-01 09:00:01', timestamptz'1970-01-01 09:00:01',
 datetimeltz'0001-01-01 09:00:01.000', datetimetz'0001-01-01 09:00:01.000', 
-'x-small', BIT_TO_BLOB(X'000100'), CHAR_TO_CLOB('This is a Cat'), 
+'x-small', BIT_TO_BFILE(X'000100'), CHAR_TO_CFILE('This is a Cat'), 
 {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, '{"key1": "value1", "key2": "value2"}' );
 
 insert into plcsql_type_tbl
@@ -77,7 +77,7 @@ values
 '09/01/2019', '09:09:09 pm', '09/01/2019 09:09:09 pm', '567',
 B'1',0xcf,timestampltz'1970-01-01 09:00:01', timestamptz'1970-01-01 09:00:01',
 datetimeltz'0001-01-01 09:00:01.000', datetimetz'0001-01-01 09:00:01.000', 
-'x-small', BIT_TO_BLOB(X'000100'), CHAR_TO_CLOB('This is a Cat'), 
+'x-small', BIT_TO_BFILE(X'000100'), CHAR_TO_CFILE('This is a Cat'), 
 {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, '{"key1": "value1", "key2": "value2"}'  );
 
 create or replace procedure print_message(print_message string ) as begin
@@ -90,7 +90,7 @@ create or replace procedure t_DATETIME_CLOB(param_type string, variables_type st
      CURSOR my_cursor1 IS 
           SELECT T_DATETIME as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -108,7 +108,7 @@ create or replace procedure t_DATETIMELTZ_CLOB(param_type string, variables_type
      CURSOR my_cursor1 IS 
           SELECT T_DATETIMELTZ as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -126,7 +126,7 @@ create or replace procedure t_DATETIMETZ_CLOB(param_type string, variables_type 
      CURSOR my_cursor1 IS 
           SELECT T_DATETIMETZ as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -144,7 +144,7 @@ create or replace procedure t_DATE_CLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_DATE as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -162,7 +162,7 @@ create or replace procedure t_TIME_CLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_TIME as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -180,7 +180,7 @@ create or replace procedure t_TIMESTAMP_CLOB(param_type string, variables_type s
      CURSOR my_cursor1 IS 
           SELECT T_TIMESTAMP as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -198,7 +198,7 @@ create or replace procedure t_TIMESTAMPLTZ_CLOB(param_type string, variables_typ
      CURSOR my_cursor1 IS 
           SELECT T_TIMESTAMPLTZ as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -216,7 +216,7 @@ create or replace procedure t_TIMESTAMPTZ_CLOB(param_type string, variables_type
      CURSOR my_cursor1 IS 
           SELECT T_TIMESTAMPTZ as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -234,7 +234,7 @@ create or replace procedure t_DOUBLE_CLOB(param_type string, variables_type stri
      CURSOR my_cursor1 IS 
           SELECT T_DOUBLE as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -254,7 +254,7 @@ create or replace procedure t_FLOAT_CLOB(param_type string, variables_type strin
      CURSOR my_cursor2 IS 
           SELECT T_REAL as col_val FROM plcsql_type_tbl WHERE ID = 2 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -278,7 +278,7 @@ create or replace procedure t_NUMERIC_CLOB(param_type string, variables_type str
      CURSOR my_cursor2 IS 
           SELECT T_DECIMAL as col_val FROM plcsql_type_tbl WHERE ID = 2 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -300,7 +300,7 @@ create or replace procedure t_BIGINT_CLOB(param_type string, variables_type stri
      CURSOR my_cursor1 IS 
           SELECT T_BIGINT as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -320,7 +320,7 @@ create or replace procedure t_INT_CLOB(param_type string, variables_type string 
      CURSOR my_cursor2 IS 
           SELECT T_INTEGER as col_val FROM plcsql_type_tbl WHERE ID = 2 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -344,7 +344,7 @@ create or replace procedure t_SHORT_CLOB(param_type string, variables_type strin
      CURSOR my_cursor2 IS 
           SELECT T_SMALLINT as col_val FROM plcsql_type_tbl WHERE ID = 2 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -366,7 +366,7 @@ create or replace procedure t_BIT_CLOB(param_type string, variables_type string 
      CURSOR my_cursor1 IS 
           SELECT T_BIT as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -384,7 +384,7 @@ create or replace procedure t_BITVARYING_CLOB(param_type string, variables_type 
      CURSOR my_cursor1 IS 
           SELECT T_BITVARYING as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -402,7 +402,7 @@ create or replace procedure t_CHAR_CLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_CHAR as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -420,7 +420,7 @@ create or replace procedure t_VARCHAR_CLOB(param_type string, variables_type str
      CURSOR my_cursor1 IS 
           SELECT T_VARCHAR as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -438,7 +438,7 @@ create or replace procedure t_SET_CLOB(param_type string, variables_type string 
      CURSOR my_cursor1 IS 
           SELECT T_SET as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -456,7 +456,7 @@ create or replace procedure t_MULTISET_CLOB(param_type string, variables_type st
      CURSOR my_cursor1 IS 
           SELECT T_MULTISET as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -474,7 +474,7 @@ create or replace procedure t_LIST_CLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_LIST as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -492,7 +492,7 @@ create or replace procedure t_ENUM_CLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_ENUM as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -510,7 +510,7 @@ create or replace procedure t_BLOB_CLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_BLOB as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -528,7 +528,7 @@ create or replace procedure t_CLOB_CLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_CLOB as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;
@@ -546,7 +546,7 @@ create or replace procedure t_JSON_CLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_JSON as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR CLOB  ;
+   VAR CFILE  ;
 begin
     FOR r IN my_cursor1 LOOP  
         VAR := r.col_val ;

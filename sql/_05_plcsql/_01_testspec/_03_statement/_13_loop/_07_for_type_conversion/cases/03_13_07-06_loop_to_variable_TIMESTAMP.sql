@@ -31,8 +31,8 @@ T_TIMESTAMPTZ TIMESTAMPTZ,
 T_DATETIMELTZ DATETIMELTZ,
 T_DATETIMETZ DATETIMETZ,
 T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-T_BLOB BLOB,
-T_CLOB CLOB,
+T_BLOB BFILE,
+T_CLOB CFILE,
 T_SET SET default {'c','c','c','b','b','a'},
 T_MULTISET MULTISET default {'c','c','c','b','b','a'},
 T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -57,7 +57,7 @@ values
 '09/01/2005', '05:05:05 pm', '09/01/2005 05:05:05 pm', '123',
 B'1',0xcf,timestampltz'1970-01-01 09:00:01', timestamptz'1970-01-01 09:00:01',
 datetimeltz'0001-01-01 09:00:01.000', datetimetz'0001-01-01 09:00:01.000', 
-'x-small', BIT_TO_BLOB(X'000100'), CHAR_TO_CLOB('This is a Cat'), 
+'x-small', BIT_TO_BFILE(X'000100'), CHAR_TO_CFILE('This is a Cat'), 
 {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, '{"key1": "value1", "key2": "value2"}' );
 
 insert into plcsql_type_tbl
@@ -77,7 +77,7 @@ values
 '09/01/2019', '09:09:09 pm', '09/01/2019 09:09:09 pm', '567',
 B'1',0xcf,timestampltz'1970-01-01 09:00:01', timestamptz'1970-01-01 09:00:01',
 datetimeltz'0001-01-01 09:00:01.000', datetimetz'0001-01-01 09:00:01.000', 
-'x-small', BIT_TO_BLOB(X'000100'), CHAR_TO_CLOB('This is a Cat'), 
+'x-small', BIT_TO_BFILE(X'000100'), CHAR_TO_CFILE('This is a Cat'), 
 {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, '{"key1": "value1", "key2": "value2"}'  );
 
 insert into plcsql_type_tbl

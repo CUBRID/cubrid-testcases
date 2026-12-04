@@ -185,7 +185,7 @@ call print_message('t_BLOB_INT. This scenario is a failure.');
 create or replace procedure t_BLOB_INT(sql_type string, procedure_type string, param INT ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_INT('BLOB', 'INT', BIT_TO_BLOB(X'000010') ) ;
+call t_BLOB_INT('BLOB', 'INT', BIT_TO_BFILE(X'000010') ) ;
 drop procedure t_BLOB_INT ;
 
 
@@ -193,7 +193,7 @@ call print_message('t_CLOB_INT. This scenario is a failure.');
 create or replace procedure t_CLOB_INT(sql_type string, procedure_type string, param INT ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_INT('CLOB', 'INT', CHAR_TO_CLOB('This is a Dog') ) ;
+call t_CLOB_INT('CLOB', 'INT', CHAR_TO_CFILE('This is a Dog') ) ;
 drop procedure t_CLOB_INT ;
 
 

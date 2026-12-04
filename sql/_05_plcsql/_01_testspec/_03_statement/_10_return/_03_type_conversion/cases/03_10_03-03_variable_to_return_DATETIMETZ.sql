@@ -336,31 +336,31 @@ drop function t_ENUM_DATETIMETZ ;
 
 
 call print_message('t_BLOB_DATETIMETZ. This scenario is a failure.');
-create or replace function t_BLOB_DATETIMETZ(variables_type string, return_type string, param_value BLOB ) RETURN DATETIMETZ IS 
-   VAR BLOB  ;
+create or replace function t_BLOB_DATETIMETZ(variables_type string, return_type string, param_value BFILE ) RETURN DATETIMETZ IS 
+   VAR BFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_BLOB_DATETIMETZ('BLOB', 'DATETIMETZ', BIT_TO_BLOB(X'000010') ), 
- typeof( t_BLOB_DATETIMETZ('BLOB', 'DATETIMETZ', BIT_TO_BLOB(X'000010') ) ) ;
+select  t_BLOB_DATETIMETZ('BLOB', 'DATETIMETZ', BIT_TO_BFILE(X'000010') ), 
+ typeof( t_BLOB_DATETIMETZ('BLOB', 'DATETIMETZ', BIT_TO_BFILE(X'000010') ) ) ;
 drop function t_BLOB_DATETIMETZ ;
 
 
 
 call print_message('t_CLOB_DATETIMETZ. This scenario is a failure.');
-create or replace function t_CLOB_DATETIMETZ(variables_type string, return_type string, param_value CLOB ) RETURN DATETIMETZ IS 
-   VAR CLOB  ;
+create or replace function t_CLOB_DATETIMETZ(variables_type string, return_type string, param_value CFILE ) RETURN DATETIMETZ IS 
+   VAR CFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_CLOB_DATETIMETZ('CLOB', 'DATETIMETZ', CHAR_TO_CLOB('This is a Dog') ), 
- typeof( t_CLOB_DATETIMETZ('CLOB', 'DATETIMETZ', CHAR_TO_CLOB('This is a Dog') ) ) ;
+select  t_CLOB_DATETIMETZ('CLOB', 'DATETIMETZ', CHAR_TO_CFILE('This is a Dog') ), 
+ typeof( t_CLOB_DATETIMETZ('CLOB', 'DATETIMETZ', CHAR_TO_CFILE('This is a Dog') ) ) ;
 drop function t_CLOB_DATETIMETZ ;
 
 

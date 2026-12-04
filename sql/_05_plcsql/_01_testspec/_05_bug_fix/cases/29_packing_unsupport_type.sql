@@ -191,20 +191,20 @@ drop table t;
 
 
 -- clob
-create table t(i char(4), d clob);
+create table t(i char(4), d cfile);
 insert into t values ('pass', '1');
 
 create or replace procedure proc_clob() as
     ii string;
 begin
-    select i into ii from t where clob_to_char(d) = '1';
+    select i into ii from t where cfile_to_char(d) = '1';
     dbms_output.put_line(ii);
 end;
 
 create or replace function func_clob() return string as
     ii string;
 begin
-    select i into ii from t where clob_to_char(d) = '1';
+    select i into ii from t where cfile_to_char(d) = '1';
     return ii;
 end;
 
@@ -218,20 +218,20 @@ drop table t;
 
 
 -- blob
-create table t(i char(4), d blob);
+create table t(i char(4), d bfile);
 insert into t values ('pass', b'1');
 
 create or replace procedure proc_blob() as
     ii string;
 begin
-    select i into ii from t where blob_to_bit(d) = b'1';
+    select i into ii from t where bfile_to_bit(d) = b'1';
     dbms_output.put_line(ii);
 end;
 
 create or replace function func_blob() return string as
     ii string;
 begin
-    select i into ii from t where blob_to_bit(d) = b'1';
+    select i into ii from t where bfile_to_bit(d) = b'1';
     return ii;
 end;
 

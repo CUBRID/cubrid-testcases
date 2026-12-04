@@ -336,31 +336,31 @@ drop function t_ENUM_TIMESTAMP ;
 
 
 call print_message('t_BLOB_TIMESTAMP. This scenario is a failure.');
-create or replace function t_BLOB_TIMESTAMP(variables_type string, return_type string, param_value BLOB ) RETURN TIMESTAMP IS 
-   VAR BLOB  ;
+create or replace function t_BLOB_TIMESTAMP(variables_type string, return_type string, param_value BFILE ) RETURN TIMESTAMP IS 
+   VAR BFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_BLOB_TIMESTAMP('BLOB', 'TIMESTAMP', BIT_TO_BLOB(X'000010') ), 
- typeof( t_BLOB_TIMESTAMP('BLOB', 'TIMESTAMP', BIT_TO_BLOB(X'000010') ) ) ;
+select  t_BLOB_TIMESTAMP('BLOB', 'TIMESTAMP', BIT_TO_BFILE(X'000010') ), 
+ typeof( t_BLOB_TIMESTAMP('BLOB', 'TIMESTAMP', BIT_TO_BFILE(X'000010') ) ) ;
 drop function t_BLOB_TIMESTAMP ;
 
 
 
 call print_message('t_CLOB_TIMESTAMP. This scenario is a failure.');
-create or replace function t_CLOB_TIMESTAMP(variables_type string, return_type string, param_value CLOB ) RETURN TIMESTAMP IS 
-   VAR CLOB  ;
+create or replace function t_CLOB_TIMESTAMP(variables_type string, return_type string, param_value CFILE ) RETURN TIMESTAMP IS 
+   VAR CFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_CLOB_TIMESTAMP('CLOB', 'TIMESTAMP', CHAR_TO_CLOB('This is a Dog') ), 
- typeof( t_CLOB_TIMESTAMP('CLOB', 'TIMESTAMP', CHAR_TO_CLOB('This is a Dog') ) ) ;
+select  t_CLOB_TIMESTAMP('CLOB', 'TIMESTAMP', CHAR_TO_CFILE('This is a Dog') ), 
+ typeof( t_CLOB_TIMESTAMP('CLOB', 'TIMESTAMP', CHAR_TO_CFILE('This is a Dog') ) ) ;
 drop function t_CLOB_TIMESTAMP ;
 
 

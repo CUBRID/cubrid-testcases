@@ -7,8 +7,8 @@ end;
 
 call print_message('t_DATETIME_BLOB. This scenario is a failure.');
 create or replace procedure t_DATETIME_BLOB(param_type string, variables_type string, param DATETIME ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -20,8 +20,8 @@ drop procedure t_DATETIME_BLOB ;
 
 call print_message('t_DATETIMELTZ_BLOB. This scenario is a failure.');
 create or replace procedure t_DATETIMELTZ_BLOB(param_type string, variables_type string, param DATETIMELTZ ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -33,8 +33,8 @@ drop procedure t_DATETIMELTZ_BLOB ;
 
 call print_message('t_DATETIMETZ_BLOB. This scenario is a failure.');
 create or replace procedure t_DATETIMETZ_BLOB(param_type string, variables_type string, param DATETIMETZ ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -46,8 +46,8 @@ drop procedure t_DATETIMETZ_BLOB ;
 
 call print_message('t_DATE_BLOB. This scenario is a failure.');
 create or replace procedure t_DATE_BLOB(param_type string, variables_type string, param DATE ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -59,8 +59,8 @@ drop procedure t_DATE_BLOB ;
 
 call print_message('t_TIME_BLOB. This scenario is a failure.');
 create or replace procedure t_TIME_BLOB(param_type string, variables_type string, param TIME ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -72,8 +72,8 @@ drop procedure t_TIME_BLOB ;
 
 call print_message('t_TIMESTAMP_BLOB. This scenario is a failure.');
 create or replace procedure t_TIMESTAMP_BLOB(param_type string, variables_type string, param TIMESTAMP ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -85,8 +85,8 @@ drop procedure t_TIMESTAMP_BLOB ;
 
 call print_message('t_TIMESTAMPLTZ_BLOB. This scenario is a failure.');
 create or replace procedure t_TIMESTAMPLTZ_BLOB(param_type string, variables_type string, param TIMESTAMPLTZ ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -98,8 +98,8 @@ drop procedure t_TIMESTAMPLTZ_BLOB ;
 
 call print_message('t_TIMESTAMPTZ_BLOB. This scenario is a failure.');
 create or replace procedure t_TIMESTAMPTZ_BLOB(param_type string, variables_type string, param TIMESTAMPTZ ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -111,8 +111,8 @@ drop procedure t_TIMESTAMPTZ_BLOB ;
 
 call print_message('t_DOUBLE_BLOB. This scenario is a failure.');
 create or replace procedure t_DOUBLE_BLOB(param_type string, variables_type string, param DOUBLE ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -124,8 +124,8 @@ drop procedure t_DOUBLE_BLOB ;
 
 call print_message('t_FLOAT_BLOB. This scenario is a failure.');
 create or replace procedure t_FLOAT_BLOB(param_type string, variables_type string, param FLOAT ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -137,8 +137,8 @@ drop procedure t_FLOAT_BLOB ;
 
 call print_message('t_NUMERIC_BLOB. This scenario is a failure.');
 create or replace procedure t_NUMERIC_BLOB(param_type string, variables_type string, param NUMERIC ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -150,8 +150,8 @@ drop procedure t_NUMERIC_BLOB ;
 
 call print_message('t_BIGINT_BLOB. This scenario is a failure.');
 create or replace procedure t_BIGINT_BLOB(param_type string, variables_type string, param BIGINT ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -163,8 +163,8 @@ drop procedure t_BIGINT_BLOB ;
 
 call print_message('t_INT_BLOB. This scenario is a failure.');
 create or replace procedure t_INT_BLOB(param_type string, variables_type string, param INT ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -176,8 +176,8 @@ drop procedure t_INT_BLOB ;
 
 call print_message('t_SHORT_BLOB. This scenario is a failure.');
 create or replace procedure t_SHORT_BLOB(param_type string, variables_type string, param SHORT ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -189,8 +189,8 @@ drop procedure t_SHORT_BLOB ;
 
 call print_message('t_BIT_BLOB. This scenario is a failure.');
 create or replace procedure t_BIT_BLOB(param_type string, variables_type string, param BIT ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -202,8 +202,8 @@ drop procedure t_BIT_BLOB ;
 
 call print_message('t_BIT VARYING_BLOB. This scenario is a failure.');
 create or replace procedure t_BITVARYING_BLOB(param_type string, variables_type string, param BIT VARYING ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -215,8 +215,8 @@ drop procedure t_BITVARYING_BLOB ;
 
 call print_message('t_CHAR_BLOB. This scenario is a failure.');
 create or replace procedure t_CHAR_BLOB(param_type string, variables_type string, param CHAR ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -228,8 +228,8 @@ drop procedure t_CHAR_BLOB ;
 
 call print_message('t_VARCHAR_BLOB. This scenario is a failure.');
 create or replace procedure t_VARCHAR_BLOB(param_type string, variables_type string, param VARCHAR ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -241,8 +241,8 @@ drop procedure t_VARCHAR_BLOB ;
 
 call print_message('t_SET_BLOB. This scenario is a failure.');
 create or replace procedure t_SET_BLOB(param_type string, variables_type string, param SET ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -254,8 +254,8 @@ drop procedure t_SET_BLOB ;
 
 call print_message('t_MULTISET_BLOB. This scenario is a failure.');
 create or replace procedure t_MULTISET_BLOB(param_type string, variables_type string, param MULTISET ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -267,8 +267,8 @@ drop procedure t_MULTISET_BLOB ;
 
 call print_message('t_LIST_BLOB. This scenario is a failure.');
 create or replace procedure t_LIST_BLOB(param_type string, variables_type string, param LIST ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -280,8 +280,8 @@ drop procedure t_LIST_BLOB ;
 
 call print_message('t_ENUM_BLOB. This scenario is a failure.');
 create or replace procedure t_ENUM_BLOB(param_type string, variables_type string, param ENUM ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
@@ -292,35 +292,35 @@ drop procedure t_ENUM_BLOB ;
 
 
 call print_message('t_BLOB_BLOB. This scenario is a failure.');
-create or replace procedure t_BLOB_BLOB(param_type string, variables_type string, param BLOB ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+create or replace procedure t_BLOB_BLOB(param_type string, variables_type string, param BFILE ) as 
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_BLOB_BLOB('BLOB', 'BLOB', BIT_TO_BLOB(X'000010') ) ;
+call t_BLOB_BLOB('BLOB', 'BLOB', BIT_TO_BFILE(X'000010') ) ;
 drop procedure t_BLOB_BLOB ;
 
 
 call print_message('t_CLOB_BLOB. This scenario is a failure.');
-create or replace procedure t_CLOB_BLOB(param_type string, variables_type string, param CLOB ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+create or replace procedure t_CLOB_BLOB(param_type string, variables_type string, param CFILE ) as 
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_CLOB_BLOB('CLOB', 'BLOB', CHAR_TO_CLOB('This is a Dog') ) ;
+call t_CLOB_BLOB('CLOB', 'BLOB', CHAR_TO_CFILE('This is a Dog') ) ;
 drop procedure t_CLOB_BLOB ;
 
 
 call print_message('t_JSON_BLOB. This scenario is a failure.');
 create or replace procedure t_JSON_BLOB(param_type string, variables_type string, param JSON ) as 
-VAR BLOB := param ;
-VAR1 BLOB  ;
+VAR BFILE := param ;
+VAR1 BFILE  ;
 begin
 VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 

@@ -336,31 +336,31 @@ drop function t_ENUM_ENUM ;
 
 
 call print_message('t_BLOB_ENUM. This scenario is a failure.');
-create or replace function t_BLOB_ENUM(variables_type string, return_type string, param_value BLOB ) RETURN ENUM IS 
-   VAR BLOB  ;
+create or replace function t_BLOB_ENUM(variables_type string, return_type string, param_value BFILE ) RETURN ENUM IS 
+   VAR BFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_BLOB_ENUM('BLOB', 'ENUM', BIT_TO_BLOB(X'000010') ), 
- typeof( t_BLOB_ENUM('BLOB', 'ENUM', BIT_TO_BLOB(X'000010') ) ) ;
+select  t_BLOB_ENUM('BLOB', 'ENUM', BIT_TO_BFILE(X'000010') ), 
+ typeof( t_BLOB_ENUM('BLOB', 'ENUM', BIT_TO_BFILE(X'000010') ) ) ;
 drop function t_BLOB_ENUM ;
 
 
 
 call print_message('t_CLOB_ENUM. This scenario is a failure.');
-create or replace function t_CLOB_ENUM(variables_type string, return_type string, param_value CLOB ) RETURN ENUM IS 
-   VAR CLOB  ;
+create or replace function t_CLOB_ENUM(variables_type string, return_type string, param_value CFILE ) RETURN ENUM IS 
+   VAR CFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_CLOB_ENUM('CLOB', 'ENUM', CHAR_TO_CLOB('This is a Dog') ), 
- typeof( t_CLOB_ENUM('CLOB', 'ENUM', CHAR_TO_CLOB('This is a Dog') ) ) ;
+select  t_CLOB_ENUM('CLOB', 'ENUM', CHAR_TO_CFILE('This is a Dog') ), 
+ typeof( t_CLOB_ENUM('CLOB', 'ENUM', CHAR_TO_CFILE('This is a Dog') ) ) ;
 drop function t_CLOB_ENUM ;
 
 

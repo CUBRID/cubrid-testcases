@@ -201,7 +201,7 @@ call print_message('t_BLOB_SHORT. This scenario is a failure.');
 create or replace procedure t_BLOB_SHORT(sql_type string, procedure_type string, param SHORT ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_SHORT('BLOB', 'SHORT', BIT_TO_BLOB(X'000010') ) ;
+call t_BLOB_SHORT('BLOB', 'SHORT', BIT_TO_BFILE(X'000010') ) ;
 drop procedure t_BLOB_SHORT ;
 
 
@@ -209,7 +209,7 @@ call print_message('t_CLOB_SHORT. This scenario is a failure.');
 create or replace procedure t_CLOB_SHORT(sql_type string, procedure_type string, param SHORT ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_SHORT('CLOB', 'SHORT', CHAR_TO_CLOB('This is a Dog') ) ;
+call t_CLOB_SHORT('CLOB', 'SHORT', CHAR_TO_CFILE('This is a Dog') ) ;
 drop procedure t_CLOB_SHORT ;
 
 

@@ -6,7 +6,7 @@ end;
 
 
 call print_message('t_DATETIME_CLOB. This scenario is a failure.');
-create or replace function t_DATETIME_CLOB(variables_type string, return_type string, param_value DATETIME ) RETURN CLOB IS 
+create or replace function t_DATETIME_CLOB(variables_type string, return_type string, param_value DATETIME ) RETURN CFILE IS 
    VAR DATETIME  ;
 begin
    VAR := param_value ;
@@ -21,7 +21,7 @@ drop function t_DATETIME_CLOB ;
 
 
 call print_message('t_DATETIMELTZ_CLOB. This scenario is a failure.');
-create or replace function t_DATETIMELTZ_CLOB(variables_type string, return_type string, param_value DATETIMELTZ ) RETURN CLOB IS 
+create or replace function t_DATETIMELTZ_CLOB(variables_type string, return_type string, param_value DATETIMELTZ ) RETURN CFILE IS 
    VAR DATETIMELTZ  ;
 begin
    VAR := param_value ;
@@ -36,7 +36,7 @@ drop function t_DATETIMELTZ_CLOB ;
 
 
 call print_message('t_DATETIMETZ_CLOB. This scenario is a failure.');
-create or replace function t_DATETIMETZ_CLOB(variables_type string, return_type string, param_value DATETIMETZ ) RETURN CLOB IS 
+create or replace function t_DATETIMETZ_CLOB(variables_type string, return_type string, param_value DATETIMETZ ) RETURN CFILE IS 
    VAR DATETIMETZ  ;
 begin
    VAR := param_value ;
@@ -51,7 +51,7 @@ drop function t_DATETIMETZ_CLOB ;
 
 
 call print_message('t_DATE_CLOB. This scenario is a failure.');
-create or replace function t_DATE_CLOB(variables_type string, return_type string, param_value DATE ) RETURN CLOB IS 
+create or replace function t_DATE_CLOB(variables_type string, return_type string, param_value DATE ) RETURN CFILE IS 
    VAR DATE  ;
 begin
    VAR := param_value ;
@@ -66,7 +66,7 @@ drop function t_DATE_CLOB ;
 
 
 call print_message('t_TIME_CLOB. This scenario is a failure.');
-create or replace function t_TIME_CLOB(variables_type string, return_type string, param_value TIME ) RETURN CLOB IS 
+create or replace function t_TIME_CLOB(variables_type string, return_type string, param_value TIME ) RETURN CFILE IS 
    VAR TIME  ;
 begin
    VAR := param_value ;
@@ -81,7 +81,7 @@ drop function t_TIME_CLOB ;
 
 
 call print_message('t_TIMESTAMP_CLOB. This scenario is a failure.');
-create or replace function t_TIMESTAMP_CLOB(variables_type string, return_type string, param_value TIMESTAMP ) RETURN CLOB IS 
+create or replace function t_TIMESTAMP_CLOB(variables_type string, return_type string, param_value TIMESTAMP ) RETURN CFILE IS 
    VAR TIMESTAMP  ;
 begin
    VAR := param_value ;
@@ -96,7 +96,7 @@ drop function t_TIMESTAMP_CLOB ;
 
 
 call print_message('t_TIMESTAMPLTZ_CLOB. This scenario is a failure.');
-create or replace function t_TIMESTAMPLTZ_CLOB(variables_type string, return_type string, param_value TIMESTAMPLTZ ) RETURN CLOB IS 
+create or replace function t_TIMESTAMPLTZ_CLOB(variables_type string, return_type string, param_value TIMESTAMPLTZ ) RETURN CFILE IS 
    VAR TIMESTAMPLTZ  ;
 begin
    VAR := param_value ;
@@ -111,7 +111,7 @@ drop function t_TIMESTAMPLTZ_CLOB ;
 
 
 call print_message('t_TIMESTAMPTZ_CLOB. This scenario is a failure.');
-create or replace function t_TIMESTAMPTZ_CLOB(variables_type string, return_type string, param_value TIMESTAMPTZ ) RETURN CLOB IS 
+create or replace function t_TIMESTAMPTZ_CLOB(variables_type string, return_type string, param_value TIMESTAMPTZ ) RETURN CFILE IS 
    VAR TIMESTAMPTZ  ;
 begin
    VAR := param_value ;
@@ -126,7 +126,7 @@ drop function t_TIMESTAMPTZ_CLOB ;
 
 
 call print_message('t_DOUBLE_CLOB. This scenario is a failure.');
-create or replace function t_DOUBLE_CLOB(variables_type string, return_type string, param_value DOUBLE ) RETURN CLOB IS 
+create or replace function t_DOUBLE_CLOB(variables_type string, return_type string, param_value DOUBLE ) RETURN CFILE IS 
    VAR DOUBLE  ;
 begin
    VAR := param_value ;
@@ -141,7 +141,7 @@ drop function t_DOUBLE_CLOB ;
 
 
 call print_message('t_FLOAT_CLOB. This scenario is a failure.');
-create or replace function t_FLOAT_CLOB(variables_type string, return_type string, param_value FLOAT ) RETURN CLOB IS 
+create or replace function t_FLOAT_CLOB(variables_type string, return_type string, param_value FLOAT ) RETURN CFILE IS 
    VAR FLOAT  ;
 begin
    VAR := param_value ;
@@ -156,7 +156,7 @@ drop function t_FLOAT_CLOB ;
 
 
 call print_message('t_NUMERIC(8,4)_CLOB. This scenario is a failure.');
-create or replace function t_NUMERIC_CLOB(variables_type string, return_type string, param_value NUMERIC ) RETURN CLOB IS 
+create or replace function t_NUMERIC_CLOB(variables_type string, return_type string, param_value NUMERIC ) RETURN CFILE IS 
    VAR NUMERIC(8,4)  ;
 begin
    VAR := param_value ;
@@ -171,7 +171,7 @@ drop function t_NUMERIC_CLOB ;
 
 
 call print_message('t_BIGINT_CLOB. This scenario is a failure.');
-create or replace function t_BIGINT_CLOB(variables_type string, return_type string, param_value BIGINT ) RETURN CLOB IS 
+create or replace function t_BIGINT_CLOB(variables_type string, return_type string, param_value BIGINT ) RETURN CFILE IS 
    VAR BIGINT  ;
 begin
    VAR := param_value ;
@@ -186,7 +186,7 @@ drop function t_BIGINT_CLOB ;
 
 
 call print_message('t_INT_CLOB. This scenario is a failure.');
-create or replace function t_INT_CLOB(variables_type string, return_type string, param_value INT ) RETURN CLOB IS 
+create or replace function t_INT_CLOB(variables_type string, return_type string, param_value INT ) RETURN CFILE IS 
    VAR INT  ;
 begin
    VAR := param_value ;
@@ -201,7 +201,7 @@ drop function t_INT_CLOB ;
 
 
 call print_message('t_SHORT_CLOB. This scenario is a failure.');
-create or replace function t_SHORT_CLOB(variables_type string, return_type string, param_value SHORT ) RETURN CLOB IS 
+create or replace function t_SHORT_CLOB(variables_type string, return_type string, param_value SHORT ) RETURN CFILE IS 
    VAR SHORT  ;
 begin
    VAR := param_value ;
@@ -216,7 +216,7 @@ drop function t_SHORT_CLOB ;
 
 
 call print_message('t_BIT(8)_CLOB. This scenario is a failure.');
-create or replace function t_BIT_CLOB(variables_type string, return_type string, param_value BIT ) RETURN CLOB IS 
+create or replace function t_BIT_CLOB(variables_type string, return_type string, param_value BIT ) RETURN CFILE IS 
    VAR BIT(8)  ;
 begin
    VAR := param_value ;
@@ -231,7 +231,7 @@ drop function t_BIT_CLOB ;
 
 
 call print_message('t_BIT VARYING_CLOB. This scenario is a failure.');
-create or replace function t_BITVARYING_CLOB(variables_type string, return_type string, param_value BITVARYING ) RETURN CLOB IS 
+create or replace function t_BITVARYING_CLOB(variables_type string, return_type string, param_value BITVARYING ) RETURN CFILE IS 
    VAR BIT VARYING  ;
 begin
    VAR := param_value ;
@@ -246,7 +246,7 @@ drop function t_BITVARYING_CLOB ;
 
 
 call print_message('t_CHAR_CLOB. This scenario is a failure.');
-create or replace function t_CHAR_CLOB(variables_type string, return_type string, param_value CHAR ) RETURN CLOB IS 
+create or replace function t_CHAR_CLOB(variables_type string, return_type string, param_value CHAR ) RETURN CFILE IS 
    VAR CHAR  ;
 begin
    VAR := param_value ;
@@ -261,7 +261,7 @@ drop function t_CHAR_CLOB ;
 
 
 call print_message('t_VARCHAR_CLOB. This scenario is a failure.');
-create or replace function t_VARCHAR_CLOB(variables_type string, return_type string, param_value VARCHAR ) RETURN CLOB IS 
+create or replace function t_VARCHAR_CLOB(variables_type string, return_type string, param_value VARCHAR ) RETURN CFILE IS 
    VAR VARCHAR  ;
 begin
    VAR := param_value ;
@@ -276,7 +276,7 @@ drop function t_VARCHAR_CLOB ;
 
 
 call print_message('t_SET_CLOB. This scenario is a failure.');
-create or replace function t_SET_CLOB(variables_type string, return_type string, param_value SET ) RETURN CLOB IS 
+create or replace function t_SET_CLOB(variables_type string, return_type string, param_value SET ) RETURN CFILE IS 
    VAR SET  ;
 begin
    VAR := param_value ;
@@ -291,7 +291,7 @@ drop function t_SET_CLOB ;
 
 
 call print_message('t_MULTISET_CLOB. This scenario is a failure.');
-create or replace function t_MULTISET_CLOB(variables_type string, return_type string, param_value MULTISET ) RETURN CLOB IS 
+create or replace function t_MULTISET_CLOB(variables_type string, return_type string, param_value MULTISET ) RETURN CFILE IS 
    VAR MULTISET  ;
 begin
    VAR := param_value ;
@@ -306,7 +306,7 @@ drop function t_MULTISET_CLOB ;
 
 
 call print_message('t_LIST_CLOB. This scenario is a failure.');
-create or replace function t_LIST_CLOB(variables_type string, return_type string, param_value LIST ) RETURN CLOB IS 
+create or replace function t_LIST_CLOB(variables_type string, return_type string, param_value LIST ) RETURN CFILE IS 
    VAR LIST  ;
 begin
    VAR := param_value ;
@@ -321,7 +321,7 @@ drop function t_LIST_CLOB ;
 
 
 call print_message('t_ENUM_CLOB. This scenario is a failure.');
-create or replace function t_ENUM_CLOB(variables_type string, return_type string, param_value ENUM ) RETURN CLOB IS 
+create or replace function t_ENUM_CLOB(variables_type string, return_type string, param_value ENUM ) RETURN CFILE IS 
    VAR ENUM  ;
 begin
    VAR := param_value ;
@@ -336,37 +336,37 @@ drop function t_ENUM_CLOB ;
 
 
 call print_message('t_BLOB_CLOB. This scenario is a failure.');
-create or replace function t_BLOB_CLOB(variables_type string, return_type string, param_value BLOB ) RETURN CLOB IS 
-   VAR BLOB  ;
+create or replace function t_BLOB_CLOB(variables_type string, return_type string, param_value BFILE ) RETURN CFILE IS 
+   VAR BFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_BLOB_CLOB('BLOB', 'CLOB', BIT_TO_BLOB(X'000010') ), 
- typeof( t_BLOB_CLOB('BLOB', 'CLOB', BIT_TO_BLOB(X'000010') ) ) ;
+select  t_BLOB_CLOB('BLOB', 'CLOB', BIT_TO_BFILE(X'000010') ), 
+ typeof( t_BLOB_CLOB('BLOB', 'CLOB', BIT_TO_BFILE(X'000010') ) ) ;
 drop function t_BLOB_CLOB ;
 
 
 
 call print_message('t_CLOB_CLOB. This scenario is a failure.');
-create or replace function t_CLOB_CLOB(variables_type string, return_type string, param_value CLOB ) RETURN CLOB IS 
-   VAR CLOB  ;
+create or replace function t_CLOB_CLOB(variables_type string, return_type string, param_value CFILE ) RETURN CFILE IS 
+   VAR CFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_CLOB_CLOB('CLOB', 'CLOB', CHAR_TO_CLOB('This is a Dog') ), 
- typeof( t_CLOB_CLOB('CLOB', 'CLOB', CHAR_TO_CLOB('This is a Dog') ) ) ;
+select  t_CLOB_CLOB('CLOB', 'CLOB', CHAR_TO_CFILE('This is a Dog') ), 
+ typeof( t_CLOB_CLOB('CLOB', 'CLOB', CHAR_TO_CFILE('This is a Dog') ) ) ;
 drop function t_CLOB_CLOB ;
 
 
 
 call print_message('t_JSON_CLOB. This scenario is a failure.');
-create or replace function t_JSON_CLOB(variables_type string, return_type string, param_value JSON ) RETURN CLOB IS 
+create or replace function t_JSON_CLOB(variables_type string, return_type string, param_value JSON ) RETURN CFILE IS 
    VAR JSON  ;
 begin
    VAR := param_value ;

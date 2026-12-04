@@ -31,8 +31,8 @@ T_TIMESTAMPTZ TIMESTAMPTZ,
 T_DATETIMELTZ DATETIMELTZ,
 T_DATETIMETZ DATETIMETZ,
 T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-T_BLOB BLOB,
-T_CLOB CLOB,
+T_BLOB BFILE,
+T_CLOB CFILE,
 T_SET SET default {'c','c','c','b','b','a'},
 T_MULTISET MULTISET default {'c','c','c','b','b','a'},
 T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -57,7 +57,7 @@ values
 '09/01/2005', '05:05:05 pm', '09/01/2005 05:05:05 pm', '123',
 B'1',0xcf,timestampltz'1970-01-01 09:00:01', timestamptz'1970-01-01 09:00:01',
 datetimeltz'0001-01-01 09:00:01.000', datetimetz'0001-01-01 09:00:01.000', 
-'x-small', BIT_TO_BLOB(X'000100'), CHAR_TO_CLOB('This is a Cat'), 
+'x-small', BIT_TO_BFILE(X'000100'), CHAR_TO_CFILE('This is a Cat'), 
 {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, '{"key1": "value1", "key2": "value2"}' );
 
 insert into plcsql_type_tbl
@@ -77,7 +77,7 @@ values
 '09/01/2019', '09:09:09 pm', '09/01/2019 09:09:09 pm', '567',
 B'1',0xcf,timestampltz'1970-01-01 09:00:01', timestamptz'1970-01-01 09:00:01',
 datetimeltz'0001-01-01 09:00:01.000', datetimetz'0001-01-01 09:00:01.000', 
-'x-small', BIT_TO_BLOB(X'000100'), CHAR_TO_CLOB('This is a Cat'), 
+'x-small', BIT_TO_BFILE(X'000100'), CHAR_TO_CFILE('This is a Cat'), 
 {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, '{"key1": "value1", "key2": "value2"}'  );
 
 create or replace procedure print_message(print_message string ) as begin
@@ -87,7 +87,7 @@ end;
 
 call print_message('t_DATETIME_BLOB. This scenario is a failure.');
 create or replace procedure t_DATETIME_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_DATETIME INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -103,7 +103,7 @@ drop procedure t_DATETIME_BLOB ;
 
 call print_message('t_DATETIMELTZ_BLOB. This scenario is a failure.');
 create or replace procedure t_DATETIMELTZ_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_DATETIMELTZ INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -119,7 +119,7 @@ drop procedure t_DATETIMELTZ_BLOB ;
 
 call print_message('t_DATETIMETZ_BLOB. This scenario is a failure.');
 create or replace procedure t_DATETIMETZ_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_DATETIMETZ INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -135,7 +135,7 @@ drop procedure t_DATETIMETZ_BLOB ;
 
 call print_message('t_DATE_BLOB. This scenario is a failure.');
 create or replace procedure t_DATE_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_DATE INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -151,7 +151,7 @@ drop procedure t_DATE_BLOB ;
 
 call print_message('t_TIME_BLOB. This scenario is a failure.');
 create or replace procedure t_TIME_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_TIME INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -167,7 +167,7 @@ drop procedure t_TIME_BLOB ;
 
 call print_message('t_TIMESTAMP_BLOB. This scenario is a failure.');
 create or replace procedure t_TIMESTAMP_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_TIMESTAMP INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -183,7 +183,7 @@ drop procedure t_TIMESTAMP_BLOB ;
 
 call print_message('t_TIMESTAMPLTZ_BLOB. This scenario is a failure.');
 create or replace procedure t_TIMESTAMPLTZ_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_TIMESTAMPLTZ INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -199,7 +199,7 @@ drop procedure t_TIMESTAMPLTZ_BLOB ;
 
 call print_message('t_TIMESTAMPTZ_BLOB. This scenario is a failure.');
 create or replace procedure t_TIMESTAMPTZ_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_TIMESTAMPTZ INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -215,7 +215,7 @@ drop procedure t_TIMESTAMPTZ_BLOB ;
 
 call print_message('t_DOUBLE_BLOB. This scenario is a failure.');
 create or replace procedure t_DOUBLE_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_DOUBLE INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -231,7 +231,7 @@ drop procedure t_DOUBLE_BLOB ;
 
 call print_message('t_FLOAT_BLOB. This scenario is a failure.');
 create or replace procedure t_FLOAT_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_FLOAT INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -251,7 +251,7 @@ drop procedure t_FLOAT_BLOB ;
 
 call print_message('t_NUMERIC(8,4)_BLOB. This scenario is a failure.');
 create or replace procedure t_NUMERIC_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_NUMERIC INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -271,7 +271,7 @@ drop procedure t_NUMERIC_BLOB ;
 
 call print_message('t_BIGINT_BLOB. This scenario is a failure.');
 create or replace procedure t_BIGINT_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_BIGINT INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -287,7 +287,7 @@ drop procedure t_BIGINT_BLOB ;
 
 call print_message('t_INT_BLOB. This scenario is a failure.');
 create or replace procedure t_INT_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_INT INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -307,7 +307,7 @@ drop procedure t_INT_BLOB ;
 
 call print_message('t_SHORT_BLOB. This scenario is a failure.');
 create or replace procedure t_SHORT_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_SHORT INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -327,7 +327,7 @@ drop procedure t_SHORT_BLOB ;
 
 call print_message('t_BIT(8)_BLOB. This scenario is a failure.');
 create or replace procedure t_BIT_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_BIT INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -343,7 +343,7 @@ drop procedure t_BIT_BLOB ;
 
 call print_message('t_BIT VARYING_BLOB. This scenario is a failure.');
 create or replace procedure t_BITVARYING_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_BITVARYING INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -359,7 +359,7 @@ drop procedure t_BITVARYING_BLOB ;
 
 call print_message('t_CHAR_BLOB. This scenario is a failure.');
 create or replace procedure t_CHAR_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_BIT_BARYING INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -375,7 +375,7 @@ drop procedure t_CHAR_BLOB ;
 
 call print_message('t_VARCHAR_BLOB. This scenario is a failure.');
 create or replace procedure t_VARCHAR_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_BIT_BARYING INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -391,7 +391,7 @@ drop procedure t_VARCHAR_BLOB ;
 
 call print_message('t_SET_BLOB. This scenario is a failure.');
 create or replace procedure t_SET_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_SET INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -407,7 +407,7 @@ drop procedure t_SET_BLOB ;
 
 call print_message('t_MULTISET_BLOB. This scenario is a failure.');
 create or replace procedure t_MULTISET_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_MULTISET INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -423,7 +423,7 @@ drop procedure t_MULTISET_BLOB ;
 
 call print_message('t_LIST_BLOB. This scenario is a failure.');
 create or replace procedure t_LIST_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_LIST INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -439,7 +439,7 @@ drop procedure t_LIST_BLOB ;
 
 call print_message('t_ENUM_BLOB. This scenario is a failure.');
 create or replace procedure t_ENUM_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_ENUM INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -455,7 +455,7 @@ drop procedure t_ENUM_BLOB ;
 
 call print_message('t_BLOB_BLOB. This scenario is a failure.');
 create or replace procedure t_BLOB_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_BLOB INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -471,7 +471,7 @@ drop procedure t_BLOB_BLOB ;
 
 call print_message('t_CLOB_BLOB. This scenario is a failure.');
 create or replace procedure t_CLOB_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_CLOB INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 
@@ -487,7 +487,7 @@ drop procedure t_CLOB_BLOB ;
 
 call print_message('t_JSON_BLOB. This scenario is a failure.');
 create or replace procedure t_JSON_BLOB(param_type string, variables_type string ) as 
-VAR BLOB  ;
+VAR BFILE  ;
 begin
     SELECT T_JSON INTO VAR FROM plcsql_type_tbl WHERE ID = 1 ;
     dbms_output.put_line('select_type = ' ||param_type ||', variables_type = '||variables_type||', SELECT column=>INTO variables = '|| VAR ); 

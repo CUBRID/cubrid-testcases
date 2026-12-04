@@ -293,7 +293,7 @@ drop procedure t_ENUM_SHORT ;
 
 
 call print_message('t_BLOB_SHORT. This scenario is a failure.');
-create or replace procedure t_BLOB_SHORT(param_type string, variables_type string, param BLOB ) as 
+create or replace procedure t_BLOB_SHORT(param_type string, variables_type string, param BFILE ) as 
 VAR SHORT := param ;
 VAR1 SHORT  ;
 begin
@@ -301,12 +301,12 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_BLOB_SHORT('BLOB', 'SHORT', BIT_TO_BLOB(X'000010') ) ;
+call t_BLOB_SHORT('BLOB', 'SHORT', BIT_TO_BFILE(X'000010') ) ;
 drop procedure t_BLOB_SHORT ;
 
 
 call print_message('t_CLOB_SHORT. This scenario is a failure.');
-create or replace procedure t_CLOB_SHORT(param_type string, variables_type string, param CLOB ) as 
+create or replace procedure t_CLOB_SHORT(param_type string, variables_type string, param CFILE ) as 
 VAR SHORT := param ;
 VAR1 SHORT  ;
 begin
@@ -314,7 +314,7 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_CLOB_SHORT('CLOB', 'SHORT', CHAR_TO_CLOB('This is a Dog') ) ;
+call t_CLOB_SHORT('CLOB', 'SHORT', CHAR_TO_CFILE('This is a Dog') ) ;
 drop procedure t_CLOB_SHORT ;
 
 

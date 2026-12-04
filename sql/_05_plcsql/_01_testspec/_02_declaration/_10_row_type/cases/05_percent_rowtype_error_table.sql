@@ -133,7 +133,7 @@ end;
 drop table IF EXISTS type_unsupport ;
 create table type_unsupport (
    ID INT AUTO_INCREMENT,
-   T_BLOB BLOB
+   T_BLOB BFILE
 );
 
 evaluate '09. %rowtype, BLOB';
@@ -149,7 +149,7 @@ end;
 drop table IF EXISTS type_unsupport ;
 create table type_unsupport (
    ID INT AUTO_INCREMENT,
-   T_CLOB CLOB
+   T_CLOB CFILE
 );
 
 

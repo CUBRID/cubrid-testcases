@@ -185,7 +185,7 @@ call print_message('t_BLOB_DATETIMETZ. This scenario is a failure.');
 create or replace procedure t_BLOB_DATETIMETZ(sql_type string, procedure_type string, param DATETIMETZ ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_DATETIMETZ('BLOB', 'DATETIMETZ', BIT_TO_BLOB(X'000010') ) ;
+call t_BLOB_DATETIMETZ('BLOB', 'DATETIMETZ', BIT_TO_BFILE(X'000010') ) ;
 drop procedure t_BLOB_DATETIMETZ ;
 
 
@@ -193,7 +193,7 @@ call print_message('t_CLOB_DATETIMETZ. This scenario is a failure.');
 create or replace procedure t_CLOB_DATETIMETZ(sql_type string, procedure_type string, param DATETIMETZ ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_DATETIMETZ('CLOB', 'DATETIMETZ', CHAR_TO_CLOB('This is a Dog') ) ;
+call t_CLOB_DATETIMETZ('CLOB', 'DATETIMETZ', CHAR_TO_CFILE('This is a Dog') ) ;
 drop procedure t_CLOB_DATETIMETZ ;
 
 

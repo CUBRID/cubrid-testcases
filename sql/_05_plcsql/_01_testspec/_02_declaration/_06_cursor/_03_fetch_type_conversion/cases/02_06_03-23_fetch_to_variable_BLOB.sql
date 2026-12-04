@@ -31,8 +31,8 @@ T_TIMESTAMPTZ TIMESTAMPTZ,
 T_DATETIMELTZ DATETIMELTZ,
 T_DATETIMETZ DATETIMETZ,
 T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-T_BLOB BLOB,
-T_CLOB CLOB,
+T_BLOB BFILE,
+T_CLOB CFILE,
 T_SET SET default {'c','c','c','b','b','a'},
 T_MULTISET MULTISET default {'c','c','c','b','b','a'},
 T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -57,7 +57,7 @@ values
 '09/01/2005', '05:05:05 pm', '09/01/2005 05:05:05 pm', '123',
 B'1',0xcf,timestampltz'1970-01-01 09:00:01', timestamptz'1970-01-01 09:00:01',
 datetimeltz'0001-01-01 09:00:01.000', datetimetz'0001-01-01 09:00:01.000', 
-'x-small', BIT_TO_BLOB(X'000100'), CHAR_TO_CLOB('This is a Cat'), 
+'x-small', BIT_TO_BFILE(X'000100'), CHAR_TO_CFILE('This is a Cat'), 
 {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, '{"key1": "value1", "key2": "value2"}' );
 
 insert into plcsql_type_tbl
@@ -77,7 +77,7 @@ values
 '09/01/2019', '09:09:09 pm', '09/01/2019 09:09:09 pm', '567',
 B'1',0xcf,timestampltz'1970-01-01 09:00:01', timestamptz'1970-01-01 09:00:01',
 datetimeltz'0001-01-01 09:00:01.000', datetimetz'0001-01-01 09:00:01.000', 
-'x-small', BIT_TO_BLOB(X'000100'), CHAR_TO_CLOB('This is a Cat'), 
+'x-small', BIT_TO_BFILE(X'000100'), CHAR_TO_CFILE('This is a Cat'), 
 {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, '{"key1": "value1", "key2": "value2"}'  );
 
 create or replace procedure print_message(print_message string ) as begin
@@ -90,7 +90,7 @@ create or replace procedure t_DATETIME_BLOB(param_type string, variables_type st
      CURSOR my_cursor1 IS 
           SELECT T_DATETIME FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -111,7 +111,7 @@ create or replace procedure t_DATETIMELTZ_BLOB(param_type string, variables_type
      CURSOR my_cursor1 IS 
           SELECT T_DATETIMELTZ FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -132,7 +132,7 @@ create or replace procedure t_DATETIMETZ_BLOB(param_type string, variables_type 
      CURSOR my_cursor1 IS 
           SELECT T_DATETIMETZ FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -153,7 +153,7 @@ create or replace procedure t_DATE_BLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_DATE FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -174,7 +174,7 @@ create or replace procedure t_TIME_BLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_TIME FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -195,7 +195,7 @@ create or replace procedure t_TIMESTAMP_BLOB(param_type string, variables_type s
      CURSOR my_cursor1 IS 
           SELECT T_TIMESTAMP FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -216,7 +216,7 @@ create or replace procedure t_TIMESTAMPLTZ_BLOB(param_type string, variables_typ
      CURSOR my_cursor1 IS 
           SELECT T_TIMESTAMPLTZ FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -237,7 +237,7 @@ create or replace procedure t_TIMESTAMPTZ_BLOB(param_type string, variables_type
      CURSOR my_cursor1 IS 
           SELECT T_TIMESTAMPTZ FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -258,7 +258,7 @@ create or replace procedure t_DOUBLE_BLOB(param_type string, variables_type stri
      CURSOR my_cursor1 IS 
           SELECT T_DOUBLE FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -281,7 +281,7 @@ create or replace procedure t_FLOAT_BLOB(param_type string, variables_type strin
      CURSOR my_cursor2 IS 
           SELECT T_REAL FROM plcsql_type_tbl WHERE ID = 2 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -312,7 +312,7 @@ create or replace procedure t_NUMERIC_BLOB(param_type string, variables_type str
      CURSOR my_cursor2 IS 
           SELECT T_DECIMAL FROM plcsql_type_tbl WHERE ID = 2 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -341,7 +341,7 @@ create or replace procedure t_BIGINT_BLOB(param_type string, variables_type stri
      CURSOR my_cursor1 IS 
           SELECT T_BIGINT FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -364,7 +364,7 @@ create or replace procedure t_INT_BLOB(param_type string, variables_type string 
      CURSOR my_cursor2 IS 
           SELECT T_INTEGER FROM plcsql_type_tbl WHERE ID = 2 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -395,7 +395,7 @@ create or replace procedure t_SHORT_BLOB(param_type string, variables_type strin
      CURSOR my_cursor2 IS 
           SELECT T_SMALLINT FROM plcsql_type_tbl WHERE ID = 2 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -424,7 +424,7 @@ create or replace procedure t_BIT_BLOB(param_type string, variables_type string 
      CURSOR my_cursor1 IS 
           SELECT T_BIT FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -445,7 +445,7 @@ create or replace procedure t_BITVARYING_BLOB(param_type string, variables_type 
      CURSOR my_cursor1 IS 
           SELECT T_BITVARYING FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -466,7 +466,7 @@ create or replace procedure t_CHAR_BLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_BIT_BARYING FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -487,7 +487,7 @@ create or replace procedure t_VARCHAR_BLOB(param_type string, variables_type str
      CURSOR my_cursor1 IS 
           SELECT T_BIT_BARYING FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -508,7 +508,7 @@ create or replace procedure t_SET_BLOB(param_type string, variables_type string 
      CURSOR my_cursor1 IS 
           SELECT T_SET FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -529,7 +529,7 @@ create or replace procedure t_MULTISET_BLOB(param_type string, variables_type st
      CURSOR my_cursor1 IS 
           SELECT T_MULTISET FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -550,7 +550,7 @@ create or replace procedure t_LIST_BLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_LIST FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -571,7 +571,7 @@ create or replace procedure t_ENUM_BLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_ENUM FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -592,7 +592,7 @@ create or replace procedure t_BLOB_BLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_BLOB FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -613,7 +613,7 @@ create or replace procedure t_CLOB_BLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_CLOB FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 
@@ -634,7 +634,7 @@ create or replace procedure t_JSON_BLOB(param_type string, variables_type string
      CURSOR my_cursor1 IS 
           SELECT T_JSON FROM plcsql_type_tbl WHERE ID = 1 ;
 
-   VAR BLOB  ;
+   VAR BFILE  ;
 begin
     OPEN my_cursor1 ; 
     LOOP 

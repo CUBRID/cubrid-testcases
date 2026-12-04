@@ -14,8 +14,8 @@ create table type_unsupport (
    T_BITVARYING BIT VARYING(64) default 0xaa,
    T_JSON JSON,
    T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-   T_BLOB BLOB,
-   T_CLOB CLOB,
+   T_BLOB BFILE,
+   T_CLOB CFILE,
    T_SET SET default {'c','c','c','b','b','a'},
    T_MULTISET MULTISET default {'c','c','c','b','b','a'},
    T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -88,14 +88,14 @@ end;
 EVALUATE 'BLOB';
 create or replace function type_unsupport_return() return dba.type_unsupport.T_BLOB%type  as
 begin 
-   return BIT_TO_BLOB(X'000100') ;
+   return BIT_TO_BFILE(X'000100') ;
 end;
 
 
 EVALUATE 'CLOB';
 create or replace function type_unsupport_return() return dba.type_unsupport.T_CLOB%type  as
 begin 
-   return CHAR_TO_CLOB('This is a Cat');
+   return CHAR_TO_CFILE('This is a Cat');
 end;
 
 

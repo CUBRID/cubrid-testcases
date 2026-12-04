@@ -14,8 +14,8 @@ create table type_unsupport (
    T_BITVARYING BIT VARYING(64) default 0xaa,
    T_JSON JSON,
    T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-   T_BLOB BLOB,
-   T_CLOB CLOB,
+   T_BLOB BFILE,
+   T_CLOB CFILE,
    T_SET SET default {'c','c','c','b','b','a'},
    T_MULTISET MULTISET default {'c','c','c','b','b','a'},
    T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -140,7 +140,7 @@ EVALUATE 'BLOB #1';
 create or replace procedure type_unsupport as
    v_BLOB               dba.type_unsupport.T_BLOB%type;
 begin 
-   v_BLOB           := BIT_TO_BLOB(X'000100') ;
+   v_BLOB           := BIT_TO_BFILE(X'000100') ;
    dbms_output.put_line('v_BLOB         ' || v_BLOB        );
 end;
 
@@ -148,7 +148,7 @@ EVALUATE 'BLOB #2';
 create or replace procedure type_unsupport as
    v_BLOB               dba.type_unsupport.T_BLOB%type;
 begin 
-   v_BLOB           := BIT_TO_BLOB('000100') ;
+   v_BLOB           := BIT_TO_BFILE('000100') ;
    dbms_output.put_line('v_BLOB         ' || v_BLOB        );
 end;
 
@@ -156,7 +156,7 @@ EVALUATE 'CLOB';
 create or replace procedure type_unsupport as
    v_CLOB               dba.type_unsupport.T_CLOB%type;
 begin 
-   v_CLOB           := CHAR_TO_CLOB('This is a Cat');
+   v_CLOB           := CHAR_TO_CFILE('This is a Cat');
    dbms_output.put_line('v_CLOB         ' || v_CLOB        );
 end;
 
