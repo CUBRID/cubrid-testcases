@@ -1,0 +1,355 @@
+===================================================
+0
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+20
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+20
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: a correlated subquery, both bounds are expressions of the outer column - one range     
+
+===================================================
+id    cnt    
+00100     100     
+00200     100     
+00300     100     
+00400     100     
+00500     100     
+
+Query plan:
+iscan
+    class: i node[?]
+    index: pk_t_inner_id term[?] (covers)
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_inner i where (i.id>= substr(o.id, ?, ?) and i.id< substr(o.id, ?, ?)|| cast('~' as varchar)))
+Query plan:
+iscan
+    class: o node[?]
+    index: pk_t_outer_id term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select o.id, (select count(*) from t_inner i where (i.id>= substr(o.id, ?, ?) and i.id< substr(o.id, ?, ?)|| cast('~' as varchar))) from t_outer o where (o.id<= ?:? ) order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 2: a join, both bounds are expressions of the outer table - one range     
+
+===================================================
+id    count(*)    min(i.id)    max(i.id)    
+00100     100     00100     00199     
+00200     100     00200     00299     
+00300     100     00300     00399     
+00400     100     00400     00499     
+00500     100     00500     00599     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: o node[?]
+               index: pk_t_outer_id term[?] (covers)
+               cost:  ? card ?
+    inner: iscan
+               class: i node[?]
+               index: pk_t_inner_id term[?] (covers)
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_inner i where (i.id>= substr(o.id, ?, ?) and i.id< substr(o.id, ?, ?)|| cast('~' as varchar)) and (o.id<= ?:? ) group by o.id
+===================================================
+    
+Case 3: one bound is a column and the other an expression of the same table - one range     
+
+===================================================
+id    count(*)    min(i.id)    max(i.id)    
+00100     100     00100     00199     
+00200     100     00200     00299     
+00300     100     00300     00399     
+00400     100     00400     00499     
+00500     100     00500     00599     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: o node[?]
+               index: pk_t_outer_id term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: i node[?]
+               index: pk_t_inner_id term[?] (covers)
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_inner i where (i.id>=o.lo and i.id<o.lo|| cast('~' as varchar)) and (o.id<= ?:? ) group by o.id
+===================================================
+    
+Case 4: a number range, greater than and less than or equal (n, n + 3] - one range     
+
+===================================================
+n    count(*)    min(i.n)    max(i.n)    
+100     3     101     103     
+200     3     201     203     
+300     3     301     303     
+400     3     401     403     
+500     3     501     503     
+
+Query plan:
+temp(group by)
+    subplan: idx-join (inner join)
+                 outer: sscan
+                            class: o node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: i node[?]
+                            index: i_inner_n term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL USE_IDX */ o.n, count(*), min(i.n), max(i.n) from t_outer o, t_inner i where (i.n>o.n and i.n<=o.n+?) and (o.n<= ?:? ) group by o.n
+===================================================
+    
+Case 5: a date range of one day [d, d + 1) - one range     
+
+===================================================
+d    count(*)    min(i.d)    max(i.d)    
+2026-01-02     50     2026-01-02     2026-01-02     
+2026-01-03     50     2026-01-03     2026-01-03     
+2026-01-04     50     2026-01-04     2026-01-04     
+2026-01-05     50     2026-01-05     2026-01-05     
+2026-01-06     50     2026-01-06     2026-01-06     
+
+Query plan:
+temp(group by)
+    subplan: idx-join (inner join)
+                 outer: sscan
+                            class: o node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: i node[?]
+                            index: i_inner_d term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL USE_IDX */ o.d, count(*), min(i.d), max(i.d) from t_outer o, t_inner i where (i.d>=o.d and i.d<o.d+?) and (o.n<= ?:? ) group by o.d
+===================================================
+    
+Case 6: the ON condition of a left outer join - one range     
+
+===================================================
+id    count(i.id)    min(i.id)    max(i.id)    
+00100     20     00150     00169     
+01000     20     01050     01069     
+02000     20     02050     02069     
+
+Query plan:
+idx-join (left outer join)
+    outer: iscan
+               class: o node[?]
+               index: pk_t_outer_id term[?] (covers)
+               cost:  ? card ?
+    inner: iscan
+               class: i node[?]
+               index: pk_t_inner_id term[?] (covers)
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ o.id, count(i.id), min(i.id), max(i.id) from t_outer o left outer join t_inner i on (i.id>= substr(o.id, ?, ?)|| cast('?' as varchar) and i.id< substr(o.id, ?, ?)|| cast('?' as varchar)) where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) group by o.id
+===================================================
+    
+Case 7: the bounds read different tables - the terms stay apart     
+
+===================================================
+id    count(*)    min(i.id)    max(i.id)    
+00100     100     00100     00199     
+00200     100     00200     00299     
+00300     100     00300     00399     
+00400     100     00400     00499     
+00500     100     00500     00599     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: iscan
+                          class: o node[?]
+                          index: pk_t_outer_id term[?] (covers)
+                          cost:  ? card ?
+               inner: iscan
+                          class: x node[?]
+                          index: pk_t_other_id term[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: i node[?]
+               index: pk_t_inner_id term[?] (covers)
+               filtr: term[?]
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_other x, t_inner i where x.id=o.id and (i.id>= substr(o.id, ?, ?)) and (i.id< substr(x.hi, ?, ?)) and (o.id<= ?:? ) group by o.id
+===================================================
+    
+Case 8: a bound reads the table of the column itself - the terms stay apart     
+
+===================================================
+id    count(*)    min(i.id)    max(i.id)    
+00100     45     00101     00189     
+00200     45     00201     00289     
+00300     45     00301     00389     
+00400     45     00401     00489     
+00500     45     00501     00589     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: o node[?]
+               index: pk_t_outer_id term[?] (covers)
+               cost:  ? card ?
+    inner: iscan
+               class: i node[?]
+               index: pk_t_inner_id term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_inner i where (i.id>= substr(o.id, ?, ?)) and (i.id< substr(o.id, ?, ?)|| to_char(i.vote)) and (o.id<= ?:? ) group by o.id
+===================================================
+    
+Case 9: a bound is a subquery, or calls RANDOM - the terms stay apart     
+
+===================================================
+id    count(*)    min(i.id)    max(i.id)    
+00100     100     00100     00199     
+00200     100     00200     00299     
+00300     100     00300     00399     
+00400     100     00400     00499     
+00500     100     00500     00599     
+
+Query plan:
+iscan
+    class: x node[?]
+    index: pk_t_other_id term[?]
+    cost:  ? card ?
+Query stmt:
+(select max(x.hi) from t_other x where x.id=o.id)
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: o node[?]
+               index: pk_t_outer_id term[?] (covers)
+               cost:  ? card ?
+    inner: iscan
+               class: i node[?]
+               index: pk_t_inner_id term[?] (covers)
+               sargs: term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    subqs: ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_inner i where (i.id>= substr(o.id, ?, ?)) and (i.id<(select max(x.hi) from t_other x where x.id=o.id)) and (o.id<= ?:? ) group by o.id
+===================================================
+id    count(*)    min(i.id)    max(i.id)    
+00100     100     00100     00199     
+00200     100     00200     00299     
+00300     100     00300     00399     
+00400     100     00400     00499     
+00500     100     00500     00599     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: o node[?]
+               index: pk_t_outer_id term[?] (covers)
+               cost:  ? card ?
+    inner: iscan
+               class: i node[?]
+               index: pk_t_inner_id term[?] (covers)
+               filtr: term[?]
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_inner i where (i.id>= substr(o.id, ?, ?)) and (i.id< substr(o.id, ?, ?)|| cast('~' as varchar)|| substr( to_char( random()), ?, ?)) and (o.id<= ?:? ) group by o.id
+===================================================
+    
+Case 10: the pairs that were already put together, constants and plain columns - one range as before     
+
+===================================================
+count(*)    min(i.id)    max(i.id)    
+100     00100     00199     
+
+Query plan:
+iscan
+    class: i node[?]
+    index: pk_t_inner_id term[?] (covers)
+    cost:  ? card ?
+Query stmt:
+select count(*), min(i.id), max(i.id) from t_inner i where (i.id>= ?:?  and i.id< ?:? )
+===================================================
+id    count(*)    min(i.id)    max(i.id)    
+00100     100     00100     00199     
+00200     100     00200     00299     
+00300     100     00300     00399     
+00400     100     00400     00499     
+00500     100     00500     00599     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: iscan
+                          class: o node[?]
+                          index: pk_t_outer_id term[?] (covers)
+                          cost:  ? card ?
+               inner: iscan
+                          class: x node[?]
+                          index: pk_t_other_id term[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: i node[?]
+               index: pk_t_inner_id term[?] (covers)
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_other x, t_inner i where x.id=o.id and (i.id>=x.id and i.id<x.hi) and (o.id<= ?:? ) group by o.id
+===================================================
+0
