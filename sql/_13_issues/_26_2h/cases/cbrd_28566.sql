@@ -9,6 +9,8 @@
  *  3. With that bound left to the server, a select list that computes the upper bound of an empty pattern writes the
  *     largest string into a list file. Its length was counted as 0 bytes while the empty string header was written,
  *     and a debug server stopped on the size check. A column holding the empty string did the same before the fix.
+ *  4. A set element with no length (a LIKE bound of a column) took the length of the next VARCHAR element, and a value
+ *     longer than the declared length of a collection column was stored without a check.
  *
  *  Coverage:
  *    Case 1: the issue - NOT IN with a NULL element and no match is unknown, the count 0
@@ -19,6 +21,7 @@
  *    Case 6: the issue - o.c LIKE i.c with i.c equal to the empty string in EXISTS, IN and an inner join
  *    Case 7: the same with i.c equal to a percent sign and to x and a percent sign, and o.c LIKE an empty literal
  *    Case 8: the LIKE bound functions in a select list, on an empty literal and on a column holding the empty string
+ *    Case 9: a set with an element of no length is checked against the element length of a collection column
  */
 
 drop table if exists t, o, i;
@@ -74,3 +77,17 @@ select c, like_match_upper_bound(c), like_match_lower_bound(c) from o order by 1
 select like_match_upper_bound(c) u, count(*) from o group by like_match_upper_bound(c) order by 1;
 
 drop table o, i;
+
+evaluate 'Case 9: a set with an element of no length is checked against the element length of a collection column';
+create table tl (c varchar(20));
+insert into tl values ('abc%');
+create table cl (s sequence(varchar(1)));
+create table cw (s sequence(varchar(20)));
+insert into cl select {like_match_upper_bound(c), cast('a' as varchar(1))} from tl;
+insert into cl select {cast('a' as varchar(1)), like_match_upper_bound(c)} from tl;
+insert into cl select {cast('b' as varchar(1)), cast('a' as varchar(1))} from tl;
+insert into cw select {like_match_upper_bound(c), cast('a' as varchar(1))} from tl;
+insert into cw select {cast('a' as varchar(1)), like_match_upper_bound(c)} from tl;
+select s from cl;
+select s from cw order by 1;
+drop table tl, cl, cw;
