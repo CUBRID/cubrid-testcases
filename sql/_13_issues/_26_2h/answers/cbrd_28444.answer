@@ -5,6 +5,10 @@
 ===================================================
 2000
 ===================================================
+    
+Case 1: issue Q1, multi range optimization returns the rows of NO_MULTI_RANGE_OPT     
+
+===================================================
 0
 ===================================================
 0
@@ -16,6 +20,14 @@ j    i1
 233     5     
 363     7     
 
+Query plan:
+iscan
+    class: t? node[?]
+    index: i_sq_first term[?] AND term[?] (covers) (multi_range_opt)
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.j, t?.i? from t? t? where  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
 ===================================================
 j    i1    
 3     5     
@@ -24,13 +36,19 @@ j    i1
 233     5     
 363     7     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_sq_first term[?] AND term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t?.j, t?.i? from t? t? where  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
 ===================================================
-j    i1    
-57     3     
-103     3     
-287     3     
-333     3     
-517     3     
+    
+Case 2: issue Q2, multi range optimization returns the rows of NO_MULTI_RANGE_OPT     
 
 ===================================================
 j    i1    
@@ -40,13 +58,34 @@ j    i1
 333     3     
 517     3     
 
+Query plan:
+iscan
+    class: t? node[?]
+    index: i_sq_first term[?] AND term[?] (covers) (multi_range_opt)
+    cost:  ? card ?
+Query stmt:
+select t?.j, t?.i? from t? t? where (( sqrt(t?.d?)= ?:? ) or ( sqrt(t?.d?)= ?:? )) and t?.i?= ?:?  order by ? for orderby_num()<= ?:? 
 ===================================================
 j    i1    
-1993     2     
-1973     7     
-1843     5     
-1763     2     
-1743     7     
+57     3     
+103     3     
+287     3     
+333     3     
+517     3     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_sq_first term[?] AND term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t?.j, t?.i? from t? t? where (( sqrt(t?.d?)= ?:? ) or ( sqrt(t?.d?)= ?:? )) and t?.i?= ?:?  order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 3: descending order, multi range optimization returns the rows of NO_MULTI_RANGE_OPT     
 
 ===================================================
 j    i1    
@@ -55,6 +94,38 @@ j    i1
 1843     5     
 1763     2     
 1743     7     
+
+Query plan:
+iscan
+    class: t? node[?]
+    index: i_sq_first term[?] AND term[?] (covers) (multi_range_opt) (desc_index)
+    sort:  ? desc, ? desc
+    cost:  ? card ?
+Query stmt:
+select t?.j, t?.i? from t? t? where  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+j    i1    
+1993     2     
+1973     7     
+1843     5     
+1763     2     
+1743     7     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_sq_first term[?] AND term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t?.j, t?.i? from t? t? where  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+0
+===================================================
+    
+Case 4: two ORDER BY columns, multi range optimization returns the rows of NO_MULTI_RANGE_OPT     
 
 ===================================================
 0
@@ -68,6 +139,14 @@ k    j    i1
 2     693     5     
 2     823     7     
 
+Query plan:
+iscan
+    class: t? node[?]
+    index: i_sq_first_k term[?] AND term[?] (covers) (multi_range_opt)
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.k, t?.j, t?.i? from t? t? where  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ?, ? for orderby_num()<= ?:? 
 ===================================================
 k    j    i1    
 0     923     5     
@@ -76,6 +155,22 @@ k    j    i1
 2     693     5     
 2     823     7     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_sq_first_k term[?] AND term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t?.k, t?.j, t?.i? from t? t? where  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ?, ? for orderby_num()<= ?:? 
+===================================================
+0
+===================================================
+    
+Case 5: the function column between the range columns, multi range optimization returns the rows of NO_MULTI_RANGE_OPT     
+
 ===================================================
 0
 ===================================================
@@ -86,11 +181,35 @@ j    i1
 153     2     
 203     1     
 
+Query plan:
+iscan
+    class: t? node[?]
+    index: i_sq_mid term[?] AND term[?] (covers) (multi_range_opt)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.j, t?.i? from t? t? where ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) and  sqrt(t?.d?)= ?:?  order by ? for orderby_num()<= ?:? 
 ===================================================
 j    i1    
 103     3     
 153     2     
 203     1     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_sq_mid term[?] AND term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t?.j, t?.i? from t? t? where ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) and  sqrt(t?.d?)= ?:?  order by ? for orderby_num()<= ?:? 
+===================================================
+0
+===================================================
+    
+Case 6: a function with a string result, multi range optimization returns the rows of NO_MULTI_RANGE_OPT     
 
 ===================================================
 0
@@ -104,6 +223,14 @@ j    i1
 141     5     
 156     7     
 
+Query plan:
+iscan
+    class: t? node[?]
+    index: i_up_first term[?] AND term[?] (covers) (multi_range_opt)
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.j, t?.i? from t? t? where  upper(t?.s)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
 ===================================================
 j    i1    
 26     5     
@@ -112,6 +239,22 @@ j    i1
 141     5     
 156     7     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_up_first term[?] AND term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t?.j, t?.i? from t? t? where  upper(t?.s)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
+===================================================
+0
+===================================================
+    
+Case 7: the function column after the ORDER BY column, multi range optimization returns the rows of NO_MULTI_RANGE_OPT     
+
 ===================================================
 0
 ===================================================
@@ -124,6 +267,14 @@ j    i1
 26     5     
 38     2     
 
+Query plan:
+iscan
+    class: t? node[?]
+    index: i_sq_last term[?] (covers) (multi_range_opt)
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.j, t?.i? from t? t? where ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
 ===================================================
 j    i1    
 3     5     
@@ -131,6 +282,22 @@ j    i1
 18     7     
 26     5     
 38     2     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_sq_last term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t?.j, t?.i? from t? t? where ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
+===================================================
+0
+===================================================
+    
+Case 8: an index without a function column, multi range optimization returns the rows of NO_MULTI_RANGE_OPT     
 
 ===================================================
 0
@@ -144,6 +311,14 @@ j    i1
 463     5     
 567     2     
 
+Query plan:
+iscan
+    class: t? node[?]
+    index: i_plain term[?] AND term[?] (covers) (multi_range_opt)
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.j, t?.i? from t? t? where ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) and t?.k= ?:?  order by ? for orderby_num()<= ?:? 
 ===================================================
 j    i1    
 164     5     
@@ -152,6 +327,250 @@ j    i1
 463     5     
 567     2     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_plain term[?] AND term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t?.j, t?.i? from t? t? where ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) and t?.k= ?:?  order by ? for orderby_num()<= ?:? 
+===================================================
+0
+===================================================
+    
+Case 9: key filters on a function index return the rows of the same query without the index     
+
+===================================================
+0
+===================================================
+0
+===================================================
+id    
+103     
+113     
+123     
+133     
+143     
+153     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_sq_first term[?]
+                 filtr: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.id from t? t? where  sqrt(t?.d?)= ?:?  and (t?.j>= ?:?  and t?.j<= ?:? ) using index t?.i_sq_first order by ?
+===================================================
+id    
+103     
+113     
+123     
+133     
+143     
+153     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t? node[?]
+                 sargs: term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.id from t? t? where  sqrt(t?.d?)= ?:?  and (t?.j>= ?:?  and t?.j<= ?:? ) using index none order by ?
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+id    
+107     
+130     
+153     
+176     
+199     
+222     
+245     
+268     
+291     
+314     
+337     
+360     
+383     
+406     
+429     
+452     
+475     
+498     
+521     
+544     
+567     
+590     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_sq_last_k term[?]
+                 filtr: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.id from t? t? where (t?.j>= ?:?  and t?.j<= ?:? ) and t?.i?= ?:?  using index t?.i_sq_last_k order by ?
+===================================================
+id    
+107     
+130     
+153     
+176     
+199     
+222     
+245     
+268     
+291     
+314     
+337     
+360     
+383     
+406     
+429     
+452     
+475     
+498     
+521     
+544     
+567     
+590     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t? node[?]
+                 sargs: term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.id from t? t? where (t?.j>= ?:?  and t?.j<= ?:? ) and t?.i?= ?:?  using index none order by ?
+===================================================
+id    
+153     
+383     
+613     
+843     
+1073     
+1303     
+1533     
+1763     
+1993     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_sq_last_k term[?]
+                 filtr: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.id from t? t? where  sqrt(t?.d?)= ?:?  and t?.i?= ?:?  using index t?.i_sq_last_k order by ?
+===================================================
+id    
+153     
+383     
+613     
+843     
+1073     
+1303     
+1533     
+1763     
+1993     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t? node[?]
+                 sargs: term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.id from t? t? where  sqrt(t?.d?)= ?:?  and t?.i?= ?:?  using index none order by ?
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+id    
+112     
+125     
+138     
+151     
+164     
+177     
+190     
+203     
+216     
+229     
+242     
+255     
+268     
+281     
+294     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_plain term[?]
+                 filtr: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.id from t? t? where (t?.j>= ?:?  and t?.j<= ?:? ) and t?.k= ?:?  using index t?.i_plain order by ?
+===================================================
+id    
+112     
+125     
+138     
+151     
+164     
+177     
+190     
+203     
+216     
+229     
+242     
+255     
+268     
+281     
+294     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t? node[?]
+                 sargs: term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.id from t? t? where (t?.j>= ?:?  and t?.j<= ?:? ) and t?.k= ?:?  using index none order by ?
 ===================================================
 0
 ===================================================
