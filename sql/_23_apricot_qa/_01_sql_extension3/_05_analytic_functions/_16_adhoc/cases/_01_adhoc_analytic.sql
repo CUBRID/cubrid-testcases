@@ -1,5 +1,5 @@
 drop table if exists foo;
-create table foo(col1 blob, col2 varchar(10), primary key(col2)) partition by hash(col2) partitions 2;
+create table foo(col1 bfile, col2 varchar(10), primary key(col2)) partition by hash(col2) partitions 2;
 insert into foo values(B'1011', '');
 insert into foo values(B'1100', '');
 insert into foo values(B'1011', 'a');

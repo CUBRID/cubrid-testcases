@@ -198,7 +198,7 @@ trunc(stddev, 2)
 4327078.47     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    stddev    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    stddev    
 b00000     abc0     00     123     0.0     
 300000     abc0     10     9898     0.16665     
 b00000     bcd0     10     11111     0.16665     
@@ -290,7 +290,7 @@ trunc(stddev1, 2)    trunc(stddev2, 2)
 3958886.25     3554796.99     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    stddev1    stddev2    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    stddev1    stddev2    
 300000     cde0     11     123.456     0.0     0.284701736     
 300000     abc0     10     9898     0.05555     0.284701736     
 300000     abc0     90     7766     0.05555     0.284701736     
@@ -313,7 +313,7 @@ f00000     abc0     18     999999     0.284701736     0.284701736
 f00000     abc0     19     9999999     0.284701736     0.284701736     
 
 ===================================================
-blob_to_bit(col3)    stddev1    stddev2    
+bfile_to_bit(col3)    stddev1    stddev2    
 00     3456827.815372439     3274640.644131166     
 10     3274640.644131166     3274640.644131166     
 10     4494223.675148678     3274640.644131166     
@@ -361,7 +361,7 @@ trunc(stddev, 2)
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    stddev    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    stddev    
 b00000     abc0     00     123     0.0     
 300000     abc0     10     9898     0.05555     
 b00000     bcd0     10     11111     0.188833689     
@@ -386,7 +386,7 @@ b00000     abc0     40     9999999     0.306236122
 ===================================================
 Error:-494
 ===================================================
-col1    stddev    col2    clob_to_char(col4)    
+col1    stddev    col2    cfile_to_char(col4)    
 f00000     0.0     abc0     123     
 b00000     0.05555     abc0     123     
 900000     0.092119254     abc0     123     
@@ -413,7 +413,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    stddev    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    stddev    
 300000     cde0     11     123.456     0.0     
 300000     abc0     10     9898     0.05555     
 300000     abc0     90     7766     0.05555     
@@ -436,7 +436,7 @@ f00000     abc0     18     999999     0.284701736
 f00000     abc0     19     9999999     0.284701736     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    stddev(distinct  clob_to_char(col4)) over (partition by col1 order by 1, 2,  blob_to_bit(col3))    
+col1    col2    bfile_to_bit(col3)    stddev(distinct  cfile_to_char(col4)) over (partition by col1 order by 1, 2,  bfile_to_bit(col3))    
 300000     abc0     10     0.0     
 300000     abc0     90     1066.0     
 300000     cde0     11     4196.501362906     
@@ -482,7 +482,7 @@ trunc(stddev, 2)
 0.27     
 
 ===================================================
-blob_to_bit(col3)    stddev    col2    
+bfile_to_bit(col3)    stddev    col2    
 00     0.0     abc0     
 10     0.0     bcd0     
 10     606.5     abc0     
@@ -505,7 +505,7 @@ blob_to_bit(col3)    stddev    col2
 90     0.0     abc0     
 
 ===================================================
-clob_to_char(col4)    col1    stddev    
+cfile_to_char(col4)    col1    stddev    
 11111     b00000     0.0     
 123     f00000     0.1605     
 123     f00000     0.1605     

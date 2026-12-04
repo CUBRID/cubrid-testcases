@@ -54,9 +54,9 @@ drop table if exists create11;
 
 
 --TEST: error, blob/clob types
-create table create11(col blob unique default SYSDATE);
+create table create11(col bfile unique default SYSDATE);
 drop table if exists create11;
-create table create11(col clob not null default SYSDATE);
+create table create11(col cfile not null default SYSDATE);
 drop table if exists create11;
 
 

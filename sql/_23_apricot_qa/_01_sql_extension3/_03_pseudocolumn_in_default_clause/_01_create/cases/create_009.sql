@@ -58,9 +58,9 @@ drop table if exists create09;
 
 
 --TEST: error, blob/clob types
-create table create09(col blob unique default UNIX_TIMESTAMP());
+create table create09(col bfile unique default UNIX_TIMESTAMP());
 drop table if exists create09;
-create table create09(col clob not null default UNIX_TIMESTAMP());
+create table create09(col cfile not null default UNIX_TIMESTAMP());
 drop table if exists create09;
 
 

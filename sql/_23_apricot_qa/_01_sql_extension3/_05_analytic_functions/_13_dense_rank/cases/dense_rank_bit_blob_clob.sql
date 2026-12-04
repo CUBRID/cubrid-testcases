@@ -4,8 +4,8 @@
 create table dense_rank_bbc(
 	col1 bit(20),
 	col2 bit varying, 
-	col3 blob,
-	col4 clob
+	col3 bfile,
+	col4 cfile
 );
 
 
@@ -35,26 +35,26 @@ insert into dense_rank_bbc values(B'1111', X'abc', X'19', 'mysql');
 --TEST: no alias 
 select d_rank from (select  col1, col2, dense_rank() over() d_rank from dense_rank_bbc) order by 1;
 --TEST: with alias
-select d_rank from (select  col2, blob_to_bit(col3), dense_rank() over(partition by null order by null) d_rank from dense_rank_bbc) order by 1;
+select d_rank from (select  col2, bfile_to_bit(col3), dense_rank() over(partition by null order by null) d_rank from dense_rank_bbc) order by 1;
 --TEST: blob
-select d_rank from (select  blob_to_bit(col3), clob_to_char(col4), dense_rank() over() d_rank from dense_rank_bbc where col1 > B'1011') order by 1;
+select d_rank from (select  bfile_to_bit(col3), cfile_to_char(col4), dense_rank() over() d_rank from dense_rank_bbc where col1 > B'1011') order by 1;
 --TEST: clob
-select d_rank from (select  clob_to_char(col4), col1, dense_rank() over() d_rank from dense_rank_bbc) order by 1;
+select d_rank from (select  cfile_to_char(col4), col1, dense_rank() over() d_rank from dense_rank_bbc) order by 1;
 --TEST: syntax error
-select col1, blob_to_bit(col3), clob_to_char(col4), dense_rank() over d_rank from dense_rank_bbc;
-select col1, blob_to_bit(col3), col2, dense_rank() over(1) d_rank from dense_rank_bbc;
+select col1, bfile_to_bit(col3), cfile_to_char(col4), dense_rank() over d_rank from dense_rank_bbc;
+select col1, bfile_to_bit(col3), col2, dense_rank() over(1) d_rank from dense_rank_bbc;
 
 
 
 --TEST: OVER(PARTITION BY) clause
 --TEST: partition by bit(n)
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), dense_rank() over(partition by col1) d_rank from dense_rank_bbc order by 1, 2, blob_to_bit(col3), clob_to_char(col4);
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), dense_rank() over(partition by col1) d_rank from dense_rank_bbc order by 1, 2, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by bit varying
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), dense_rank() over(partition by col2) d_rank from dense_rank_bbc order by 2, 1, blob_to_bit(col3), clob_to_char(col4);
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), dense_rank() over(partition by col2) d_rank from dense_rank_bbc order by 2, 1, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by blob
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), dense_rank() over(partition by 3) d_rank from dense_rank_bbc order by blob_to_bit(col3), 1, 2, clob_to_char(col4);
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), dense_rank() over(partition by 3) d_rank from dense_rank_bbc order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
 --TEST: partition by clob
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), dense_rank() over(partition by 4) d_rank from dense_rank_bbc order by clob_to_char(col4), 1, 2, blob_to_bit(col3), 5;
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), dense_rank() over(partition by 4) d_rank from dense_rank_bbc order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 
 
 
@@ -62,37 +62,37 @@ select col1, col2, blob_to_bit(col3), clob_to_char(col4), dense_rank() over(part
 --TEST: order by 1 column name
 select col1, dense_rank() over(order by col1) d_rank from dense_rank_bbc;
 --TEST: order by 2 column names
-select col2, blob_to_bit(col3), dense_rank() over(order by col2, blob_to_bit(col3) asc) d_rank from dense_rank_bbc;
+select col2, bfile_to_bit(col3), dense_rank() over(order by col2, bfile_to_bit(col3) asc) d_rank from dense_rank_bbc;
 --TEST: order by more than 2 column names
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), dense_rank() over(order by col1, col2 desc, blob_to_bit(col3), clob_to_char(col4) asc) d_rank from dense_rank_bbc;
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), dense_rank() over(order by col1, col2 desc, bfile_to_bit(col3), cfile_to_char(col4) asc) d_rank from dense_rank_bbc;
 --TEST: order by columns not selected
-select blob_to_bit(col3), dense_rank() over(order by clob_to_char(col4) desc, col2, col1 asc) d_rank from dense_rank_bbc order by 1, 2;
+select bfile_to_bit(col3), dense_rank() over(order by cfile_to_char(col4) desc, col2, col1 asc) d_rank from dense_rank_bbc order by 1, 2;
 --TEST: order by 1 position
-select clob_to_char(col4), dense_rank() over(order by 1) d_rank from dense_rank_bbc;
+select cfile_to_char(col4), dense_rank() over(order by 1) d_rank from dense_rank_bbc;
 --TEST: order by 3 positions
-select blob_to_bit(col3), col2, dense_rank() over(order by blob_to_bit(col3), 2 desc, 3 asc) d_rank from dense_rank_bbc;
+select bfile_to_bit(col3), col2, dense_rank() over(order by bfile_to_bit(col3), 2 desc, 3 asc) d_rank from dense_rank_bbc;
 --TEST: order by more than 3 positions
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), dense_rank() over(order by blob_to_bit(col3), 2 asc, 1 desc, clob_to_char(col4)) d_rank from dense_rank_bbc;
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), dense_rank() over(order by bfile_to_bit(col3), 2 asc, 1 desc, cfile_to_char(col4)) d_rank from dense_rank_bbc;
 --TEST: order by positions not existed
 select col2, dense_rank() over(order by 2) d_rank from dense_rank_bbc;
-select col1, dense_rank() over(order by 3, 4, 1 desc) rank, col2, clob_to_char(col4) from dense_rank_bbc;
-select blob_to_bit(col3), clob_to_char(col4), dense_rank() over(order by 5) d_rank from dense_rank_bbc;
-select blob_to_bit(col3), col1, dense_rank() over(order by 100) d_rank from dense_rank_bbc;
+select col1, dense_rank() over(order by 3, 4, 1 desc) rank, col2, cfile_to_char(col4) from dense_rank_bbc;
+select bfile_to_bit(col3), cfile_to_char(col4), dense_rank() over(order by 5) d_rank from dense_rank_bbc;
+select bfile_to_bit(col3), col1, dense_rank() over(order by 100) d_rank from dense_rank_bbc;
 --TEST: order by column names and positions
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), dense_rank() over(order by 1, col2 desc, 3, clob_to_char(col4) asc) d_rank from dense_rank_bbc;
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), dense_rank() over(order by 1, col2 desc, 3, cfile_to_char(col4) asc) d_rank from dense_rank_bbc;
 
 
 
 
 --TEST: OVER(PARTITION BY ORDER BY) clause
 --TEST: partition by bit(n)
-select col1, col2, blob_to_bit(col3), dense_rank() over(partition by col1 order by col1, blob_to_bit(col3)) from dense_rank_bbc;
+select col1, col2, bfile_to_bit(col3), dense_rank() over(partition by col1 order by col1, bfile_to_bit(col3)) from dense_rank_bbc;
 --TEST: partition by bit varying
-select col2, clob_to_char(col4), col1, dense_rank() over(partition by col2 order by col2, clob_to_char(col4), col1 desc) from dense_rank_bbc;
+select col2, cfile_to_char(col4), col1, dense_rank() over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from dense_rank_bbc;
 --TEST: partition by blob
-select blob_to_bit(col3), dense_rank() over(partition by 1 order by blob_to_bit(col3), clob_to_char(col4)) rank, col2 from dense_rank_bbc;
+select bfile_to_bit(col3), dense_rank() over(partition by 1 order by bfile_to_bit(col3), cfile_to_char(col4)) rank, col2 from dense_rank_bbc;
 --TEST: partition by clob
-select clob_to_char(col4), col1, dense_rank() over(partition by 1 order by clob_to_char(col4), 2 desc) d_rank from dense_rank_bbc;
+select cfile_to_char(col4), col1, dense_rank() over(partition by 1 order by cfile_to_char(col4), 2 desc) d_rank from dense_rank_bbc;
 --TEST: syntax error
 select col1, col2, dense_rank() over(order by col1, col2 partition by col2) from dense_rank_bbc;
 

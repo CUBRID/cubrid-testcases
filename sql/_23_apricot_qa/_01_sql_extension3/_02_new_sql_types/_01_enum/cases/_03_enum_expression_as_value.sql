@@ -10,7 +10,7 @@ create table exp (
 drop table if exists exp;
 --TEST: error, use clob as enum value
 create table exp (
-	col enum('a', char_to_clob('abc'), 'c')
+	col enum('a', char_to_cfile('abc'), 'c')
 );
 
 

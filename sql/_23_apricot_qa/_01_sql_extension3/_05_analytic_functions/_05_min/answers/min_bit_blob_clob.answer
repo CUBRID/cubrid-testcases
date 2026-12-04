@@ -64,7 +64,7 @@ f00000     bcd0     123.1234
 f00000     cde0     123.1234     
 
 ===================================================
-col2    blob_to_bit(col3)    minimum    
+col2    bfile_to_bit(col3)    minimum    
 abc0     00     123.1234     
 abc0     10     123.1234     
 abc0     12     123.1234     
@@ -87,7 +87,7 @@ cde0     17     123.1234
 cde0     80     123.1234     
 
 ===================================================
-blob_to_bit(col3)    clob_to_char(col4)    minimum    
+bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 00     123     123.1234     
 10     11111     123.1234     
 13     123     123.1234     
@@ -102,7 +102,7 @@ blob_to_bit(col3)    clob_to_char(col4)    minimum
 40     9999999     123.1234     
 
 ===================================================
-clob_to_char(col4)    col1    minimum    
+cfile_to_char(col4)    col1    minimum    
 11111     b00000     11111     
 123     900000     11111     
 123     900000     11111     
@@ -129,7 +129,7 @@ Error:-493
 ===================================================
 Error:-493
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 300000     abc0     10     9898     123.4567     
 300000     abc0     90     7766     123.4567     
 300000     cde0     11     123.456     123.4567     
@@ -152,7 +152,7 @@ f00000     bcd0     14     9898     123.1357
 f00000     cde0     17     123     123.1357     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 300000     abc0     10     9898     123     
 300000     abc0     90     7766     123     
 900000     abc0     60     123     123     
@@ -175,7 +175,7 @@ f00000     bcd0     14     9898     11111
 f00000     cde0     17     123     123     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 b00000     abc0     00     123     123.5678     
 300000     abc0     10     9898     123.1234     
 b00000     bcd0     10     11111     123.1234     
@@ -198,7 +198,7 @@ b00000     abc0     40     9999999     123.1234
 300000     abc0     90     7766     123.5678     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 b00000     bcd0     10     11111     123.1234     
 900000     abc0     60     123     123.1357     
 900000     abc0     70     123     123.1357     
@@ -244,7 +244,7 @@ f00000     123.1234
 f00000     123.1234     
 
 ===================================================
-col2    blob_to_bit(col3)    minimum    
+col2    bfile_to_bit(col3)    minimum    
 abc0     00     123     
 abc0     10     123     
 abc0     12     123     
@@ -267,7 +267,7 @@ cde0     17     11111
 cde0     80     11111     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 300000     cde0     11     123.456     123.5678     
 300000     abc0     10     9898     123.4567     
 300000     abc0     90     7766     123.4567     
@@ -290,7 +290,7 @@ f00000     abc0     18     999999     123.1234
 f00000     abc0     19     9999999     123.1234     
 
 ===================================================
-blob_to_bit(col3)    minimum    
+bfile_to_bit(col3)    minimum    
 00     123     
 10     11111     
 10     9898     
@@ -313,7 +313,7 @@ blob_to_bit(col3)    minimum
 90     7766     
 
 ===================================================
-clob_to_char(col4)    minimum    
+cfile_to_char(col4)    minimum    
 11111     123.1234     
 123     123.1234     
 123     123.1234     
@@ -338,7 +338,7 @@ clob_to_char(col4)    minimum
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 b00000     abc0     00     123     123.5678     
 300000     abc0     10     9898     123.4567     
 b00000     bcd0     10     11111     123.1234     
@@ -363,7 +363,7 @@ b00000     abc0     40     9999999     123.1234
 ===================================================
 Error:-494
 ===================================================
-col1    minimum    col2    clob_to_char(col4)    
+col1    minimum    col2    cfile_to_char(col4)    
 f00000     123.4567     abc0     123     
 b00000     123.4567     abc0     123     
 900000     123.3456     abc0     123     
@@ -390,7 +390,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 300000     cde0     11     123.456     123.5678     
 300000     abc0     10     9898     123.4567     
 300000     abc0     90     7766     123.4567     
@@ -413,7 +413,7 @@ f00000     abc0     18     999999     123.1234
 f00000     abc0     19     9999999     123.1234     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    min( clob_to_char(col4)) over (partition by col1 order by 1, 2,  blob_to_bit(col3))    
+col1    col2    bfile_to_bit(col3)    min( cfile_to_char(col4)) over (partition by col1 order by 1, 2,  bfile_to_bit(col3))    
 300000     abc0     10     9898     
 300000     abc0     90     7766     
 300000     cde0     11     123.456     
@@ -436,7 +436,7 @@ f00000     bcd0     14     123
 f00000     cde0     17     123     
 
 ===================================================
-col2    clob_to_char(col4)    col1    min(col5) over (partition by col2 order by col2,  clob_to_char(col4), col1 desc )    
+col2    cfile_to_char(col4)    col1    min(col5) over (partition by col2 order by col2,  cfile_to_char(col4), col1 desc )    
 abc0     123     f00000     123.4567     
 abc0     123     b00000     123.4567     
 abc0     123     900000     123.3456     
@@ -459,7 +459,7 @@ cde0     123.456     900000     123.1357
 cde0     123.456     300000     123.1357     
 
 ===================================================
-blob_to_bit(col3)    minimum    col2    
+bfile_to_bit(col3)    minimum    col2    
 00     123     abc0     
 10     11111     bcd0     
 10     11111     abc0     
@@ -482,7 +482,7 @@ blob_to_bit(col3)    minimum    col2
 90     7766     abc0     
 
 ===================================================
-clob_to_char(col4)    col1    minimum    
+cfile_to_char(col4)    col1    minimum    
 11111     b00000     123.1234     
 123     f00000     123.1357     
 123     f00000     123.1357     

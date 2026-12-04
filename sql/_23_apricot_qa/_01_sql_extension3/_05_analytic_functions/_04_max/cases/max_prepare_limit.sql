@@ -87,10 +87,10 @@ deallocate prepare st;
 prepare st from 'select col1, col2, max(col1) over(partition by col1 order by col2) from max_limit group by col1 having col1 > 500 order by col2 desc, col1 limit ?';
 execute st using 1;
 deallocate prepare st;
-prepare st from 'select col5, col2, col4, max(all col2) over(partition by col4 order by col4, col2, col5) from max_limit group by col4 having right(clob_to_char(col5), 4) =  '.com' order by 4, 3 desc, 2 asc, 1 limit ?';
+prepare st from 'select col5, col2, col4, max(all col2) over(partition by col4 order by col4, col2, col5) from max_limit group by col4 having right(cfile_to_char(col5), 4) =  '.com' order by 4, 3 desc, 2 asc, 1 limit ?';
 execute st using 15;
 deallocate prepare st;
-prepare st from 'select col1, col2, col3, col4, col5, max(col3) over(partition by col3 order by col2 desc, col4, col5) from max_limit group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right(clob_to_char(col5), 12) = '@domainname.com' order by col3 desc, col2 asc, 6, 1 limit ?';
+prepare st from 'select col1, col2, col3, col4, col5, max(col3) over(partition by col3 order by col2 desc, col4, col5) from max_limit group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right(cfile_to_char(col5), 12) = '@domainname.com' order by col3 desc, col2 asc, 6, 1 limit ?';
 execute st using 30;
 
 deallocate prepare st;

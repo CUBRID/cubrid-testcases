@@ -5,8 +5,8 @@ set system parameters 'dont_reuse_heap_file=yes';
 create table var_samp_bbc(
 	col1 bit(20),
 	col2 bit varying, 
-	col3 blob,
-	col4 clob,
+	col3 bfile,
+	col4 cfile,
 	col5 int
 );
 
@@ -37,26 +37,26 @@ insert into var_samp_bbc values(B'1111', X'abc', X'19', '9999999', 123.9999);
 --TEST: bit(n) 
 select col1, col2, var_samp(col5) over() from var_samp_bbc order by 1, 2;
 --TEST: bit varying, with alias+all
-select col2, blob_to_bit(col3), var_samp(all col5) over() var_samp from var_samp_bbc order by 1, blob_to_bit(col3);
+select col2, bfile_to_bit(col3), var_samp(all col5) over() var_samp from var_samp_bbc order by 1, bfile_to_bit(col3);
 --TEST: blob, with where clause
-select blob_to_bit(col3), clob_to_char(col4), var_samp(col5) over() var_samp from var_samp_bbc where col1 > B'1011' order by blob_to_bit(col3), clob_to_char(col4);
+select bfile_to_bit(col3), cfile_to_char(col4), var_samp(col5) over() var_samp from var_samp_bbc where col1 > B'1011' order by bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: clob, distinct
-select clob_to_char(col4), col1, var_samp(unique clob_to_char(col4)) over() var_samp from var_samp_bbc order by clob_to_char(col4), 2;
+select cfile_to_char(col4), col1, var_samp(unique cfile_to_char(col4)) over() var_samp from var_samp_bbc order by cfile_to_char(col4), 2;
 --TEST: syntax error
-select col1, blob_to_bit(col3), clob_to_char(col4), var_samp(col5) over var_samp from var_samp_bbc;
-select col1, blob_to_bit(col3), col2, var_samp(col5) over(1) var_samp from var_samp_bbc;
+select col1, bfile_to_bit(col3), cfile_to_char(col4), var_samp(col5) over var_samp from var_samp_bbc;
+select col1, bfile_to_bit(col3), col2, var_samp(col5) over(1) var_samp from var_samp_bbc;
 
 
 
 --TEST: OVER(PARTITION BY) clause
 --TEST: partition by bit(n)
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), var_samp(col5) over(partition by col1) var_samp from var_samp_bbc order by 1, 2, blob_to_bit(col3), clob_to_char(col4);
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), var_samp(col5) over(partition by col1) var_samp from var_samp_bbc order by 1, 2, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by bit varying
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), var_samp(all clob_to_char(col4)) over(partition by col2) var_samp from var_samp_bbc order by 2, 1, blob_to_bit(col3), clob_to_char(col4);
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), var_samp(all cfile_to_char(col4)) over(partition by col2) var_samp from var_samp_bbc order by 2, 1, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by blob
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), var_samp(distinctrow col5) over(partition by 3) var_samp from var_samp_bbc order by blob_to_bit(col3), 1, 2, clob_to_char(col4);
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), var_samp(distinctrow col5) over(partition by 3) var_samp from var_samp_bbc order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
 --TEST: partition by clob
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), var_samp(all col5) over(partition by 4) var_samp from var_samp_bbc order by clob_to_char(col4), 1, 2, blob_to_bit(col3), 5;
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), var_samp(all col5) over(partition by 4) var_samp from var_samp_bbc order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 
 
 
@@ -64,37 +64,37 @@ select col1, col2, blob_to_bit(col3), clob_to_char(col4), var_samp(all col5) ove
 --TEST: order by 1 column name
 select col1, var_samp(col5) over(order by col1) var_samp from var_samp_bbc order by 1, 2;
 --TEST: order by 2 column names
-select col2, blob_to_bit(col3), var_samp(all clob_to_char(col4)) over(order by col2, blob_to_bit(col3) asc) var_samp from var_samp_bbc order by 1, 2;
+select col2, bfile_to_bit(col3), var_samp(all cfile_to_char(col4)) over(order by col2, bfile_to_bit(col3) asc) var_samp from var_samp_bbc order by 1, 2;
 --TEST: order by more than 2 column names
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), var_samp(unique col5) over(order by col1, col2 desc, blob_to_bit(col3), clob_to_char(col4) asc) var_samp from var_samp_bbc;
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), var_samp(unique col5) over(order by col1, col2 desc, bfile_to_bit(col3), cfile_to_char(col4) asc) var_samp from var_samp_bbc;
 --TEST: order by columns not selected
-select var_pop from (select blob_to_bit(col3), var_samp(distinct clob_to_char(col4)) over(order by clob_to_char(col4) desc, col2, col1 asc) var_samp1, var_samp(distinct clob_to_char(col4)) over() var_samp2 from var_samp_bbc) order by 1;
+select var_pop from (select bfile_to_bit(col3), var_samp(distinct cfile_to_char(col4)) over(order by cfile_to_char(col4) desc, col2, col1 asc) var_samp1, var_samp(distinct cfile_to_char(col4)) over() var_samp2 from var_samp_bbc) order by 1;
 --TEST: order by 1 position
-select clob_to_char(col4), var_samp(all col5) over(order by 1) var_samp from var_samp_bbc;
+select cfile_to_char(col4), var_samp(all col5) over(order by 1) var_samp from var_samp_bbc;
 --TEST: order by 3 positions
-select blob_to_bit(col3), col2, var_samp(clob_to_char(col4)) over(order by blob_to_bit(col3), 2 desc, 3 asc) var_samp from var_samp_bbc;
+select bfile_to_bit(col3), col2, var_samp(cfile_to_char(col4)) over(order by bfile_to_bit(col3), 2 desc, 3 asc) var_samp from var_samp_bbc;
 --TEST: order by more than 3 positions
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), var_samp(unique col5) over(order by blob_to_bit(col3), 2 asc, 1 desc, clob_to_char(col4)) var_samp from var_samp_bbc;
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), var_samp(unique col5) over(order by bfile_to_bit(col3), 2 asc, 1 desc, cfile_to_char(col4)) var_samp from var_samp_bbc;
 --TEST: order by positions not existed
 select col2, var_samp(distinct col5) over(order by 2) var_samp from var_samp_bbc;
-select col1, var_samp(all col5) over(order by 3, 4, 1 desc) var_samp, col2, clob_to_char(col4) from var_samp_bbc;
-select blob_to_bit(col3), clob_to_char(col4), var_samp(col5) over(order by 5) var_samp from var_samp_bbc;
-select blob_to_bit(col3), col1, var_samp(col5) over(order by 100) var_samp from var_samp_bbc;
+select col1, var_samp(all col5) over(order by 3, 4, 1 desc) var_samp, col2, cfile_to_char(col4) from var_samp_bbc;
+select bfile_to_bit(col3), cfile_to_char(col4), var_samp(col5) over(order by 5) var_samp from var_samp_bbc;
+select bfile_to_bit(col3), col1, var_samp(col5) over(order by 100) var_samp from var_samp_bbc;
 --TEST: order by column names and positions
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), var_samp(distinctrow col5) over(order by 1, col2 desc, 3, clob_to_char(col4) asc) var_samp from var_samp_bbc;
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), var_samp(distinctrow col5) over(order by 1, col2 desc, 3, cfile_to_char(col4) asc) var_samp from var_samp_bbc;
 
 
 
 
 --TEST: OVER(PARTITION BY ORDER BY) clause
 --TEST: partition by bit(n)
-select col1, col2, blob_to_bit(col3), var_samp(distinct clob_to_char(col4)) over(partition by col1 order by 1, 2, blob_to_bit(col3)) var_samp1, var_samp(distinct clob_to_char(col4)) over(partition by col1) var_samp2 from var_samp_bbc;
+select col1, col2, bfile_to_bit(col3), var_samp(distinct cfile_to_char(col4)) over(partition by col1 order by 1, 2, bfile_to_bit(col3)) var_samp1, var_samp(distinct cfile_to_char(col4)) over(partition by col1) var_samp2 from var_samp_bbc;
 --TEST: partition by bit varying
-select col2, clob_to_char(col4), col1, var_samp(col5) over(partition by col2 order by col2, clob_to_char(col4), col1 desc) from var_samp_bbc;
+select col2, cfile_to_char(col4), col1, var_samp(col5) over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from var_samp_bbc;
 --TEST: partition by blob
-select var_pop from (select blob_to_bit(col3), var_samp(all clob_to_char(col4)) over(partition by 1 order by blob_to_bit(col3), clob_to_char(col4), 3) var_samp, col2 from var_samp_bbc order by 1;
+select var_pop from (select bfile_to_bit(col3), var_samp(all cfile_to_char(col4)) over(partition by 1 order by bfile_to_bit(col3), cfile_to_char(col4), 3) var_samp, col2 from var_samp_bbc order by 1;
 --TEST: partition by clob
-select clob_to_char(col4), col1, var_samp(unique col5) over(partition by 1 order by clob_to_char(col4), 2 desc) var_samp from var_samp_bbc;
+select cfile_to_char(col4), col1, var_samp(unique col5) over(partition by 1 order by cfile_to_char(col4), 2 desc) var_samp from var_samp_bbc;
 --TEST: syntax error
 select col1, col2, var_samp(distinct col5) over(order by col1, col2 partition by col2) from var_samp_bbc;
 

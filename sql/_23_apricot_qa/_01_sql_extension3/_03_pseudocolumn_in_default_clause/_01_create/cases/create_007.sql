@@ -74,9 +74,9 @@ drop table if exists create07;
 
 
 --error, blob/clob types
-create table create07(col blob default CURRENT_USER);
+create table create07(col bfile default CURRENT_USER);
 drop table if exists create07;
-create table create07(col clob default CURRENT_USER);
+create table create07(col cfile default CURRENT_USER);
 drop table if exists create07;
 
 

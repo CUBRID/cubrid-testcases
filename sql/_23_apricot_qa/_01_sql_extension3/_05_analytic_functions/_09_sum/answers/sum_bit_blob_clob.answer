@@ -64,7 +64,7 @@ trunc(summary, 2)
 2466     
 
 ===================================================
-col2    blob_to_bit(col3)    summary    
+col2    bfile_to_bit(col3)    summary    
 abc0     00     2466     
 abc0     10     2466     
 abc0     12     2466     
@@ -87,7 +87,7 @@ cde0     17     2466
 cde0     80     2466     
 
 ===================================================
-blob_to_bit(col3)    clob_to_char(col4)    summary    
+bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 00     123     1480     
 10     11111     1480     
 13     123     1480     
@@ -102,7 +102,7 @@ blob_to_bit(col3)    clob_to_char(col4)    summary
 40     9999999     1480     
 
 ===================================================
-clob_to_char(col4)    col1    summary    
+cfile_to_char(col4)    col1    summary    
 11111     b00000     1.1032352456E7     
 123     900000     1.1032352456E7     
 123     900000     1.1032352456E7     
@@ -152,7 +152,7 @@ trunc(summary, 2)
 863     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    summary    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 300000     abc0     10     9898     2.1049048E7     
 300000     abc0     90     7766     2.1049048E7     
 900000     abc0     60     123     2.1049048E7     
@@ -198,7 +198,7 @@ trunc(summary, 2)
 124     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    summary    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 b00000     bcd0     10     11111     123     
 900000     abc0     60     123     616     
 900000     abc0     70     123     616     
@@ -244,7 +244,7 @@ trunc(summary, 2)
 2466     
 
 ===================================================
-col2    blob_to_bit(col3)    summary1    summary2    
+col2    bfile_to_bit(col3)    summary1    summary2    
 abc0     00     123.0     3.1070549368E7     
 abc0     10     10021.0     3.1070549368E7     
 abc0     12     13354.0     3.1070549368E7     
@@ -267,7 +267,7 @@ cde0     17     3.1070425912E7     3.1070549368E7
 cde0     80     3.1070549368E7     3.1070549368E7     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    summary    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 300000     cde0     11     123.456     124     
 300000     abc0     10     9898     247     
 300000     abc0     90     7766     247     
@@ -290,7 +290,7 @@ f00000     abc0     18     999999     247
 f00000     abc0     19     9999999     247     
 
 ===================================================
-blob_to_bit(col3)    summary    
+bfile_to_bit(col3)    summary    
 00     1.1021241456E7     
 10     1.1009896E7     
 10     1.1032352456E7     
@@ -313,7 +313,7 @@ blob_to_bit(col3)    summary
 90     1.1017662E7     
 
 ===================================================
-clob_to_char(col4)    summary    
+cfile_to_char(col4)    summary    
 11111     123     
 123     739     
 123     739     
@@ -338,7 +338,7 @@ clob_to_char(col4)    summary
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    summary    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 b00000     abc0     00     123     124     
 300000     abc0     10     9898     247     
 b00000     bcd0     10     11111     247     
@@ -363,7 +363,7 @@ b00000     abc0     40     9999999     247
 ===================================================
 Error:-494
 ===================================================
-col1    summary    col2    clob_to_char(col4)    
+col1    summary    col2    cfile_to_char(col4)    
 f00000     123     abc0     123     
 b00000     247     abc0     123     
 900000     493     abc0     123     
@@ -390,7 +390,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    summary    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 300000     cde0     11     123.456     124     
 300000     abc0     10     9898     247     
 300000     abc0     90     7766     247     
@@ -413,7 +413,7 @@ f00000     abc0     18     999999     247
 f00000     abc0     19     9999999     247     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    summary1    summary2    
+col1    col2    bfile_to_bit(col3)    summary1    summary2    
 300000     abc0     10     9898.0     17787.456     
 300000     abc0     90     17664.0     17787.456     
 300000     cde0     11     17787.456     17787.456     
@@ -436,7 +436,7 @@ f00000     bcd0     14     1.1017785E7     1.1017785E7
 f00000     cde0     17     1.1017785E7     1.1017785E7     
 
 ===================================================
-col2    clob_to_char(col4)    col1    sum(col5) over (partition by col2 order by col2,  clob_to_char(col4), col1 desc )    
+col2    cfile_to_char(col4)    col1    sum(col5) over (partition by col2 order by col2,  cfile_to_char(col4), col1 desc )    
 abc0     123     f00000     123     
 abc0     123     b00000     247     
 abc0     123     900000     493     

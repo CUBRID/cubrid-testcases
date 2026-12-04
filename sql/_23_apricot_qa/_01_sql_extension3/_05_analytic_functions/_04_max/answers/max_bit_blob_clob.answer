@@ -66,7 +66,7 @@ f00000     bcd0     123.9999
 f00000     cde0     123.9999     
 
 ===================================================
-col2    blob_to_bit(col3)    maximum    
+col2    bfile_to_bit(col3)    maximum    
 abc0     00     123.9999     
 abc0     10     123.9999     
 abc0     12     123.9999     
@@ -89,7 +89,7 @@ cde0     17     123.9999
 cde0     80     123.9999     
 
 ===================================================
-blob_to_bit(col3)    clob_to_char(col4)    maximum    
+bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 00     123     123.9999     
 10     11111     123.9999     
 13     123     123.9999     
@@ -104,7 +104,7 @@ blob_to_bit(col3)    clob_to_char(col4)    maximum
 40     9999999     123.9999     
 
 ===================================================
-clob_to_char(col4)    col1    maximum    
+cfile_to_char(col4)    col1    maximum    
 11111     b00000     9999999     
 123     900000     9999999     
 123     900000     9999999     
@@ -131,7 +131,7 @@ Error:-493
 ===================================================
 Error:-493
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 300000     abc0     10     9898     123.5678     
 300000     abc0     90     7766     123.5678     
 300000     cde0     11     123.456     123.5678     
@@ -154,7 +154,7 @@ f00000     bcd0     14     9898     123.9999
 f00000     cde0     17     123     123.9999     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 300000     abc0     10     9898     9999999     
 300000     abc0     90     7766     9999999     
 900000     abc0     60     123     9999999     
@@ -177,7 +177,7 @@ f00000     bcd0     14     9898     9999999
 f00000     cde0     17     123     123.456     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 300000     abc0     10     9898     9999999     
 300000     abc0     90     7766     9999999     
 900000     abc0     60     123     9999999     
@@ -227,7 +227,7 @@ f00000     123.9999
 f00000     123.9999     
 
 ===================================================
-col2    blob_to_bit(col3)    maximum    
+col2    bfile_to_bit(col3)    maximum    
 abc0     00     123     
 abc0     10     9898     
 abc0     12     9898     
@@ -250,7 +250,7 @@ cde0     17     9999999
 cde0     80     9999999     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 300000     cde0     11     123.456     123.5678     
 300000     abc0     10     9898     123.5678     
 300000     abc0     90     7766     123.5678     
@@ -273,7 +273,7 @@ f00000     abc0     18     999999     123.9999
 f00000     abc0     19     9999999     123.9999     
 
 ===================================================
-blob_to_bit(col3)    maximum    
+bfile_to_bit(col3)    maximum    
 00     9999999     
 10     9999999     
 10     9999999     
@@ -296,7 +296,7 @@ blob_to_bit(col3)    maximum
 90     9999999     
 
 ===================================================
-clob_to_char(col4)    maximum    
+cfile_to_char(col4)    maximum    
 11111     123.1234     
 123     123.5678     
 123     123.5678     
@@ -321,7 +321,7 @@ clob_to_char(col4)    maximum
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 b00000     abc0     00     123     123.5678     
 300000     abc0     10     9898     123.5678     
 b00000     bcd0     10     11111     123.5678     
@@ -346,7 +346,7 @@ b00000     abc0     40     9999999     123.9999
 ===================================================
 Error:-494
 ===================================================
-col1    maximum    col2    clob_to_char(col4)    
+col1    maximum    col2    cfile_to_char(col4)    
 f00000     123.4567     abc0     123     
 b00000     123.5678     abc0     123     
 900000     123.5678     abc0     123     
@@ -373,7 +373,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 300000     cde0     11     123.456     123.5678     
 300000     abc0     10     9898     123.5678     
 300000     abc0     90     7766     123.5678     
@@ -396,7 +396,7 @@ f00000     abc0     18     999999     123.9999
 f00000     abc0     19     9999999     123.9999     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    max( clob_to_char(col4)) over (partition by col1 order by 1, 2,  blob_to_bit(col3))    
+col1    col2    bfile_to_bit(col3)    max( cfile_to_char(col4)) over (partition by col1 order by 1, 2,  bfile_to_bit(col3))    
 300000     abc0     10     9898     
 300000     abc0     90     9898     
 300000     cde0     11     9898     
@@ -419,7 +419,7 @@ f00000     bcd0     14     9999999
 f00000     cde0     17     9999999     
 
 ===================================================
-col2    clob_to_char(col4)    col1    max(col5) over (partition by col2 order by col2,  clob_to_char(col4), col1 desc )    
+col2    cfile_to_char(col4)    col1    max(col5) over (partition by col2 order by col2,  cfile_to_char(col4), col1 desc )    
 abc0     123     f00000     123.4567     
 abc0     123     b00000     123.5678     
 abc0     123     900000     123.5678     
@@ -442,7 +442,7 @@ cde0     123.456     900000     123.3456
 cde0     123.456     300000     123.5678     
 
 ===================================================
-blob_to_bit(col3)    maximum    col2    
+bfile_to_bit(col3)    maximum    col2    
 00     123     abc0     
 10     11111     bcd0     
 10     9898     abc0     
@@ -465,7 +465,7 @@ blob_to_bit(col3)    maximum    col2
 90     7766     abc0     
 
 ===================================================
-clob_to_char(col4)    col1    maximum    
+cfile_to_char(col4)    col1    maximum    
 11111     b00000     123.1234     
 123     f00000     123.4567     
 123     f00000     123.4567     

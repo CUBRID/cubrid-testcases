@@ -63,9 +63,9 @@ drop table if exists create05;
 
 
 --TEST: error, blob/clob types
-create table create05(col blob default SYSDATETIME);
+create table create05(col bfile default SYSDATETIME);
 drop table if exists create05;
-create table create05(col clob default SYSDATETIME);
+create table create05(col cfile default SYSDATETIME);
 drop table if exists create05;
 
 

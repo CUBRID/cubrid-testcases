@@ -64,7 +64,7 @@ f00000     bcd0     123.3
 f00000     cde0     123.3     
 
 ===================================================
-col2    blob_to_bit(col3)    average    
+col2    bfile_to_bit(col3)    average    
 abc0     00     123.3     
 abc0     10     123.3     
 abc0     12     123.3     
@@ -87,7 +87,7 @@ cde0     17     123.3
 cde0     80     123.3     
 
 ===================================================
-blob_to_bit(col3)    clob_to_char(col4)    average    
+bfile_to_bit(col3)    cfile_to_char(col4)    average    
 00     123     123.33333333333333     
 10     11111     123.33333333333333     
 13     123     123.33333333333333     
@@ -102,7 +102,7 @@ blob_to_bit(col3)    clob_to_char(col4)    average
 40     9999999     123.33333333333333     
 
 ===================================================
-clob_to_char(col4)    col1    average    
+cfile_to_char(col4)    col1    average    
 11111     b00000     1379044.057     
 123     900000     1379044.057     
 123     900000     1379044.057     
@@ -129,7 +129,7 @@ Error:-493
 ===================================================
 Error:-493
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    average    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    average    
 300000     abc0     10     9898     123.66666666666667     
 300000     abc0     90     7766     123.66666666666667     
 300000     cde0     11     123.456     123.66666666666667     
@@ -152,7 +152,7 @@ f00000     bcd0     14     9898     123.28571428571429
 f00000     cde0     17     123     123.28571428571429     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    average    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    average    
 300000     abc0     10     9898     1619157.5384615385     
 300000     abc0     90     7766     1619157.5384615385     
 900000     abc0     60     123     1619157.5384615385     
@@ -175,7 +175,7 @@ f00000     bcd0     14     9898     2505282.864
 f00000     cde0     17     123     123.30400000000002     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    average    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    average    
 b00000     abc0     00     123     124.0     
 300000     abc0     10     9898     123.0     
 b00000     bcd0     10     11111     123.0     
@@ -198,7 +198,7 @@ b00000     abc0     40     9999999     123.0
 300000     abc0     90     7766     124.0     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    average    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    average    
 b00000     bcd0     10     11111     123.0     
 900000     abc0     60     123     123.2     
 900000     abc0     70     123     123.2     
@@ -244,7 +244,7 @@ f00000     123.3
 f00000     123.3     
 
 ===================================================
-col2    blob_to_bit(col3)    average    
+col2    bfile_to_bit(col3)    average    
 abc0     00     123.0     
 abc0     10     5010.5     
 abc0     12     4451.333333333333     
@@ -267,7 +267,7 @@ cde0     17     1635285.5743157894
 cde0     80     1553527.4684000001     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    average    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    average    
 300000     cde0     11     123.456     124.0     
 300000     abc0     10     9898     123.5     
 300000     abc0     90     7766     123.5     
@@ -313,7 +313,7 @@ average
 9999999.0     
 
 ===================================================
-clob_to_char(col4)    average    
+cfile_to_char(col4)    average    
 11111     123.0     
 123     123.16666666666667     
 123     123.16666666666667     
@@ -338,7 +338,7 @@ clob_to_char(col4)    average
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    average    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    average    
 b00000     abc0     00     123     124.0     
 300000     abc0     10     9898     123.5     
 b00000     bcd0     10     11111     123.5     
@@ -363,7 +363,7 @@ b00000     abc0     40     9999999     123.5
 ===================================================
 Error:-494
 ===================================================
-col1    average    col2    clob_to_char(col4)    
+col1    average    col2    cfile_to_char(col4)    
 f00000     123.0     abc0     123     
 b00000     123.5     abc0     123     
 900000     123.25     abc0     123     
@@ -390,7 +390,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    average    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    average    
 300000     cde0     11     123.456     124.0     
 300000     abc0     10     9898     123.5     
 300000     abc0     90     7766     123.5     
@@ -413,7 +413,7 @@ f00000     abc0     18     999999     123.5
 f00000     abc0     19     9999999     123.5     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    avg(distinct  clob_to_char(col4)) over (partition by col1 order by 1, 2,  blob_to_bit(col3))    
+col1    col2    bfile_to_bit(col3)    avg(distinct  cfile_to_char(col4)) over (partition by col1 order by 1, 2,  bfile_to_bit(col3))    
 300000     abc0     10     9898.0     
 300000     abc0     90     8832.0     
 300000     cde0     11     5929.151999999999     
@@ -436,7 +436,7 @@ f00000     bcd0     14     2203557.0
 f00000     cde0     17     2203557.0     
 
 ===================================================
-col2    clob_to_char(col4)    col1    avg(col5) over (partition by col2 order by col2,  clob_to_char(col4), col1 desc )    
+col2    cfile_to_char(col4)    col1    avg(col5) over (partition by col2 order by col2,  cfile_to_char(col4), col1 desc )    
 abc0     123     f00000     123.0     
 abc0     123     b00000     123.5     
 abc0     123     900000     123.25     
@@ -482,7 +482,7 @@ average
 9999999.0     
 
 ===================================================
-clob_to_char(col4)    col1    average1    average2    
+cfile_to_char(col4)    col1    average1    average2    
 11111     b00000     123.0     123.0     
 123     f00000     123.0     123.5     
 123     f00000     123.0     123.5     

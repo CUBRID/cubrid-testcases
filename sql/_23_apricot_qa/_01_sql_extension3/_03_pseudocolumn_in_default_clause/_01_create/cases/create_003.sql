@@ -63,9 +63,9 @@ drop table if exists create03;
 
 
 --TEST: error, blob/clob types
-create table create03(col blob default SYSTIMESTAMP);
+create table create03(col bfile default SYSTIMESTAMP);
 drop table if exists create03;
-create table create03(col clob default SYSTIMESTAMP);
+create table create03(col cfile default SYSTIMESTAMP);
 drop table if exists create03;
 
 

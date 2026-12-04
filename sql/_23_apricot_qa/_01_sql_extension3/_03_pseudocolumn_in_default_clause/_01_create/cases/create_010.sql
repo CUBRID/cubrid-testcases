@@ -58,9 +58,9 @@ drop table if exists create10;
 
 
 --TEST: error, blob/clob types
-create table create10(col blob unique default SYSTIMESTAMP);
+create table create10(col bfile unique default SYSTIMESTAMP);
 drop table if exists create10;
-create table create10(col clob not null default SYSTIMESTAMP);
+create table create10(col cfile not null default SYSTIMESTAMP);
 drop table if exists create10;
 
 

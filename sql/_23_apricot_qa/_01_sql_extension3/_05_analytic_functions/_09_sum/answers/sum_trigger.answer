@@ -70,7 +70,7 @@ f00000     bcd0     11924
 f00000     cde0     11924     
 
 ===================================================
-col2    blob_to_bit(col3)    summary    
+col2    bfile_to_bit(col3)    summary    
 abc0     00     11924     
 abc0     10     11924     
 abc0     12     11924     
@@ -93,7 +93,7 @@ cde0     17     11924
 cde0     80     11924     
 
 ===================================================
-blob_to_bit(col3)    clob_to_char(col4)    summary    
+bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 00     cubrid     6398     
 10     cubrid     6398     
 13     mysql     6398     
@@ -108,7 +108,7 @@ blob_to_bit(col3)    clob_to_char(col4)    summary
 40     cubrid     6398     
 
 ===================================================
-clob_to_char(col4)    col1    summary    
+cfile_to_char(col4)    col1    summary    
 cubrid     300000     7472     
 cubrid     900000     7472     
 cubrid     900000     7472     
@@ -158,7 +158,7 @@ id    str    summary
 20     INSERTED                 210     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    summary    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 300000     abc0     10     mysql     2208     
 300000     abc0     90     cubrid     2208     
 300000     cde0     11     mysql     2208     
@@ -181,7 +181,7 @@ f00000     bcd0     14     mysql     4166
 f00000     cde0     17     mysql     4166     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    summary    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 300000     abc0     10     mysql     6362     
 300000     abc0     90     cubrid     6362     
 900000     abc0     60     cubrid     6362     
@@ -204,7 +204,7 @@ f00000     bcd0     14     mysql     1566
 f00000     cde0     17     mysql     1875     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    summary    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 b00000     abc0     00     cubrid     333     
 300000     abc0     10     mysql     678     
 b00000     bcd0     10     cubrid     678     
@@ -227,7 +227,7 @@ b00000     abc0     40     cubrid     222
 300000     abc0     90     cubrid     987     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    summary    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 300000     abc0     90     cubrid     5760     
 900000     abc0     60     cubrid     5760     
 900000     abc0     70     cubrid     5760     
@@ -319,7 +319,7 @@ f00000     11924
 f00000     11924     
 
 ===================================================
-col2    blob_to_bit(col3)    summary    
+col2    bfile_to_bit(col3)    summary    
 abc0     00     333     
 abc0     10     888     
 abc0     12     1665     
@@ -342,7 +342,7 @@ cde0     17     11603
 cde0     80     11924     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    summary    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 300000     cde0     11     mysql     666     
 300000     abc0     10     mysql     1221     
 300000     abc0     90     cubrid     2208     
@@ -365,7 +365,7 @@ f00000     abc0     18     mysql     7238
 f00000     abc0     19     mysql     7472     
 
 ===================================================
-blob_to_bit(col3)    summary    
+bfile_to_bit(col3)    summary    
 00     7151     
 10     555     
 10     7151     
@@ -388,7 +388,7 @@ blob_to_bit(col3)    summary
 90     6596     
 
 ===================================================
-clob_to_char(col4)    summary    
+cfile_to_char(col4)    summary    
 cubrid     5760     
 cubrid     5760     
 cubrid     5760     
@@ -413,7 +413,7 @@ mysql     11924
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    summary    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 300000     abc0     10     mysql     888     
 300000     cde0     11     mysql     1677     
 300000     abc0     90     cubrid     11924     
@@ -438,7 +438,7 @@ f00000     abc0     19     mysql     6620
 ===================================================
 Error:-494
 ===================================================
-col1    summary    col2    clob_to_char(col4)    
+col1    summary    col2    cfile_to_char(col4)    
 300000     3873     abc0     cubrid     
 300000     8360     abc0     mysql     
 300000     11924     cde0     mysql     
@@ -465,7 +465,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    summary    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    summary    
 300000     cde0     11     mysql     666     
 300000     abc0     10     mysql     1221     
 300000     abc0     90     cubrid     2208     
@@ -511,7 +511,7 @@ id    str    summary
 20     INSERTED                 210     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    sum(distinct col5) over (partition by col1 order by 1, 2,  blob_to_bit(col3))    
+col1    col2    bfile_to_bit(col3)    sum(distinct col5) over (partition by col1 order by 1, 2,  bfile_to_bit(col3))    
 300000     abc0     10     555     
 300000     abc0     90     1542     
 300000     cde0     11     2208     
@@ -534,7 +534,7 @@ f00000     bcd0     14     3278
 f00000     cde0     17     4166     
 
 ===================================================
-col2    clob_to_char(col4)    col1    sum(col5) over (partition by col2 order by col2,  clob_to_char(col4), col1 desc )    
+col2    cfile_to_char(col4)    col1    sum(col5) over (partition by col2 order by col2,  cfile_to_char(col4), col1 desc )    
 abc0     cubrid     b00000     1443     
 abc0     cubrid     b00000     1443     
 abc0     cubrid     b00000     1443     
@@ -557,7 +557,7 @@ cde0     mysql     f00000     1209
 cde0     mysql     300000     1875     
 
 ===================================================
-blob_to_bit(col3)    summary    col2    
+bfile_to_bit(col3)    summary    col2    
 00     333     abc0     
 10     123     bcd0     
 10     678     abc0     
@@ -580,7 +580,7 @@ blob_to_bit(col3)    summary    col2
 90     987     abc0     
 
 ===================================================
-clob_to_char(col4)    col1    summary    
+cfile_to_char(col4)    col1    summary    
 cubrid     b00000     2232     
 cubrid     b00000     2232     
 cubrid     b00000     2232     

@@ -59,9 +59,9 @@ drop table if exists poo;
 
 
 --TEST: error, blob/clob types
-create table create14(col blob unique default CURRENT_USER);
+create table create14(col bfile unique default CURRENT_USER);
 drop table if exists create14;
-create table create14(col clob not null default CURRENT_USER);
+create table create14(col cfile not null default CURRENT_USER);
 drop table if exists create14;
 
 

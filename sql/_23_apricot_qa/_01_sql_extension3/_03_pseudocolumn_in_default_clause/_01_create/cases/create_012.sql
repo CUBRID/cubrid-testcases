@@ -54,9 +54,9 @@ drop table if exists create12;
 
 
 --TEST: error, blob/clob types
-create table create12(col blob unique default SYSDATETIME);
+create table create12(col bfile unique default SYSDATETIME);
 drop table if exists create12;
-create table create12(col clob not null default SYSDATETIME);
+create table create12(col cfile not null default SYSDATETIME);
 drop table if exists create12;
 
 
