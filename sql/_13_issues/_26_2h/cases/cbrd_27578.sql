@@ -32,45 +32,45 @@ create trigger u2.trg after insert on u2.t execute insert into u2.t_log values (
 
 evaluate 'Case 1: both names qualified with different owners; result = refused';
 rename trigger u2.trg as u1.trg;
-select unique_name, owner.name from _db_trigger where owner.name in ('U1', 'U2') order by 1;
+select unique_name, owner.name from db_trigger where owner.name in ('U1', 'U2') order by 1;
 
 evaluate 'Case 2: both names qualified with the same owner; result = allowed';
 rename trigger u2.trg as u2.trg2;
-select unique_name, owner.name from _db_trigger where owner.name in ('U1', 'U2') order by 1;
+select unique_name, owner.name from db_trigger where owner.name in ('U1', 'U2') order by 1;
 
 evaluate 'Case 3: new name unqualified, a system catalog name with no owner; result = refused';
 rename trigger u2.trg2 as db_trigger;
-select unique_name, owner.name from _db_trigger where owner.name in ('U1', 'U2') order by 1;
+select unique_name, owner.name from db_trigger where owner.name in ('U1', 'U2') order by 1;
 
 evaluate 'Case 4: both names unqualified, connected as the trigger''s own owner; result = allowed';
 call login ('u2') on class db_user;
 rename trigger trg2 as trg3;
 call login ('dba') on class db_user;
-select unique_name, owner.name from _db_trigger where owner.name in ('U1', 'U2') order by 1;
+select unique_name, owner.name from db_trigger where owner.name in ('U1', 'U2') order by 1;
 
 evaluate 'Case 5: new name unqualified, resolves to the connecting DBA, not the owner; result = refused';
 rename trigger u2.trg3 as trg4;
-select unique_name, owner.name from _db_trigger where owner.name in ('U1', 'U2') order by 1;
+select unique_name, owner.name from db_trigger where owner.name in ('U1', 'U2') order by 1;
 
 evaluate 'Case 6: ALTER TRIGGER ... OWNER TO still changes the owner; result = allowed';
 alter trigger u2.trg3 owner to u1;
-select unique_name, owner.name from _db_trigger where owner.name in ('U1', 'U2') order by 1;
+select unique_name, owner.name from db_trigger where owner.name in ('U1', 'U2') order by 1;
 
 evaluate 'Case 7: after Case 6, a same-owner qualified rename of the transferred trigger; result = allowed';
 rename trigger u1.trg3 as u1.trg4;
-select unique_name, owner.name from _db_trigger where owner.name in ('U1', 'U2') order by 1;
+select unique_name, owner.name from db_trigger where owner.name in ('U1', 'U2') order by 1;
 
 evaluate 'Case 8: connected as the owner, an unqualified-to-qualified cross-owner rename; result = refused';
 create trigger u2.trg5 after insert on u2.t execute insert into u2.t_log values (obj.a);
 call login ('u2') on class db_user;
 rename trigger trg5 as u1.trg6;
 call login ('dba') on class db_user;
-select unique_name, owner.name from _db_trigger where unique_name in ('u2.trg5', 'u1.trg6') order by 1;
+select unique_name, owner.name from db_trigger where unique_name in ('u2.trg5', 'u1.trg6') order by 1;
 
 evaluate 'Case 9: DBA renames its own unqualified trigger across users; result = refused';
 create trigger dba.trg7 after insert on u2.t execute insert into u2.t_log values (obj.a);
 rename trigger trg7 as u2.trg8;
-select unique_name, owner.name from _db_trigger where unique_name in ('dba.trg7', 'u2.trg8') order by 1;
+select unique_name, owner.name from db_trigger where unique_name in ('dba.trg7', 'u2.trg8') order by 1;
 
 -- cleanup
 drop trigger u2.trg5;
