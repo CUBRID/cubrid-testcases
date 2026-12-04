@@ -35,8 +35,8 @@ show full columns from tt;
 select * from tt order by 1;
 drop tt;
 
-select cast(cast(e1 as clob) as varchar) from t1 order by 1;
-create table tt as select cast(cast(e1 as clob) as varchar) a from t1;
+select cast(cast(e1 as cfile) as varchar) from t1 order by 1;
+create table tt as select cast(cast(e1 as cfile) as varchar) a from t1;
 show full columns from tt;
 
 select * from tt order by 1;

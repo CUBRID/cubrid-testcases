@@ -2,7 +2,7 @@
 --+ holdcas on;
 
 drop table if exists t1;
-create table t1(s1 char(5)  collate utf8_en_cs, s2 varchar  collate utf8_en_ci, s3 clob);
+create table t1(s1 char(5)  collate utf8_en_cs, s2 varchar  collate utf8_en_ci, s3 cfile);
 show full columns from t1;
 insert into t1 values('char1', 'string1', 'clob1'), ('char2', 'string2', 'clob2'), ('char3', 'string3', 'clob3');
 
