@@ -9,16 +9,16 @@
  *  named from ta, and drops them afterwards.
  *
  *  Every sub-case is followed by a query that counts, in the trace of the sub-case, the SCAN (temp ...)
- *  lines (temp_scans) and those with readrows: 0 (pass_through). A passed-through result reads no rows, so
- *  the two counts are equal when every scan passes through. Without the change pass_through is 0, except
- *  where the comment of a sub-case says the counts are the same on develop. CTP masks the digits of a
- *  trace, so the counts are read as a result row. The Counts column below is temp_scans / pass_through.
+ *  lines (temp_scans) and the HASH BUILD # lines (hash_builds). Since CBRD-28345 a streaming hash join
+ *  hands its rows on without writing a list file, so temp_scans counts only the list files written by
+ *  other nodes and hash_builds confirms the hash join ran. CTP masks the digits of a trace, so the
+ *  counts are read as a result row.
  *
  *  A sub-case marked "trace" also shows its trace: the node tree is the same as without the change.
  *
  *  Sub-cases:
- *    Sub-case     Counts         Case
- *    TC-3-04-01   3 / 1          hash join in the recursive part
+ *    Sub-case     Case
+ *    TC-3-04-01   hash join in the recursive part
  */
 
 set trace on;
@@ -31,8 +31,7 @@ set trace on;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-3-04-01: hash join in the recursive part
 --
--- expected: temp_scans 3, pass_through 1
---   The hash join in the recursive part passes through, while the other two scans read the result of the CTE itself.
+--   The hash join in the recursive part streams without a temp list, while the other scans read the CTE result.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-3-04-01: hash join in the recursive part';
 
@@ -49,7 +48,7 @@ insert into td values (1, 7), (5, 50);
 update statistics on ta, tb, tc, td with fullscan;
 
 with recursive r (n) as (select 1 from db_root union all select /*+ recompile use_hash parallel(4) */ r.n + 1 from r, ta a where r.n < 3 and a.ca = r.n) select n from r;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 drop table if exists ta, tb, tc, td;
 
