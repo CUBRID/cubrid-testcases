@@ -15,6 +15,18 @@
 ===================================================
 90000
 ===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+90000
+===================================================
     
 Case 1: BETWEEN over days added after the statistics reads the index of st; result = 72 rows     
 
@@ -92,7 +104,34 @@ Query stmt:
 select count(*), sum(th_r.amount) from th_r th_r where (th_r.created>= ?:?  and th_r.created<= ?:? ) and th_r.st= ?:? 
 ===================================================
     
-Case 5: with statistics of every row, the range of Case 1 reads the index of st; result = 72 rows     
+Case 5: random prices, a range past the largest one reads the index of price; result = 0 rows twice     
+
+===================================================
+sum(st)    
+null     
+
+Query plan:
+iscan
+    class: tr_r node[?]
+    index: idx_tr_r_price term[?]
+    cost:  ? card ?
+Query stmt:
+select sum(tr_r.st) from tr_r tr_r where (tr_r.price> ?:? )
+===================================================
+count(*)    
+0     
+
+Query plan:
+iscan
+    class: tr_r node[?]
+    index: idx_tr_r_price term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from tr_r tr_r where (tr_r.price>= ?:?  and tr_r.price<= ?:? ) and tr_r.st= ?:? 
+===================================================
+    
+Case 6: with statistics of every row, the range of Case 1 reads the index of st; result = 72 rows     
 
 ===================================================
 0
