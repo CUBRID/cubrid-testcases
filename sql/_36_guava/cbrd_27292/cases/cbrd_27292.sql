@@ -28,6 +28,8 @@
  *    Case 2:  SELECT 1 FROM a NO_MERGE derived table (list scan): mergeable list,
  *             parallel = serial. A derived table spec fetches every derived column into its
  *             pred or rest regu list, so it never had an empty pred + rest - result check only.
+ *             The serial twin puts NO_PARALLEL_SCAN in the derived table as well, because the
+ *             hint of the outer block does not reach it, and its trace shows no parallel line.
  *    Case 3:  SELECT 1 FROM t HAVING sys_timestamp IS NOT NULL (BUILDVALUE, no aggregate), as a
  *             query and inside INSERT ... SELECT: row by row, one row valued 1 on both sides
  *    Case 4:  the same BUILDVALUE reached with a real predicate, WHERE id > 0 HAVING 1=1, as a
@@ -98,8 +100,9 @@ evaluate 'Case 2: constant output over a list scan, mergeable list; parallel = s
 set trace on;
 insert into rp27292 (one) select /*+ parallel(4) */ 1 from (select /*+ no_merge */ id, pad from t27292) d;
 show trace;
+insert into rs27292 (one) select /*+ no_parallel_scan */ 1 from (select /*+ no_merge no_parallel_scan */ id, pad from t27292) d;
+show trace;
 set trace off;
-insert into rs27292 (one) select /*+ no_parallel_scan */ 1 from (select /*+ no_merge */ id, pad from t27292) d;
 select count(*), count(one), min(one), max(one), sum(one) from rp27292;
 select count(*), count(one), min(one), max(one), sum(one) from rs27292;
 delete from rp27292;
