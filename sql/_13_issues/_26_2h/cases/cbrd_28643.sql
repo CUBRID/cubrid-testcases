@@ -13,6 +13,8 @@
  *    Case 2: LEFT OUTER JOIN with a derived table that is not merged (DISTINCT)
  *    Case 3: other terms TRUE on the padded row - NOT (x.b IS NOT NULL), (x.b = 'x') IS NOT TRUE, x.b IS NULL
  *    Case 4: terms that reject the padded row, which are still pushed - x.b = 'x', (x.b IS NOT NULL) IS TRUE
+ *    Case 5: the plans over a derived table that is not merged (DISTINCT) - x.b = 'x' is pushed into it, and
+ *            (x.b IS NOT NULL) IS FALSE stays in the main query
  */
 
 drop table if exists t_28643;
@@ -37,5 +39,12 @@ select count(*) from (select b from t_28643) x right outer join t_28643 y on 1 =
 evaluate 'Case 4: terms that reject the padded row';
 select count(*) from (select b from t_28643) x right outer join t_28643 y on 1 = 1 where x.b = 'x';
 select count(*) from (select b from t_28643) x right outer join t_28643 y on 1 = 1 where (x.b is not null) is true;
+
+evaluate 'Case 5: the plans over a derived table that is not merged';
+--@queryplan
+select count(*) from t_28643 y left outer join (select distinct b from t_28643) x on 1 = 1 where x.b = 'x';
+--@queryplan
+select count(*) from t_28643 y left outer join (select distinct b from t_28643) x on 1 = 1
+ where (x.b is not null) is false;
 
 drop table t_28643;
