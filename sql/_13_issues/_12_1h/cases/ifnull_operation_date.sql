@@ -55,9 +55,9 @@ create table varchar_table(a char(10), dummy int);
 insert into varchar_table values('1', 1);
 insert into varchar_table(dummy) values(2);
 
-create table clob_table(a cfile, dummy int);
-insert into clob_table values('1', 1);
-insert into clob_table(dummy) values(2);
+create table cfile_table(a cfile, dummy int);
+insert into cfile_table values('1', 1);
+insert into cfile_table(dummy) values(2);
 
 create table set_table(a set of int, dummy int);
 insert into set_table values({1}, 1);
@@ -78,7 +78,7 @@ select TA.a, ifnull(TA.a, TB.a) from date_table TA, bit_table TB where TB.a is n
 select TA.a, ifnull(TA.a, TB.a) from date_table TA, varbit_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from date_table TA, char_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from date_table TA, varchar_table TB where TB.a is not null;
-select TA.a, ifnull(TA.a, TB.a) from date_table TA, clob_table TB where TB.a is not null;
+select TA.a, ifnull(TA.a, TB.a) from date_table TA, cfile_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from date_table TA, set_table TB where TB.a is not null;
 
 -- datetime
@@ -96,7 +96,7 @@ select substring(TA.a,1,22), substring(ifnull(TA.a, TB.a),1,22) from datetime_ta
 select substring(TA.a,1,22), substring(ifnull(TA.a, TB.a),1,22) from datetime_table TA, varbit_table TB where TB.a is not null;
 select substring(TA.a,1,22), substring(ifnull(TA.a, TB.a),1,22) from datetime_table TA, char_table TB where TB.a is not null;
 select substring(TA.a,1,22), substring(ifnull(TA.a, TB.a),1,22) from datetime_table TA, varchar_table TB where TB.a is not null;
-select substring(TA.a,1,22), substring(ifnull(TA.a, TB.a),1,22) from datetime_table TA, clob_table TB where TB.a is not null;
+select substring(TA.a,1,22), substring(ifnull(TA.a, TB.a),1,22) from datetime_table TA, cfile_table TB where TB.a is not null;
 select substring(TA.a,1,22), substring(ifnull(TA.a, TB.a),1,22) from datetime_table TA, set_table TB where TB.a is not null;
 
 --  time
@@ -114,7 +114,7 @@ select TA.a, ifnull(TA.a, TB.a) from time_table TA, bit_table TB where TB.a is n
 select TA.a, ifnull(TA.a, TB.a) from time_table TA, varbit_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from time_table TA, char_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from time_table TA, varchar_table TB where TB.a is not null;
-select TA.a, ifnull(TA.a, TB.a) from time_table TA, clob_table TB where TB.a is not null;
+select TA.a, ifnull(TA.a, TB.a) from time_table TA, cfile_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from time_table TA, set_table TB where TB.a is not null;
 
 --timestamp
@@ -132,7 +132,7 @@ select substring(TA.a,1,18), substring(ifnull(TA.a, TB.a),1,18) from timestamp_t
 select substring(TA.a,1,18), substring(ifnull(TA.a, TB.a),1,18) from timestamp_table TA, varbit_table TB where TB.a is not null;
 select substring(TA.a,1,18), substring(ifnull(TA.a, TB.a),1,18) from timestamp_table TA, char_table TB where TB.a is not null;
 select substring(TA.a,1,18), substring(ifnull(TA.a, TB.a),1,18) from timestamp_table TA, varchar_table TB where TB.a is not null;
-select substring(TA.a,1,18), ifnull(TA.a, TB.a) from timestamp_table TA, clob_table TB where TB.a is not null;
+select substring(TA.a,1,18), ifnull(TA.a, TB.a) from timestamp_table TA, cfile_table TB where TB.a is not null;
 select substring(TA.a,1,18), ifnull(TA.a, TB.a) from timestamp_table TA, set_table TB where TB.a is not null;
 
 --drop tables
@@ -146,7 +146,7 @@ drop table bit_table;
 drop table varbit_table;
 drop table char_table;
 drop table varchar_table;
-drop table clob_table;
+drop table cfile_table;
 drop table set_table;
 drop table int_table;
 drop table short_table;

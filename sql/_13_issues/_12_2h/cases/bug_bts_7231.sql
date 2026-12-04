@@ -1,4 +1,4 @@
---TEST: [Analytic Functions] The select results of blob and clob columns are incorrect when they are selected together with row_number() analytic function.
+--TEST: [Analytic Functions] The select results of bfile and cfile columns are incorrect when they are selected together with row_number() analytic function.
 
 --+ holdcas on;
 

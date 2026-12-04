@@ -1,4 +1,4 @@
---TEST: Core dumped when passing blob/clob value to the 'max_value' parameter of width_bucket() function.
+--TEST: Core dumped when passing bfile/cfile value to the 'max_value' parameter of width_bucket() function.
 
 
 drop table if exists foo;

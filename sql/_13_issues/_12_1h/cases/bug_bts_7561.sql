@@ -1,4 +1,4 @@
---TEST: [Multi-table Update] core dumped when updating 2 tables with left outer join on clob columns.
+--TEST: [Multi-table Update] core dumped when updating 2 tables with left outer join on cfile columns.
 
 
 create table t1(id1 int, col2 cfile);

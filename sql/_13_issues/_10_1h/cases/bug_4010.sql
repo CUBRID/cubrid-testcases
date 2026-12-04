@@ -5,7 +5,7 @@ select if(typeof(cast(1 as float)) = 'float', 'ok', 'nok');
 select if(typeof(cast(1 as double)) = 'double', 'ok', 'nok');
 select if(typeof(cast(1 as monetary)) = 'monetary', 'ok', 'nok');
 
---- blob/clob
+--- bfile/cfile
 select if(typeof(char_to_bfile('a')) = 'bfile', 'ok', 'nok');
 select if(typeof(char_to_cfile('a')) = 'cfile', 'ok', 'nok');
 

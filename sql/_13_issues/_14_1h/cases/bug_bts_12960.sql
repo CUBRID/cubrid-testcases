@@ -25,7 +25,7 @@ drop t;
 
 
 --type cast,correct phenomenon
-drop table if exists tchar,tint,tshort,tbigint,tdouble,tfloat,treal,tnumeric,tblob,tclob,tvarchar,tstring,tbit,tvarbit;
+drop table if exists tchar,tint,tshort,tbigint,tdouble,tfloat,treal,tnumeric,tbfile,tcfile,tvarchar,tstring,tbit,tvarbit;
 create table tchar(a char(10));
 insert into tchar values('123.456');
 create table tint(a int);
@@ -49,10 +49,10 @@ select * from treal;
 create table tnumeric(a numeric(5,2));
 insert into tnumeric select * from tchar;
 select * from tnumeric;
-create table tblob(a bfile);
-insert into tblob select * from tchar;
-create table tclob(a cfile);
-insert into tclob select * from tchar;
+create table tbfile(a bfile);
+insert into tbfile select * from tchar;
+create table tcfile(a cfile);
+insert into tcfile select * from tchar;
 create table tvarchar(a varchar(20));
 insert into tvarchar select * from tchar;
 select * from tvarchar;
@@ -64,7 +64,7 @@ insert into tbit select * from tchar;
 select * from tbit;
 
 
-drop table if exists tchar,tint,tshort,tbigint,tdouble,tfloat,treal,tnumeric,tblob,tclob,tvarchar,tstring,tbit,tvarbit;
+drop table if exists tchar,tint,tshort,tbigint,tdouble,tfloat,treal,tnumeric,tbfile,tcfile,tvarchar,tstring,tbit,tvarbit;
 create table tchar(a set(char(20)));
 insert into tchar values({'123.456','32767','2147483647','9223372036854775807'});
 create table tint(a set(int));
@@ -99,7 +99,7 @@ create table tbit(a set(bit(2)));
 insert into tbit select * from tchar;
 select * from tbit;
 
-drop table if exists tchar,tint,tshort,tbigint,tdouble,tfloat,treal,tnumeric,tblob,tclob,tvarchar,tstring,tbit,tvarbit;
+drop table if exists tchar,tint,tshort,tbigint,tdouble,tfloat,treal,tnumeric,tbfile,tcfile,tvarchar,tstring,tbit,tvarbit;
 create table tchar(a set(char(20)));
 insert into tchar values({'123.456','32767','2147483647','9223372036854775807'});
 create table tint(a list(int));

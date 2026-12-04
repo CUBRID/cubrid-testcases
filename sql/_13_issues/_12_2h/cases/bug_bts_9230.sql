@@ -1,4 +1,4 @@
---TEST: [FilteredIndex] ERROR: System error (generate var) in ../../src/parser/xasl_generation.c (line: 9360) error occurs when creating a filtered index with clob_from_file() function.
+--TEST: [FilteredIndex] ERROR: System error (generate var) in ../../src/parser/xasl_generation.c (line: 9360) error occurs when creating a filtered index with cfile_from_file() function.
 
 create table t(id integer, textlabel varchar(255), description varchar(4096));
 
