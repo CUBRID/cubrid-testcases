@@ -49,6 +49,10 @@
 ===================================================
 0
 ===================================================
+2000
+===================================================
+0
+===================================================
     
 Case 1: EXISTS / NOT EXISTS on a large outer, no index -> SEMI / ANTI JOIN     
 
@@ -677,5 +681,48 @@ select count(*) from tl tl semi join tn tn on tn.ca=tl.ca and tn.ca= ?:?  where 
 count(*)    
 1     
 
+===================================================
+    
+Case 12: a prepared statement with an equality marker on a column of two values -> the join for either value     
+
+===================================================
+0
+===================================================
+count(*)    
+1     
+
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: tm node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: tn node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select tm.ca from tm tm, tn tn where tm.cb=tn.ca)
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: tk node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from tk tk semi join (select tm.ca from tm tm, tn tn where tm.cb=tn.ca) av? (av_?) on av?.av_?=tk.ca where tk.cx= ?:? 
+===================================================
+count(*)    
+999     
+
+===================================================
+0
 ===================================================
 0

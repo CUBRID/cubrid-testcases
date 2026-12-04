@@ -5,13 +5,13 @@
  *  A WHERE [NOT] EXISTS / [NOT] IN subquery whose FROM joins several tables is unnested into a SEMI / ANTI
  *  JOIN with a derived table (CBRD-27376). With engine PR #8404 such a subquery is left as written when, run
  *  once for each row of the outer table it reads, it costs far less than building the derived table and joining
- *  it. The rows of that table are counted under its own conditions when it is the one table of the outer FROM
- *  besides SEMI / ANTI JOINs, a condition with a marker and the ON of a join left out. A subquery with a marker
- *  is unnested, its value not known when the statement is prepared. Every other subquery is unnested, as on
- *  develop, where the plan reads the derived table as it is or once without its duplicates (CBRD-27397). A
- *  subquery is unnested whatever it costs when a condition reading the outer table compares anything but
- *  columns of the same type, as the subquery evaluates it before its tables are joined, or when an IN subquery
- *  is not correlated.
+ *  it. The rows of that table are counted under the conditions of the outer WHERE that read it alone, the ON of
+ *  a join left out. A condition with a marker is counted without its value when the statement is prepared, an
+ *  equality by the number of values of its column, and a subquery with a marker is compared as any other. Every
+ *  other subquery is unnested, as on develop, where the plan reads the derived table as it is or once without
+ *  its duplicates (CBRD-27397). A subquery is unnested whatever it costs when a condition reading the outer
+ *  table compares anything but columns of the same type, as the subquery evaluates it before its tables are
+ *  joined, or when an IN subquery is not correlated.
  *
  *  Data, with no index:
  *    tl (ca, cb) 20000 rows with cb = ca. tm (ca, cb, cc) 20000 rows with cb = ca and cc = ca mod 4, tn.ca
@@ -23,10 +23,12 @@
  *  td (ca, ck) 10 rows (5, 1 to 10). te (ca, cb, cc, ck) with an index on ck: 10 rows (10, -1, 0, 1 to 10) that
  *  join no row of tf, and 10000 rows (10, n, 2, n mod 1000 + 1). tf.ca 1 to 10000 with an index: te.ca / te.cc
  *  is 5 on the rows of te joined to tf and a division by zero on the others.
+ *  tk (ca, cx) 2000 rows, no index: cx is 1 on the row of ca 2 and 2 on the others, so an equality on cx keeps
+ *  1 row or 1999 rows by its value, and 1000 by the number of its values.
  *
  *  A statement whose form is under test prints its plan. A statement whose subquery is run as written is
- *  followed by the same query with NO_UNNEST, for the reference result. A prepared statement checks its
- *  results only: the plan printed at an EXECUTE is the one made without the values.
+ *  followed by the same query with NO_UNNEST, for the reference result. A prepared statement checks the results
+ *  of its EXECUTEs, and the plan of its first EXECUTE, made without the values, where the form is under test.
  *
  *  Coverage:
  *    Case 1:  EXISTS / NOT EXISTS over two joined tables on 20000 rows of tl, no index -> SEMI / ANTI JOIN
@@ -45,15 +47,18 @@
  *    Case 8:  EXISTS and NOT EXISTS in one query on ta -> each run as its subquery
  *    Case 9:  EXISTS / NOT EXISTS whose two tables are joined to ta only, not to each other -> the subquery
  *    Case 10: a prepared statement with a marker in the subquery or on the outer table -> the results of each
- *             EXECUTE: the subquery with a marker unnested, the outer table counted without the condition with one
+ *             EXECUTE, whichever form the estimate without the values chooses
  *    Case 11: EXISTS over tb and ta on tl beside an explicit SEMI JOIN to tn, tl under an equality -> the EXISTS
  *             subquery: the rows of tl counted under the equality, not under the ON of the SEMI JOIN
+ *    Case 12: a prepared statement with an equality marker on tk.cx -> the join with the derived table for
+ *             either value, the derived table read once without its duplicates: tk is counted as 1000 rows, by
+ *             the two values of cx, whatever the value bound later
  */
 
-drop table if exists tl, tm, tn, tb, tc, ta, td, te, tf;
+drop table if exists tl, tm, tn, tb, tc, ta, td, te, tf, tk;
 
 -- tl, tm and tn hold 20000 rows each and have no index: a subquery over tm and tn run for each row of tl
--- would read tm in full each time, so building the derived table once costs far less (Cases 1, 3 and 10)
+-- would read tm in full each time, so building the derived table once costs far less (Cases 1, 3, 10 and 12)
 create table tl (ca int not null, cb int);
 insert into tl select level, level from db_root connect by level <= 20000;
 create table tm (ca int not null, cb int, cc int);
@@ -83,7 +88,11 @@ create index i_te_ck on te (ck);
 create table tf (ca int);
 insert into tf select level from db_root connect by level <= 10000;
 create index i_tf_ca on tf (ca);
-update statistics on tl, tm, tn, tb, tc, ta, td, te, tf with fullscan;
+-- tk.cx is 1 on one row and 2 on the others: the rows an equality on it keeps depend on the value, and the form
+-- is chosen without it (Case 12)
+create table tk (ca int not null, cx int);
+insert into tk select level, decode (level, 2, 1, 2) from db_root connect by level <= 2000;
+update statistics on tl, tm, tn, tb, tc, ta, td, te, tf, tk with fullscan;
 
 
 evaluate 'Case 1: EXISTS / NOT EXISTS on a large outer, no index -> SEMI / ANTI JOIN';
@@ -174,4 +183,12 @@ select /*+ recompile */ count(*) from tl semi join tn on tn.ca = tl.ca where tl.
 select /*+ recompile */ count(*) from tl semi join tn on tn.ca = tl.ca where tl.ca = 6 and exists (select /*+ NO_UNNEST */ 1 from tb, ta where tb.ca = tl.ca and tb.cb = ta.ca);
 
 
-drop table tl, tm, tn, tb, tc, ta, td, te, tf;
+evaluate 'Case 12: a prepared statement with an equality marker on a column of two values -> the join for either value';
+prepare st from 'select count(*) from tk where tk.cx = ? and exists (select 1 from tm, tn where tm.ca = tk.ca and tm.cb = tn.ca)';
+--@queryplan
+execute st using 1;
+execute st using 2;
+deallocate prepare st;
+
+
+drop table tl, tm, tn, tb, tc, ta, td, te, tf, tk;
