@@ -17,9 +17,9 @@
  *    Case 6:   trace: HASH_LOOKUP under the subquery when the hash answers
  *    Case 7:   trace: HASH_LOOKUP for one outer row as well
  *    Case 8:   trace: no HASH_LOOKUP for a correlated subquery
- *    Case 9:   trace: HASH_LOOKUP by tuple positions in memory (max_hash_list_scan_size below a page)
- *    Case 10:  trace: no HASH_LOOKUP for a list too large for memory (max_hash_list_scan_size below the positions), the
- *              lookups read the list
+ *    Case 9:   trace: no HASH_LOOKUP for a list whose hash exceeds max_hash_list_scan_size (1k), the lookups read the
+ *              list
+ *    Case 10:  trace: no HASH_LOOKUP at a smaller max_hash_list_scan_size (100), and the rows of the list scan
  *    Case 11:  trace: max_hash_list_scan_size 0 turns the hash off
  *    Case 12:  trace: NO_HASH_LOOKUP in a subquery turns the hash off for the term of that subquery
  *    Case 13:  strings a byte collation compares equal: a space and a NUL, trailing NULs
@@ -30,13 +30,17 @@
  *    Case 17:  negative NUMERIC values of other scales an expression makes
  *    Case 18:  SMALLINT, FLOAT, TIME and TIMESTAMP, alone and against INT, DOUBLE and DATETIME, give the rows of
  *              NO_HASH_LOOKUP
- *    Case 19:  PX scan: the leader builds the hash before the workers start and the workers read through it, in memory
- *              and by tuple positions, and the counts are those of NO_HASH_LOOKUP
+ *    Case 19:  PX scan: the leader builds the hash before the workers start and the workers read through it, a list
+ *              whose hash exceeds max_hash_list_scan_size is read by each worker, and the counts are those of
+ *              NO_HASH_LOOKUP
  *    Case 20:  uncorrelated subqueries executed in parallel, each with a hashed term, free each hash before its list
+ *    Case 21:  PX hash join: a hash join input's term reads a subquery of the enclosing block, whose hash the workers
+ *              borrow from the leader, and the same statement run again after the subquery's table changes gives the
+ *              counts of NO_HASH_LOOKUP
  */
 
 -- PREPARE TEST
-drop table if exists ta, tb, tc, td, te;
+drop table if exists ta, tb, tc, td, te, po, pl, ps;
 create table ta (id int, ca int, cb bigint, cc numeric(10,2), cd double, ce char(10), cf varchar(20),
                  cg varchar(20) collate utf8_en_ci, ch varchar(20), ci datetime, cj date);
 create table tb (k varchar(10), ca int, cb bigint, cc numeric(12,3), cd double, ce char(10), cf varchar(20),
@@ -140,13 +144,13 @@ select /*+ recompile */ count (*) from ta
 where ta.ca not in (select tb.ca from tb where tb.k = 'plain' and tb.cb <> ta.id);
 show trace;
 
-evaluate 'Case 9: trace: HASH_LOOKUP by tuple positions in memory (max_hash_list_scan_size below a page)';
+evaluate 'Case 9: trace: no HASH_LOOKUP for a list whose hash exceeds max_hash_list_scan_size (1k), the lookups read the list';
 
 set system parameters 'max_hash_list_scan_size=1k';
 select /*+ recompile */ count (*) from ta where ta.ca not in (select tb.ca from tb where tb.k = 'null');
 show trace;
 
-evaluate 'Case 10: trace: no HASH_LOOKUP for a list too large for memory (max_hash_list_scan_size below the positions), the lookups read the list';
+evaluate 'Case 10: trace: no HASH_LOOKUP at a smaller max_hash_list_scan_size (100), and the rows of the list scan';
 
 set system parameters 'max_hash_list_scan_size=100';
 select /*+ recompile */ count (*) from ta where ta.ca not in (select tb.ca from tb where tb.k = 'null');
@@ -325,7 +329,7 @@ show trace;
 set trace off;
 drop table tc, td;
 
-evaluate 'Case 19: PX scan: the leader builds the hash before the workers start and the workers read through it, in memory and by tuple positions, and the counts are those of NO_HASH_LOOKUP';
+evaluate 'Case 19: PX scan: the leader builds the hash before the workers start and the workers read through it, a list whose hash exceeds max_hash_list_scan_size is read by each worker, and the counts are those of NO_HASH_LOOKUP';
 
 -- 20,000 rows of about 230 bytes: about 300 heap pages, past the parallel heap scan threshold of 32 pages under CTP, so that the scan of tc runs in parallel
 create table tc (id int, ca int, cs varchar(20), pad char(200));
@@ -347,8 +351,8 @@ select /*+ recompile parallel(4) */ count (*) from tc where tc.cs not in (select
 -- no outer row reaches the term, and the leader executes the subquery before the workers start all the same
 select /*+ recompile parallel(4) */ count (*) from tc where tc.id < 0 and tc.ca not in (select td.ca from td);
 show trace;
--- 800 strings of 200 bytes: the list of the subquery takes about 11 pages, so that a hash of its tuples needs about 200 KB and a hash of their positions about 40 KB
--- max_hash_list_scan_size 100k lies between the two: the hash keeps the positions in memory, and each worker reads the leader's list through a scan of its own
+-- 800 strings of 200 bytes: the list of the subquery takes about 11 pages, so that a hash of its tuples needs about 200 KB
+-- max_hash_list_scan_size 100k lies below it: no hash is built, and each worker reads the leader's list through a scan of its own
 set system parameters 'max_hash_list_scan_size=100k';
 select /*+ recompile parallel(4) */ count (*) from tc where rpad (tc.cs, 200, '-') not in (select rpad (te.cs, 200, '-') from te);
 show trace;
@@ -370,6 +374,32 @@ select /*+ recompile */ * from (select count (*) from tc where tc.ca not in (sel
                                (select count (*) from tc where tc.cs not in (select /*+ NO_HASH_LOOKUP */ te.cs from te)) b;
 set trace off;
 drop table tc, td, te;
+
+evaluate 'Case 21: PX hash join: a hash join input term reads a subquery of the enclosing block, whose hash the workers borrow from the leader, and the same statement run again after the subquery table changes gives the counts of NO_HASH_LOOKUP';
+
+-- two tables of 20,000 rows of about 230 bytes, each scanned in parallel; ps.c allows NULL, so that NOT IN stays a filter on each scan
+create table po (id int, k int, c int, pad char(200));
+create table pl (k int, c int, pad char(200));
+create table ps (c int);
+insert into po select rownum, rownum mod 1000, rownum mod 50, 'x' from db_class a, db_class b, db_class c limit 20000;
+insert into pl select rownum, rownum mod 50, 'y' from db_class a, db_class b, db_class c limit 20000;
+insert into ps values (1), (2), (3);
+update statistics on po, pl, ps with fullscan;
+
+set trace on;
+select /*+ recompile use_hash parallel(4) */ count (*) from po, pl
+where po.k = pl.k and po.c not in (select ps.c from ps) and pl.c not in (select ps.c from ps);
+show trace;
+set trace off;
+-- the same statement, without recompile, after each change of ps: a worker's clone of the plan keeps no hash of an earlier execution
+select /*+ use_hash parallel(4) */ count (*) from po, pl where po.k = pl.k and po.c not in (select ps.c from ps) and pl.c not in (select ps.c from ps);
+insert into ps values (4), (5), (6), (7);
+select /*+ use_hash parallel(4) */ count (*) from po, pl where po.k = pl.k and po.c not in (select ps.c from ps) and pl.c not in (select ps.c from ps);
+select /*+ use_hash parallel(4) */ count (*) from po, pl where po.k = pl.k and po.c not in (select /*+ NO_HASH_LOOKUP */ ps.c from ps) and pl.c not in (select /*+ NO_HASH_LOOKUP */ ps.c from ps);
+delete from ps where c > 1;
+select /*+ use_hash parallel(4) */ count (*) from po, pl where po.k = pl.k and po.c not in (select ps.c from ps) and pl.c not in (select ps.c from ps);
+select /*+ use_hash parallel(4) */ count (*) from po, pl where po.k = pl.k and po.c not in (select /*+ NO_HASH_LOOKUP */ ps.c from ps) and pl.c not in (select /*+ NO_HASH_LOOKUP */ ps.c from ps);
+drop table po, pl, ps;
 
 -- CLEAN UP
 drop table ta, tb;
