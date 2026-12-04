@@ -1,0 +1,171 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+4
+===================================================
+    
+Case 1: SEMI JOIN returns a left row once for two matching inner rows, a NULL key matches no row, and * holds the left columns only     
+
+===================================================
+ca    cb    
+1     10     
+3     30     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (semi join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: tb node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ ta.ca, ta.cb from ta ta semi join tb tb on tb.ca=ta.ca order by ?, ?
+===================================================
+    
+Case 2: ANTI JOIN returns the left rows with no matching inner row, the row with a NULL key included, and * holds the left columns only     
+
+===================================================
+ca    cb    
+null     40     
+2     20     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (anti join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: tb node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ ta.ca, ta.cb from ta ta anti join tb tb on tb.ca=ta.ca order by ?, ?
+===================================================
+    
+Case 3: SEMI and ANTI are refused as identifiers unless they are quoted     
+
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+cnt    
+0     
+
+===================================================
+0
+===================================================
+attr_name    
+anti     
+
+===================================================
+0
+===================================================
+    
+Case 4: an inner column in the select list is refused, for SEMI and ANTI JOIN     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+    
+Case 5: an inner column in WHERE is refused, for SEMI and ANTI JOIN     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+    
+Case 6: an inner column in GROUP BY or in HAVING is refused, for SEMI and ANTI JOIN     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+    
+Case 7: an inner column in ORDER BY is refused, for SEMI and ANTI JOIN     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+    
+Case 8: an inner column in the ON of a later join is refused, for SEMI and ANTI JOIN     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+    
+Case 9: no ON, an ON on the inner table alone, and an ON with separate conditions on the two tables are refused; an ON that also joins the two tables runs and its other condition takes part in the match, for SEMI and ANTI JOIN     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+ca    cb    
+3     30     
+
+===================================================
+ca    cb    
+null     40     
+1     10     
+2     20     
+
+===================================================
+    
+Case 10: a SEMI or ANTI JOIN in the FROM of a hierarchical query is refused; inside a subquery of that FROM it runs     
+
+===================================================
+Error:-494
+===================================================
+ca    lv    
+1     1     
+3     2     
+
+===================================================
+Error:-494
+===================================================
+ca    lv    
+2     1     
+
+===================================================
+0
