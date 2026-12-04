@@ -4,7 +4,7 @@ autocommit off;
 
 drop table if exists tz_test;
 
-create table tz_test(a bit(8), b bit varying, c blob, d clob);
+create table tz_test(a bit(8), b bit varying, c bfile, d cfile);
 insert into tz_test values(B'10101111', X'abcdef', B'11001010', '2009-10-12 03:45:56 Africa/Ouagadougou');
 commit;
 

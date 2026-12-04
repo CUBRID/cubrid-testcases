@@ -7,7 +7,7 @@ create table tz_test (id int auto_increment, ts datetime, dtltz datetime with lo
 set timezone '+10:00';
 insert into tz_test(ts, dtltz, dttz) values (datetime'1980-10-01 2:00:00.999', datetimeltz'1980-10-01 2:00:00.999', datetimetz'1980-10-01 2:00:00.999 Asia/Yakutsk');
 
-create table bbc_types(a bit(8), b bit varying, c blob, d clob);
+create table bbc_types(a bit(8), b bit varying, c bfile, d cfile);
 insert into bbc_types values(B'10101111', X'abcdef', B'11001010', '2009-10-12 03:45:56.999 Africa/Ouagadougou');
 
 set timezone 'Asia/Seoul';

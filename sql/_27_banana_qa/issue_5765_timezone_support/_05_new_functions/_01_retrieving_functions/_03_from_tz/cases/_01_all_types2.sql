@@ -23,8 +23,8 @@ create table all_types(
 	c_varchar varchar(100),
 	c_string string,
 	c_enum enum('aaa', 'bbb', 'ccc'),
-	c_blob blob,
-	c_clob clob,
+	c_blob bfile,
+	c_clob cfile,
 	c_set set(int),
 	c_multiset multiset(string),
 	c_list list(varchar(11))

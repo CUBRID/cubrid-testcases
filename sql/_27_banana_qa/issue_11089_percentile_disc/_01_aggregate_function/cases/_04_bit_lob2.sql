@@ -4,8 +4,8 @@ drop table if exists p_disc;
 create table p_disc(
 	col1 bit(20),
 	col2 bit varying, 
-	col3 blob,
-	col4 clob,
+	col3 bfile,
+	col4 cfile,
 	num int
 );
 
@@ -35,16 +35,16 @@ insert into p_disc values(B'1111', X'abc', X'19', 'mysql', 80);
 --test: pass constant bit/blob/clob values to the second param
 select col2, percentile_disc(0.8) within group(order by B'0001') from p_disc group by col2 order by 1, 2;
 select col2, col3, percentile_disc(0.2) within group(order by X'0') from p_disc group by col2 order by 1, 2;
-select col2, percentile_disc(0.3) within group(order by bit_to_blob(X'100')) from p_disc group by col2 order by 1, 2;
-select col2, percentile_disc(0.5) within group(order by char_to_clob('100')) from p_disc group by col2 order by 1, 2;
+select col2, percentile_disc(0.3) within group(order by bit_to_bfile(X'100')) from p_disc group by col2 order by 1, 2;
+select col2, percentile_disc(0.5) within group(order by char_to_cfile('100')) from p_disc group by col2 order by 1, 2;
 
 --test: pass bit/blob/clob type columns to the second param
 select col2, percentile_disc(0.5) within group(order by col1) from p_disc group by col2 order by 1, 2;
 select col2, percentile_disc(0.1) within group(order by col2) from p_disc group by col2 order by 1, 2;
 select col2, percentile_disc(0.8) within group(order by col3) from p_disc group by col2 order by 1, 2;
 select col2, percentile_disc(0.9) within group(order by col4) from p_disc group by col2 order by 1, 2;
-select col2, percentile_disc(0.9) within group(order by blob_to_bit(col3)) from p_disc group by col2 order by 1, 2;
-select col2, percentile_disc(0.9) within group(order by clob_to_char(col4)) from p_disc group by col2 order by 1, 2;
+select col2, percentile_disc(0.9) within group(order by bfile_to_bit(col3)) from p_disc group by col2 order by 1, 2;
+select col2, percentile_disc(0.9) within group(order by cfile_to_char(col4)) from p_disc group by col2 order by 1, 2;
 
 --test: [er] pass more than 1 columns to the second param
 select col2, percentile_disc(0.5) within group(order by col1, col3) from p_disc group by col2 order by 1, 2;

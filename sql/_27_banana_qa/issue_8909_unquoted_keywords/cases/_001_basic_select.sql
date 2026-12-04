@@ -10,7 +10,7 @@ create table t(
 	"string" string,
 	"timestamp" timestamp,
 	"enum" enum('a', 'b', 'c'),
-	"clob" clob,
+	"clob" cfile,
 	"set" set(varchar(100) collate iso88591_en_cs)
 );
 
@@ -34,21 +34,21 @@ select t.short from t;
 select bigint from t;
 select t.bit, t.double from t;
 select t.string, timestamp from t;
-select t.enum, clob_to_char(t.clob), t. set from t;
+select t.enum, cfile_to_char(t.clob), t. set from t;
 
 --test: in where condition
 select t.enum, t.short, t.string from t where t.bigint=100;
 select t.enum, t.short, t.string from t where bigint=100;
 
 --test: in order by clause
-select t.timestamp, clob_to_char(t.clob) from t where t.enum='a' order by t.bit;
-select t.timestamp, clob_to_char(t.clob) from t where t.enum='a' order by bit;
+select t.timestamp, cfile_to_char(t.clob) from t where t.enum='a' order by t.bit;
+select t.timestamp, cfile_to_char(t.clob) from t where t.enum='a' order by bit;
 
 --test: in group by/having clause
 select t.set, t.double from t where t.double < 999 group by t.short, t.bigint order by t.enum;
 select t.set, t.double from t where t.double < 999 group by short, bigint order by t.enum;
-select t.set, t.double from t where t.double < 999 group by t.short, t.bigint having clob_to_char(t.clob)='abc' order by t.enum;
-select t.set, t.double from t where t.double < 999 group by t.short, t.bigint having clob_to_char(clob)='abc' order by t.enum;
+select t.set, t.double from t where t.double < 999 group by t.short, t.bigint having cfile_to_char(t.clob)='abc' order by t.enum;
+select t.set, t.double from t where t.double < 999 group by t.short, t.bigint having cfile_to_char(clob)='abc' order by t.enum;
 
 drop table t;
 

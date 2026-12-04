@@ -10,7 +10,7 @@ create table t(
 	"string" string,
 	"timestamp" timestamp,
 	"enum" enum('a', 'b', 'c'),
-	"clob" clob,
+	"clob" cfile,
 	"set" set(varchar(100) collate iso88591_en_cs)
 );
 
@@ -30,7 +30,7 @@ insert into t("short", "bigint", "bit", "double", "string", "timestamp", "enum",
 
 
 --test: as select expressions
-prepare st from 'select t.enum, clob_to_char(t.clob), t. set from t;';
+prepare st from 'select t.enum, cfile_to_char(t.clob), t. set from t;';
 execute st;
 deallocate prepare st;
 
@@ -40,12 +40,12 @@ execute st using 100;
 deallocate prepare st;
 
 --test: in order by clause
-prepare st from 'select t.timestamp, clob_to_char(t.clob) from t where t.enum=? order by t.bit;';
+prepare st from 'select t.timestamp, cfile_to_char(t.clob) from t where t.enum=? order by t.bit;';
 execute st using 'a';
 deallocate prepare st;
 
 --test: in group by/having clause
-prepare st from 'select t.set, t.double from t where t.double < ? group by t.short, t.bigint having clob_to_char(t.clob)=? order by t.enum;';
+prepare st from 'select t.set, t.double from t where t.double < ? group by t.short, t.bigint having cfile_to_char(t.clob)=? order by t.enum;';
 execute st using 999, 'abc';
 deallocate prepare st;
 

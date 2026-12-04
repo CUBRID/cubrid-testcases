@@ -4,8 +4,8 @@ drop table if exists p_cont;
 create table p_cont(
 	col1 bit(20),
 	col2 bit varying, 
-	col3 blob,
-	col4 clob,
+	col3 bfile,
+	col4 cfile,
 	num int
 );
 
@@ -35,16 +35,16 @@ insert into p_cont values(B'1111', X'abc', X'19', 'mysql', 80);
 --test: pass constant bit/blob/clob values to the first param
 select col2, percentile_cont(B'1010') within group(order by num) from p_cont group by col2 order by 1, 2;
 select col2, col3, percentile_cont(X'1') within group(order by num) from p_cont group by col2 order by 1, 2;
-select col2, percentile_cont(bit_to_blob(X'1')) within group(order by num) from p_cont group by col2 order by 1, 2;
-select col2, percentile_cont(char_to_clob('0.5')) within group(order by num) from p_cont group by col2 order by 1, 2;
+select col2, percentile_cont(bit_to_bfile(X'1')) within group(order by num) from p_cont group by col2 order by 1, 2;
+select col2, percentile_cont(char_to_cfile('0.5')) within group(order by num) from p_cont group by col2 order by 1, 2;
 
 --test: pass bit/blob/clob type columns to the first param
 select col2, percentile_cont(col1) within group(order by num) from p_cont group by col2 order by 1, 2;
 select col2, percentile_cont(col2) within group(order by num) from p_cont group by col2 order by 1, 2;
 select col2, percentile_cont(col3) within group(order by num) from p_cont group by col2 order by 1, 2;
 select col2, percentile_cont(col4) within group(order by num) from p_cont group by col2 order by 1, 2;
-select col2, percentile_cont(blob_to_bit(col3)) within group(order by num) from p_cont group by col2 order by 1, 2;
-select col2, percentile_cont(clob_to_char(col4)) within group(order by num) from p_cont group by col2 order by 1, 2;
+select col2, percentile_cont(bfile_to_bit(col3)) within group(order by num) from p_cont group by col2 order by 1, 2;
+select col2, percentile_cont(cfile_to_char(col4)) within group(order by num) from p_cont group by col2 order by 1, 2;
 
 
 drop table p_cont;

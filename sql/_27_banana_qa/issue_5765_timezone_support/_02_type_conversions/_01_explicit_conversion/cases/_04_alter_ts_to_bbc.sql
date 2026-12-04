@@ -14,22 +14,22 @@ insert into tz_test values(4, timestampltz'2019-01-02 12:00:01 Asia/Tokyo', time
 --test: [er] cast ts column to bit/blob/clob types
 alter table tz_test modify ts bit(20);
 alter table tz_test modify ts bit varying(10);
-alter table tz_test modify ts blob;
-alter table tz_test modify ts clob;
+alter table tz_test modify ts bfile;
+alter table tz_test modify ts cfile;
 select * from tz_test order by 1;
 
 --test: [er] cast tsltz column to bit/blob/clob types
 alter table tz_test modify tsltz bit(20);
 alter table tz_test modify tsltz bit varying(10);
-alter table tz_test modify tsltz blob;
-alter table tz_test modify tsltz clob;
+alter table tz_test modify tsltz bfile;
+alter table tz_test modify tsltz cfile;
 select * from tz_test order by 1;
 
 --test: [er] cast tstz column to bit/blob/clob types
 alter table tz_test modify tstz bit(20);
 alter table tz_test modify tstz bit varying(10);
-alter table tz_test modify tstz blob;
-alter table tz_test modify tstz clob;
+alter table tz_test modify tstz bfile;
+alter table tz_test modify tstz cfile;
 select * from tz_test order by 1;
 
 

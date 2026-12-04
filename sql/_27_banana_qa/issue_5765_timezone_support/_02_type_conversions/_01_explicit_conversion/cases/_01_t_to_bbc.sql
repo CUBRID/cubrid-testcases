@@ -14,20 +14,20 @@ insert into tz_test values(4, datetimetz'2015-9-17 12:00:01 Asia/Tokyo', datetim
 --test: cast ts column to bit/blob/clob types
 select id, cast(ts as bit(20)) from tz_test order by 1;
 select id, cast(ts as bit varying) from tz_test order by 1;
-select id, blob_to_bit(cast(ts as blob)) from tz_test order by 1;
-select id, clob_to_char(cast(ts as clob)) from tz_test order by 1;
+select id, bfile_to_bit(cast(ts as bfile)) from tz_test order by 1;
+select id, cfile_to_char(cast(ts as cfile)) from tz_test order by 1;
 
 --test: cast tltz column to bit/blob/clob types
 select id, cast(tltz as bit(20)) from tz_test order by 1;
 select id, cast(tltz as bit varying) from tz_test order by 1;
-select id, blob_to_bit(cast(tltz as blob)) from tz_test order by 1;
-select id, clob_to_char(cast(tltz as clob)) from tz_test order by 1;
+select id, bfile_to_bit(cast(tltz as bfile)) from tz_test order by 1;
+select id, cfile_to_char(cast(tltz as cfile)) from tz_test order by 1;
 
 --test: cast ttz column to bit/blob/clob types
 select id, cast(ttz as bit(20)) from tz_test order by 1;
 select id, cast(ttz as bit varying) from tz_test order by 1;
-select id, blob_to_bit(cast(ttz as blob)) from tz_test order by 1;
-select id, clob_to_char(cast(ttz as clob)) from tz_test order by 1;
+select id, bfile_to_bit(cast(ttz as bfile)) from tz_test order by 1;
+select id, cfile_to_char(cast(ttz as cfile)) from tz_test order by 1;
 
 
 drop table tz_test;
