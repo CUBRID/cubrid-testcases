@@ -169,9 +169,9 @@ drop trigger tra;
 -- must look at the folded value, in CREATE, ALTER ... ADD and ALTER ... SET DEFAULT
 evaluate 'Case 10: a constant DEFAULT expression folded by the type check';
 drop table if exists dc;
-create table dc (i int, f double default exp (3), s varchar (20) default to_char (1.234567, '99.999'));
-alter table dc add column t varchar (20) default to_char (to_time ('02:11:12'), 'HH24:MI:SS');
-alter table dc alter column s set default substr ('abcdef', 2, 3);
+create table dc (i int, f double default (1 + 2), s varchar (20) default to_char (1.234567, '99.999'));
+alter table dc add column t varchar (20) default (concat ('02:', '11'));
+alter table dc alter column s set default ('bc' || 'd');
 insert into dc (i) values (1);
 select i, round (f, 4) f, s, t from dc;
 

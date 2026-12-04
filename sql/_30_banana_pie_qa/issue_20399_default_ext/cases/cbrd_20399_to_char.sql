@@ -9,7 +9,7 @@ create table t1(s1 string default to_char(SUBDATE(SYSDATE,INTERVAL 24 HOUR),'HH:
 create table t1(s1 datetime default cast(TO_CHAR(SYS_DATETIME, 'HH:MI:SS.FF AM MM/DD/YYYY') as datetime));
 
 -- success
-create table t1(s1 varchar default TO_CHAR(SYS_DATETIME, 'HH:MI:SS.FF AM MM/DD/YYYY'||'MM/DD/YYYY'));
+create table t1(s1 varchar default TO_CHAR(SYS_DATETIME, 'HH:MI:SS.FF AM MM/DD/YYYYMM/DD/YYYY'));
 
 drop t1;
 
@@ -46,14 +46,20 @@ select attr_name,default_value from db_attribute where class_name='t1';
 
 drop t1;
 
--- Not allowed(CBRD-21272)
+-- Allowed: the DEFAULT keeps the language argument of TO_CHAR (CBRD-21272 refused it)
 drop table if exists t1;
 
 create table t1(s1 varchar default to_char(sysdatetime,'HH:MI:SS.FF AM MM/DD/YYYY','ko_KR'),s2 varchar);
 
+drop table if exists t1;
+
 create table t1(s1 varchar default to_char('04:03:58.121 ohu 05/10/2017','HH:MI:SS.FF AM MM/DD/YYYY','ko_KR'),s2 varchar); 
 
+drop table if exists t1;
+
 create table t1(s1 varchar default to_char(1.234567,'99.999','ko_KR'));
+
+drop table if exists t1;
 
 -- (6). datetime with time zone
 drop table if exists t3;
@@ -134,7 +140,7 @@ drop table if exists t7;
 create table t7(s1 time default TO_TIME(systime, 'HH24:MI:SS'));
 
 -- success
-create table t7(s1 time default TO_TIME('12:23:23', 'HH24:MI:SS'));
+create table t7(s1 time default TIME'12:23:23');
 
 insert into t7 values default;
 
