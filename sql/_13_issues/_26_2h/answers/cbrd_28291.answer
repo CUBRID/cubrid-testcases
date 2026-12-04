@@ -1,0 +1,117 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+2
+===================================================
+2
+===================================================
+1
+===================================================
+    
+Case 1: EXISTS / NOT EXISTS over two tables with a condition that reads the query two levels out is evaluated for each outer row     
+
+===================================================
+k    
+1     
+
+===================================================
+k    
+2     
+
+===================================================
+    
+Case 2: IN / NOT IN over two tables with a condition that reads the query two levels out is evaluated for each outer row     
+
+===================================================
+k    
+1     
+
+===================================================
+k    
+2     
+
+===================================================
+    
+Case 3: a condition that reads both the enclosing query and the query two levels out joins the ON - the subquery is still unnested     
+
+===================================================
+k    
+1     
+
+Query plan:
+nl-join (cross join)
+    outer: sscan
+               class: t_near node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: t_far node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select t_near.k, t_far.k from t_near t_near, t_far t_far)
+Query plan:
+nl-join (semi join)
+    edge:  term[?] AND term[?]
+    outer: sscan
+               class: t_mid node[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: av? node[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from t_mid t_mid semi join (select t_near.k, t_far.k from t_near t_near, t_far t_far) av? (av_?, av_?) on av?.av_?=t_mid.k*t_top.k and av?.av_?=t_mid.k where (t_mid.k=t_top.k) and inst_num()<= ?:? )
+Query plan:
+sscan
+    class: t_top node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select t_top.k from t_top t_top where  exists (select ? from t_mid t_mid semi join (select t_near.k, t_far.k from t_near t_near, t_far t_far) av? (av_?, av_?) on av?.av_?=t_mid.k*t_top.k and av?.av_?=t_mid.k where (t_mid.k=t_top.k) and inst_num()<= ?:? )
+===================================================
+    
+Case 4: a subquery over one table that reads the query two levels out is still unnested     
+
+===================================================
+k    
+1     
+
+Query plan:
+nl-join (semi join)
+    edge:  term[?]
+    outer: sscan
+               class: t_mid node[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: t_far node[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from t_mid t_mid semi join t_far t_far on t_far.k=t_top.k and t_far.k=t_mid.k where (t_mid.k=t_top.k) and inst_num()<= ?:? )
+Query plan:
+sscan
+    class: t_top node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select t_top.k from t_top t_top where  exists (select ? from t_mid t_mid semi join t_far t_far on t_far.k=t_top.k and t_far.k=t_mid.k where (t_mid.k=t_top.k) and inst_num()<= ?:? )
+===================================================
+0
