@@ -8,6 +8,12 @@
  *  function answers as 11.4 does - its argument values in the bound type, the error of the argument at a row,
  *  no row when the table has no row. Each case binds the values through PREPARE and EXECUTE USING.
  *
+ *  Type checking types MAX, FIRST_VALUE, a derived table column and a scalar subquery over that sum as strings,
+ *  so a string function over them was given a number or a date: CONCAT raised an error or returned NULL, LENGTH
+ *  returned 0, and NVL, IFNULL and COALESCE raised a coerce error. They now read the value as a string, as they
+ *  read the sum written directly. An IN subquery unnested into a semi join computed its select list before its
+ *  WHERE and raised the error of a row the WHERE drops; the WHERE is now evaluated first.
+ *
  *  Coverage:
  *    Case 1:  over a table without rows MAX, FIRST_VALUE and LAG return no row for a BIT, a number and a collection
  *    Case 2:  MAX and MIN over rows raise the error of the argument for a BIT
@@ -20,6 +26,10 @@
  *    Case 9:  the analytic value read by a derived table, a scalar subquery, UNION ALL and DISTINCT
  *    Case 10: one prepared statement executed with a string, a number, a BIT, a string and a date in turn
  *    Case 11: statements that ran before the fix keep their answers
+ *    Case 12: string functions over MAX, MAX OVER and FIRST_VALUE read the value as a string
+ *    Case 13: NVL, IFNULL, COALESCE and NVL2 return the value as a string
+ *    Case 14: a derived table column and a scalar subquery read as a string by CONCAT and LENGTH
+ *    Case 15: an IN, = ANY or NOT IN subquery computes its select list only on the rows its WHERE keeps
  */
 drop table if exists t_str;
 create table t_str (id int, s varchar(20));
@@ -145,5 +155,54 @@ prepare q_keep from 'select x.id, typeof(x.hi), cast(x.hi as varchar(40)), x.cat
 execute q_keep using 1, 1, 'b';
 execute q_keep using null, null, null;
 deallocate prepare q_keep;
+
+
+evaluate 'Case 12: string functions over MAX, MAX OVER and FIRST_VALUE read the value as a string; result = 30, 3x, 3-0, 0003, 3, 0, 1, 3, 3 and the same over the date';
+prepare q_str_agg from 'select concat(max(t.s + ?), 0), max(t.s + ?) || ''x'', concat_ws(''-'', max(t.s + ?), 0), lpad(max(t.s + ?), 4, 0), replace(max(t.s + ?), 0, 1), instr(max(t.s + ?), 0), length(max(t.s + ?)), substr(max(t.s + ?), 1, 2), upper(max(t.s + ?)) from t_str t';
+execute q_str_agg using 1, 1, 1, 1, 1, 1, 1, 1, 1;
+execute q_str_agg using date'2024-01-01', date'2024-01-01', date'2024-01-01', date'2024-01-01', date'2024-01-01', date'2024-01-01', date'2024-01-01', date'2024-01-01', date'2024-01-01';
+deallocate prepare q_str_agg;
+prepare q_str_win from 'select concat(max(t.s + ?) over (), 0), length(max(t.s + ?) over ()), lpad(first_value(t.s + ?) over (order by t.id desc), 4, 0), concat(first_value(t.s + ?) over (order by t.id desc), ''x''), length(first_value(t.s + ?) over (order by t.id desc)) from t_str t where t.id = 2';
+execute q_str_win using 1, 1, 1, 1, 1;
+execute q_str_win using date'2024-01-01', date'2024-01-01', date'2024-01-01', date'2024-01-01', date'2024-01-01';
+deallocate prepare q_str_win;
+
+
+evaluate 'Case 13: NVL, IFNULL, COALESCE and NVL2 return the value as a string; result = 3, 0, 3, 3, 3 and the same over the date';
+prepare q_nvl from 'select coalesce(max(t.s + ?), 0), coalesce(0, max(t.s + ?)), nvl(max(t.s + ?), 0), ifnull(max(t.s + ?), 0), nvl2(max(t.s + ?), max(t.s + ?), 0) from t_str t';
+execute q_nvl using 1, 1, 1, 1, 1, 1;
+execute q_nvl using date'2024-01-01', date'2024-01-01', date'2024-01-01', date'2024-01-01', date'2024-01-01', date'2024-01-01';
+deallocate prepare q_nvl;
+prepare q_nvl_win from 'select coalesce(first_value(t.s + ?) over (order by t.id desc), 0), nvl(max(t.s + ?) over (), 0), ifnull(first_value(t.s + ?) over (order by t.id desc), 0) from t_str t where t.id = 2';
+execute q_nvl_win using 1, 1, 1;
+execute q_nvl_win using date'2024-01-01', date'2024-01-01', date'2024-01-01';
+deallocate prepare q_nvl_win;
+
+
+evaluate 'Case 14: a derived table column and a scalar subquery read as a string; result = 30 and 1, 30 and 1';
+-- the inner derived table has ORDER BY and LIMIT, so it stays a derived table and CONCAT reads its column
+prepare q_derived_str from 'select concat(x.c, 0), length(x.c) from (select t.id, t.s + ? c from t_str t order by t.id limit 10) x where x.id = 2';
+execute q_derived_str using 1;
+deallocate prepare q_derived_str;
+prepare q_scalar_str from 'select concat((select max(t.s + ?) from t_str t), 0), length((select t.s + ? from t_str t where t.id = 2)) from db_root';
+execute q_scalar_str using 1, 1;
+deallocate prepare q_scalar_str;
+
+
+evaluate 'Case 15: an IN subquery computes its select list only on the rows its WHERE keeps; result = 0 rows, 0 rows, 1 and 2, 1, error';
+-- each subquery is unnested into a semi or anti join; its WHERE drops the rows whose select list raises
+prepare q_in_empty from 'select t2.id from t_str t2 where t2.s in (select t.s + ? from t_str t where t.id < 0)';
+execute q_in_empty using X'80';
+deallocate prepare q_in_empty;
+prepare q_any_empty from 'select t2.id from t_str t2 where t2.s = any (select t.s + ? from t_str t where t.id < 0)';
+execute q_any_empty using X'80';
+deallocate prepare q_any_empty;
+prepare q_not_in_empty from 'select t2.id from t_str t2 where t2.s not in (select t.s + ? from t_str t where t.id < 0) order by t2.id';
+execute q_not_in_empty using X'80';
+deallocate prepare q_not_in_empty;
+select t2.id from t_str t2 where t2.id in (select 1 / (t.id - 1) from t_str t where t.id > 1);
+prepare q_in_rows from 'select t2.id from t_str t2 where t2.s in (select t.s + ? from t_str t)';
+execute q_in_rows using X'80';
+deallocate prepare q_in_rows;
 
 drop table t_str;
