@@ -1,0 +1,153 @@
+===================================================
+    
+Case 1: a SET of integers prints in braces with comma and space     
+
+===================================================
+collection_to_string(set{1, 2, 3})    
+{1, 2, 3}     
+
+===================================================
+    
+Case 2: a NULL argument returns NULL     
+
+===================================================
+collection_to_string(null)    
+null     
+
+===================================================
+    
+Case 3: an integer or a string argument fails with a type error     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+    
+Case 4: string elements are quoted and a SET prints them sorted     
+
+===================================================
+collection_to_string(set{'Seoul', 'Busan'})    
+{'Busan', 'Seoul'}     
+
+===================================================
+    
+Case 5: an empty SET prints braces and a NULL element prints NULL     
+
+===================================================
+collection_to_string(set{})    
+{}     
+
+===================================================
+collection_to_string({1, null, 3})    
+{1, NULL, 3}     
+
+===================================================
+    
+Case 6: a MULTISET keeps duplicates and a SEQUENCE keeps its order     
+
+===================================================
+collection_to_string(multiset{1, 1, 2})    
+{1, 1, 2}     
+
+===================================================
+collection_to_string({3, 1, 2})    
+{3, 1, 2}     
+
+===================================================
+    
+Case 7: a SEQUENCE of 12 elements prints all 12     
+
+===================================================
+collection_to_string({1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12})    
+{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+    
+Case 8: the same collections read from table columns print the same     
+
+===================================================
+id    collection_to_string(s)    collection_to_string(m)    collection_to_string(q)    
+1     {'Busan', 'Seoul'}     {1, 1, 2}     {3, 1, 2}     
+2     {}     {1, 2, 3}     {1, NULL, 3}     
+3     null     null     {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}     
+
+===================================================
+    
+Case 9: the result type is VARCHAR; result = STRING     
+
+===================================================
+0
+===================================================
+0
+===================================================
+attr_name    data_type    prec    
+c     STRING     1073741823     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 10: RANGE partitions print their bounds with NULL for the open end     
+
+===================================================
+table_name    partition_name    partition_method    partition_description    
+t_range     p_high     RANGE     {100, NULL}     
+t_range     p_low     RANGE     {NULL, 100}     
+
+===================================================
+    
+Case 11: LIST partitions print their quoted values in definition order     
+
+===================================================
+table_name    partition_name    partition_method    partition_description    
+t_list     p_north     LIST     {'Pyongyang'}     
+t_list     p_south     LIST     {'Seoul', 'Busan'}     
+
+===================================================
+    
+Case 12: HASH partitions print NULL     
+
+===================================================
+table_name    partition_name    partition_method    partition_description    
+t_hash     p0     HASH     null     
+t_hash     p1     HASH     null     
+
+===================================================
+    
+Case 13: partition_description is a VARCHAR column; result = STRING     
+
+===================================================
+attr_name    data_type    prec    
+partition_description     STRING     1073741823     
+
+===================================================
+    
+Case 14: a PL/CSQL function that calls COLLECTION_TO_STRING compiles; result = NULL     
+
+===================================================
+0
+===================================================
+f_coll_to_string()    
+null     
+
+===================================================
+0
+===================================================
+0
