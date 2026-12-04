@@ -3,31 +3,31 @@ drop table if exists vc_tb2;
 drop vclass if exists vtb1;
 drop vclass if exists vtb2;
 
-create table vc_tb1(a int, b blob,c clob);
+create table vc_tb1(a int, b bfile,c cfile);
 
-insert into vc_tb1 values (1, bit_to_blob(B'10010'), char_to_clob('1abcdef'));
+insert into vc_tb1 values (1, bit_to_bfile(B'10010'), char_to_cfile('1abcdef'));
 
-insert into vc_tb1 values (2, bit_to_blob(B'10011'), char_to_clob('2cefabc'));
+insert into vc_tb1 values (2, bit_to_bfile(B'10011'), char_to_cfile('2cefabc'));
 
-create table vc_tb2(a int, b blob,c clob);
+create table vc_tb2(a int, b bfile,c cfile);
 
-insert into vc_tb2 values (1, bit_to_blob(B'10010'), char_to_clob('1abcdef'));
+insert into vc_tb2 values (1, bit_to_bfile(B'10010'), char_to_cfile('1abcdef'));
 
-insert into vc_tb2 values (4, bit_to_blob(B'10011'), char_to_clob('4cefabc'));
+insert into vc_tb2 values (4, bit_to_bfile(B'10011'), char_to_cfile('4cefabc'));
 
 create vclass vtb1(
 a int,
-b blob,
-c clob
+b bfile,
+c cfile
 ) as select * from vc_tb1 where a>=1 union select * from vc_tb2 where a<=4;
 
 create vclass vtb2(
 a int,
-b blob,
-c clob
+b bfile,
+c cfile
 ) as select * from vc_tb1 where a>=1 union all select * from vc_tb2 where a<4;
 
-WITH cte_i36m AS (select a,blob_to_bit(b),clob_to_char(c) from vtb1 order by 1) select * from cte_i36m order by 1,2,3;
+WITH cte_i36m AS (select a,bfile_to_bit(b),cfile_to_char(c) from vtb1 order by 1) select * from cte_i36m order by 1,2,3;
 
 drop table if exists t21;
 drop table if exists t22;

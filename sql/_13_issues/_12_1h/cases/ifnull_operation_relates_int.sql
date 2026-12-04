@@ -56,7 +56,7 @@ create table varchar_table(a char(10), dummy int);
 insert into varchar_table values('1', 1);
 insert into varchar_table(dummy) values(2);
 
-create table clob_table(a clob, dummy int);
+create table clob_table(a cfile, dummy int);
 insert into clob_table values('1', 1);
 insert into clob_table(dummy) values(2);
 

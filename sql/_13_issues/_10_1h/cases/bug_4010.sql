@@ -6,8 +6,8 @@ select if(typeof(cast(1 as double)) = 'double', 'ok', 'nok');
 select if(typeof(cast(1 as monetary)) = 'monetary', 'ok', 'nok');
 
 --- blob/clob
-select if(typeof(char_to_blob('a')) = 'blob', 'ok', 'nok');
-select if(typeof(char_to_clob('a')) = 'clob', 'ok', 'nok');
+select if(typeof(char_to_bfile('a')) = 'bfile', 'ok', 'nok');
+select if(typeof(char_to_cfile('a')) = 'cfile', 'ok', 'nok');
 
 -- sequence
 select if(typeof({1}) = 'sequence', 'ok', 'nok');

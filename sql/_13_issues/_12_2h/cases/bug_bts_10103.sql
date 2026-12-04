@@ -3,7 +3,7 @@
 
 drop table if exists foo;
 
-create table foo(a int, b clob);
+create table foo(a int, b cfile);
 insert into foo values(1, '1');
 
 --core dumped
