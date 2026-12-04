@@ -7,6 +7,6 @@ select cast(e1 as char(10)) from t1 order by 1;
 select cast(e1 as varchar) from t1 order by 1;
 select cast(e1 as bit(16)) from t1 where e1=3 order by 1;
 select cast(e1 as bit varying) from t1 where e1=4 order by 1;
-select cast(cast(e1 as clob) as varchar) from t1 order by 1;
+select cast(cast(e1 as cfile) as varchar) from t1 order by 1;
 
 drop table t1;

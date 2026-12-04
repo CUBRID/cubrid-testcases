@@ -1,5 +1,5 @@
 --conversion from string types to enum
-create table t1(s1 char(5), s2 varchar, s3 clob);
+create table t1(s1 char(5), s2 varchar, s3 cfile);
 insert into t1 values('char1', 'string1', 'clob1'), ('char2', 'string2', 'clob2'), ('char3', 'string3', 'clob3');
 
 create table t2(e1 enum('char1', 'char2', 'char3'), e2 enum('string1', 'string2', 'string3'), e3 enum('clob1', 'clob2', 'clob3'));
