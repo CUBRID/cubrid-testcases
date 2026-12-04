@@ -76,7 +76,7 @@ select if (count(*) = 2, 'ok', 'nok') from action2;
 
 
 --TEST: inner join, 6 rows updated
-update md_clob2 as m2 inner join (select id1, trim(substr(cfile_to_char(col2), 1, 6)) as col2 from md_clob1 where left(col2, 3) = 'abc') m1 on left(m1.col2, 3)=left(cfile_to_char(m2.col1), 3) set m2.id2=m1.id1;
+update md_clob2 as m2 inner join (select id1, trim(substr(cfile_to_char(col2), 1, 6)) as col2 from md_clob1 where left(cfile_to_char(col2), 3) = 'abc') m1 on left(m1.col2, 3)=left(cfile_to_char(m2.col1), 3) set m2.id2=m1.id1;
 commit;
 --TEST: check update result
 select if (id2 in (66666.66666, 33333.33333), 'ok', 'nok') from md_clob2 where left(cfile_to_char(col1), 3)='abc';

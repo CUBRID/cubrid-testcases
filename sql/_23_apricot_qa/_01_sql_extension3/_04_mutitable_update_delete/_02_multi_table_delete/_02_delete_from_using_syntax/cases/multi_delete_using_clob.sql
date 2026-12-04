@@ -30,7 +30,7 @@ select if (count(*) = 10, 'ok', 'nok') from md_clob2;
 
 
 --TEST: inner join, 3 rows deleted
-delete from m2 using md_clob2 as m2 inner join (select id1, trim(substr(cfile_to_char(col2), 1, 6)) as col2 from md_clob1 where left(col2, 3) = 'abc') m1 on left(m1.col2, 3)=left(cfile_to_char(m2.col1), 3);
+delete from m2 using md_clob2 as m2 inner join (select id1, trim(substr(cfile_to_char(col2), 1, 6)) as col2 from md_clob1 where left(cfile_to_char(col2), 3) = 'abc') m1 on left(m1.col2, 3)=left(cfile_to_char(m2.col1), 3);
 select if (count(*) = 6, 'ok', 'nok') from md_clob1;
 select if (count(*) = 7, 'ok', 'nok') from md_clob2;
 

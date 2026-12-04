@@ -15,7 +15,7 @@ select if(cfile_to_char(col1)='updated2', 'ok', 'nok') from t2 where id2=2 order
 
 
 select t1.id1, cfile_to_char(t1.col2), t2.id2, cfile_to_char(t2.col1) from t1 right join t2 on t1.id1=t2.id2 order by 1, 2, 3, 4;
-update t1 right outer join t2 on t2.id2=t1.id1 set t1.col2=char_to_cfile(t2.col1), t2.id2=t1.id1+10;
+update t1 right outer join t2 on t2.id2=t1.id1 set t1.col2=char_to_cfile(cfile_to_char(t2.col1)), t2.id2=t1.id1+10;
 select id1, cfile_to_char(col2) from t1 order by 1;
 select id2, cfile_to_char(col1) from t2 order by 1;
 
