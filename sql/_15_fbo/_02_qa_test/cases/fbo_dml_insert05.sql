@@ -1,6 +1,6 @@
 --1. insert unmatched types into blob column
 
-create table insert5_tb (a int auto_increment, b blob);
+create table insert5_tb (a int auto_increment, b bfile);
 
 --insert char type into blob column
 --error
@@ -57,7 +57,7 @@ drop table insert5_tb;
 
 --2. insert unmatched types into clob column
 
-create table insert5_tb (a int auto_increment, b clob);
+create table insert5_tb (a int auto_increment, b cfile);
 
 --insert char type into clob column
 --error
@@ -114,7 +114,7 @@ drop table insert5_tb;
 
 --3. insert null/empty string/space/nothing into blob/clob column
 
-create table insert5_tb (a int, b blob, c clob);
+create table insert5_tb (a int, b bfile, c cfile);
 insert into insert5_tb values(1, null, null);
 --error
 --insert into insert5_tb values(2, "", "");
@@ -126,7 +126,7 @@ insert into insert5_tb values(2, '', '');
 insert into insert5_tb values(2, ' ', ' ');
 insert into insert5_tb (a) values (4);
 
-select a,blob_to_bit(b),clob_to_char(c) from insert5_tb order by 1, 2, 3;
+select a,bfile_to_bit(b),cfile_to_char(c) from insert5_tb order by 1, 2, 3;
 
 delete from insert5_tb;
 drop table insert5_tb;
