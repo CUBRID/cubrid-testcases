@@ -243,7 +243,7 @@ show trace;
 
 evaluate '28. Table scan with large BLOB/CLOB columns (should work) -> row by row';
 drop table if exists large_tbl;
-create table large_tbl (id int, data_blob BLOB, data_clob CLOB, dumy char(2048));
+create table large_tbl (id int, data_blob BFILE, data_clob CFILE, dumy char(2048));
 insert into large_tbl select rownum, X'0102030405060708090A' || repeat('FF', 1024), repeat('A', 10240),'' from db_class a, db_class b limit 300;
 
 select count(*) from large_tbl where id > 0;
