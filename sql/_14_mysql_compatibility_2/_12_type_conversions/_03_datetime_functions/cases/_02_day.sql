@@ -18,8 +18,8 @@ varbit_col bit varying (255),
 set_col set(integer),
 sequence_col sequence(integer),
 multiset_col multiset(integer, varchar(255)),
-blob_col blob,
-clob_col clob
+blob_col bfile,
+clob_col cfile
 );
 
 insert into alltypes values(12345, 123.45, 1003.367, 123, date'2010-01-01', time'12:34:56', timestamp'2010-01-01 12:34:56 am', datetime'2010-01-01 12:34:56.123 am',1000, 123456.7890, '2010-02-02', '2010-02-02 12:00:00 am' ,N'14:00:34 am', N'2010-03-03 09:06:03.456 am', b'01010101', b'111111111', {1,2,3,4,5} , {6,7,8,9}, {0,'a','b','c',13,14,15}, '123', '123');
