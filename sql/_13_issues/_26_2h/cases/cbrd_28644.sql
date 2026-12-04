@@ -9,7 +9,8 @@
  *
  *  Coverage:
  *    Case 1: UNION ALL of two empty operands, in the select list, GROUP BY and COUNT(*) (an error before the fix)
- *    Case 2: UNION, INTERSECT and EXCEPT of empty operands (an error before the fix for UNION)
+ *    Case 2: UNION, INTERSECT and EXCEPT of empty operands, and INTERSECT and EXCEPT whose operands are both
+ *            empty (an error before the fix for UNION and for both operands empty)
  *    Case 3: one operand empty, the rows of the other one
  *    Case 4: the derived table joined, in a view (its stored text read back), in a CTE and in a scalar subquery
  */
@@ -29,6 +30,8 @@ evaluate 'Case 2: UNION, INTERSECT and EXCEPT of empty operands';
 select k0 from (select c0 k0 from t_28644 where false union select c0 k0 from t_28644 where 1 = 2) u;
 select k0 from (select c0 k0 from t_28644 where false intersect select c0 k0 from t_28644) u;
 select k0 from (select c0 k0 from t_28644 where false except select c0 k0 from t_28644) u;
+select k0 from (select c0 k0 from t_28644 where false intersect select c0 k0 from t_28644 where false) u;
+select k0 from (select c0 k0 from t_28644 where false except select c0 k0 from t_28644 where 1 = 2) u;
 
 evaluate 'Case 3: one operand empty';
 select k0 from (select c0 k0 from t_28644 where false union all select c0 k0 from t_28644) u order by 1;
