@@ -125,7 +125,7 @@ select partition_name, table_rows, avg_row_length, data_length, data_free from i
 evaluate 'Case 17: the four estimate functions return BIGINT';
 drop table if exists t_est_type;
 create table t_est_type as select estimated_table_rows ('u_est.t_est') as rows_est, estimated_avg_row_length ('u_est.t_est') as avg_est, estimated_data_length ('u_est.t_est') as length_est, estimated_data_free ('u_est.t_est') as free_est;
-select attr_name, data_type from db_attribute where class_name = 't_est_type' order by attr_name;
+select attr_name, data_type from db_attribute where class_name = 't_est_type' and owner_name = 'DBA' order by attr_name;
 
 drop table t_est_type;
 drop view u_est.v_est;
