@@ -1,0 +1,350 @@
+===================================================
+0
+===================================================
+0
+===================================================
+100000
+===================================================
+0
+===================================================
+7
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: GROUP BY over a parallel heap scan; result = parallel(0)     
+
+===================================================
+g    count(*)    sum(v)    
+0     14285     714264285     
+1     14286     714278571     
+2     14286     714292857     
+3     14286     714307143     
+4     14286     714321429     
+5     14286     714335715     
+6     14285     714250000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.r?_pq)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.r?_pq].g, count(*), sum([dba.r?_pq].v) from [dba.r?_pq] [dba.r?_pq] group by [dba.r?_pq].g
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.r?_pq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+g    count(*)    sum(v)    
+0     14285     714264285     
+1     14286     714278571     
+2     14286     714292857     
+3     14286     714307143     
+4     14286     714321429     
+5     14286     714335715     
+6     14285     714250000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.r?_pq)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.r?_pq].g, count(*), sum([dba.r?_pq].v) from [dba.r?_pq] [dba.r?_pq] group by [dba.r?_pq].g
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.r?_pq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 2: hash join whose r28583_pq input is scanned in parallel, and GROUP BY; result = parallel(0)     
+
+===================================================
+name    count(*)    sum(q.v)    
+g0     10000     649985000     
+g1     10000     649995000     
+g2     10000     650005000     
+g3     10000     650015000     
+g4     10000     650025000     
+g5     10000     650035000     
+g6     10000     649975000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    HASH JOIN (inner join)
+      TABLE SCAN (q)
+      TABLE SCAN (p)
+
+  rewritten query: select /*+ USE_HASH PARALLEL(?) */ p.[name], count(*), sum(q.v) from [dba.r?_pq] q, [dba.r?_pg] p where q.g=p.g and (q.v> ?:? ) group by p.[name]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.r?_pq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.r?_pg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+name    count(*)    sum(q.v)    
+g0     10000     649985000     
+g1     10000     649995000     
+g2     10000     650005000     
+g3     10000     650015000     
+g4     10000     650025000     
+g5     10000     650035000     
+g6     10000     649975000     
+
+===================================================
+    
+Case 3: INSERT of the rows of a GROUP BY over a parallel heap scan; result = parallel(0)     
+
+===================================================
+7
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.r?_pq)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.r?_pq].g, count(*), sum([dba.r?_pq].v) from [dba.r?_pq] [dba.r?_pq] where ([dba.r?_pq].id> ?:? ) group by [dba.r?_pq].g
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.r?_pq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+g    c    s    
+0     11428     685685714     
+1     11428     685697142     
+2     11429     685728571     
+3     11429     685740000     
+4     11429     685751429     
+5     11429     685762858     
+6     11428     685674286     
+
+===================================================
+g    count(*)    sum(v)    
+0     11428     685685714     
+1     11428     685697142     
+2     11429     685728571     
+3     11429     685740000     
+4     11429     685751429     
+5     11429     685762858     
+6     11428     685674286     
+
+===================================================
+    
+Case 4: UPDATE of r28583_pq whose uncorrelated subquery scans r28583_pq in parallel; result = parallel(0)     
+
+===================================================
+10
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.r?_pq)
+
+  rewritten query: (select /*+ PARALLEL(?) */ max([dba.r?_pq].id)-? from [dba.r?_pq] [dba.r?_pq] where [dba.r?_pq].g= ?:? )
+
+  INDEX SCAN (dba.r?_pq.pk_r?_pq_id) (key range: ([dba.r?_pq].id>(select /*+ PARALLEL(?) */ max([dba.r?_pq].id)-? from [dba.r?_pq] [dba.r?_pq] where [dba.r?_pq].g= ?:? )))
+
+  rewritten query: select [dba.r?_pq],class [dba.r?_pq],[dba.r?_pq].v+? as [r?_pq.v] from [dba.r?_pq] [dba.r?_pq] where ([dba.r?_pq].id>(select /*+ PARALLEL(?) */ max([dba.r?_pq].id)-? from [dba.r?_pq] [dba.r?_pq] where [dba.r?_pq].g= ?:? )) and [dba.r?_pq].g= ?:? 
+
+
+Trace Statistics:
+  UPDATE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.r?_pq.pk_r?_pq_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.r?_pq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
+
+===================================================
+0
+===================================================
+id    g    v    
+99922     4     99922     
+99923     5     99923     
+99929     4     99929     
+99930     5     99930     
+99936     4     99936     
+99937     5     99939     
+99943     4     99943     
+99944     5     99946     
+99950     4     99950     
+99951     5     99953     
+99957     4     99957     
+99958     5     99960     
+99964     4     99964     
+99965     5     99967     
+99971     4     99971     
+99972     5     99974     
+99978     4     99978     
+99979     5     99981     
+99985     4     99985     
+99986     5     99988     
+99992     4     99992     
+99993     5     99995     
+99999     4     99999     
+100000     5     100002     
+
+===================================================
+0
+===================================================
+10
+===================================================
+id    g    v    
+99922     4     99922     
+99923     5     99923     
+99929     4     99929     
+99930     5     99930     
+99936     4     99936     
+99937     5     99939     
+99943     4     99943     
+99944     5     99946     
+99950     4     99950     
+99951     5     99953     
+99957     4     99957     
+99958     5     99960     
+99964     4     99964     
+99965     5     99967     
+99971     4     99971     
+99972     5     99974     
+99978     4     99978     
+99979     5     99981     
+99985     4     99985     
+99986     5     99988     
+99992     4     99992     
+99993     5     99995     
+99999     4     99999     
+100000     5     100002     
+
+===================================================
+0
+===================================================
+    
+Case 5: an UPDATE shaped like that of Case 4 runs twice, the second time from the plan cache, and once with recompile; result = recompile     
+
+===================================================
+10
+===================================================
+0
+===================================================
+0
+===================================================
+10
+===================================================
+trace    
+
+Trace Statistics:
+  UPDATE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.r?_pq.pk_r?_pq_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.r?_pq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
+
+===================================================
+id    g    v    
+99922     4     99922     
+99923     5     99923     
+99929     4     99929     
+99930     5     99930     
+99936     4     99936     
+99937     5     99940     
+99943     4     99943     
+99944     5     99947     
+99950     4     99950     
+99951     5     99954     
+99957     4     99957     
+99958     5     99961     
+99964     4     99964     
+99965     5     99968     
+99971     4     99971     
+99972     5     99975     
+99978     4     99978     
+99979     5     99982     
+99985     4     99985     
+99986     5     99989     
+99992     4     99992     
+99993     5     99996     
+99999     4     99999     
+100000     5     100003     
+
+===================================================
+0
+===================================================
+10
+===================================================
+id    g    v    
+99922     4     99922     
+99923     5     99923     
+99929     4     99929     
+99930     5     99930     
+99936     4     99936     
+99937     5     99940     
+99943     4     99943     
+99944     5     99947     
+99950     4     99950     
+99951     5     99954     
+99957     4     99957     
+99958     5     99961     
+99964     4     99964     
+99965     5     99968     
+99971     4     99971     
+99972     5     99975     
+99978     4     99978     
+99979     5     99982     
+99985     4     99985     
+99986     5     99989     
+99992     4     99992     
+99993     5     99996     
+99999     4     99999     
+100000     5     100003     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
