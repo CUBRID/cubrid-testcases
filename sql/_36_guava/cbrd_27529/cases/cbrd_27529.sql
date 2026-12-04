@@ -37,10 +37,13 @@
  *    Case 21:  PX hash join: a hash join input's term reads a subquery of the enclosing block, whose hash the workers
  *              borrow from the leader, and the same statement run again after the subquery's table changes gives the
  *              counts of NO_HASH_LOOKUP
+ *    Case 22:  PX merge join: each input, scanned in parallel, has a term that reads its own subquery of the enclosing
+ *              block, and the same statement run again after the subquery tables change gives the counts of
+ *              NO_HASH_LOOKUP
  */
 
 -- PREPARE TEST
-drop table if exists ta, tb, tc, td, te, po, pl, ps;
+drop table if exists ta, tb, tc, td, te, po, pl, ps, mo, ml, ms1, ms2;
 create table ta (id int, ca int, cb bigint, cc numeric(10,2), cd double, ce char(10), cf varchar(20),
                  cg varchar(20) collate utf8_en_ci, ch varchar(20), ci datetime, cj date);
 create table tb (k varchar(10), ca int, cb bigint, cc numeric(12,3), cd double, ce char(10), cf varchar(20),
@@ -400,6 +403,31 @@ delete from ps where c > 1;
 select /*+ use_hash parallel(4) */ count (*) from po, pl where po.k = pl.k and po.c not in (select ps.c from ps) and pl.c not in (select ps.c from ps);
 select /*+ use_hash parallel(4) */ count (*) from po, pl where po.k = pl.k and po.c not in (select /*+ NO_HASH_LOOKUP */ ps.c from ps) and pl.c not in (select /*+ NO_HASH_LOOKUP */ ps.c from ps);
 drop table po, pl, ps;
+
+evaluate 'Case 22: PX merge join: each input, scanned in parallel, has a term that reads its own subquery of the enclosing block, and the same statement run again after the subquery tables change gives the counts of NO_HASH_LOOKUP';
+
+-- the inputs of a merge join are blocks of their own that share the enclosing block; mo and ml as po and pl of Case 21
+-- ms1 and ms2 allow NULL, so that NOT IN stays a filter on each input; no trace, whose worker counts vary from run to run
+create table mo (id int, k int, c int, pad char(200));
+create table ml (k int, c int, pad char(200));
+create table ms1 (c int);
+create table ms2 (c int);
+insert into mo select rownum, rownum mod 1000, rownum mod 50, 'x' from db_class a, db_class b, db_class c limit 20000;
+insert into ml select rownum, rownum mod 50, 'y' from db_class a, db_class b, db_class c limit 20000;
+insert into ms1 values (1), (2), (3);
+insert into ms2 values (4), (5);
+update statistics on mo, ml, ms1, ms2 with fullscan;
+
+select /*+ use_merge parallel(4) */ count (*) from mo, ml where mo.k = ml.k and mo.c not in (select ms1.c from ms1) and ml.c not in (select ms2.c from ms2);
+select /*+ use_merge parallel(4) */ count (*) from mo, ml where mo.k = ml.k and mo.c not in (select /*+ NO_HASH_LOOKUP */ ms1.c from ms1) and ml.c not in (select /*+ NO_HASH_LOOKUP */ ms2.c from ms2);
+insert into ms1 values (6), (7);
+insert into ms2 values (8);
+select /*+ use_merge parallel(4) */ count (*) from mo, ml where mo.k = ml.k and mo.c not in (select ms1.c from ms1) and ml.c not in (select ms2.c from ms2);
+select /*+ use_merge parallel(4) */ count (*) from mo, ml where mo.k = ml.k and mo.c not in (select /*+ NO_HASH_LOOKUP */ ms1.c from ms1) and ml.c not in (select /*+ NO_HASH_LOOKUP */ ms2.c from ms2);
+delete from ms1 where c > 1;
+select /*+ use_merge parallel(4) */ count (*) from mo, ml where mo.k = ml.k and mo.c not in (select ms1.c from ms1) and ml.c not in (select ms2.c from ms2);
+select /*+ use_merge parallel(4) */ count (*) from mo, ml where mo.k = ml.k and mo.c not in (select /*+ NO_HASH_LOOKUP */ ms1.c from ms1) and ml.c not in (select /*+ NO_HASH_LOOKUP */ ms2.c from ms2);
+drop table mo, ml, ms1, ms2;
 
 -- CLEAN UP
 drop table ta, tb;
