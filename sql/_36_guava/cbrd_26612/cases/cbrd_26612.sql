@@ -53,6 +53,7 @@ select estimated_table_rows ('u_est.t_est'), estimated_avg_row_length ('u_est.t_
 evaluate 'Case 2: the owner gets the same INDEX_CARDINALITY from t_est and u_est.t_est';
 select index_cardinality ('t_est', 'i_est_v', 0), index_cardinality ('u_est.t_est', 'i_est_v', 0);
 
+-- the CBRD-26612 spec qualifies a name without an owner only when it is a constant
 evaluate 'Case 3: a bound t_est is not qualified and gives NULL, a bound u_est.t_est gives the estimates';
 prepare q_est from 'select estimated_table_rows (?), index_cardinality (?, ''i_est_v'', 0)';
 execute q_est using 't_est', 't_est';
