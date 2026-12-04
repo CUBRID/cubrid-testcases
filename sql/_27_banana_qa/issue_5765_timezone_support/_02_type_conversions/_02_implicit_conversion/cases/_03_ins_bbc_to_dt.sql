@@ -1,4 +1,4 @@
---implicit conversion from bit/blob/clob types to DATETIME(L)TZ types, in insert 
+--implicit conversion from bit/bfile/cfile types to DATETIME(L)TZ types, in insert 
 
 
 drop table if exists tz_test;
@@ -11,34 +11,34 @@ create table bbc_types(a bit(8), b bit varying, c bfile, d cfile);
 insert into bbc_types values(B'10101111', X'abcdef', B'11001010', '2009-10-12 03:45:56.999 Africa/Ouagadougou');
 
 set timezone 'Asia/Seoul';
---test: [er] implicit conversion from bit/blob/clob types to ts types
+--test: [er] implicit conversion from bit/bfile/cfile types to ts types
 insert into tz_test(ts) values (B'10101010');
 insert into tz_test(ts) values (X'aaa');
 insert into tz_test(ts) values (bit_to_bfile(B'1010'));
 insert into tz_test(ts) values (char_to_cfile('2000-12-12 13:13:13.999'));
---test: [er] implicit conversion from bit/blob/clob types to ts types
+--test: [er] implicit conversion from bit/bfile/cfile types to ts types
 insert into tz_test(ts) values (select a from bbc_types);
 insert into tz_test(ts) values (select b from bbc_types);
 insert into tz_test(ts) values (select c from bbc_types);
 insert into tz_test(ts) values (select d from bbc_types);
 
---test: [er] implicit conversion from bit/blob/clob types to ts types
+--test: [er] implicit conversion from bit/bfile/cfile types to ts types
 insert into tz_test(dtltz) values (B'10101010');
 insert into tz_test(dtltz) values (X'aaa');
 insert into tz_test(dtltz) values (bit_to_bfile(B'1010'));
 insert into tz_test(dtltz) values (char_to_cfile('2000-12-12 13:13:13.999'));
---test: [er] implicit conversion from bit/blob/clob types to dtltz types
+--test: [er] implicit conversion from bit/bfile/cfile types to dtltz types
 insert into tz_test(dtltz) values (select a from bbc_types);
 insert into tz_test(dtltz) values (select b from bbc_types);
 insert into tz_test(dtltz) values (select c from bbc_types);
 insert into tz_test(dtltz) values (select d from bbc_types);
 
---test: [er] implicit conversion from bit/blob/clob types to dttz types
+--test: [er] implicit conversion from bit/bfile/cfile types to dttz types
 insert into tz_test(dttz) values (B'10101010');
 insert into tz_test(dttz) values (X'aaa');
 insert into tz_test(dttz) values (bit_to_bfile(B'1010'));
 insert into tz_test(dttz) values (char_to_cfile('2000-12-12 13:13:13.999'));
---test: [er] implicit conversion from bit/blob/clob types to dttz types
+--test: [er] implicit conversion from bit/bfile/cfile types to dttz types
 insert into tz_test(dttz) values (select a from bbc_types);
 insert into tz_test(dttz) values (select b from bbc_types);
 insert into tz_test(dttz) values (select c from bbc_types);

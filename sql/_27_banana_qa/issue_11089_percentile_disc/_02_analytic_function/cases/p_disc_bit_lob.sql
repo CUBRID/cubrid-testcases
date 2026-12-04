@@ -1,4 +1,4 @@
---TEST: test with bit strings and blob/clob data types and normal syntax
+--TEST: test with bit strings and bfile/cfile data types and normal syntax
 
 drop table if exists p_disc_bbc;
 create table p_disc_bbc(
@@ -37,10 +37,10 @@ insert into p_disc_bbc values(B'1111', X'abc', X'19', char_to_cfile('9999999'), 
 select  col1, col2, percentile_disc(0.1) within group (order by col1) over() p_disc from p_disc_bbc order by 1, 2, 3;
 --TEST: bit varying, with alias
 select  col2, bfile_to_bit(col3), percentile_disc(0.2) within group (order by col2) over() p_disc from p_disc_bbc order by 1, 2, 3;
---TEST: blob, with where clause
+--TEST: bfile, with where clause
 select  bfile_to_bit(col3), cfile_to_char(col4), percentile_disc(0.3) within group (order by col3) over() p_disc from p_disc_bbc where col1 > B'1011' order by 1, 2, 3;
 select  bfile_to_bit(col3), cfile_to_char(col4), percentile_disc(0.3) within group (order by bfile_to_bit(col3)) over() p_disc from p_disc_bbc where col1 > B'1011' order by 1, 2, 3;
---TEST: clob
+--TEST: cfile
 select  cfile_to_char(col4), col1, percentile_disc(0.4) within group (order by cfile_to_char(col4)) over() p_disc from p_disc_bbc order by 1, 2, 3;
 select  col1, col2, bfile_to_bit(col3), cfile_to_char(col4), percentile_disc(0.5) within group (order by col4) over() p_disc from p_disc_bbc order by 1, 2, 3;
 --TEST: wrong type of arguments
@@ -56,10 +56,10 @@ select percentile_disc(col4) within group (order by col5) over() p_disc from p_d
 select  col1, col2, bfile_to_bit(col3), cfile_to_char(col4), percentile_disc(0.6) within group (order by col5) over(partition by col1) p_disc from p_disc_bbc order by 1, 2, 3;
 --TEST: partition by bit varying
 select col2, bfile_to_bit(col3), cfile_to_char(col4), percentile_disc(0.7) within group (order by col5 desc) over(partition by col2) p_disc from p_disc_bbc order by 1, 2, 3;
---TEST: partition by blob
+--TEST: partition by bfile
 select bfile_to_bit(col3), cfile_to_char(col4), percentile_disc(0.8) within group (order by col5) over(partition by bfile_to_bit(col3)) p_disc from p_disc_bbc order by bfile_to_bit(col3), cfile_to_char(col4);
 select bfile_to_bit(col3), cfile_to_char(col4), percentile_disc(0.8) within group (order by col5) over(partition by col3) p_disc from p_disc_bbc order by bfile_to_bit(col3), cfile_to_char(col4);
---TEST: partition by clob
+--TEST: partition by cfile
 select cfile_to_char(col4), percentile_disc(0.9) within group (order by col5) over(partition by cfile_to_char(col4)) p_disc from p_disc_bbc order by 1, 2;
 
 

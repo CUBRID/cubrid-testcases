@@ -1,4 +1,4 @@
---TEST: pass bit/blob/clob type values to the first param
+--TEST: pass bit/bfile/cfile type values to the first param
 
 drop table if exists p_cont;
 create table p_cont(
@@ -32,13 +32,13 @@ insert into p_cont values(B'1111', X'abc', X'18', 'mysql', 75);
 insert into p_cont values(B'1111', X'abc', X'19', 'mysql', 80);
 
 
---test: pass constant bit/blob/clob values to the first param
+--test: pass constant bit/bfile/cfile values to the first param
 select col2, percentile_cont(B'1010') within group(order by num) from p_cont group by col2 order by 1, 2;
 select col2, col3, percentile_cont(X'1') within group(order by num) from p_cont group by col2 order by 1, 2;
 select col2, percentile_cont(bit_to_bfile(X'1')) within group(order by num) from p_cont group by col2 order by 1, 2;
 select col2, percentile_cont(char_to_cfile('0.5')) within group(order by num) from p_cont group by col2 order by 1, 2;
 
---test: pass bit/blob/clob type columns to the first param
+--test: pass bit/bfile/cfile type columns to the first param
 select col2, percentile_cont(col1) within group(order by num) from p_cont group by col2 order by 1, 2;
 select col2, percentile_cont(col2) within group(order by num) from p_cont group by col2 order by 1, 2;
 select col2, percentile_cont(col3) within group(order by num) from p_cont group by col2 order by 1, 2;

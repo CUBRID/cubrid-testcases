@@ -23,8 +23,8 @@ create table all_types(
 	c_varchar varchar(100),
 	c_string string,
 	c_enum enum('aaa', 'bbb', 'ccc'),
-	c_blob bfile,
-	c_clob cfile,
+	c_bfile bfile,
+	c_cfile cfile,
 	c_set set(int),
 	c_multiset multiset(string),
 	c_list list(varchar(11))
@@ -38,7 +38,7 @@ insert into all_types values(
 	datetimeltz'1823-12-31 23:59:59 +14:00', datetimetz'2099-11-23 12:00:00 AM Australia/Eucla',
 	B'1010', x'ace', 
 	'hello', 'there', 'how are you', 'bbb',
-	B'1010', 'clob',
+	B'1010', 'cfile',
 	{1, 4, 7, 9}, {'a', 'c', 'g', 'e', 'a', 'g'}, {'hello', 'there', 'how are you', 'bbb'}
 );
 
@@ -64,8 +64,8 @@ select from_tz(datetime'1789-12-31 23:59:59', c_char) from all_types;
 select from_tz(datetime'1789-12-31 23:59:59', c_varchar) from all_types;
 select from_tz(datetime'1789-12-31 23:59:59', c_string) from all_types;
 select from_tz(datetime'1789-12-31 23:59:59', c_enum) from all_types;
-select from_tz(datetime'1789-12-31 23:59:59', c_blob) from all_types;
-select from_tz(datetime'1789-12-31 23:59:59', c_clob) from all_types;
+select from_tz(datetime'1789-12-31 23:59:59', c_bfile) from all_types;
+select from_tz(datetime'1789-12-31 23:59:59', c_cfile) from all_types;
 select from_tz(datetime'1789-12-31 23:59:59', c_set) from all_types;
 select from_tz(datetime'1789-12-31 23:59:59', c_multiset) from all_types;
 select from_tz(datetime'1789-12-31 23:59:59', c_list) from all_types;
