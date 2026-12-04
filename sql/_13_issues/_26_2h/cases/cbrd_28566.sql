@@ -17,14 +17,15 @@
  *    Case 2: the longer element matches, not cut to the length of the first one
  *    Case 3: the elements in the other order, and with no NULL
  *    Case 4: a column on the left
- *    Case 5: a set of VARCHAR expressions of different lengths keeps every value whole
+ *    Case 5: a set of VARCHAR expressions of different lengths keeps every value whole, also in a table that
+ *            CREATE TABLE AS SELECT makes from it, in either order of the elements
  *    Case 6: the issue - o.c LIKE i.c with i.c equal to the empty string in EXISTS, IN and an inner join
  *    Case 7: the same with i.c equal to a percent sign and to x and a percent sign, and o.c LIKE an empty literal
  *    Case 8: the LIKE bound functions in a select list, on an empty literal and on a column holding the empty string
  *    Case 9: a set with an element of no length is checked against the element length of a collection column
  */
 
-drop table if exists t, o, i;
+drop table if exists t, o, i, ts_short_first, ts_long_first, tl, cl, cw;
 
 create table t (c int, v varchar(20));
 insert into t values (1, '1524-196');
@@ -48,8 +49,16 @@ evaluate 'Case 4: a column on the left';
 select count(*) from t where v in (lower('Xu' || 'tw '), coalesce('1524' || '-196', 'x'), null);
 select count(*) from t where v not in (lower('Xu' || 'tw '), coalesce('1524' || '-196', 'x'), null);
 
-evaluate 'Case 5: a set of VARCHAR expressions of different lengths keeps every value whole';
+evaluate 'Case 5: a set of VARCHAR expressions of different lengths keeps every value whole, also in a table that CREATE TABLE AS SELECT makes from it, in either order of the elements';
 select {lower('Xu' || 'tw '), coalesce('1524' || '-196', 'x')} from t;
+-- the element domain of the set becomes the element domain of the column, so a length cut to the first element fails to store the longer one
+create table ts_short_first as select {lower('Xu' || 'tw '), coalesce('1524' || '-196', 'x')} s from t;
+create table ts_long_first as select {coalesce('1524' || '-196', 'x'), lower('Xu' || 'tw ')} s from t;
+show columns from ts_short_first;
+show columns from ts_long_first;
+select s from ts_short_first;
+select s from ts_long_first;
+drop table ts_short_first, ts_long_first;
 
 drop table t;
 

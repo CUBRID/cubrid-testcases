@@ -66,12 +66,34 @@ count(*)
 
 ===================================================
     
-Case 5: a set of VARCHAR expressions of different lengths keeps every value whole     
+Case 5: a set of VARCHAR expressions of different lengths keeps every value whole, also in a table that CREATE TABLE AS SELECT makes from it, in either order of the elements     
 
 ===================================================
 { lower('Xu'||'tw '), coalesce('1524'||'-196', 'x')}    
 xutw ,1524-196,     
 
+===================================================
+0
+===================================================
+0
+===================================================
+Field    Type    Null    Key    Default    Extra    
+s     SEQUENCE OF VARCHAR     YES          null          
+
+===================================================
+Field    Type    Null    Key    Default    Extra    
+s     SEQUENCE OF VARCHAR     YES          null          
+
+===================================================
+s    
+xutw ,1524-196,     
+
+===================================================
+s    
+1524-196,xutw ,     
+
+===================================================
+0
 ===================================================
 0
 ===================================================
