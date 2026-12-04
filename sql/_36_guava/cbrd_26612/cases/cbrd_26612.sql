@@ -118,7 +118,7 @@ select estimated_table_rows ('t_est'), index_cardinality ('t_est', 'i_est_v', 0)
 select estimated_table_rows ('u_est.t_est'), index_cardinality ('u_est.t_est', 'i_est_v', 0);
 --+ holdcas off;
 
--- Case 16 runs as the DBA, so the partitions of u_est.t_est_part are not in the current schema
+-- checks that the view passes the owner-qualified name of each partition
 evaluate 'Case 16: information_schema.partitions shows the estimates of each partition';
 select partition_name, table_rows, avg_row_length, data_length, data_free from information_schema.partitions where table_schema = 'U_EST' and table_name = 't_est_part' order by partition_name;
 
