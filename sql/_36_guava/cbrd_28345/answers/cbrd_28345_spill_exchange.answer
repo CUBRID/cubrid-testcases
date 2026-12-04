@@ -1,0 +1,804 @@
+===================================================
+0
+===================================================
+0
+===================================================
+200000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+15000
+===================================================
+5000
+===================================================
+0
+===================================================
+4000
+===================================================
+0
+===================================================
+0
+===================================================
+20
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: inner join, spilled build, spilled partitions joined by workers; result = nested loop join     
+
+===================================================
+grp    count(*)    sum(f.v+d.w)    max(f.pad)    
+0     15000     1439495     ppppppppppppppppppppppppppppppppppppppp9     
+1     15000     1438365     pppppppppppppppppppppppppppppppppppppp90     
+2     15000     1438697     ppppppppppppppppppppppppppppppppppppppp1     
+3     15000     1439209     ppppppppppppppppppppppppppppppppppppppp2     
+4     15000     1438654     ppppppppppppppppppppppppppppppppppppppp3     
+5     15000     1439166     ppppppppppppppppppppppppppppppppppppppp4     
+6     15000     1439678     ppppppppppppppppppppppppppppppppppppppp5     
+7     15000     1439220     ppppppppppppppppppppppppppppppppppppppp6     
+8     15000     1438665     ppppppppppppppppppppppppppppppppppppppp7     
+9     15000     1439080     ppppppppppppppppppppppppppppppppppppppp8     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    HASH JOIN (inner join)
+      TABLE SCAN (f)
+      TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_HASH(d) */ d.grp, count(*), sum(f.v+d.w), max(f.pad) from [dba.t_fact] f, [dba.t_dim] d where d.id=f.fk group by d.grp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fact), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_dim), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+grp    count(*)    sum(f.v+d.w)    max(f.pad)    
+0     15000     1439495     ppppppppppppppppppppppppppppppppppppppp9     
+1     15000     1438365     pppppppppppppppppppppppppppppppppppppp90     
+2     15000     1438697     ppppppppppppppppppppppppppppppppppppppp1     
+3     15000     1439209     ppppppppppppppppppppppppppppppppppppppp2     
+4     15000     1438654     ppppppppppppppppppppppppppppppppppppppp3     
+5     15000     1439166     ppppppppppppppppppppppppppppppppppppppp4     
+6     15000     1439678     ppppppppppppppppppppppppppppppppppppppp5     
+7     15000     1439220     ppppppppppppppppppppppppppppppppppppppp6     
+8     15000     1438665     ppppppppppppppppppppppppppppppppppppppp7     
+9     15000     1439080     ppppppppppppppppppppppppppppppppppppppp8     
+
+===================================================
+    
+Case 2: LEFT OUTER JOIN, spilled build; result = nested loop join     
+
+===================================================
+grp    count(*)    count(d.id)    sum(d.w)    
+0     50000     37500     1797210     
+1     50000     37500     1796880     
+2     50000     37500     1797520     
+3     50000     37500     1798160     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (left outer join)
+        TABLE SCAN (f)
+        TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_HASH(d) */  mod(f.id, ?), count(*), count(d.id), sum(d.w) from [dba.t_fact] f left outer join [dba.t_dim] d on d.id=f.fk group by  mod(f.id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fact), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          SCAN (table: dba.t_dim), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    count(d.id)    sum(d.w)    
+0     50000     37500     1797210     
+1     50000     37500     1796880     
+2     50000     37500     1797520     
+3     50000     37500     1798160     
+
+===================================================
+    
+Case 3: RIGHT OUTER JOIN, spilled build; result = nested loop join     
+
+===================================================
+grp    count(*)    count(f.id)    sum(f.v)    
+0     15500     15000     720045     
+1     15500     15000     720055     
+2     15500     15000     719937     
+3     15500     15000     719999     
+4     15500     15000     719964     
+5     15500     15000     720026     
+6     15500     15000     720088     
+7     15500     15000     720150     
+8     15500     15000     720115     
+9     15500     15000     720080     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    HASH JOIN (right outer join)
+      TABLE SCAN (f)
+      TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_HASH(d) */ d.grp, count(*), count(f.id), sum(f.v) from [dba.t_fact] f right outer join [dba.t_dim] d on d.id=f.fk group by d.grp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_dim), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          SCAN (table: dba.t_fact), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+grp    count(*)    count(f.id)    sum(f.v)    
+0     15500     15000     720045     
+1     15500     15000     720055     
+2     15500     15000     719937     
+3     15500     15000     719999     
+4     15500     15000     719964     
+5     15500     15000     720026     
+6     15500     15000     720088     
+7     15500     15000     720150     
+8     15500     15000     720115     
+9     15500     15000     720080     
+
+===================================================
+    
+Case 4: semi join from EXISTS, spilled build; result = nested loop join     
+
+===================================================
+grp    count(*)    sum(f.v)    
+0     40000     1919819     
+1     40000     1919869     
+2     40000     1920099     
+3     40000     1920135     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (semi join)
+        TABLE SCAN (f)
+        TABLE SCAN (s)
+
+  rewritten query: select  mod(f.id, ?), count(*), sum(f.v) from [dba.t_fact] f semi join [dba.t_sub] s on s.sk=f.sk group by  mod(f.id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fact), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_sub), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum(f.v)    
+0     40000     1919819     
+1     40000     1919869     
+2     40000     1920099     
+3     40000     1920135     
+
+===================================================
+    
+Case 5: anti join from NOT EXISTS, spilled build; result = nested loop join     
+
+===================================================
+grp    count(*)    sum(f.v)    
+0     10000     480124     
+1     10000     479939     
+2     10000     479754     
+3     10000     479763     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (anti join)
+        TABLE SCAN (f)
+        TABLE SCAN (s)
+
+  rewritten query: select  mod(f.id, ?), count(*), sum(f.v) from [dba.t_fact] f anti join [dba.t_sub] s on s.sk=f.sk group by  mod(f.id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fact), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          SCAN (table: dba.t_sub), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum(f.v)    
+0     10000     480124     
+1     10000     479939     
+2     10000     479754     
+3     10000     479763     
+
+===================================================
+    
+Case 6: two hash joins in a chain, both builds spilled; result = nested loop join     
+
+===================================================
+grp    count(*)    sum(s.u)    sum(d.w)    
+0     12000     24060000     575010     
+1     12000     23952000     574680     
+2     12000     23964000     575040     
+3     12000     23976000     575400     
+4     12000     23988000     574790     
+5     12000     24000000     575150     
+6     12000     24012000     575510     
+7     12000     24024000     574900     
+8     12000     24036000     574290     
+9     12000     24048000     574650     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    HASH JOIN (inner join)
+      HASH JOIN (inner join)
+        TABLE SCAN (f)
+        TABLE SCAN (d)
+      TABLE SCAN (s)
+
+  rewritten query: select /*+ ORDERED USE_HASH(d) */ d.grp, count(*), sum(s.u), sum(d.w) from [dba.t_fact] f, [dba.t_dim] d, [dba.t_sub] s where d.id=f.fk and s.sk=f.sk group by d.grp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fact), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+             (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                        (parallel workers: ?)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+            SCAN (table: dba.t_sub), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_dim), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(s.u)    sum(d.w)    
+0     12000     24060000     575010     
+1     12000     23952000     574680     
+2     12000     23964000     575040     
+3     12000     23976000     575400     
+4     12000     23988000     574790     
+5     12000     24000000     575150     
+6     12000     24012000     575510     
+7     12000     24024000     574900     
+8     12000     24036000     574290     
+9     12000     24048000     574650     
+
+===================================================
+    
+Case 7: division by zero raised while workers join spilled partitions fails as the nested loop join does     
+
+===================================================
+Error:-539
+===================================================
+Error:-539
+===================================================
+    
+Case 8: the same join without the failing condition, run after the error; result = nested loop join     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(f.v+g.v)    max(g.pad)    
+0     50000     4799886     ppppppppppppppppppppppppppppppppppppppp8     
+1     50000     4799616     ppppppppppppppppppppppppppppppppppppppp9     
+2     50000     4799706     ppppppppppppppppppppppppppppppppppppppp6     
+3     50000     4799796     ppppppppppppppppppppppppppppppppppppppp7     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (f)
+        TABLE SCAN (g)
+
+  rewritten query: select /*+ ORDERED USE_HASH(g) */  mod(f.id, ?), count(*), sum(f.v+g.v), max(g.pad) from [dba.t_fact] f, [dba.t_fact] g where g.id=f.id group by  mod(f.id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fact), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_fact), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum(f.v+g.v)    max(g.pad)    
+0     50000     4799886     ppppppppppppppppppppppppppppppppppppppp8     
+1     50000     4799616     ppppppppppppppppppppppppppppppppppppppp9     
+2     50000     4799706     ppppppppppppppppppppppppppppppppppppppp6     
+3     50000     4799796     ppppppppppppppppppppppppppppppppppppppp7     
+
+===================================================
+0
+===================================================
+    
+Case 9: exchange queue before a hash join, hash GROUP BY; result = nested loop join     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(f.v+d.w)    max(f.pad)    
+0     15000     1439495     ppppppppppppppppppppppppppppppppppppppp9     
+1     15000     1438365     pppppppppppppppppppppppppppppppppppppp90     
+2     15000     1438697     ppppppppppppppppppppppppppppppppppppppp1     
+3     15000     1439209     ppppppppppppppppppppppppppppppppppppppp2     
+4     15000     1438654     ppppppppppppppppppppppppppppppppppppppp3     
+5     15000     1439166     ppppppppppppppppppppppppppppppppppppppp4     
+6     15000     1439678     ppppppppppppppppppppppppppppppppppppppp5     
+7     15000     1439220     ppppppppppppppppppppppppppppppppppppppp6     
+8     15000     1438665     ppppppppppppppppppppppppppppppppppppppp7     
+9     15000     1439080     ppppppppppppppppppppppppppppppppppppppp8     
+
+===================================================
+grp    count(*)    sum(f.v+d.w)    max(f.pad)    
+0     15000     1439495     ppppppppppppppppppppppppppppppppppppppp9     
+1     15000     1438365     pppppppppppppppppppppppppppppppppppppp90     
+2     15000     1438697     ppppppppppppppppppppppppppppppppppppppp1     
+3     15000     1439209     ppppppppppppppppppppppppppppppppppppppp2     
+4     15000     1438654     ppppppppppppppppppppppppppppppppppppppp3     
+5     15000     1439166     ppppppppppppppppppppppppppppppppppppppp4     
+6     15000     1439678     ppppppppppppppppppppppppppppppppppppppp5     
+7     15000     1439220     ppppppppppppppppppppppppppppppppppppppp6     
+8     15000     1438665     ppppppppppppppppppppppppppppppppppppppp7     
+9     15000     1439080     ppppppppppppppppppppppppppppppppppppppp8     
+
+===================================================
+0
+===================================================
+    
+Case 10: exchange queue before a hash join, COUNT, SUM, MIN and MAX without GROUP BY; result = nested loop join     
+
+===================================================
+count(*)    sum(f.v+d.w)    min(f.pad)    max(f.pad)    
+150000     14390229     pppppppppppppppppppppppppppppppppp100000     ppppppppppppppppppppppppppppppppppppppp9     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (r)
+      INDEX SCAN (f.i_fact_dk) (key range: f.dk=r.dk)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_NL(f) USE_HASH(d) */ count(*), sum(f.v+d.w), min(f.pad), max(f.pad) from [dba.t_drv] r, [dba.t_fact] f, [dba.t_dim] d where f.dk=r.dk and d.id=f.fk
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_drv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_fact.i_fact_dk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+             (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                        (parallel workers: ?)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+            SCAN (table: dba.t_dim), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+count(*)    sum(f.v+d.w)    min(f.pad)    max(f.pad)    
+150000     14390229     pppppppppppppppppppppppppppppppppp100000     ppppppppppppppppppppppppppppppppppppppp9     
+
+===================================================
+    
+Case 11: exchange queue before a hash join whose build spilled; result = nested loop join     
+
+===================================================
+0
+===================================================
+count(*)    sum(f.v+d.w)    min(f.pad)    max(f.pad)    
+150000     14390229     pppppppppppppppppppppppppppppppppp100000     ppppppppppppppppppppppppppppppppppppppp9     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (r)
+      INDEX SCAN (f.i_fact_dk) (key range: f.dk=r.dk)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_NL(f) USE_HASH(d) */ count(*), sum(f.v+d.w), min(f.pad), max(f.pad) from [dba.t_drv] r, [dba.t_fact] f, [dba.t_dim] d where f.dk=r.dk and d.id=f.fk
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_drv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_fact.i_fact_dk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+             (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+             (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                        (parallel workers: ?)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+            SCAN (table: dba.t_dim), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(f.v+d.w)    min(f.pad)    max(f.pad)    
+150000     14390229     pppppppppppppppppppppppppppppppppp100000     ppppppppppppppppppppppppppppppppppppppp9     
+
+===================================================
+    
+Case 12: LIMIT over the nested loop join and the hash join; result = nested loop join     
+
+===================================================
+count(*)    
+120000     
+
+===================================================
+count(*)    
+120000     
+
+===================================================
+    
+Case 13: MERGE whose join is a hash join with a spilled build; result = MERGE through a nested loop join     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+tag    count(*)    sum(w)    min(id)    max(id)    
+ins     10000     2859473     1     34999     
+old     10000     0     15002     40000     
+upd     8000     2287559     2     34998     
+
+===================================================
+20000
+===================================================
+tag    count(*)    sum(w)    min(id)    max(id)    
+ins     10000     2859473     1     34999     
+old     10000     0     15002     40000     
+upd     8000     2287559     2     34998     
+
+===================================================
+    
+Case 14: CONNECT BY query over a spilled hash join; result = merge join     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4000
+===================================================
+4000
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(lv)    sum( cast(id as bigint))    
+4000     22000     8002000     
+
+===================================================
+count(*)    sum(lv)    sum( cast(id as bigint))    
+4000     22000     8002000     
+
+===================================================
+    
+Case 15: recursive CTE driving a spilled hash join; result = nested loop join     
+
+===================================================
+0
+===================================================
+4000
+===================================================
+0
+===================================================
+count(*)    max(n)    
+100     100     
+
+===================================================
+count(*)    max(n)    
+100     100     
+
+===================================================
+    
+Case 16: analytic ROW_NUMBER() OVER () with LIMIT offset over a spilled hash join; result = merge join     
+
+===================================================
+rn    
+101     
+102     
+103     
+104     
+105     
+
+===================================================
+rn    
+101     
+102     
+103     
+104     
+105     
+
+===================================================
+    
+Case 17: non-binary collation (utf8_en_ci) join key with mixed case (VARCHAR and CHAR), memory and spill     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2000
+===================================================
+5000
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum(b.id)    
+3200     25558     3203200     
+
+===================================================
+count(*)    sum(p.v)    sum(b.id)    
+3200     25558     3203200     
+
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum(b.id)    
+3200     25558     3203200     
+
+===================================================
+count(*)    sum(p.v)    sum(b.id)    
+3200     25558     3203200     
+
+===================================================
+count(*)    sum(p.v)    sum(b.id)    
+3200     25558     3203200     
+
+===================================================
+count(*)    count(b.id)    sum(p.v)    
+5000     3200     39987     
+
+===================================================
+count(*)    count(b.id)    sum(p.v)    
+5000     3200     39987     
+
+===================================================
+    
+Case 18: PREPARE / EXECUTE re-execution with bind parameters across spilled hash join; result = nested loop join     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(f.v+d.w)    
+15000     1439495     
+
+===================================================
+count(*)    sum(f.v+d.w)    
+15000     1439495     
+
+===================================================
+count(*)    sum(f.v+d.w)    
+15000     1439209     
+
+===================================================
+count(*)    sum(f.v+d.w)    
+15000     1439209     
+
+===================================================
+count(*)    sum(f.v+d.w)    
+15000     1439220     
+
+===================================================
+count(*)    sum(f.v+d.w)    
+15000     1439220     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 19: UNION/UNION ALL/INTERSECT with 2nd branch hash join casting output to set result domain (CBRD-28241)     
+
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+'2'    
+1     
+2     
+
+===================================================
+'2'    
+1     
+2     
+
+===================================================
+'2'    
+2     
+a        
+
+===================================================
+'2'    
+2     
+a        
+
+===================================================
+'2'    
+1     
+2     
+
+===================================================
+'a   '    
+a        
+
+===================================================
+    
+Case 20: parallel UNION ALL of LEFT OUTER hash joins with after-join set-valued predicate (CBRD-28241 variant)     
+
+===================================================
+0
+===================================================
+0
+===================================================
+40
+===================================================
+4096
+===================================================
+0
+===================================================
+0
+===================================================
+c    
+
+===================================================
+c    
+
+===================================================
+    
+Case 21: parallel UNION ALL of parallel hash joins raising probe-time overflow error (CBRD-28412)     
+
+===================================================
+0
+===================================================
+4000
+===================================================
+0
+===================================================
+Error:-458
+===================================================
+Error:-458
+===================================================
+0
+===================================================
+Error:-458
+===================================================
+0
+===================================================
+0
