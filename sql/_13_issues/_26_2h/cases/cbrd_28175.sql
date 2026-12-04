@@ -14,7 +14,8 @@
  *    Case 3:  expressions whose common type is a floating NUMERIC convert the fixed side by its digits
  *    Case 4:  UNION ALL and UNION with a floating NUMERIC column convert the fixed side by its digits
  *    Case 5:  a fixed value inserted or updated into a floating NUMERIC column is stored by its digits
- *    Case 6:  fixed columns of a negative scale and of scale 0 convert and round by their digits
+ *    Case 6:  fixed columns of a negative scale and of scale 0 convert and round by their digits, also when
+ *             rounding carries into a new digit and when the value is 0
  *    Case 7:  operators that return a fixed operand as it is give a floating NUMERIC of its digits
  *    Case 8:  PRIOR and CONNECT_BY_ROOT of a fixed column give a floating NUMERIC of its digits
  *    Case 9:  SUM (DISTINCT) of a single distinct fixed value, aggregate and analytic, has its digits
@@ -31,8 +32,9 @@ drop table if exists t_enum;
 create table t_fix (y numeric(38,2), z numeric);
 insert into t_fix values (1.55, 1.5);
 
-create table t_scale (a numeric(38,-5), b numeric(38,0));
-insert into t_scale values (1500000, 1500000);
+-- id 2 and 3 carry into a new digit when rounded to millions, and id 4 holds 0
+create table t_scale (id int, a numeric(38,-5), b numeric(38,0));
+insert into t_scale values (1, 1500000, 1500000), (2, 9500000, 9500000), (3, -9500000, -9500000), (4, 0, 0);
 
 evaluate 'Case 1: CAST to NUMERIC of a NUMERIC(38,2) column has the size of a literal of the same value';
 select cast (y as numeric), disk_size (cast (y as numeric)), disk_size (cast (1.55 as numeric)), disk_size (y + 0) from t_fix;
@@ -57,9 +59,9 @@ insert into t_float values (2, 0);
 update t_float set v = (select y from t_fix) where id = 2;
 select id, v, disk_size (v) from t_float order by id;
 
-evaluate 'Case 6: fixed columns of a negative scale and of scale 0 convert and round by their digits';
-select cast (a as numeric), disk_size (cast (a as numeric)), round (a, -6), disk_size (round (a, -6)), disk_size (floor (a)) from t_scale;
-select cast (b as numeric), disk_size (cast (b as numeric)), disk_size (floor (b)), disk_size (ceil (b)) from t_scale;
+evaluate 'Case 6: fixed columns of a negative scale and of scale 0 convert and round by their digits, also when rounding carries into a new digit and when the value is 0';
+select id, cast (a as numeric), disk_size (cast (a as numeric)), round (a, -6), disk_size (round (a, -6)), disk_size (floor (a)) from t_scale order by id;
+select id, cast (b as numeric), disk_size (cast (b as numeric)), disk_size (floor (b)), disk_size (ceil (b)) from t_scale order by id;
 
 evaluate 'Case 7: operators that return a fixed operand as it is give a floating NUMERIC of its digits';
 delete from t_float;

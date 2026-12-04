@@ -15,7 +15,7 @@
 ===================================================
 0
 ===================================================
-1
+4
 ===================================================
     
 Case 1: CAST to NUMERIC of a NUMERIC(38,2) column has the size of a literal of the same value     
@@ -85,15 +85,21 @@ id    v    disk_size(v)
 
 ===================================================
     
-Case 6: fixed columns of a negative scale and of scale 0 convert and round by their digits     
+Case 6: fixed columns of a negative scale and of scale 0 convert and round by their digits, also when rounding carries into a new digit and when the value is 0     
 
 ===================================================
-cast(a as numeric)    disk_size( cast(a as numeric))    round(a, -6)    disk_size( round(a, -6))    disk_size( floor(a))    
-1500000     4     2000000     4     4     
+id    cast(a as numeric)    disk_size( cast(a as numeric))    round(a, -6)    disk_size( round(a, -6))    disk_size( floor(a))    
+1     1500000     4     2000000     4     4     
+2     9500000     4     10000000     8     4     
+3     -9500000     4     -10000000     8     4     
+4     0     4     0     4     4     
 
 ===================================================
-cast(b as numeric)    disk_size( cast(b as numeric))    disk_size( floor(b))    disk_size( ceil(b))    
-1500000     8     8     8     
+id    cast(b as numeric)    disk_size( cast(b as numeric))    disk_size( floor(b))    disk_size( ceil(b))    
+1     1500000     8     8     8     
+2     9500000     8     8     8     
+3     -9500000     8     8     8     
+4     0     4     4     4     
 
 ===================================================
     
