@@ -43,88 +43,65 @@ trace
       "fetch_time": ?,
       "ioread": ?,
       "SCAN": {
-        "access": "temp",
-        "temp": {
+        "access": "table (dba.t_trace_json)",
+        "heap": {
           "time": ?,
           "fetch": ?,
           "ioread": ?,
           "readrows": ?,
           "rows": ?
-        }
-      },
-      "SUBQUERY (uncorrelated)": [
-        {
-          "HASHJOIN": {
-            "time": ?,
+        },
+        "SCAN": {
+          "access": "hash_probe",
+          "hash_build": ?,
+          "time": ?,
+          "readrows": ?,
+          "readkeys": ?,
+          "rows": ?,
+          "parallel": {
+            "parallel_workers": ?,
+            "time_min": ?,
+            "time_max": ?,
+            "readrows_min": ?,
+            "readrows_max": ?,
+            "rows_min": ?,
+            "rows_max": ?,
+            "input": "exchange queue"
+          },
+          "spill": {
+            "parallel_workers": ?,
+            "time_min": ?,
+            "time_max": ?,
             "fetch": ?,
-            "fetch_time": ?,
             "ioread": ?,
-            "parallel workers": ?,
-            "split": {
+            "readrows": ?,
+            "rows": ?
+          }
+        },
+        "SUBQUERY (uncorrelated)": [
+          {
+            "HASH BUILD": {
               "time": ?,
               "fetch": ?,
+              "fetch_time": ?,
               "ioread": ?,
-              "partitions": ?
-            },
-            "parallel": {
-              "time": ?,
-              "build": {
-                "time": "?..?",
-                "fetch": ?,
-                "ioread": ?,
-                "rows": ?,
-                "method": "memory"
-              },
-              "probe": {
-                "time": "?..?",
-                "fetch": ?,
-                "ioread": ?,
-                "readrows": ?,
-                "readkeys": ?,
-                "rows": ?
-              }
-            },
-            "SUBQUERY (uncorrelated)": [
-              {
-                "SELECT": {
+              "rows": ?,
+              "method": "hybrid",
+              "number": ?,
+              "SCAN": {
+                "access": "table (dba.t_trace_json)",
+                "heap": {
                   "time": ?,
                   "fetch": ?,
-                  "fetch_time": ?,
                   "ioread": ?,
-                  "SCAN": {
-                    "access": "table (dba.t_trace_json)",
-                    "heap": {
-                      "time": ?,
-                      "fetch": ?,
-                      "ioread": ?,
-                      "readrows": ?,
-                      "rows": ?
-                    }
-                  }
-                }
-              },
-              {
-                "SELECT": {
-                  "time": ?,
-                  "fetch": ?,
-                  "fetch_time": ?,
-                  "ioread": ?,
-                  "SCAN": {
-                    "access": "table (dba.t_trace_json)",
-                    "heap": {
-                      "time": ?,
-                      "fetch": ?,
-                      "ioread": ?,
-                      "readrows": ?,
-                      "rows": ?
-                    }
-                  }
+                  "readrows": ?,
+                  "rows": ?
                 }
               }
-            ]
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   }
 }     
@@ -162,84 +139,53 @@ trace
       "fetch_time": ?,
       "ioread": ?,
       "SCAN": {
-        "access": "temp",
-        "temp": {
+        "access": "table (dba.t_trace_json)",
+        "heap": {
           "time": ?,
           "fetch": ?,
           "ioread": ?,
           "readrows": ?,
           "rows": ?
-        }
-      },
-      "SUBQUERY (uncorrelated)": [
-        {
-          "HASHJOIN": {
+        },
+        "SCAN": {
+          "access": "hash_probe",
+          "hash_build": ?,
+          "time": ?,
+          "readrows": ?,
+          "readkeys": ?,
+          "rows": ?,
+          "spill": {
             "time": ?,
             "fetch": ?,
-            "fetch_time": ?,
             "ioread": ?,
-            "split": {
+            "readrows": ?,
+            "rows": ?
+          }
+        },
+        "SUBQUERY (uncorrelated)": [
+          {
+            "HASH BUILD": {
               "time": ?,
               "fetch": ?,
-              "ioread": ?,
-              "partitions": ?
-            },
-            "build": {
-              "time": ?,
-              "fetch": ?,
+              "fetch_time": ?,
               "ioread": ?,
               "rows": ?,
-              "method": "memory"
-            },
-            "probe": {
-              "time": ?,
-              "fetch": ?,
-              "ioread": ?,
-              "readrows": ?,
-              "readkeys": ?,
-              "rows": ?
-            },
-            "SUBQUERY (uncorrelated)": [
-              {
-                "SELECT": {
+              "method": "hybrid",
+              "number": ?,
+              "SCAN": {
+                "access": "table (dba.t_trace_json)",
+                "heap": {
                   "time": ?,
                   "fetch": ?,
-                  "fetch_time": ?,
                   "ioread": ?,
-                  "SCAN": {
-                    "access": "table (dba.t_trace_json)",
-                    "heap": {
-                      "time": ?,
-                      "fetch": ?,
-                      "ioread": ?,
-                      "readrows": ?,
-                      "rows": ?
-                    }
-                  }
-                }
-              },
-              {
-                "SELECT": {
-                  "time": ?,
-                  "fetch": ?,
-                  "fetch_time": ?,
-                  "ioread": ?,
-                  "SCAN": {
-                    "access": "table (dba.t_trace_json)",
-                    "heap": {
-                      "time": ?,
-                      "fetch": ?,
-                      "ioread": ?,
-                      "readrows": ?,
-                      "rows": ?
-                    }
-                  }
+                  "readrows": ?,
+                  "rows": ?
                 }
               }
-            ]
+            }
           }
-        }
-      ]
+        ]
+      }
     }
   }
 }     
