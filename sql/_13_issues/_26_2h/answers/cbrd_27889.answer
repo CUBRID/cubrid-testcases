@@ -120,3 +120,245 @@ t7_c1
 
 ===================================================
 0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+2
+===================================================
+2
+===================================================
+5
+===================================================
+2
+===================================================
+3
+===================================================
+    
+Case 10: NOT IN over NOT NULL columns runs as the ANTI JOIN; only the nn_drv rows with no nn_sub match and a true condition stay     
+
+===================================================
+drv_id    oj_mark    
+3     1     
+5     null     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (anti join)
+                 edge:  term[?]
+                 outer: nl-join (left outer join)
+                            edge:  term[?]
+                            outer: sscan
+                                       class: nn_drv node[?]
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: oj node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: nn_sub node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ nn_drv.id, oj.mark from nn_drv nn_drv left outer join oj oj on oj.ref_id=nn_drv.id anti join nn_sub nn_sub on nn_drv.id=nn_sub.sid where ((oj.mark= ?:? ) or nn_drv.val is null ) order by ?
+===================================================
+    
+Case 11: the NOT IN of case 10 with a RIGHT OUTER JOIN and oj.ref_id is null; only the nn_drv row with no oj row and no nn_sub match stays     
+
+===================================================
+drv_id    oj_ref_id    
+5     null     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (anti join)
+                 edge:  term[?]
+                 outer: nl-join (left outer join)
+                            edge:  term[?]
+                            outer: sscan
+                                       class: nn_drv node[?]
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: oj node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: nn_sub node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ nn_drv.id, oj.ref_id from oj oj right outer join nn_drv nn_drv on oj.ref_id=nn_drv.id anti join nn_sub nn_sub on nn_drv.id=nn_sub.sid where oj.ref_id is null  order by ?
+===================================================
+    
+Case 12: NOT IN over nullable columns whose NULL a WHERE condition rejects runs as the ANTI JOIN; only the nl_drv rows with no nl_sub match and a true condition stay     
+
+===================================================
+drv_id    oj_mark    
+3     1     
+5     null     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (anti join)
+                 edge:  term[?]
+                 outer: nl-join (left outer join)
+                            edge:  term[?]
+                            outer: sscan
+                                       class: nl_drv node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: oj node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: nl_sub node[?]
+                            sargs: term[?] AND term[?] AND term[?]
+                            cost:  ? card ?
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ nl_drv.id, oj.mark from nl_drv nl_drv left outer join oj oj on oj.ref_id=nl_drv.id anti join nl_sub nl_sub on (nl_sub.sid> ?:? ) and nl_drv.id=nl_sub.sid where (nl_drv.id> ?:? ) and ((oj.mark= ?:? ) or nl_drv.val is null ) order by ?
+===================================================
+    
+Case 13: NOT IN over nullable columns stays a nested subquery (control); only the nl_drv rows with no nl_sub match and a true condition stay     
+
+===================================================
+drv_id    oj_mark    
+4     5     
+5     null     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: nl_sub node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct nl_sub.sid from nl_sub nl_sub)
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: nl_drv node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: oj node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ nl_drv.id, oj.mark from nl_drv nl_drv left outer join oj oj on oj.ref_id=nl_drv.id where nl_drv.id not in (select distinct nl_sub.sid from nl_sub nl_sub) and ((oj.mark= ?:? ) or nl_drv.val is null ) order by ?
+===================================================
+    
+Case 14: the NOT IN of case 10 on the PRIMARY KEY of pk_sub runs as an index ANTI JOIN; only the nn_drv rows with no pk_sub match and a true condition stay     
+
+===================================================
+drv_id    oj_mark    
+3     1     
+5     null     
+
+Query plan:
+temp(order by)
+    subplan: idx-join (anti join)
+                 outer: nl-join (left outer join)
+                            edge:  term[?]
+                            outer: sscan
+                                       class: nn_drv node[?]
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: oj node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: iscan
+                            class: pk_sub node[?]
+                            index: pk_pk_sub_sid term[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL USE_IDX */ nn_drv.id, oj.mark from nn_drv nn_drv left outer join oj oj on oj.ref_id=nn_drv.id anti join pk_sub pk_sub on nn_drv.id=pk_sub.sid where ((oj.mark= ?:? ) or nn_drv.val is null ) order by ?
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+200
+===================================================
+4
+===================================================
+    
+Case 15: 50 mz_drv rows for each of 1 to 4, two mz_oj rows for 3, answered from memoize; only the rows of 3 with mark 1 stay     
+
+===================================================
+0
+===================================================
+drv_id    oj_mark    cnt    
+3     1     50     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (anti join)
+      NESTED LOOPS (left outer join)
+        TABLE SCAN (dba.mz_drv)
+        TABLE SCAN (dba.mz_oj)
+      TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ USE_NL */ [dba.mz_drv].id, [dba.mz_oj].mark, count(*) from [dba.mz_drv] [dba.mz_drv] left outer join [dba.mz_oj] [dba.mz_oj] on [dba.mz_oj].ref_id=[dba.mz_drv].id anti join [dba.t?] [dba.t?] on [dba.t?].c?=[dba.mz_drv].id where (([dba.mz_oj].mark= ?:? ) or [dba.mz_drv].id is null ) group by [dba.mz_drv].id, [dba.mz_oj].mark
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.mz_drv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (table: dba.mz_oj), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
