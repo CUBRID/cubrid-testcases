@@ -14,7 +14,7 @@ create table rownum_super(
 
 --create subclasses
 create table rownum_sub1 under rownum_super(col8 char(10));
-create table rownum_sub2 under rownum_super(col9 datetime, col10 sequence(int), col11 blob);
+create table rownum_sub2 under rownum_super(col9 datetime, col10 sequence(int), col11 bfile);
 
 
 insert into rownum_super values(10000, 100, 10000000, 12345.06789, 111.11, 11111.130, 1000);

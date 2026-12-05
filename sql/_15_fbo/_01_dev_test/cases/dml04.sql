@@ -2,18 +2,18 @@
 --delete from x;
 --drop x;
 
--- several blob/clob columns  at a class
-create class x (a clob, b blob, c clob, d blob);
-insert into x(a,b,c,d) values (char_to_clob('x'), bit_to_blob(x'aa00'), char_to_clob('y'), bit_to_blob(x'ff11bb'));
-insert into x(a,b,c,d) values (char_to_clob('x'), bit_to_blob(x'aa00'), char_to_clob('y'), bit_to_blob(x'ff11bb'));
-insert into x(a,b,c,d) values (char_to_clob('x'), bit_to_blob(x'aa00'), char_to_clob('y'), bit_to_blob(x'ff11bb'));
-insert into x(a,b,c,d) values (char_to_clob('x'), bit_to_blob(x'aa00'), char_to_clob('y'), bit_to_blob(x'ff11bb'));
-insert into x(a,b,c,d) values (char_to_clob('x'), bit_to_blob(x'aa00'), char_to_clob('y'), bit_to_blob(x'ff11bb'));
-insert into x(a,b,c,d) values (char_to_clob('x'), bit_to_blob(x'aa00'), char_to_clob('y'), bit_to_blob(x'ff11bb'));
-insert into x(a,b,c,d) values (char_to_clob('x'), bit_to_blob(x'aa00'), char_to_clob('y'), bit_to_blob(x'ff11bb'));
-insert into x(a,b,c,d) values (char_to_clob('x'), bit_to_blob(x'aa00'), char_to_clob('y'), bit_to_blob(x'ff11bb'));
-insert into x(a,b,c,d) values (char_to_clob('x'), bit_to_blob(x'aa00'), char_to_clob('y'), bit_to_blob(x'ff11bb'));
-insert into x(a,b,c,d) values (char_to_clob('x'), bit_to_blob(x'aa00'), char_to_clob('y'), bit_to_blob(x'ff11bb'));
+-- several bfile/cfile columns  at a class
+create class x (a cfile, b bfile, c cfile, d bfile);
+insert into x(a,b,c,d) values (char_to_cfile('x'), bit_to_bfile(x'aa00'), char_to_cfile('y'), bit_to_bfile(x'ff11bb'));
+insert into x(a,b,c,d) values (char_to_cfile('x'), bit_to_bfile(x'aa00'), char_to_cfile('y'), bit_to_bfile(x'ff11bb'));
+insert into x(a,b,c,d) values (char_to_cfile('x'), bit_to_bfile(x'aa00'), char_to_cfile('y'), bit_to_bfile(x'ff11bb'));
+insert into x(a,b,c,d) values (char_to_cfile('x'), bit_to_bfile(x'aa00'), char_to_cfile('y'), bit_to_bfile(x'ff11bb'));
+insert into x(a,b,c,d) values (char_to_cfile('x'), bit_to_bfile(x'aa00'), char_to_cfile('y'), bit_to_bfile(x'ff11bb'));
+insert into x(a,b,c,d) values (char_to_cfile('x'), bit_to_bfile(x'aa00'), char_to_cfile('y'), bit_to_bfile(x'ff11bb'));
+insert into x(a,b,c,d) values (char_to_cfile('x'), bit_to_bfile(x'aa00'), char_to_cfile('y'), bit_to_bfile(x'ff11bb'));
+insert into x(a,b,c,d) values (char_to_cfile('x'), bit_to_bfile(x'aa00'), char_to_cfile('y'), bit_to_bfile(x'ff11bb'));
+insert into x(a,b,c,d) values (char_to_cfile('x'), bit_to_bfile(x'aa00'), char_to_cfile('y'), bit_to_bfile(x'ff11bb'));
+insert into x(a,b,c,d) values (char_to_cfile('x'), bit_to_bfile(x'aa00'), char_to_cfile('y'), bit_to_bfile(x'ff11bb'));
 
 -- 20
 insert into x select * from x;
@@ -26,8 +26,8 @@ insert into x select * from x;
 
 select count(*) from x;
 
-update x set a = char_to_clob('x2'), b = bit_to_blob(x'bb00');
-select clob_to_char(a), blob_to_bit(b) from x where rownum = 1;
+update x set a = char_to_cfile('x2'), b = bit_to_bfile(x'bb00');
+select cfile_to_char(a), bfile_to_bit(b) from x where rownum = 1;
 
 delete from x;
 

@@ -17,13 +17,13 @@ create class t(
         col15 set,
         col16 multiset,
         col17 sequence,
-        col18 blob,
-        col19 clob,
+        col18 bfile,
+        col19 cfile,
 	col20 datetime
 );
 
 insert into t (col1, col2, col3, col4, col5, col6, col7, col8, col9, col10, col11, col12, col13, col14,col15, col16, col17, col18, col19, col20)
- values('aaa', n'aaa', n'aaa', b'0011', b'0011', 10, 11, 12, 13, 14, 15, '1/1/2008', '1:1:1 pm', '01/31/1994 8:15:00 pm', {10, 20}, {'abc','def'}, {50,60,70}, bit_to_blob(B'000010'), char_to_clob('character'), '2010-10-01 1:10:11');
+ values('aaa', n'aaa', n'aaa', b'0011', b'0011', 10, 11, 12, 13, 14, 15, '1/1/2008', '1:1:1 pm', '01/31/1994 8:15:00 pm', {10, 20}, {'abc','def'}, {50,60,70}, bit_to_bfile(B'000010'), char_to_cfile('character'), '2010-10-01 1:10:11');
 
 show columns in t;
 

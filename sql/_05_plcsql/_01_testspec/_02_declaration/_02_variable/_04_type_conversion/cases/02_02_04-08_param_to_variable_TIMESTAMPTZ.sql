@@ -291,8 +291,8 @@ call t_ENUM_TIMESTAMPTZ('ENUM', 'TIMESTAMPTZ', 'yellow' ) ;
 drop procedure t_ENUM_TIMESTAMPTZ ;
 
 
-call print_message('t_BLOB_TIMESTAMPTZ. This scenario is a failure.');
-create or replace procedure t_BLOB_TIMESTAMPTZ(param_type string, variables_type string, param BLOB ) as 
+call print_message('t_BFILE_TIMESTAMPTZ. This scenario is a failure.');
+create or replace procedure t_BFILE_TIMESTAMPTZ(param_type string, variables_type string, param BFILE ) as 
 VAR TIMESTAMPTZ := param ;
 VAR1 TIMESTAMPTZ  ;
 begin
@@ -300,12 +300,12 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_BLOB_TIMESTAMPTZ('BLOB', 'TIMESTAMPTZ', BIT_TO_BLOB(X'000010') ) ;
-drop procedure t_BLOB_TIMESTAMPTZ ;
+call t_BFILE_TIMESTAMPTZ('BFILE', 'TIMESTAMPTZ', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_TIMESTAMPTZ ;
 
 
-call print_message('t_CLOB_TIMESTAMPTZ. This scenario is a failure.');
-create or replace procedure t_CLOB_TIMESTAMPTZ(param_type string, variables_type string, param CLOB ) as 
+call print_message('t_CFILE_TIMESTAMPTZ. This scenario is a failure.');
+create or replace procedure t_CFILE_TIMESTAMPTZ(param_type string, variables_type string, param CFILE ) as 
 VAR TIMESTAMPTZ := param ;
 VAR1 TIMESTAMPTZ  ;
 begin
@@ -313,8 +313,8 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_CLOB_TIMESTAMPTZ('CLOB', 'TIMESTAMPTZ', CHAR_TO_CLOB('This is a Dog') ) ;
-drop procedure t_CLOB_TIMESTAMPTZ ;
+call t_CFILE_TIMESTAMPTZ('CFILE', 'TIMESTAMPTZ', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_TIMESTAMPTZ ;
 
 
 call print_message('t_JSON_TIMESTAMPTZ. This scenario is a failure.');

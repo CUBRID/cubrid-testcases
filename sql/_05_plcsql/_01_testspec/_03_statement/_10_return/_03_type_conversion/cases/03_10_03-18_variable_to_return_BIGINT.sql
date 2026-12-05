@@ -335,33 +335,33 @@ drop function t_ENUM_BIGINT ;
 
 
 
-call print_message('t_BLOB_BIGINT. This scenario is a failure.');
-create or replace function t_BLOB_BIGINT(variables_type string, return_type string, param_value BLOB ) RETURN BIGINT IS 
-   VAR BLOB  ;
+call print_message('t_BFILE_BIGINT. This scenario is a failure.');
+create or replace function t_BFILE_BIGINT(variables_type string, return_type string, param_value BFILE ) RETURN BIGINT IS 
+   VAR BFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_BLOB_BIGINT('BLOB', 'BIGINT', BIT_TO_BLOB(X'000010') ), 
- typeof( t_BLOB_BIGINT('BLOB', 'BIGINT', BIT_TO_BLOB(X'000010') ) ) ;
-drop function t_BLOB_BIGINT ;
+select  t_BFILE_BIGINT('BFILE', 'BIGINT', BIT_TO_BFILE(X'000010') ), 
+ typeof( t_BFILE_BIGINT('BFILE', 'BIGINT', BIT_TO_BFILE(X'000010') ) ) ;
+drop function t_BFILE_BIGINT ;
 
 
 
-call print_message('t_CLOB_BIGINT. This scenario is a failure.');
-create or replace function t_CLOB_BIGINT(variables_type string, return_type string, param_value CLOB ) RETURN BIGINT IS 
-   VAR CLOB  ;
+call print_message('t_CFILE_BIGINT. This scenario is a failure.');
+create or replace function t_CFILE_BIGINT(variables_type string, return_type string, param_value CFILE ) RETURN BIGINT IS 
+   VAR CFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_CLOB_BIGINT('CLOB', 'BIGINT', CHAR_TO_CLOB('This is a Dog') ), 
- typeof( t_CLOB_BIGINT('CLOB', 'BIGINT', CHAR_TO_CLOB('This is a Dog') ) ) ;
-drop function t_CLOB_BIGINT ;
+select  t_CFILE_BIGINT('CFILE', 'BIGINT', CHAR_TO_CFILE('This is a Dog') ), 
+ typeof( t_CFILE_BIGINT('CFILE', 'BIGINT', CHAR_TO_CFILE('This is a Dog') ) ) ;
+drop function t_CFILE_BIGINT ;
 
 
 

@@ -12,7 +12,7 @@ create table sum_collection(
 
 --create subclasses
 create table sum_sub1 under sum_collection(col7 int, col6 char(10));
-create table sum_sub2 under sum_collection(col6 bigint, col8 float, col10 blob);
+create table sum_sub2 under sum_collection(col6 bigint, col8 float, col10 bfile);
 create table sum_sub3 under sum_collection(col8 double, col6 varchar, col7 list(timestamp));
 
 

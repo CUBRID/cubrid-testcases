@@ -31,8 +31,8 @@ T_TIMESTAMPTZ TIMESTAMPTZ,
 T_DATETIMELTZ DATETIMELTZ,
 T_DATETIMETZ DATETIMETZ,
 T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-T_BLOB BLOB,
-T_CLOB CLOB,
+T_BFILE BFILE,
+T_CFILE CFILE,
 T_SET SET default {'c','c','c','b','b','a'},
 T_MULTISET MULTISET default {'c','c','c','b','b','a'},
 T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -47,7 +47,7 @@ T_CHAR, T_VARCHAR,
 T_VARCHAR_DATE, T_VARCHAR_TIME, T_VARCHAR_DATETIME, T_VARCHAR_NUMBER,
 T_BIT, T_BITVARYING, T_TIMESTAMPLTZ, T_TIMESTAMPTZ, 
 T_DATETIMELTZ, T_DATETIMETZ, 
-T_ENUM, T_BLOB, T_CLOB, 
+T_ENUM, T_BFILE, T_CFILE, 
 T_SET, T_MULTISET, T_SEQUENCE, T_LIST, T_JSON
 )
 values
@@ -57,7 +57,7 @@ values
 '09/01/2005', '05:05:05 pm', '09/01/2005 05:05:05 pm', '123',
 B'1',0xcf,timestampltz'1970-01-01 09:00:01', timestamptz'1970-01-01 09:00:01',
 datetimeltz'0001-01-01 09:00:01.000', datetimetz'0001-01-01 09:00:01.000', 
-'x-small', BIT_TO_BLOB(X'000100'), CHAR_TO_CLOB('This is a Cat'), 
+'x-small', BIT_TO_BFILE(X'000100'), CHAR_TO_CFILE('This is a Cat'), 
 {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, '{"key1": "value1", "key2": "value2"}' );
 
 insert into plcsql_type_tbl
@@ -67,7 +67,7 @@ T_CHAR, T_VARCHAR,
 T_VARCHAR_DATE, T_VARCHAR_TIME, T_VARCHAR_DATETIME, T_VARCHAR_NUMBER,
 T_BIT, T_BITVARYING, T_TIMESTAMPLTZ, T_TIMESTAMPTZ, 
 T_DATETIMELTZ, T_DATETIMETZ, 
-T_ENUM, T_BLOB, T_CLOB, 
+T_ENUM, T_BFILE, T_CFILE, 
 T_SET, T_MULTISET, T_SEQUENCE, T_LIST, T_JSON
 )
 values
@@ -77,7 +77,7 @@ values
 '09/01/2019', '09:09:09 pm', '09/01/2019 09:09:09 pm', '567',
 B'1',0xcf,timestampltz'1970-01-01 09:00:01', timestamptz'1970-01-01 09:00:01',
 datetimeltz'0001-01-01 09:00:01.000', datetimetz'0001-01-01 09:00:01.000', 
-'x-small', BIT_TO_BLOB(X'000100'), CHAR_TO_CLOB('This is a Cat'), 
+'x-small', BIT_TO_BFILE(X'000100'), CHAR_TO_CFILE('This is a Cat'), 
 {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, {'c','c','c','b','b','a'}, '{"key1": "value1", "key2": "value2"}'  );
 
 create or replace procedure print_message(print_message string ) as begin
@@ -503,10 +503,10 @@ drop procedure t_ENUM_SHORT ;
 
 
 
-call print_message('t_BLOB_SHORT. This scenario is a failure.');
-create or replace procedure t_BLOB_SHORT(param_type string, variables_type string ) as 
+call print_message('t_BFILE_SHORT. This scenario is a failure.');
+create or replace procedure t_BFILE_SHORT(param_type string, variables_type string ) as 
      CURSOR my_cursor1 IS 
-          SELECT T_BLOB as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
+          SELECT T_BFILE as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
    VAR SHORT  ;
 begin
@@ -516,15 +516,15 @@ begin
     END LOOP;
     
 end;
-call t_BLOB_SHORT('BLOB', 'SHORT'  ) ;
-drop procedure t_BLOB_SHORT ;
+call t_BFILE_SHORT('BFILE', 'SHORT'  ) ;
+drop procedure t_BFILE_SHORT ;
 
 
 
-call print_message('t_CLOB_SHORT. This scenario is a failure.');
-create or replace procedure t_CLOB_SHORT(param_type string, variables_type string ) as 
+call print_message('t_CFILE_SHORT. This scenario is a failure.');
+create or replace procedure t_CFILE_SHORT(param_type string, variables_type string ) as 
      CURSOR my_cursor1 IS 
-          SELECT T_CLOB as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
+          SELECT T_CFILE as col_val FROM plcsql_type_tbl WHERE ID = 1 ;
 
    VAR SHORT  ;
 begin
@@ -534,8 +534,8 @@ begin
     END LOOP;
     
 end;
-call t_CLOB_SHORT('CLOB', 'SHORT'  ) ;
-drop procedure t_CLOB_SHORT ;
+call t_CFILE_SHORT('CFILE', 'SHORT'  ) ;
+drop procedure t_CFILE_SHORT ;
 
 
 

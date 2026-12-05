@@ -1,1 +1,1 @@
-select cast(cast(cast('abc' as blob) as int) as string);
+select cast(cast(cast('abc' as bfile) as int) as string);

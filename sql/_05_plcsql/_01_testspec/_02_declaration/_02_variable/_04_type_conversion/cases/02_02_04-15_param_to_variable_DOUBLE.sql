@@ -291,8 +291,8 @@ call t_ENUM_DOUBLE('ENUM', 'DOUBLE', 'yellow' ) ;
 drop procedure t_ENUM_DOUBLE ;
 
 
-call print_message('t_BLOB_DOUBLE. This scenario is a failure.');
-create or replace procedure t_BLOB_DOUBLE(param_type string, variables_type string, param BLOB ) as 
+call print_message('t_BFILE_DOUBLE. This scenario is a failure.');
+create or replace procedure t_BFILE_DOUBLE(param_type string, variables_type string, param BFILE ) as 
 VAR DOUBLE := param ;
 VAR1 DOUBLE  ;
 begin
@@ -300,12 +300,12 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_BLOB_DOUBLE('BLOB', 'DOUBLE', BIT_TO_BLOB(X'000010') ) ;
-drop procedure t_BLOB_DOUBLE ;
+call t_BFILE_DOUBLE('BFILE', 'DOUBLE', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_DOUBLE ;
 
 
-call print_message('t_CLOB_DOUBLE. This scenario is a failure.');
-create or replace procedure t_CLOB_DOUBLE(param_type string, variables_type string, param CLOB ) as 
+call print_message('t_CFILE_DOUBLE. This scenario is a failure.');
+create or replace procedure t_CFILE_DOUBLE(param_type string, variables_type string, param CFILE ) as 
 VAR DOUBLE := param ;
 VAR1 DOUBLE  ;
 begin
@@ -313,8 +313,8 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_CLOB_DOUBLE('CLOB', 'DOUBLE', CHAR_TO_CLOB('This is a Dog') ) ;
-drop procedure t_CLOB_DOUBLE ;
+call t_CFILE_DOUBLE('CFILE', 'DOUBLE', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_DOUBLE ;
 
 
 call print_message('t_JSON_DOUBLE. This scenario is a failure.');

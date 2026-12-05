@@ -22,8 +22,8 @@ CREATE TABLE t1
  varchar_col VARCHAR(150) DEFAULT 'cubrid_varchar',
  nchar_col NCHAR(200) DEFAULT N'cubrid_nchar',
  nvarchar_col NCHAR VARYING(200) DEFAULT N'cubrid_nvarchar',
- blob_col BLOB,
- clob_col ClOB,
+ bfile_col BFILE,
+ cfile_col CfILe,
  share_col int shared 2
 );
 show create table t1;

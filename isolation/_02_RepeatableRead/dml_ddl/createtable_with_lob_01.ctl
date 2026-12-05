@@ -35,9 +35,9 @@ C1: COMMIT WORK;
 MC: wait until C1 ready;
 
 /* test case */
-C1: CREATE TABLE t1 (doc_id VARCHAR(64) PRIMARY KEY, content CLOB);
+C1: CREATE TABLE t1 (doc_id VARCHAR(64) PRIMARY KEY, content CFILE);
 MC: wait until C1 ready;
-C2: CREATE TABLE t2 (doc_id VARCHAR(64) PRIMARY KEY, content CLOB);
+C2: CREATE TABLE t2 (doc_id VARCHAR(64) PRIMARY KEY, content CFILE);
 /* expect: no transactions need to wait */
 MC: wait until C2 ready;
 /* expect: C1 show tables - t1 is created */
