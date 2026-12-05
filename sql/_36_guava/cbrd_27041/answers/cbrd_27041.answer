@@ -419,10 +419,6 @@ g    cnt    sum_id    sum_len
 13     1905     9616440     853760     
 
 ===================================================
-cnt    sum_id    sum_len    
-5750     18429125     2532060     
-
-===================================================
 g    cnt    sum_id    sum_len    
 1     2     10002     394     
 2     4     20010     788     
@@ -436,6 +432,39 @@ g    cnt    sum_id    sum_len
 11     1024     1572352     429398     
 12     2048     6290432     915730     
 13     1905     9616440     853760     
+
+===================================================
+cnt    sum_id    sum_len    
+5747     18420125     2470620     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (cross join)
+    TABLE SCAN (a)
+    TABLE SCAN (o)
+
+  rewritten query: select /*+ ORDERED USE_NL PARALLEL(?) */ count(*), sum(a.id), sum( char_length(a.pad)) from [dba.t_drive] a, [dba.t_one] o where a.id not in multiset{?, ?, ?}
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_drive), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (table: dba.t_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+cnt    sum_id    sum_len    
+5747     18420125     2470620     
+
+===================================================
+cnt    sum_id    sum_len    
+5750     18429125     2532060     
+
+===================================================
+cnt    sum_id    sum_len    
+5750     18429125     2532060     
 
 ===================================================
 0

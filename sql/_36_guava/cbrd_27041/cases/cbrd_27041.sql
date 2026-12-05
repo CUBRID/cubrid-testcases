@@ -7,9 +7,9 @@
  *  page once (serial and parallel) and reads home records from the copy, other records from the page.
  *
  *  No hint or parameter turns the copy off, so this is a correctness test and the pre-fix build
- *  also passes. Each tested query has a twin that reads the table without the copy (single table,
- *  inner side or FOR UPDATE), and the two result blocks must be identical. Parallel cases assert
- *  the gather token in the trace (CTP masks digits).
+ *  also passes. Outside Cases 11 and 14, which print values the data fixes, each tested query has a
+ *  twin that reads the table without the copy (single table, inner side or FOR UPDATE), and the two
+ *  result blocks must be identical. Parallel cases assert the gather token in the trace (CTP masks digits).
  *
  *  Coverage:
  *    Case 1:  outer over home, relocated and overflow or OOS records, inner index lookup
@@ -123,8 +123,13 @@ update t_drive d set pad = (select group_concat(sha2(d.id * 7 + s.n, 512) order 
 delete from t_drive where id between 101 and 400;
 insert into t_drive select id + 10000, grp, 'own insert' from t_drive where id <= 50;
 select /*+ ordered use_nl no_parallel_scan */ a.grp as g, count(*) as cnt, sum(a.id) as sum_id, sum(length(a.pad)) as sum_len from t_drive a, t_one o group by a.grp order by 1;
-select /*+ ordered use_nl parallel(4) */ count(*) as cnt, sum(a.id) as sum_id, sum(length(a.pad)) as sum_len from t_drive a, t_one o;
 select /*+ no_parallel_scan */ grp as g, count(*) as cnt, sum(id) as sum_id, sum(length(pad)) as sum_len from t_drive group by grp order by 1;
+-- as in Case 3 the traced scan leaves out the three widest rows; the untraced scan after its twin reads them in parallel
+select /*+ recompile ordered use_nl parallel(4) */ count(*) as cnt, sum(a.id) as sum_id, sum(length(a.pad)) as sum_len from t_drive a, t_one o where a.id not in (1000, 3000, 5000);
+show trace;
+select /*+ no_parallel_scan */ count(*) as cnt, sum(id) as sum_id, sum(length(pad)) as sum_len from t_drive where id not in (1000, 3000, 5000);
+select /*+ ordered use_nl parallel(4) */ count(*) as cnt, sum(a.id) as sum_id, sum(length(a.pad)) as sum_len from t_drive a, t_one o;
+select /*+ no_parallel_scan */ count(*) as cnt, sum(id) as sum_id, sum(length(pad)) as sum_len from t_drive;
 rollback;
 autocommit on;
 
