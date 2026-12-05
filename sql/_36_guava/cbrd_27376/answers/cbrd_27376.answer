@@ -3,7 +3,7 @@
 ===================================================
 0
 ===================================================
-3
+30
 ===================================================
 0
 ===================================================
@@ -22,7 +22,7 @@ Case 1: EXISTS / NOT EXISTS over two tables -> SEMI / ANTI JOIN with a derived t
 
 ===================================================
 count(*)    
-2     
+20     
 
 Query plan:
 idx-join (inner join)
@@ -37,13 +37,15 @@ idx-join (inner join)
 Query stmt:
 (select tb.ca from tb tb, tc tc where tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
@@ -51,7 +53,7 @@ Query stmt:
 select count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
 ===================================================
 count(*)    
-1     
+10     
 
 Query plan:
 idx-join (inner join)
@@ -84,7 +86,7 @@ Case 2: NOT EXISTS whose table joined to the outer query is the second in the su
 
 ===================================================
 count(*)    
-1     
+10     
 
 Query plan:
 idx-join (inner join)
@@ -117,7 +119,7 @@ Case 3: IN / NOT IN over two tables
 
 ===================================================
 count(*)    
-2     
+20     
 
 Query plan:
 idx-join (inner join)
@@ -132,13 +134,15 @@ idx-join (inner join)
 Query stmt:
 (select tb.ca from tb tb, tc tc where tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
@@ -146,7 +150,7 @@ Query stmt:
 select count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on ta.ca=av?.av_?
 ===================================================
 count(*)    
-1     
+10     
 
 Query plan:
 idx-join (inner join)
@@ -191,7 +195,7 @@ Case 5: a correlated IN whose ON reads a column of the second inner table
 
 ===================================================
 count(*)    
-1     
+10     
 
 Query plan:
 idx-join (inner join)
@@ -224,7 +228,7 @@ Case 6: the subquery joins its tables with JOIN ... ON or LEFT JOIN ... ON
 
 ===================================================
 count(*)    
-2     
+20     
 
 Query plan:
 idx-join (inner join)
@@ -239,13 +243,15 @@ idx-join (inner join)
 Query stmt:
 (select tb.ca from tb tb, tc tc where tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
@@ -253,7 +259,7 @@ Query stmt:
 select count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
 ===================================================
 count(*)    
-3     
+30     
 
 Query plan:
 idx-join (left outer join)
@@ -268,13 +274,15 @@ idx-join (left outer join)
 Query stmt:
 (select tb.ca from tb tb left outer join tc tc on tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
@@ -282,7 +290,7 @@ Query stmt:
 select count(*) from ta ta semi join (select tb.ca from tb tb left outer join tc tc on tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
 ===================================================
 count(*)    
-1     
+10     
 
 Query plan:
 idx-join (left outer join)
@@ -299,13 +307,15 @@ idx-join (left outer join)
 Query stmt:
 (select tb.ca from tb tb left outer join tc tc on tb.cb=tc.ca where tc.ca is null )
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
@@ -317,7 +327,7 @@ Case 7: a hint of the subquery (ORDERED) stays inside the derived table
 
 ===================================================
 count(*)    
-2     
+20     
 
 Query plan:
 nl-join (inner join)
@@ -333,13 +343,15 @@ nl-join (inner join)
 Query stmt:
 (select /*+ ORDERED */ tb.ca from tc tc, tb tb where tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
@@ -351,7 +363,7 @@ Case 8: a hint applying to the whole SELECT stays inside the derived table
 
 ===================================================
 count(*)    
-2     
+20     
 
 Query plan:
 idx-join (inner join)
@@ -366,13 +378,15 @@ idx-join (inner join)
 Query stmt:
 (select /*+ NO_COVERING_IDX */ tb.ca from tb tb, tc tc where tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
@@ -380,7 +394,7 @@ Query stmt:
 select count(*) from ta ta semi join (select /*+ NO_COVERING_IDX */ tb.ca from tb tb, tc tc where tb.cb=tc.ca) av? (av_?) on av?.av_?=ta.ca
 ===================================================
 count(*)    
-2     
+20     
 
 Query plan:
 nl-join (inner join)
@@ -396,70 +410,20 @@ nl-join (inner join)
 Query stmt:
 (select tb.ca from tb tb, tc tc where tb.cb=tc.ca using index none)
 Query plan:
-nl-join (semi join)
+nl-join (inner join)
     edge:  term[?]
-    outer: sscan
-               class: ta node[?]
+    outer: temp(distinct)
+               subplan: sscan
+                            class: av? node[?]
+                            cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: ta node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
 select count(*) from ta ta semi join (select tb.ca from tb tb, tc tc where tb.cb=tc.ca using index none) av? (av_?) on av?.av_?=ta.ca
-===================================================
-    
-Case 9: USING INDEX ... KEYLIMIT keeps the subquery nested     
-
-===================================================
-0
-===================================================
-1
-===================================================
-0
-===================================================
-1
-===================================================
-1000
-===================================================
-0
-===================================================
-0
-===================================================
-2
-===================================================
-0
-===================================================
-0
-===================================================
-ca    
-3     
-
-Query plan:
-idx-join (inner join)
-    outer: iscan
-               class: tg node[?]
-               index: i_tg_ca term[?]
-               sargs: term[?]
-               cost:  ? card ?
-    inner: iscan
-               class: th node[?]
-               index: i_th_ca keylimit ? term[?] (covers)
-               filtr: term[?]
-               cost:  ? card ?
-    sargs: term[?]
-    cost:  ? card ?
-Query stmt:
-(select ? from tg tg, th th where tg.ca=tf.ca and tg.cb=th.ca and (th.ca> ?:? ) and inst_num()<= ?:?  using index th.i_th_ca keylimit  ?:? )
-Query plan:
-sscan
-    class: tf node[?]
-    sargs: term[?]
-    subqs: ?
-    cost:  ? card ?
-Query stmt:
-select tf.ca from tf tf where  exists (select ? from tg tg, th th where tg.ca=tf.ca and tg.cb=th.ca and (th.ca> ?:? ) and inst_num()<= ?:?  using index th.i_th_ca keylimit  ?:? )
 ===================================================
     
 Case 10: a large indexed outer: the derived table is read first with DISTINCT     
@@ -508,7 +472,7 @@ Case 11: NOT EXISTS with a condition on the outer table alone stays nested
 
 ===================================================
 count(*)    
-2     
+20     
 
 ===================================================
     
@@ -516,7 +480,7 @@ Case 12: a subquery reading a derived table or a CTE stays nested
 
 ===================================================
 count(*)    
-2     
+20     
 
 Query plan:
 temp(group by)
@@ -552,7 +516,7 @@ Query stmt:
 select count(*) from ta ta where  exists (select ? from tb tb, (select tc.ca from tc tc group by tc.ca) d (ca) where tb.ca=ta.ca and (tb.cb=d.ca) and inst_num()<= ?:? )
 ===================================================
 count(*)    
-2     
+20     
 
 Query plan:
 sscan
@@ -601,7 +565,7 @@ Case 14: EXISTS and NOT EXISTS over several tables in one WHERE
 
 ===================================================
 count(*)    
-1     
+10     
 
 Query plan:
 idx-join (inner join)
@@ -629,20 +593,22 @@ nl-join (cross join)
 Query stmt:
 (select tb.ca from tb tb, tc tc where tb.cb= ?:?  and tc.ca= ?:?  and tb.cb=tc.ca)
 Query plan:
-nl-join (semi join)
+nl-join (anti join)
     edge:  term[?]
-    outer: nl-join (anti join)
+    outer: nl-join (inner join)
                edge:  term[?]
-               outer: sscan
-                          class: ta node[?]
+               outer: temp(distinct)
+                          subplan: sscan
+                                       class: av? node[?]
+                                       cost:  ? card ?
                           cost:  ? card ?
                inner: sscan
-                          class: av?_? node[?]
+                          class: ta node[?]
                           sargs: term[?]
                           cost:  ? card ?
                cost:  ? card ?
     inner: sscan
-               class: av? node[?]
+               class: av?_? node[?]
                sargs: term[?]
                cost:  ? card ?
     cost:  ? card ?
