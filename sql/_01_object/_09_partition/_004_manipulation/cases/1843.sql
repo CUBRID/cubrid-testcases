@@ -32,7 +32,7 @@ create table hash_test(id int,
 	insert into hash_test values(19,19,19,19.180252385,19.916737,19.624429,19.982398624,19,'2007-01-01 09:00:00');
 	insert into hash_test values(20,20,20,20.180252385,20.916737,20.624429,20.982398624,20,'2007-01-01 09:00:00');
 	insert into hash_test values(21,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2006-03-01 09:00:00');
-delete from hash_test where test_int in (1,5,9,13,17);
+delete from hash_test where test_int in (4,5,9,13,17);
 select * from hash_test order by id;
 select * from hash_test__p__p0 order by id;
 select * from hash_test__p__p1 order by id;

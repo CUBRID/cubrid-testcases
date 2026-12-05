@@ -77,7 +77,8 @@ select k from ot_j where j = json_extract ('[1]', '$[0]') order by 1;
 select k from ot_j where j > json_extract ('[2]', '$[0]') order by 1;
 select k from ot_j where j < json_extract ('["b"]', '$[0]') order by 1;
 select a.k, b.k from ot_j a, ot_j b where a.j = b.j and a.k < b.k order by 1, 2;
-select j, count (*) from ot_j group by j order by 1;
+-- min (k) names each group: a hash GROUP BY takes the j of a group from any of its rows
+select min (k) as k, count (*) from ot_j group by j order by j;
 
 -- Case 3 [ARITH]. FIELD, NULLIF, LEAST and GREATEST over operands of different types.
 evaluate 'Case 3: FIELD, NULLIF, LEAST and GREATEST';
