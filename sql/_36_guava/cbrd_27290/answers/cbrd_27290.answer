@@ -1,0 +1,487 @@
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+200
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: heap scan of every row; result = mergeable list, the rows of each tag same as serial     
+
+===================================================
+tag    c    sm    mn    mx    px    
+0     2500     25010000     8     20000     ffb5597397de30f24dfafbf479c9286199687949804f7bd0a24a825122001657ea188b8935843d2748f47503f27ee803     
+1     2500     24992500     1     19993     fffb8ef15de06d87e6ba6c830f3b62840ac04853f8058f61af1ca7630e786d221c508c4e38f423a8c779ecd7a7d86279     
+2     2500     24995000     2     19994     ffe10e9c76e6c72bf05ab38c20f8431aca9f9c4764430f980dca8d70e29d8e5ea0d1eb603f08e247c18df9577302a9aa     
+3     2500     24997500     3     19995     ffb04b3fde58882155c0f560b7e20bea6c4a64bdd10692b181045d36b4976542d0438408d4805137abe6153ca4a3495d     
+4     2500     25000000     4     19996     ffbd6cbb019a1413183c8d08f2929307b13b768ca3df456b8a0423880c3b239b1beee17092491efde88b00b9d2863255     
+5     2500     25002500     5     19997     ffe10334251de1dc98339d99ae4743ba86fd6c86e53687c67e50bd29a08b133e9170eda56d303f5e5aa645e11ae67e4b     
+6     2500     25005000     6     19998     ffeed84c7cb1ae7bf4ec4bd78275bb9805b15a3bd85969833e55b3f05185dcb926728ef2438df2dd3d5b60a235d27513     
+7     2500     25007500     7     19999     ffeabd223de0d4eacb9a3e6e53e5448dfb6c4e0b4b90ebfb5a35ca7a9cbf1d16c6d18b0ed03091006bd1785ae97156e5     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.ta)
+
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ [dba.ta].id, [dba.ta].tag, [dba.ta].pad from [dba.ta] [dba.ta])
+
+  SORT (group by)
+    TABLE SCAN (t)
+
+  rewritten query: select t.tag, count(*), sum(t.id), min(t.id), max(t.id), max(t.pad) from (select /*+ NO_MERGE PARALLEL(?) */ [dba.ta].id, [dba.ta].tag, [dba.ta].pad from [dba.ta] [dba.ta]) t (id, tag, pad) group by t.tag
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+tag    c    sm    mn    mx    px    
+0     2500     25010000     8     20000     ffb5597397de30f24dfafbf479c9286199687949804f7bd0a24a825122001657ea188b8935843d2748f47503f27ee803     
+1     2500     24992500     1     19993     fffb8ef15de06d87e6ba6c830f3b62840ac04853f8058f61af1ca7630e786d221c508c4e38f423a8c779ecd7a7d86279     
+2     2500     24995000     2     19994     ffe10e9c76e6c72bf05ab38c20f8431aca9f9c4764430f980dca8d70e29d8e5ea0d1eb603f08e247c18df9577302a9aa     
+3     2500     24997500     3     19995     ffb04b3fde58882155c0f560b7e20bea6c4a64bdd10692b181045d36b4976542d0438408d4805137abe6153ca4a3495d     
+4     2500     25000000     4     19996     ffbd6cbb019a1413183c8d08f2929307b13b768ca3df456b8a0423880c3b239b1beee17092491efde88b00b9d2863255     
+5     2500     25002500     5     19997     ffe10334251de1dc98339d99ae4743ba86fd6c86e53687c67e50bd29a08b133e9170eda56d303f5e5aa645e11ae67e4b     
+6     2500     25005000     6     19998     ffeed84c7cb1ae7bf4ec4bd78275bb9805b15a3bd85969833e55b3f05185dcb926728ef2438df2dd3d5b60a235d27513     
+7     2500     25007500     7     19999     ffeabd223de0d4eacb9a3e6e53e5448dfb6c4e0b4b90ebfb5a35ca7a9cbf1d16c6d18b0ed03091006bd1785ae97156e5     
+
+===================================================
+    
+Case 2: heap scan with aggregates; result = buildvalue, same as serial     
+
+===================================================
+c    sm    mn    mx    av    
+20000     200010000     1     20000     3.5     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.ta)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.ta].id), min([dba.ta].id), max([dba.ta].id), avg([dba.ta].tag) from [dba.ta] [dba.ta]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
+
+===================================================
+c    sm    mn    mx    av    
+20000     200010000     1     20000     3.5     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.ta)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.ta].id), min([dba.ta].id), max([dba.ta].id), avg([dba.ta].tag) from [dba.ta] [dba.ta]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 3: index scan; result = parallel index scan, same as serial     
+
+===================================================
+c    sm    mn    
+20000     200010000     00003e3b9e5336685200ae85d21b4f5ee7bf615d7da357e85843bafdfbc45719b77480ff8da671f2302a5998aad5e2b7     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.ix_tag) (key range: ([dba.ta].tag>= ?:? ))
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.ta].id), min([dba.ta].pad) from [dba.ta] [dba.ta] where ([dba.ta].tag>= ?:? ) using index [dba.ta].ix_tag(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.ix_tag), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (bitmap heap lookup: dba.ta), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, pages: ?..?, rows: ?..?)
+     
+
+===================================================
+c    sm    mn    
+20000     200010000     00003e3b9e5336685200ae85d21b4f5ee7bf615d7da357e85843bafdfbc45719b77480ff8da671f2302a5998aad5e2b7     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.ix_tag) (key range: ([dba.ta].tag>= ?:? ))
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.ta].id), min([dba.ta].pad) from [dba.ta] [dba.ta] where ([dba.ta].tag>= ?:? ) using index [dba.ta].ix_tag(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.ix_tag), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+      SCAN (bitmap heap lookup: dba.ta), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+     
+
+===================================================
+    
+Case 4: scan of a sorted derived table; result = parallel list scan, same as serial     
+
+===================================================
+c    sm    px    
+20000     200010000     fffb8ef15de06d87e6ba6c830f3b62840ac04853f8058f61af1ca7630e786d221c508c4e38f423a8c779ecd7a7d86279     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.ta)
+
+  rewritten query: (select distinct [dba.ta].id, [dba.ta].tag, [dba.ta].pad from [dba.ta] [dba.ta] where ([dba.ta].id> ?:? ) order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(x.id), max(x.pad) from (select distinct [dba.ta].id, [dba.ta].tag, [dba.ta].pad from [dba.ta] [dba.ta] where ([dba.ta].id> ?:? ) order by ?, ?) x (id, tag, pad)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+c    sm    px    
+20000     200010000     fffb8ef15de06d87e6ba6c830f3b62840ac04853f8058f61af1ca7630e786d221c508c4e38f423a8c779ecd7a7d86279     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.ta)
+
+  rewritten query: (select distinct [dba.ta].id, [dba.ta].tag, [dba.ta].pad from [dba.ta] [dba.ta] where ([dba.ta].id> ?:? ) order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(x.id), max(x.pad) from (select distinct [dba.ta].id, [dba.ta].tag, [dba.ta].pad from [dba.ta] [dba.ta] where ([dba.ta].id> ?:? ) order by ?, ?) x (id, tag, pad)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+    
+Case 5: heap, index and list scans on the workers of the parallel subquery executor; result = same as on the main thread     
+
+===================================================
+c    sm    c    sm    c    sm    
+20000     200010000     20000     200010000     20000     200010000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.ta)
+
+  rewritten query: (select count(*), sum([dba.ta].id) from [dba.ta] [dba.ta])
+
+  INDEX SCAN (dba.ta.ix_tag) (key range: ([dba.ta].tag>= ?:? ))
+
+  rewritten query: (select count(*), sum([dba.ta].id) from [dba.ta] [dba.ta] where ([dba.ta].tag>= ?:? ) using index [dba.ta].ix_tag(+))
+
+  SORT (distinct)
+    TABLE SCAN (dba.ta)
+
+  rewritten query: (select distinct [dba.ta].id, [dba.ta].tag, [dba.ta].pad from [dba.ta] [dba.ta] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select count(*), sum(x.id) from (select distinct [dba.ta].id, [dba.ta].tag, [dba.ta].pad from [dba.ta] [dba.ta] order by ?, ?) x (id, tag, pad))
+
+  NESTED LOOPS (cross join)
+    NESTED LOOPS (cross join)
+      TABLE SCAN (a)
+      TABLE SCAN (b)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ a.c, a.sm, b.c, b.sm, d.c, d.sm from (select count(*) as [c], sum([dba.ta].id) as [sm] from [dba.ta] [dba.ta]) a (c, sm), (select count(*) as [c], sum([dba.ta].id) as [sm] from [dba.ta] [dba.ta] where ([dba.ta].tag>= ?:? ) using index [dba.ta].ix_tag(+)) b (c, sm), (select count(*) as [c], sum(x.id) as [sm] from (select distinct [dba.ta].id, [dba.ta].tag, [dba.ta].pad from [dba.ta] [dba.ta] order by ?, ?) x (id, tag, pad)) d (c, sm)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.ta.ix_tag), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+             (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, gather: buildvalue)
+          SCAN (bitmap heap lookup: dba.ta), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, pages: ?..?, rows: ?..?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+c    sm    c    sm    c    sm    
+20000     200010000     20000     200010000     20000     200010000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.ta)
+
+  rewritten query: (select count(*), sum([dba.ta].id) from [dba.ta] [dba.ta])
+
+  INDEX SCAN (dba.ta.ix_tag) (key range: ([dba.ta].tag>= ?:? ))
+
+  rewritten query: (select count(*), sum([dba.ta].id) from [dba.ta] [dba.ta] where ([dba.ta].tag>= ?:? ) using index [dba.ta].ix_tag(+))
+
+  SORT (distinct)
+    TABLE SCAN (dba.ta)
+
+  rewritten query: (select distinct [dba.ta].id, [dba.ta].tag, [dba.ta].pad from [dba.ta] [dba.ta] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select count(*), sum(x.id) from (select distinct [dba.ta].id, [dba.ta].tag, [dba.ta].pad from [dba.ta] [dba.ta] order by ?, ?) x (id, tag, pad))
+
+  NESTED LOOPS (cross join)
+    NESTED LOOPS (cross join)
+      TABLE SCAN (a)
+      TABLE SCAN (b)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ NO_PARALLEL_SUBQUERY PARALLEL(?) */ a.c, a.sm, b.c, b.sm, d.c, d.sm from (select count(*) as [c], sum([dba.ta].id) as [sm] from [dba.ta] [dba.ta]) a (c, sm), (select count(*) as [c], sum([dba.ta].id) as [sm] from [dba.ta] [dba.ta] where ([dba.ta].tag>= ?:? ) using index [dba.ta].ix_tag(+)) b (c, sm), (select count(*) as [c], sum(x.id) as [sm] from (select distinct [dba.ta].id, [dba.ta].tag, [dba.ta].pad from [dba.ta] [dba.ta] order by ?, ?) x (id, tag, pad)) d (c, sm)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.ta.ix_tag), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+             (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, gather: buildvalue)
+          SCAN (bitmap heap lookup: dba.ta), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, pages: ?..?, rows: ?..?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+    
+Case 6: index scan of a correlated derived table on the workers of the parallel heap scan; result = same as serial     
+
+===================================================
+c    sm    
+200     201000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tb.ix_k) (key range: [dba.tb].k=[dba.ta].id)
+
+  rewritten query: (select [dba.tb].v from [dba.tb] [dba.tb] where [dba.tb].k=[dba.ta].id)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (dba.ta)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v) from [dba.ta] [dba.ta], (select [dba.tb].v from [dba.tb] [dba.tb] where [dba.tb].k=[dba.ta].id) d (v) where ([dba.ta].id<= ?:? ) using index none
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.tb.ix_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+c    sm    
+200     201000     
+
+===================================================
+    
+Case 7: heap and index scans opened again for each partition; result = same as serial     
+
+===================================================
+c    sm    mx    
+20000     200010000     20000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tp)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.tp].id), max([dba.tp].id) from [dba.tp] [dba.tp]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+           PARTITION (table: dba.tp__p__pa), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.tp__p__pb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+c    sm    mx    
+20000     200010000     20000     
+
+===================================================
+c    sm    mn    
+20000     200010000     00003e3b9e5336685200ae85d21b4f5ee7bf615d7da357e85843bafdfbc45719b77480ff8da671f2302a5998aad5e2b7     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tp.ix_ptag) (key range: ([dba.tp].tag>= ?:? ))
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.tp].id), min([dba.tp].pad) from [dba.tp] [dba.tp] where ([dba.tp].tag>= ?:? ) using index [dba.tp].ix_ptag(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tp.ix_ptag), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (bitmap heap lookup: dba.tp), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, pages: ?..?, rows: ?..?)
+           PARTITION (index: dba.tp__p__pa.ix_ptag), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+             SCAN (bitmap heap lookup: dba.tp__p__pa), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+           PARTITION (index: dba.tp__p__pb.ix_ptag), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+             SCAN (bitmap heap lookup: dba.tp__p__pb), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+     
+
+===================================================
+c    sm    mn    
+20000     200010000     00003e3b9e5336685200ae85d21b4f5ee7bf615d7da357e85843bafdfbc45719b77480ff8da671f2302a5998aad5e2b7     
+
+===================================================
+0
+===================================================
+    
+Case 8: UPDATE through an index scan and DELETE through a heap scan; result = the rows they leave     
+
+===================================================
+2500
+===================================================
+tag    c    sm    
+0     2500     25010000     
+1     2500     24992500     
+2     2500     24995000     
+3     2500     24997500     
+4     2500     25000000     
+5     2500     25002500     
+6     2500     25005000     
+9     2500     25007500     
+
+===================================================
+4
+===================================================
+c    sk    sv    
+196     19600     196000     
+
+===================================================
+    
+Case 9: a query with the PARALLEL(4) hint inside a PL/CSQL function; result = same as the serial query     
+
+===================================================
+0
+===================================================
+p    q    
+200010000     100015000     
+
+===================================================
+sum(id)    
+200010000     
+
+===================================================
+sum(id)    
+100015000     
+
+===================================================
+0
+===================================================
+0
