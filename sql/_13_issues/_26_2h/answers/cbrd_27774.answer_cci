@@ -1,0 +1,240 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+10
+===================================================
+    
+Case 1: MEDIAN over partitions with some NULLs, then with only NULLs     
+
+===================================================
+c2    m    
+1     2.0     
+1     2.0     
+1     2.0     
+1     2.0     
+1     2.0     
+2     5.0     
+2     5.0     
+2     5.0     
+2     5.0     
+2     5.0     
+
+===================================================
+c2    m    
+1     null     
+1     null     
+2     null     
+2     null     
+
+===================================================
+    
+Case 2: PERCENTILE_CONT over partitions with some NULLs, then with only NULLs     
+
+===================================================
+c2    pc    
+1     2.0     
+1     2.0     
+1     2.0     
+1     2.0     
+1     2.0     
+2     5.0     
+2     5.0     
+2     5.0     
+2     5.0     
+2     5.0     
+
+===================================================
+c2    pc    
+1     null     
+1     null     
+2     null     
+2     null     
+
+===================================================
+    
+Case 3: PERCENTILE_DISC over partitions with some NULLs, then with only NULLs     
+
+===================================================
+c2    pd    
+1     2     
+1     2     
+1     2     
+1     2     
+1     2     
+2     5     
+2     5     
+2     5     
+2     5     
+2     5     
+
+===================================================
+c2    pd    
+1     null     
+1     null     
+2     null     
+2     null     
+
+===================================================
+    
+Case 4: NTH_VALUE ... IGNORE NULLS over partitions with some NULLs, then with only NULLs     
+
+===================================================
+c2    nv    
+1     null     
+1     null     
+1     null     
+1     null     
+1     null     
+2     null     
+2     null     
+2     null     
+2     null     
+2     null     
+
+===================================================
+c2    nv    
+1     null     
+1     null     
+2     null     
+2     null     
+
+===================================================
+    
+Case 5: prepared MEDIAN of a NULL host variable over one partition returns NULL     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+0
+===================================================
+0
+===================================================
+a    median( ?:0 ) over (partition by a)    
+1     null     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.median_t.pk_median_t_a) (covered: true)
+
+  rewritten query: select [dba.median_t].a, median( ?:? ) over (partition by ?) from [dba.median_t] [dba.median_t]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.median_t.pk_median_t_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+a    median( ?:0 ) over (partition by a)    
+1     123456789.0     
+
+===================================================
+0
+===================================================
+    
+Case 6: prepared PERCENTILE_CONT ordered by a NULL host variable over four partitions returns NULL     
+
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+0
+===================================================
+a    percentile_cont( cast(0.5 as double)) within group (order by  ?:0 ) over (partition by a)    
+1     null     
+2     null     
+3     null     
+4     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    INDEX SCAN (dba.percentile_t.pk_percentile_t_a) (covered: true)
+
+  rewritten query: select [dba.percentile_t].a, percentile_cont( cast(?.? as double)) within group (order by  ?:? ) over (partition by ?) from [dba.percentile_t] [dba.percentile_t] order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.percentile_t.pk_percentile_t_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+a    percentile_cont( cast(0.5 as double)) within group (order by  ?:0 ) over (partition by a)    
+1     123456789.0     
+2     123456789.0     
+3     123456789.0     
+4     123456789.0     
+
+===================================================
+0
+===================================================
+    
+Case 7: prepared MEDIAN of a NULL host variable over four partitions returns NULL     
+
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+a    median( ?:0 ) over (partition by a)    
+1     null     
+2     null     
+3     null     
+4     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    INDEX SCAN (dba.median_t.pk_median_t_a) (covered: true)
+
+  rewritten query: select [dba.median_t].a, median( ?:? ) over (partition by ?) from [dba.median_t] [dba.median_t] order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.median_t.pk_median_t_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+a    median( ?:0 ) over (partition by a)    
+1     123456789.0     
+2     123456789.0     
+3     123456789.0     
+4     123456789.0     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
