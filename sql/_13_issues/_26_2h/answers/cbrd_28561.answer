@@ -1,0 +1,148 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+6
+===================================================
+6
+===================================================
+    
+Case 1: simple CASE over another column, HASH partitions     
+
+===================================================
+c0    c1    
+1     1     
+2     2     
+2     5     
+
+===================================================
+c0    c1    
+1     1     
+2     2     
+2     5     
+
+===================================================
+    
+Case 2: searched CASE whose condition reads a column, HASH partitions     
+
+===================================================
+c0    c1    
+3     3     
+4     1     
+
+===================================================
+c0    c1    
+3     3     
+4     1     
+
+===================================================
+    
+Case 3: CASE under arithmetic, RANGE partitions     
+
+===================================================
+c0    c1    
+1     1     
+2     5     
+
+===================================================
+c0    c1    
+1     1     
+2     5     
+
+===================================================
+    
+Case 4: CASE in a LIKE condition and under NOT, RANGE partitions     
+
+===================================================
+c0    c2    
+2     ab     
+3     c     
+
+===================================================
+c0    c2    
+2     ab     
+3     c     
+
+===================================================
+c0    c2    
+1     a     
+3     c     
+
+===================================================
+c0    c2    
+1     a     
+3     c     
+
+===================================================
+    
+Case 5: a CASE over constants and a host variable still prunes to one partition     
+
+===================================================
+0
+===================================================
+0
+===================================================
+c0    c1    
+3     3     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?_r)
+
+  rewritten query: select [dba.t_?_r].c?, [dba.t_?_r].c? from [dba.t_?_r] [dba.t_?_r] where [dba.t_?_r].c?=(case when  ?:? =? then ? else ? end)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_r), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_?_r__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 6: a CASE whose condition calls RANDOM () is no constant, so the scan reads every partition     
+
+===================================================
+0
+===================================================
+c0    c1    
+1     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_?_h)
+
+  rewritten query: select [dba.t_?_h].c?, [dba.t_?_h].c? from [dba.t_?_h] [dba.t_?_h] where [dba.t_?_h].c?=(case when  random()>=? then ? else ? end) order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_h), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_?_h__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_?_h__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_?_h__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_?_h__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+c0    c1    
+1     1     
+
+===================================================
+0
