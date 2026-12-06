@@ -1,0 +1,315 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+    
+Case 1: SET, MULTISET and SEQUENCE across kinds - hash join of each pair of kinds returns the pairs of the nested loop join     
+
+===================================================
+ca    ca    
+1     11     
+2     11     
+3     13     
+4     11     
+5     15     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    HASH JOIN (inner join)
+      TABLE SCAN (dba.t_set_int)
+      TABLE SCAN (dba.t_sequence_int)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_set_int].ca, [dba.t_sequence_int].ca from [dba.t_set_int] [dba.t_set_int], [dba.t_sequence_int] [dba.t_sequence_int] where [dba.t_set_int].cb=[dba.t_sequence_int].cb order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_sequence_int), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_set_int), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+result    
+PASS     
+
+===================================================
+ca    ca    
+1     21     
+2     21     
+3     23     
+4     21     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    HASH JOIN (inner join)
+      TABLE SCAN (dba.t_set_int)
+      TABLE SCAN (dba.t_sequence_numeric)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_set_int].ca, [dba.t_sequence_numeric].ca from [dba.t_set_int] [dba.t_set_int], [dba.t_sequence_numeric] [dba.t_sequence_numeric] where [dba.t_set_int].cb=[dba.t_sequence_numeric].cb order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_set_int), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_sequence_numeric), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+result    
+PASS     
+
+===================================================
+ca    ca    
+31     11     
+31     12     
+32     11     
+32     12     
+33     14     
+34     16     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    HASH JOIN (inner join)
+      TABLE SCAN (dba.t_multiset_int)
+      TABLE SCAN (dba.t_sequence_int)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_multiset_int].ca, [dba.t_sequence_int].ca from [dba.t_multiset_int] [dba.t_multiset_int], [dba.t_sequence_int] [dba.t_sequence_int] where [dba.t_multiset_int].cb=[dba.t_sequence_int].cb order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_sequence_int), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_multiset_int), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+result    
+PASS     
+
+===================================================
+ca    ca    
+1     31     
+1     32     
+2     31     
+2     32     
+4     31     
+4     32     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    HASH JOIN (inner join)
+      TABLE SCAN (dba.t_set_int)
+      TABLE SCAN (dba.t_multiset_int)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_set_int].ca, [dba.t_multiset_int].ca from [dba.t_set_int] [dba.t_set_int], [dba.t_multiset_int] [dba.t_multiset_int] where [dba.t_set_int].cb=[dba.t_multiset_int].cb order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_set_int), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_multiset_int), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+result    
+PASS     
+
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+1
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+    
+Case 2: SET of NUMERIC against SEQUENCE and MULTISET of INT - hash join keeps 0.60 apart from 1 and matches 1.00 with 1, as the nested loop join     
+
+===================================================
+ca    ca    
+41     11     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    HASH JOIN (inner join)
+      TABLE SCAN (dba.t_set_numeric)
+      TABLE SCAN (dba.t_sequence_int)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_set_numeric].ca, [dba.t_sequence_int].ca from [dba.t_set_numeric] [dba.t_set_numeric], [dba.t_sequence_int] [dba.t_sequence_int] where [dba.t_set_numeric].cb=[dba.t_sequence_int].cb order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_sequence_int), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_set_numeric), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+result    
+PASS     
+
+===================================================
+ca    ca    
+41     31     
+41     32     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    HASH JOIN (inner join)
+      TABLE SCAN (dba.t_set_numeric)
+      TABLE SCAN (dba.t_multiset_int)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_set_numeric].ca, [dba.t_multiset_int].ca from [dba.t_set_numeric] [dba.t_set_numeric], [dba.t_multiset_int] [dba.t_multiset_int] where [dba.t_set_numeric].cb=[dba.t_multiset_int].cb order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_multiset_int), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_set_numeric), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+result    
+PASS     
+
+===================================================
+    
+Case 3: SET of INT against SEQUENCE of NUMERIC (10, 2) in a derived table - the hash list scan reads an element beyond NUMERIC (10, 2) without an error and returns the rows of the nested loop join     
+
+===================================================
+ca    ca    
+62     23     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_sequence_numeric)
+
+  rewritten query: (select [dba.t_sequence_numeric].ca, [dba.t_sequence_numeric].cb from [dba.t_sequence_numeric] [dba.t_sequence_numeric] where (inst_num()<= ?:? ))
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (dba.t_set_int_large)
+      TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_NL NO_PARALLEL_SUBQUERY */ [dba.t_set_int_large].ca, d.ca from [dba.t_set_int_large] [dba.t_set_int_large], (select [dba.t_sequence_numeric].ca, [dba.t_sequence_numeric].cb from [dba.t_sequence_numeric] [dba.t_sequence_numeric] where (inst_num()<= ?:? )) d (ca, cb) where [dba.t_set_int_large].cb=d.cb order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_set_int_large), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_sequence_numeric), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+result    
+PASS     
+
+===================================================
+    
+Case 4: SET of NUMERIC against SEQUENCE of VARCHAR - no hash join, as '3.40' equals 3.40 but hashes apart, and the join returns the pairs of the nested loop join     
+
+===================================================
+ca    ca    
+43     51     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (dba.t_set_numeric)
+      TABLE SCAN (dba.t_sequence_varchar)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_set_numeric].ca, [dba.t_sequence_varchar].ca from [dba.t_set_numeric] [dba.t_set_numeric], [dba.t_sequence_varchar] [dba.t_sequence_varchar] where [dba.t_set_numeric].cb=[dba.t_sequence_varchar].cb order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_set_numeric), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (table: dba.t_sequence_varchar), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+result    
+PASS     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0

@@ -41,7 +41,7 @@ create table t_o (id int primary key, k int);
 insert into t_o values (1, 1), (2, 2), (3, 3), (4, 1), (5, 2), (6, 3), (7, 4), (8, 5), (9, 1), (10, 3);
 
 create table t_i (k int primary key);
-insert into t_i values (2), (5);
+insert into t_i values (2), (4);
 
 create table t_w (k int, id int, primary key (k, id)) partition by hash (k) partitions 3;
 insert into t_w values (1, 10), (1, 11), (2, 20), (2, 21), (3, 30), (3, 31), (4, 40), (5, 50);
@@ -54,7 +54,7 @@ create table t_x (k int, v int, primary key (k, v)) partition by hash (k) partit
 insert into t_x values (1, 100), (1, 101), (3, 300), (4, 400), (4, 401), (5, 500);
 
 create table t_ip (k int primary key) partition by hash (k) partitions 3;
-insert into t_ip values (2), (5);
+insert into t_ip values (2), (4);
 
 create table t_op (id int primary key, k int) partition by hash (id) partitions 2;
 insert into t_op select id, k from t_o;

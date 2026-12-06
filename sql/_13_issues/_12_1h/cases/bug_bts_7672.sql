@@ -93,7 +93,7 @@ select /*+ recompile */ * from (t1,t2,t3,t4) s where c=1 using index i_t1_a_c;
 
 select /*+ recompile */ * from (t1,t2,t3,t4,t1,t2,t3,t4) s where c=1 using index i_t1_a_c,i_t2_a_c;
 
-select /*+ recompile */ * from (t1,t2,t3,t4,t1,t2,t3,t4) s using index i_t1_a_c,i_t2_a_c;
+select /*+ recompile */ * from (t1,t2,t3,t4,t1,t2,t3,t4) s using index i_t1_a_c,i_t2_a_c order by 1, 2, 3;
 
 drop table  t1,t2,t3,t4;
 set system parameters 'dont_reuse_heap_file=no';
