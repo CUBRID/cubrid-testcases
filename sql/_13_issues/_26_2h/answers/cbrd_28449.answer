@@ -1,0 +1,769 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+    
+Case 1: INT expression = FLOAT constant keeps the ORDER BY, Jira Q1 and Q2     
+
+===================================================
+i+0    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i+?= cast(? as float) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+abs(i)    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select  abs([dba.tx].i), [dba.tx].id from [dba.tx] [dba.tx] where  abs([dba.tx].i)= cast(? as float) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 2: FLOAT literal on the left, IN list, GROUP BY, derived table and view keep the ORDER BY     
+
+===================================================
+i+0    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where ?.?f=[dba.tx].i+? order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+i+0    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i+?=( cast(? as float)) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+i+0    count(*)    
+16777217     2     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+?, count(*) from [dba.tx] [dba.tx] where [dba.tx].i+?= cast(? as float) group by [dba.tx].i+? order by ? desc 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+e    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (d)
+
+  rewritten query: select (d.i+?), d.id from [dba.tx] d where ((d.i+?)= cast(? as float)) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+e    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.vx)
+
+  rewritten query: select ([dba.vx].i+?), [dba.vx].id from [dba.tx] [dba.vx] where (([dba.vx].i+?)= cast(? as float)) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 3: NUMERIC(10,2) expression = FLOAT constant keeps the ORDER BY     
+
+===================================================
+cast(n as numeric(10,2))    id    
+16777217.00     2     
+16777217.00     3     
+16777216.00     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select  cast([dba.tx].n as numeric(?,?)), [dba.tx].id from [dba.tx] [dba.tx] where  cast([dba.tx].n as numeric(?,?))= cast(? as float) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 4: INT column = FLOAT constant is not replaced by the constant and keeps the ORDER BY, Jira Q3 and Q4     
+
+===================================================
+i    id    
+16777217     2     
+16777217     3     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tx.pk_tx_id) ()
+  skip order by: true
+
+  rewritten query: select [dba.tx].i, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i= cast(? as float) and [dba.tx].i<>? order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tx.pk_tx_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+i    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i= cast(? as float) order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 5: NUMERIC(10,2) column = FLOAT constant is not replaced by the constant, Jira Q5     
+
+===================================================
+n    id    
+16777217.00     2     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tn)
+
+  rewritten query: select [dba.tn].n, [dba.tn].id from [dba.tn] [dba.tn] where [dba.tn].n= cast(? as float) and [dba.tn].n<>?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 6: INT expression compared with an integer, DOUBLE, MONETARY or string constant still drops the ORDER BY     
+
+===================================================
+i+0    
+16777216     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+? from [dba.tx] [dba.tx] where [dba.tx].i+?=?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+i+0    
+16777217     
+16777217     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+? from [dba.tx] [dba.tx] where [dba.tx].i+?= cast(? as double)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+i+0    
+16777217     
+16777217     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+? from [dba.tx] [dba.tx] where [dba.tx].i+?= cast(? as monetary)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+i+0    
+16777217     
+16777217     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+? from [dba.tx] [dba.tx] where [dba.tx].i+?= cast('?' as double)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 7: SMALLINT expression = FLOAT drops the ORDER BY, NUMERIC columns = a cast of another type keep it     
+
+===================================================
+abs(s)    
+1     
+1     
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tx)
+
+  rewritten query: select  abs([dba.tx].s) from [dba.tx] [dba.tx] where  abs([dba.tx].s)= cast(? as float)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+m    
+1234.56     
+1234.56     
+1234.56     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].m from [dba.tx] [dba.tx] where [dba.tx].m= cast(?.? as float) order by ? desc 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+n    
+16777217.00     
+16777217.00     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].n from [dba.tx] [dba.tx] where [dba.tx].n= cast(? as double) order by ? desc 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 8: host variable with recompile - a FLOAT bind keeps the ORDER BY, other bind types drop it     
+
+===================================================
+0
+===================================================
+i+0    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.tx)
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i+?= ?:?  order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+i+0    id    
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tx.pk_tx_id) ()
+  skip order by: true
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i+?= ?:?  order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tx.pk_tx_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+i+0    id    
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tx.pk_tx_id) ()
+  skip order by: true
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i+?= ?:?  order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tx.pk_tx_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+i+0    id    
+16777216     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tx.pk_tx_id) ()
+  skip order by: true
+
+  rewritten query: select [dba.tx].i+?, [dba.tx].id from [dba.tx] [dba.tx] where [dba.tx].i+?= ?:?  order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tx.pk_tx_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 9: host variable without recompile - the plan of one bind type is not reused for another; result = FLOAT bind sorts, integer bind skips the sort     
+
+===================================================
+0
+===================================================
+i+0    id    
+16777216     1     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tx.pk_tx_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+i+0    id    
+16777217     2     
+16777217     3     
+16777216     1     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+i+0    id    
+16777216     1     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tx.pk_tx_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 10: UPDATE and DELETE do not replace the column by the FLOAT constant     
+
+===================================================
+2
+===================================================
+id    v    
+1     a     
+2     u     
+3     u     
+
+===================================================
+3
+===================================================
+0
+===================================================
+2
+===================================================
+id    
+1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+    
+Case 11: FLOAT column = integer literal that FLOAT rounds; result = 0 rows, then row 1     
+
+===================================================
+f    id    
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.f, tr.id from tr tr where ( cast(? as float))<>? and tr.f= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+f    id    
+
+===================================================
+f    id    
+1.6777216E7     1     
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.f, tr.id from tr tr where ( cast(? as float))=? and tr.f= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+f    id    
+1.6777216E7     1     
+
+===================================================
+    
+Case 12: DOUBLE column = BIGINT literal that DOUBLE rounds; result = 0 rows, then row 1     
+
+===================================================
+d    id    
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.d, tr.id from tr tr where ( cast(? as double))<>? and tr.d= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+d    id    
+
+===================================================
+d    id    
+9.007199254740992E15     1     
+
+===================================================
+d    id    
+9.007199254740992E15     1     
+
+===================================================
+    
+Case 13: FLOAT column = integer literal that FLOAT holds is still replaced; result = 0 rows, then row 2     
+
+===================================================
+f    id    
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.f, tr.id from tr tr where ( cast(? as float))<>? and tr.f= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+f    id    
+
+===================================================
+f    id    
+1000.0     2     
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.f, tr.id from tr tr where ( cast(? as float))=? and tr.f= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+f    id    
+1000.0     2     
+
+===================================================
+    
+Case 14: numeric column = literal of another type keeps the type of the other terms; result = 0 rows, row 3, row 3, 0 rows     
+
+===================================================
+f    id    
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.f, tr.id from tr tr where ( cast(?.?e? as float))<>?.? and tr.f= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+f    id    
+
+===================================================
+f    id    
+0.5     3     
+
+===================================================
+f    id    
+0.5     3     
+
+===================================================
+i    id    
+5     3     
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.i, tr.id from tr tr where ( cast(?e? as integer))<>?.? and tr.i= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+i    id    
+5     3     
+
+===================================================
+i    id    
+
+===================================================
+i    id    
+
+===================================================
+    
+Case 15: statements that differ only in the literal share a plan and each returns its own row; result = row 1, row 5, row 1     
+
+===================================================
+f    id    
+1.6777216E7     1     
+
+===================================================
+f    id    
+1.677722E7     5     
+
+===================================================
+f    id    
+1.6777216E7     1     
+
+===================================================
+    
+Case 16: UPDATE and DELETE on a FLOAT column = integer literal that FLOAT rounds change no row     
+
+===================================================
+0
+===================================================
+id    v    
+1     a     
+2     a     
+3     a     
+5     a     
+
+===================================================
+0
+===================================================
+id    f    
+1     1.6777216E7     
+2     1000.0     
+3     0.5     
+5     1.677722E7     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
