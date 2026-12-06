@@ -118,13 +118,13 @@ SELECT  gen,
         ) tmap
   FROM t;
 
-with q ( str, ct ) as ( select char_to_clob('x'), 0 from db_root ), r ( str, ct ) as ( select clob_to_char(str), ct from q union all select clob_to_char(str) || ',a', ct + 1 from q) select * from r order by str,ct;
-with r ( str, ct ) as (select  CHAR_TO_CLOB('x'), 0 from db_root
+with q ( str, ct ) as ( select char_to_cfile('x'), 0 from db_root ), r ( str, ct ) as ( select cfile_to_char(str), ct from q union all select cfile_to_char(str) || ',a', ct + 1 from q) select * from r order by str,ct;
+with r ( str, ct ) as (select  CHAR_TO_CFILE('x'), 0 from db_root
 union all 
-select  char_to_clob(str || ',a'), ct + 1
-from    r where   ct <= 0 ) select clob_to_char(str),ct from r order by 1, 2;
+select  char_to_cfile(str || ',a'), ct + 1
+from    r where   ct <= 0 ) select cfile_to_char(str),ct from r order by 1, 2;
 
-with q ( str, ct ) as ( select char_to_clob('x'), 0 from db_root ), r ( str, ct ) as ( select clob_to_char(str), ct from q union all select clob_to_char(str) || ',a', ct + 1 from q) select * from r order by str,ct;
+with q ( str, ct ) as ( select char_to_cfile('x'), 0 from db_root ), r ( str, ct ) as ( select cfile_to_char(str), ct from q union all select cfile_to_char(str) || ',a', ct + 1 from q) select * from r order by str,ct;
 
 
 WITH CTE

@@ -12,7 +12,7 @@ create table var_pop_collection(
 
 --create subclasses
 create table var_pop_sub1 under var_pop_collection(col7 int, col6 char(10));
-create table var_pop_sub2 under var_pop_collection(col6 bigint, col8 float, col10 blob);
+create table var_pop_sub2 under var_pop_collection(col6 bigint, col8 float, col10 bfile);
 create table var_pop_sub3 under var_pop_collection(col8 double, col6 varchar, col7 list(timestamp));
 
 

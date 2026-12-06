@@ -6,7 +6,7 @@ create table min_groupby(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob,
+	col5 cfile,
 	col6 monetary
 );
 
@@ -48,7 +48,7 @@ select col1, min(col1) over() minimum from min_groupby group by col1;
 select col2, min(col2) over() minimum from min_groupby group by col2;
 select col1, col2, min(col3) over() minimum from min_groupby group by col1;
 select col1, col2, min(unique col4) over() minimum, col3 from min_groupby group by col2;
-select col1, col2, min(distinctrow clob_to_char(col5)) over() minimum from min_groupby group by col1, col2;
+select col1, col2, min(distinctrow cfile_to_char(col5)) over() minimum from min_groupby group by col1, col2;
 
 
 --TEST: over(partition by) clause + group by
@@ -56,7 +56,7 @@ select col3, min(all col6) over(partition by col3) minimum from min_groupby grou
 select col4, min(col1) over(partition by col4) minimum from min_groupby group by col4;
 select col3, col4, min(unique col2) over(partition by col4) minimum from min_groupby group by col4;
 select col3, col4, min(distinct col3) over(partition by col3) minimum from min_groupby group by col3, col4;
-select col3, col4, clob_to_char(col5), min(col6) over(partition by col4) minimum from min_groupby group by col3, col4;
+select col3, col4, cfile_to_char(col5), min(col6) over(partition by col4) minimum from min_groupby group by col3, col4;
 
 
 --TEST: over(order by) clause + group by
@@ -72,13 +72,13 @@ select col3, min(col6) over(partition by col3 order by col3) minimum from min_gr
 select col4, min(all col1) over(partition by col4 order by col4) minimum from min_groupby group by col4;
 select col3, col4, min(unique col2) over(partition by col4 order by col3) minimum from min_groupby group by col4;
 select col3, col4, min(distinctrow col3) over(partition by col3 order by col4) minimum from min_groupby group by col3, col4;
-select col3, col4, clob_to_char(col5), min(all clob_to_char(col5)) over(partition by col4 order by col3) minimum from min_groupby group by col3, col4;
+select col3, col4, cfile_to_char(col5), min(all cfile_to_char(col5)) over(partition by col4 order by col3) minimum from min_groupby group by col3, col4;
 
 
 --TEST: over(partition by.. order by ..) clause + group by ... having ...
 select col1, min(col1) over(partition by col1 order by col1) minimum from min_groupby group by col1 having col1 > 500;
-select col4, min(col2) over(partition by col4 order by col4) minimum from min_groupby group by col4 having right(clob_to_char(col5), 4) =  '.com';
-select col1, col2, col3, col4, clob_to_char(col5), min(col6) over(partition by col3 order by col1) minimum from min_groupby group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right(clob_to_char(col5), 12) = '@domainname.com';
+select col4, min(col2) over(partition by col4 order by col4) minimum from min_groupby group by col4 having right(cfile_to_char(col5), 4) =  '.com';
+select col1, col2, col3, col4, cfile_to_char(col5), min(col6) over(partition by col3 order by col1) minimum from min_groupby group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right(cfile_to_char(col5), 12) = '@domainname.com';
  
 
 

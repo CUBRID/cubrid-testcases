@@ -181,20 +181,20 @@ call t_ENUM_TIMESTAMPLTZ('ENUM', 'TIMESTAMPLTZ', 'yellow' ) ;
 drop procedure t_ENUM_TIMESTAMPLTZ ;
 
 
-call print_message('t_BLOB_TIMESTAMPLTZ. This scenario is a failure.');
-create or replace procedure t_BLOB_TIMESTAMPLTZ(sql_type string, procedure_type string, param TIMESTAMPLTZ ) as begin
+call print_message('t_BFILE_TIMESTAMPLTZ. This scenario is a failure.');
+create or replace procedure t_BFILE_TIMESTAMPLTZ(sql_type string, procedure_type string, param TIMESTAMPLTZ ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_TIMESTAMPLTZ('BLOB', 'TIMESTAMPLTZ', BIT_TO_BLOB(X'000010') ) ;
-drop procedure t_BLOB_TIMESTAMPLTZ ;
+call t_BFILE_TIMESTAMPLTZ('BFILE', 'TIMESTAMPLTZ', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_TIMESTAMPLTZ ;
 
 
-call print_message('t_CLOB_TIMESTAMPLTZ. This scenario is a failure.');
-create or replace procedure t_CLOB_TIMESTAMPLTZ(sql_type string, procedure_type string, param TIMESTAMPLTZ ) as begin
+call print_message('t_CFILE_TIMESTAMPLTZ. This scenario is a failure.');
+create or replace procedure t_CFILE_TIMESTAMPLTZ(sql_type string, procedure_type string, param TIMESTAMPLTZ ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_TIMESTAMPLTZ('CLOB', 'TIMESTAMPLTZ', CHAR_TO_CLOB('This is a Dog') ) ;
-drop procedure t_CLOB_TIMESTAMPLTZ ;
+call t_CFILE_TIMESTAMPLTZ('CFILE', 'TIMESTAMPLTZ', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_TIMESTAMPLTZ ;
 
 
 call print_message('t_JSON_TIMESTAMPLTZ. This scenario is a failure.');

@@ -24,8 +24,8 @@ create table bigint_conversion(
 	col19 multiset,
 	col20 list,
 	col21 sequence,
-	col22 blob,
-	col23 clob
+	col22 bfile,
+	col23 cfile
 );
 
 
@@ -51,12 +51,12 @@ insert into bigint_conversion values (
         {1,2,3,4,5},
         {1,2,3,4,5},
         {1,2,3,4,5},
-        bit_to_blob(X'aabbc'),
-        char_to_clob('aabbcc')
+        bit_to_bfile(X'aabbc'),
+        char_to_cfile('aabbcc')
 );
 
 
-select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,blob_to_bit(col22),clob_to_char(col23) from bigint_conversion;
+select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,bfile_to_bit(col22),cfile_to_char(col23) from bigint_conversion;
 
 
 --[er]datetime
@@ -107,13 +107,13 @@ update bigint_conversion set col19 = cast(12345678901 as bigint);
 update bigint_conversion set col20 = cast(12345678901 as bigint);
 --[er]sequence
 update bigint_conversion set col21 = cast(12345678901 as bigint);
---[er]blob
+--[er]bfile
 update bigint_conversion set col22 = cast(12345678901 as bigint);
---[er]clob
+--[er]cfile
 update bigint_conversion set col23 = cast(12345678901 as bigint);
 
 
-select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,blob_to_bit        (col22),clob_to_char(col23) from bigint_conversion;
+select col1,col2,col3,col4,col5,col6,col7,col8,col9,col10,col11,col12,col13,col14,col15,col16,col17,col18,col19,col20,col21,bfile_to_bit        (col22),cfile_to_char(col23) from bigint_conversion;
 
 delete from bigint_conversion;
 drop table bigint_conversion;

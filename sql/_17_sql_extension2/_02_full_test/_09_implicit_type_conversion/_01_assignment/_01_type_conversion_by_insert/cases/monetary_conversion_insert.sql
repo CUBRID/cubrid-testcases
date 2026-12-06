@@ -24,8 +24,8 @@ create table monetary_conversion(
 	col19 multiset,
 	col20 list,
 	col21 sequence,
-	col22 blob,
-	col23 clob
+	col22 bfile,
+	col23 cfile
 );
 
 
@@ -82,9 +82,9 @@ insert into monetary_conversion(col19) values (cast(1234.56 as monetary));
 insert into monetary_conversion(col20) values (cast(1234.56 as monetary));
 --[er]sequence
 insert into monetary_conversion(col21) values (cast(1234.56 as monetary));
---[er]blob
+--[er]bfile
 insert into monetary_conversion(col22) values (cast(1234.56 as monetary));
---[er]clob
+--[er]cfile
 insert into monetary_conversion(col23) values (cast(1234.56 as monetary));
 
 

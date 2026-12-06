@@ -7,7 +7,7 @@ create table target(
         col2 string,
         col3 timestamp default SYS_TIMESTAMP,
         col4 bit(20) unique,
-        col5 clob
+        col5 cfile
 );
 
 insert into target values(100, 'aaa', '2011-12-12 14:20:34', B'0001', 'AAA');
@@ -21,7 +21,7 @@ insert into target values(600, 'fff', '2011-12-12 14:20:37', B'0101', 'FFF');
 --Temporarily fail because of CUBRIDSUS-9155
 merge into target t
 using (select * from target where col2 < 'ddd') s
-on (t.col1=s.col1 and clob_to_char(s.col5)=clob_to_char(t.col5))
+on (t.col1=s.col1 and cfile_to_char(s.col5)=cfile_to_char(t.col5))
 when matched then
 update
 set t.col2=repeat('updated', 1)

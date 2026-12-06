@@ -1,10 +1,10 @@
 --+ holdcas on;
 -- error cases
 --drop y;
-create class y (a int, b clob, c string);
-insert into y values (1, char_to_clob('test1'), 'test1');
-insert into y values (2, char_to_clob('test2'), 'test2');
-insert into y values (3, char_to_clob('test3'), 'test3');
+create class y (a int, b cfile, c string);
+insert into y values (1, char_to_cfile('test1'), 'test1');
+insert into y values (2, char_to_cfile('test2'), 'test2');
+insert into y values (3, char_to_cfile('test3'), 'test3');
 
 -- select, aggregation
 -- error
@@ -19,8 +19,8 @@ select count(*) from y group by b;
 select * from y where b is null;
 -- select, comparisons
 -- error
-select * from y where b = char_to_clob('test'); 
-select * from y where clob_to_char(b) = 'test'; 
+select * from y where b = char_to_cfile('test'); 
+select * from y where cfile_to_char(b) = 'test'; 
 -- error
 select * from y where b = 'test'; 
 -- error

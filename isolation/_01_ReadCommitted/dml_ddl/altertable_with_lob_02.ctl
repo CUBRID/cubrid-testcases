@@ -30,12 +30,12 @@ C2: set transaction isolation level read committed;
 
 /* preparation */
 C1: DROP TABLE IF EXISTS t1;
-C1: CREATE TABLE t1 (doc_id VARCHAR(64) PRIMARY KEY, content CLOB);
+C1: CREATE TABLE t1 (doc_id VARCHAR(64) PRIMARY KEY, content CFILE);
 C1: COMMIT WORK;
 MC: wait until C1 ready;
 
 /* test case */
-C1: ALTER TABLE t1 ADD COLUMN thumbnail BLOB NOT NULL;
+C1: ALTER TABLE t1 ADD COLUMN thumbnail BFILE NOT NULL;
 /* an error message should be generated */
 MC: wait until C1 ready;
 C2: insert into t1(doc_id) values('doc_1');

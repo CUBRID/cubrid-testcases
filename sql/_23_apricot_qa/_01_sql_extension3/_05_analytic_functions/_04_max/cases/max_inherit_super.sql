@@ -12,7 +12,7 @@ create table max_collection(
 
 --create subclasses
 create table max_sub1 under max_collection(col7 int, col6 char(10));
-create table max_sub2 under max_collection(col6 bigint, col8 float, col10 blob);
+create table max_sub2 under max_collection(col6 bigint, col8 float, col10 bfile);
 create table max_sub3 under max_collection(col8 double, col6 varchar, col7 list(timestamp));
 
 

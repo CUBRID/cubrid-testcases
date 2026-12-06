@@ -12,7 +12,7 @@ create table variance_collection(
 
 --create subclasses
 create table variance_sub1 under variance_collection(col7 int, col6 char(10));
-create table variance_sub2 under variance_collection(col6 bigint, col8 float, col10 blob);
+create table variance_sub2 under variance_collection(col6 bigint, col8 float, col10 bfile);
 create table variance_sub3 under variance_collection(col8 double, col6 varchar, col7 list(timestamp));
 
 

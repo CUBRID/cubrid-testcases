@@ -4,18 +4,18 @@
 -- drop y;
 
 -- constraints, primary key
-create class y1 (a int, b clob primary key, c string);
+create class y1 (a int, b cfile primary key, c string);
 
 -- constraints, default value
---select char_to_clob('ddd') into :b from db_root;
-create class y2 (a int, b clob default char_to_clob('ddd')); 
+--select char_to_cfile('ddd') into :b from db_root;
+create class y2 (a int, b cfile default char_to_cfile('ddd')); 
 
 -- constraints, not null
-create class y3 (c blob not null); 
+create class y3 (c bfile not null); 
 
 -- normal definition
-create class y (a int, b blob, c clob);
-alter class y add attribute b2 blob, c2 clob;
+create class y (a int, b bfile, c cfile);
+alter class y add attribute b2 bfile, c2 cfile;
 
 -- single and multi column index
 create index idx1 on y(b);

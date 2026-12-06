@@ -182,20 +182,20 @@ call t_ENUM_FLOAT('ENUM', 'FLOAT', 'yellow' ) ;
 drop procedure t_ENUM_FLOAT ;
 
 
-call print_message('t_BLOB_FLOAT. This scenario is a failure.');
-create or replace procedure t_BLOB_FLOAT(sql_type string, procedure_type string, param FLOAT ) as begin
+call print_message('t_BFILE_FLOAT. This scenario is a failure.');
+create or replace procedure t_BFILE_FLOAT(sql_type string, procedure_type string, param FLOAT ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_FLOAT('BLOB', 'FLOAT', BIT_TO_BLOB(X'000010') ) ;
-drop procedure t_BLOB_FLOAT ;
+call t_BFILE_FLOAT('BFILE', 'FLOAT', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_FLOAT ;
 
 
-call print_message('t_CLOB_FLOAT. This scenario is a failure.');
-create or replace procedure t_CLOB_FLOAT(sql_type string, procedure_type string, param FLOAT ) as begin
+call print_message('t_CFILE_FLOAT. This scenario is a failure.');
+create or replace procedure t_CFILE_FLOAT(sql_type string, procedure_type string, param FLOAT ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_FLOAT('CLOB', 'FLOAT', CHAR_TO_CLOB('This is a Dog') ) ;
-drop procedure t_CLOB_FLOAT ;
+call t_CFILE_FLOAT('CFILE', 'FLOAT', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_FLOAT ;
 
 
 call print_message('t_JSON_FLOAT. This scenario is a failure.');

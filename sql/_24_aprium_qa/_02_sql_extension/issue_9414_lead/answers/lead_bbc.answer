@@ -156,7 +156,7 @@ cde0
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    next_v    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    next_v    
 300000     abc0     10     mysql     23     
 300000     cde0     11     mysql     23     
 300000     abc0     90     cubrid     23     
@@ -227,7 +227,7 @@ f00000     f00000
 f00000     f00000     
 
 ===================================================
-col2    blob_to_bit(col3)    next_v    
+col2    bfile_to_bit(col3)    next_v    
 abc0     00     abc0     
 abc0     10     abc0     
 abc0     12     abc0     
@@ -256,7 +256,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-blob_to_bit(col3)    next_v    
+bfile_to_bit(col3)    next_v    
 00     cubrid     
 10     mysql     
 10     cubrid     
@@ -279,7 +279,7 @@ blob_to_bit(col3)    next_v
 90     cubrid     
 
 ===================================================
-blob_to_bit(col3)    next_v    
+bfile_to_bit(col3)    next_v    
 00     13     
 10     14     
 10     15     
@@ -304,7 +304,7 @@ blob_to_bit(col3)    next_v
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    next_v    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    next_v    
 300000     abc0     10     mysql     abc0     
 300000     abc0     90     cubrid     1230     
 300000     cde0     11     mysql     bcd0     
@@ -329,7 +329,7 @@ f00000     cde0     17     mysql     abc0
 ===================================================
 Error:-494
 ===================================================
-col1    next_v    col2    clob_to_char(col4)    
+col1    next_v    col2    cfile_to_char(col4)    
 300000     null     cde0     mysql     
 300000     abc0     abc0     cubrid     
 300000     bcd0     abc0     mysql     
@@ -356,7 +356,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    next_v    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    next_v    
 300000     abc0     10     mysql     abc0     
 300000     abc0     90     cubrid     cde0     
 300000     cde0     11     mysql     abc0     
@@ -379,7 +379,7 @@ f00000     bcd0     14     mysql     abc0
 f00000     cde0     17     mysql     bcd0     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    lead(col1, 100, X'1000') over (partition by col1 order by col1,  blob_to_bit(col3))    
+col1    col2    bfile_to_bit(col3)    lead(col1, 100, X'1000') over (partition by col1 order by col1,  bfile_to_bit(col3))    
 300000     abc0     10     100000     
 300000     cde0     11     100000     
 300000     abc0     90     100000     
@@ -402,7 +402,7 @@ f00000     abc0     18     100000
 f00000     abc0     19     100000     
 
 ===================================================
-col2    clob_to_char(col4)    col1    lead(col2, 2, B'1000') over (partition by col2 order by col2,  clob_to_char(col4), col1 desc )    
+col2    cfile_to_char(col4)    col1    lead(col2, 2, B'1000') over (partition by col2 order by col2,  cfile_to_char(col4), col1 desc )    
 abc0     cubrid     b00000     abc0     
 abc0     cubrid     b00000     abc0     
 abc0     cubrid     b00000     abc0     
@@ -429,7 +429,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-clob_to_char(col4)    col1    next_v    
+cfile_to_char(col4)    col1    next_v    
 cubrid     300000     bcd0     
 cubrid     900000     abc0     
 cubrid     900000     abc0     
