@@ -12,7 +12,7 @@
  *  so a string function over them was given a number or a date: CONCAT raised an error or returned NULL, LENGTH
  *  returned 0, and NVL, IFNULL and COALESCE raised a coerce error. They now read the value as a string, as they
  *  read the sum written directly. An IN subquery unnested into a semi join computed its select list before its
- *  WHERE and raised the error of a row the WHERE drops; the WHERE is now evaluated first.
+ *  WHERE and raised the error of a row the WHERE drops. The WHERE is now evaluated first.
  *
  *  Coverage:
  *    Case 1:  over a table without rows MAX, FIRST_VALUE and LAG return no row for a BIT, a number and a collection
@@ -30,6 +30,7 @@
  *    Case 13: NVL, IFNULL, COALESCE and NVL2 return the value as a string
  *    Case 14: a derived table column and a scalar subquery read as a string by CONCAT and LENGTH
  *    Case 15: an IN, = ANY or NOT IN subquery computes its select list only on the rows its WHERE keeps
+ *    Case 16: LTRIM, RTRIM, TRIM and FROM_UNIXTIME read the value as a string at their optional second argument
  */
 drop table if exists t_str;
 create table t_str (id int, s varchar(20));
@@ -190,7 +191,7 @@ deallocate prepare q_scalar_str;
 
 
 evaluate 'Case 15: an IN subquery computes its select list only on the rows its WHERE keeps; result = 0 rows, 0 rows, 1 and 2, 1, error';
--- each subquery is unnested into a semi or anti join; its WHERE drops the rows whose select list raises
+-- each subquery is unnested into a semi or anti join, and its WHERE drops the rows whose select list raises
 prepare q_in_empty from 'select t2.id from t_str t2 where t2.s in (select t.s + ? from t_str t where t.id < 0)';
 execute q_in_empty using X'80';
 deallocate prepare q_in_empty;
@@ -204,5 +205,18 @@ select t2.id from t_str t2 where t2.id in (select 1 / (t.id - 1) from t_str t wh
 prepare q_in_rows from 'select t2.id from t_str t2 where t2.s in (select t.s + ? from t_str t)';
 execute q_in_rows using X'80';
 deallocate prepare q_in_rows;
+
+
+evaluate 'Case 16: LTRIM, RTRIM, TRIM and FROM_UNIXTIME read the value as a string at their optional second argument; result = 03, 30, 0, 03, 3 three times';
+-- the optional argument read as the sum written directly, then over MAX and over MAX OVER and FIRST_VALUE
+prepare q_opt_dir from 'select ltrim(''303'', t.s + ?), rtrim(''303'', t.s + ?), trim(both t.s + ? from ''303''), trim(leading t.s + ? from ''303''), from_unixtime(0, t.s + ?) from t_str t where t.id = 2';
+execute q_opt_dir using 1, 1, 1, 1, 1;
+deallocate prepare q_opt_dir;
+prepare q_opt_agg from 'select ltrim(''303'', max(t.s + ?)), rtrim(''303'', max(t.s + ?)), trim(both max(t.s + ?) from ''303''), trim(leading max(t.s + ?) from ''303''), from_unixtime(0, max(t.s + ?)) from t_str t';
+execute q_opt_agg using 1, 1, 1, 1, 1;
+deallocate prepare q_opt_agg;
+prepare q_opt_win from 'select ltrim(''303'', max(t.s + ?) over ()), rtrim(''303'', first_value(t.s + ?) over (order by t.id desc)), trim(both max(t.s + ?) over () from ''303''), trim(leading first_value(t.s + ?) over (order by t.id desc) from ''303''), from_unixtime(0, max(t.s + ?) over ()) from t_str t where t.id = 2';
+execute q_opt_win using 1, 1, 1, 1, 1;
+deallocate prepare q_opt_win;
 
 drop table t_str;
