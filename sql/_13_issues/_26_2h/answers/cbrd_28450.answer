@@ -139,8 +139,33 @@ null     2     4     null     null     30
 
 ===================================================
     
-Case 2: Jira Q1 keeps the null-padded rows of pw with no hint and under each join hint     
+Case 2: Jira Q1 keeps the null-padded rows of pw with no hint and with each join hint, and as its ON has no equi-join term every plan is a left outer nested loop     
 
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           during:term[?]
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>? where py.b=coalesce(pw.r.a, ?)+? order by ?, ?, ?, ?
 ===================================================
 pw_a    pw_ra    py_a    py_b    
 null     null     null     2     
@@ -161,6 +186,27 @@ pw_a    pw_ra    py_a    py_b
 null     null     null     2     
 1     1     4     3     
 
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 outer: sscan
+                            class: py node[?]
+                            cost:  ? card ?
+                 inner: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>? where py.b=coalesce(pw.r.a, ?)+? order by ?, ?, ?, ?
 ===================================================
 pw_a    pw_ra    py_a    py_b    
 null     null     null     2     
@@ -171,11 +217,27 @@ pw_a    pw_ra    py_a    py_b
 null     null     null     2     
 1     1     4     3     
 
-===================================================
-pw_a    pw_ra    py_a    py_b    
-null     null     null     2     
-1     1     4     3     
-
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 outer: sscan
+                            class: py node[?]
+                            cost:  ? card ?
+                 inner: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>? where py.b=coalesce(pw.r.a, ?)+? order by ?, ?, ?, ?
 ===================================================
 pw_a    pw_ra    py_a    py_b    
 null     null     null     2     
@@ -520,6 +582,26 @@ null     null     2     1
 null     null     4     3     
 3     null     3     4     
 
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on pw.a=py.a where (pw.r.a is null  or pw.r is null ) order by ?, ?, ?, ?
 ===================================================
 pw_a    pw_ra    py_a    py_b    
 null     null     null     2     
@@ -823,7 +905,7 @@ pw_a    pw_ra    py_a    py_b
 
 ===================================================
     
-Case 11: IN and scalar subqueries over the path keep the null-padded rows and USE_MERGE raises no error     
+Case 11: IN and scalar subqueries over the path keep the null-padded rows, and USE_MERGE raises no error and gets a left outer nested loop     
 
 ===================================================
 pw_a    pw_ra    py_a    py_b    
@@ -878,6 +960,40 @@ pw_a    pw_ra    py_a    py_b
 5     3     3     4     
 5     3     4     3     
 
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: td node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct td.a from td td)
+Query plan:
+temp(order by)
+    subplan: nl-join (cross join)
+                 outer: nl-join (left outer join)
+                            outer: sscan
+                                       class: py node[?]
+                                       cost:  ? card ?
+                            inner: follow
+                                       edge:  pw node[?] r -> pz node[?]
+                                       head:  sscan
+                                                 class: pw node[?]
+                                                 sargs: term[?]
+                                                 cost:  ? card ?
+                                       cost:  ? card ?
+                            during:term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: av? node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>?, (select distinct td.a from td td) av? (av_?) where pw.r.a=av?.av_? order by ?, ?, ?, ?
 ===================================================
 pw_a    pw_ra    py_a    py_b    
 5     3     1     1     
@@ -892,6 +1008,40 @@ pw_a    pw_ra    py_a    py_b
 5     3     3     4     
 5     3     4     3     
 
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: td node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct td.a from td td)
+Query plan:
+temp(order by)
+    subplan: nl-join (cross join)
+                 outer: nl-join (left outer join)
+                            outer: sscan
+                                       class: py node[?]
+                                       cost:  ? card ?
+                            inner: follow
+                                       edge:  pw node[?] r -> pz node[?]
+                                       head:  sscan
+                                                 class: pw node[?]
+                                                 sargs: term[?]
+                                                 cost:  ? card ?
+                                       cost:  ? card ?
+                            during:term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: av? node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>?, (select distinct td.a from td td) av? (av_?) where pw.r.a=av?.av_? order by ?, ?, ?, ?
 ===================================================
 pw_a    pw_ra    py_a    py_b    
 5     3     1     1     
@@ -1067,6 +1217,26 @@ pw_a    pw_ra    py_a    py_b
 pw_a    pw_ra    py_a    py_b    
 1     1     4     3     
 
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           during:term[?]
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>? where py.b=pw.r.a+? order by ?, ?, ?, ?
 ===================================================
 pw_a    pw_ra    py_a    py_b    
 1     1     4     3     
@@ -1126,24 +1296,145 @@ Case 16: a null-padded inner join drops the padded rows that fail nvl(py.r.a, 99
 ===================================================
 py_a    py_ra    tc_a    td_a    td_b    
 
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  py node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: td node[?]
+                                      cost:  ? card ?
+                           inner: temp
+                                      order: UNORDERED
+                                      subplan: idx-join (inner join)
+                                                   outer: sscan
+                                                              class: py node[?]
+                                                              cost:  ? card ?
+                                                   inner: iscan
+                                                              class: tc node[?]
+                                                              index: i_tc_a term[?] (covers)
+                                                              cost:  ? card ?
+                                                   cost:  ? card ?
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select py.a, py.r.a, tc.a, td.a, td.b from py py inner join tc tc on tc.a=py.b right outer join td td on td.b=py.a where nvl(py.r.a, ?)=? order by ?, ?, ?, ?, ?
 ===================================================
 py_a    py_ra    tc_a    td_a    td_b    
 
 ===================================================
 py_a    py_ra    tc_a    td_a    td_b    
 
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  py node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: td node[?]
+                                      cost:  ? card ?
+                           inner: temp
+                                      order: UNORDERED
+                                      subplan: idx-join (inner join)
+                                                   outer: sscan
+                                                              class: py node[?]
+                                                              cost:  ? card ?
+                                                   inner: iscan
+                                                              class: tc node[?]
+                                                              index: i_tc_a term[?] (covers)
+                                                              cost:  ? card ?
+                                                   cost:  ? card ?
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ py.a, py.r.a, tc.a, td.a, td.b from py py inner join tc tc on tc.a=py.b right outer join td td on td.b=py.a where nvl(py.r.a, ?)=? order by ?, ?, ?, ?, ?
 ===================================================
 py_a    py_ra    tc_a    td_a    td_b    
 
 ===================================================
 py_a    py_ra    tc_a    td_a    td_b    
 
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  py node[?] r -> pz node[?]
+                 head:  hash-join (right outer join)
+                           edge:  term[?]
+                           outer: hash-join (inner join)
+                                      edge:  term[?]
+                                      outer: sscan
+                                                 class: py node[?]
+                                                 cost:  ? card ?
+                                      inner: sscan
+                                                 class: tc node[?]
+                                                 cost:  ? card ?
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: td node[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ py.a, py.r.a, tc.a, td.a, td.b from py py inner join tc tc on tc.a=py.b right outer join td td on td.b=py.a where nvl(py.r.a, ?)=? order by ?, ?, ?, ?, ?
 ===================================================
 py_a    py_ra    tc_a    td_a    td_b    
 
 ===================================================
 py_a    py_ra    tc_a    td_a    td_b    
 
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  py node[?] r -> pz node[?]
+                 head:  temp
+                           order: a[?]
+                           subplan: m-join (right outer join)
+                                        edge:  term[?]
+                                        outer: temp
+                                                   order: a[?]
+                                                   subplan: m-join (inner join)
+                                                                edge:  term[?]
+                                                                outer: temp
+                                                                           order: b[?]
+                                                                           subplan: sscan
+                                                                                        class: py node[?]
+                                                                                        cost:  ? card ?
+                                                                           cost:  ? card ?
+                                                                inner: temp
+                                                                           order: a[?]
+                                                                           subplan: sscan
+                                                                                        class: tc node[?]
+                                                                                        cost:  ? card ?
+                                                                           cost:  ? card ?
+                                                                cost:  ? card ?
+                                                   cost:  ? card ?
+                                        inner: temp
+                                                   order: b[?]
+                                                   subplan: sscan
+                                                                class: td node[?]
+                                                                cost:  ? card ?
+                                                   cost:  ? card ?
+                                        cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ py.a, py.r.a, tc.a, td.a, td.b from py py inner join tc tc on tc.a=py.b right outer join td td on td.b=py.a where nvl(py.r.a, ?)=? order by ?, ?, ?, ?, ?
 ===================================================
 py_a    py_ra    tc_a    td_a    td_b    
 
@@ -1228,6 +1519,34 @@ py_a    py_ra    tc_a    td_a    td_b
 null     null     null     3     5     
 null     null     null     7     7     
 
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  py node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: td node[?]
+                                      cost:  ? card ?
+                           inner: temp
+                                      order: UNORDERED
+                                      subplan: idx-join (inner join)
+                                                   outer: sscan
+                                                              class: py node[?]
+                                                              cost:  ? card ?
+                                                   inner: iscan
+                                                              class: tc node[?]
+                                                              index: i_tc_a term[?] (covers)
+                                                              cost:  ? card ?
+                                                   cost:  ? card ?
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select py.a, py.r.a, tc.a, td.a, td.b from py py inner join tc tc on tc.a=py.b right outer join td td on td.b=py.a where coalesce(py.r.a, ?)=? order by ?, ?, ?, ?, ?
 ===================================================
 py_a    py_ra    tc_a    td_a    td_b    
 null     null     null     3     5     
@@ -1268,6 +1587,34 @@ Case 20: a null-padded join over a class hierarchy evaluates the path term after
 ===================================================
 py_a    py_ra    tc_a    td_a    td_b    
 
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  py node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: td node[?]
+                                      cost:  ? card ?
+                           inner: temp
+                                      order: UNORDERED
+                                      subplan: idx-join (inner join)
+                                                   outer: sscan
+                                                              class: py node[?]
+                                                              cost:  ? card ?
+                                                   inner: iscan
+                                                              class: tc node[?]
+                                                              index: i_tc_a term[?] (covers)
+                                                              cost:  ? card ?
+                                                   cost:  ? card ?
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select py.a, py.r.a, tc.a, td.a, td.b from  all py py inner join tc tc on tc.a=py.b right outer join td td on td.b=py.a where nvl(py.r.a, ?)=? order by ?, ?, ?, ?, ?
 ===================================================
 py_a    py_ra    tc_a    td_a    td_b    
 
@@ -1297,6 +1644,25 @@ pw_a    pw_rb    td_a
 3     null     null     
 5     2     null     
 
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           outer: sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: td node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.b, td.a from pw pw left outer join td td on ? is null  where (pw.r.b=?) is not true order by ?, ?, ?
 ===================================================
 pw_a    pw_rb    td_a    
 1     1     null     
@@ -1417,8 +1783,33 @@ pw_a    pw_rb    td_a
 
 ===================================================
     
-Case 25: a false ON keeps the rows whose path is NULL under each join hint     
+Case 25: a false ON of RIGHT OUTER JOIN and an ON 1 = 0 keep the path of the preserved side an outer path in the plan     
 
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           outer: sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: td node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.b, td.a from td td right outer join pw pw on ? is null  where (pw.r.b=?) is not true order by ?, ?, ?
 ===================================================
 pw_a    pw_rb    td_a    
 1     1     null     
@@ -1431,36 +1822,25 @@ pw_a    pw_rb    td_a
 3     null     null     
 5     2     null     
 
-===================================================
-pw_a    pw_rb    td_a    
-1     1     null     
-3     null     null     
-5     2     null     
-
-===================================================
-pw_a    pw_rb    td_a    
-1     1     null     
-3     null     null     
-5     2     null     
-
-===================================================
-pw_a    pw_rb    td_a    
-1     1     null     
-3     null     null     
-5     2     null     
-
-===================================================
-pw_a    pw_rb    td_a    
-1     1     null     
-3     null     null     
-5     2     null     
-
-===================================================
-pw_a    pw_rb    td_a    
-1     1     null     
-3     null     null     
-5     2     null     
-
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           outer: sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: td node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.b, td.a from pw pw left outer join td td on ?=? where (pw.r.b=?) is not true order by ?, ?, ?
 ===================================================
 pw_a    pw_rb    td_a    
 1     1     null     

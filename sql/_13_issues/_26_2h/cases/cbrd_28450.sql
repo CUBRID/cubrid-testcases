@@ -15,11 +15,13 @@
  *
  *  pwx, pwax, pyx and pyax hold the rows of pw, all pw, py and all py with the path values flattened into
  *  columns. Each query with path expressions is followed by its twin on the flattened tables, and both print
- *  their rows ordered by the whole select list, so the two results must match row by row.
+ *  their rows ordered by the whole select list, so the two results must match row by row. The plans of the
+ *  issue queries, of one query per join hint and of the queries whose path term moves after the join are
+ *  printed with a plan directive line.
  *
  *  Coverage:
  *    Case 1:  the flattened tables pwx, pwax, pyx and pyax hold the rows and path values of pw, all pw, py and all py
- *    Case 2:  Jira Q1 keeps the null-padded rows of pw with no hint and under each join hint
+ *    Case 2:  Jira Q1 keeps the null-padded rows of pw with no hint and with each join hint, and as its ON has no equi-join term every plan is a left outer nested loop
  *    Case 3:  Jira Q1 with the nested path r.q.a keeps the null-padded rows
  *    Case 4:  Jira Q2 keeps the null-padded rows with no hint and under each join hint
  *    Case 5:  other join and other terms on the path of the null-padded side keep the null-padded rows
@@ -28,7 +30,7 @@
  *    Case 8:  a path of the null-padded side over a class hierarchy keeps the null-padded rows
  *    Case 9:  a WHERE filter that reads only the path keeps the null-padded rows under each join method
  *    Case 10:  EXISTS and NOT EXISTS subqueries that read the path keep the null-padded rows
- *    Case 11:  IN and scalar subqueries over the path keep the null-padded rows and USE_MERGE raises no error
+ *    Case 11:  IN and scalar subqueries over the path keep the null-padded rows, and USE_MERGE raises no error and gets a left outer nested loop
  *    Case 12:  an inline view merged into the outer query keeps the null-padded rows
  *    Case 13:  LEFT OUTER JOIN mirrors of the same queries return the same rows as before
  *    Case 14:  a path of the preserved side and inner and comma joins return the same rows as before
@@ -42,7 +44,7 @@
  *    Case 22:  RIGHT OUTER JOIN with ON 5 is null keeps the rows whose path is NULL
  *    Case 23:  LEFT OUTER JOIN with ON 1 = 0 keeps the rows whose path is NULL
  *    Case 24:  RIGHT OUTER JOIN with ON 1 = 0 keeps the rows whose path is NULL
- *    Case 25:  a false ON keeps the rows whose path is NULL under each join hint
+ *    Case 25:  a false ON of RIGHT OUTER JOIN and an ON 1 = 0 keep the path of the preserved side an outer path in the plan
  *    Case 26:  a false ON keeps the rows whose path is NULL for a nested path, a class hierarchy, a second outer join and an ON on the preserved side
  *    Case 27:  ANTI JOIN with a false constant ON conjunct keeps the rows whose path is NULL
  *    Case 28:  LEFT OUTER JOIN with a false constant ON conjunct keeps the rows whose path is NULL
@@ -110,13 +112,16 @@ select a, b, ra, rb, rqa, rqb from pwax order by 1, 2, 3, 4, 5, 6;
 select a, b, ra, rb, rqa, rqb from pyx order by 1, 2, 3, 4, 5, 6;
 select a, b, ra, rb, rqa, rqb from pyax order by 1, 2, 3, 4, 5, 6;
 
-evaluate 'Case 2: Jira Q1 keeps the null-padded rows of pw with no hint and under each join hint';
+evaluate 'Case 2: Jira Q1 keeps the null-padded rows of pw with no hint and with each join hint, and as its ON has no equi-join term every plan is a left outer nested loop';
+--@queryplan
 select pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where py.b = coalesce(pw.r.a, 0) + 2 order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on py.a <> 0 where py.b = coalesce(pw.ra, 0) + 2 order by 1, 2, 3, 4;
 select /*+ use_nl */ pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where py.b = coalesce(pw.r.a, 0) + 2 order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on py.a <> 0 where py.b = coalesce(pw.ra, 0) + 2 order by 1, 2, 3, 4;
+--@queryplan
 select /*+ use_merge */ pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where py.b = coalesce(pw.r.a, 0) + 2 order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on py.a <> 0 where py.b = coalesce(pw.ra, 0) + 2 order by 1, 2, 3, 4;
+--@queryplan
 select /*+ use_hash */ pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where py.b = coalesce(pw.r.a, 0) + 2 order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on py.a <> 0 where py.b = coalesce(pw.ra, 0) + 2 order by 1, 2, 3, 4;
 select /*+ ordered */ pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where py.b = coalesce(pw.r.a, 0) + 2 order by 1, 2, 3, 4;
@@ -161,6 +166,7 @@ select pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on py.a <> 0 where py.b = case when pw.ra is null then 2 else pw.ra + 2 end order by 1, 2, 3, 4;
 
 evaluate 'Case 6: WHERE filters on the path of the null-padded side are evaluated after the join';
+--@queryplan
 select pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on pw.a = py.a where pw.r.a is null order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on pw.a = py.a where pw.ra is null order by 1, 2, 3, 4;
 select pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on pw.a = py.a where coalesce(pw.r.a, 0) = 0 order by 1, 2, 3, 4;
@@ -216,15 +222,17 @@ select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx p
 select pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on pw.a = py.a where not exists (select 1 from td where td.b = coalesce(pw.r.a, 0) + 1) order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on pw.a = py.a where not exists (select 1 from td where td.b = coalesce(pw.ra, 0) + 1) order by 1, 2, 3, 4;
 
-evaluate 'Case 11: IN and scalar subqueries over the path keep the null-padded rows and USE_MERGE raises no error';
+evaluate 'Case 11: IN and scalar subqueries over the path keep the null-padded rows, and USE_MERGE raises no error and gets a left outer nested loop';
 select /*+ use_hash */ pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on pw.a = py.a where py.b in (select td.a from td where td.b = coalesce(pw.r.a, 0) + 1) order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on pw.a = py.a where py.b in (select td.a from td where td.b = coalesce(pw.ra, 0) + 1) order by 1, 2, 3, 4;
 select /*+ use_hash */ pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where coalesce(pw.r.a, 0) + 2 in (select td.a from td) order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on py.a <> 0 where coalesce(pw.ra, 0) + 2 in (select td.a from td) order by 1, 2, 3, 4;
 select pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where pw.r.a in (select td.a from td) order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on py.a <> 0 where pw.ra in (select td.a from td) order by 1, 2, 3, 4;
+--@queryplan
 select /*+ use_hash */ pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where pw.r.a in (select td.a from td) order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on py.a <> 0 where pw.ra in (select td.a from td) order by 1, 2, 3, 4;
+--@queryplan
 select /*+ use_merge */ pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where pw.r.a in (select td.a from td) order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on py.a <> 0 where pw.ra in (select td.a from td) order by 1, 2, 3, 4;
 select pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where py.b = (select max(td.a) from td where td.b = pw.r.a) order by 1, 2, 3, 4;
@@ -263,6 +271,7 @@ select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw, pyx py where py
 evaluate 'Case 15: null-rejecting path terms, plain columns, a query without outer join and a path only in the select list return the same rows as before';
 select pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on pw.a = py.a where pw.r.a = 1 order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on pw.a = py.a where pw.ra = 1 order by 1, 2, 3, 4;
+--@queryplan
 select pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where py.b = pw.r.a + 2 order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on py.a <> 0 where py.b = pw.ra + 2 order by 1, 2, 3, 4;
 select pw.a pw_a, pw.b pw_b, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where py.b = coalesce(pw.b, 0) + 2 order by 1, 2, 3, 4;
@@ -275,12 +284,16 @@ select pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on py.a <> 0 where pw.ra = 3 order by 1, 2, 3, 4;
 
 evaluate 'Case 16: a null-padded inner join drops the padded rows that fail nvl(py.r.a, 99) = 77 under each join hint';
+--@queryplan
 select py.a py_a, py.r.a py_ra, tc.a tc_a, td.a td_a, td.b td_b from py py inner join tc on tc.a = py.b right join td on td.b = py.a where nvl(py.r.a, 99) = 77 order by 1, 2, 3, 4, 5;
 select py.a py_a, py.ra py_ra, tc.a tc_a, td.a td_a, td.b td_b from pyx py inner join tc on tc.a = py.b right join td on td.b = py.a where nvl(py.ra, 99) = 77 order by 1, 2, 3, 4, 5;
+--@queryplan
 select /*+ use_nl */ py.a py_a, py.r.a py_ra, tc.a tc_a, td.a td_a, td.b td_b from py py inner join tc on tc.a = py.b right join td on td.b = py.a where nvl(py.r.a, 99) = 77 order by 1, 2, 3, 4, 5;
 select py.a py_a, py.ra py_ra, tc.a tc_a, td.a td_a, td.b td_b from pyx py inner join tc on tc.a = py.b right join td on td.b = py.a where nvl(py.ra, 99) = 77 order by 1, 2, 3, 4, 5;
+--@queryplan
 select /*+ use_hash */ py.a py_a, py.r.a py_ra, tc.a tc_a, td.a td_a, td.b td_b from py py inner join tc on tc.a = py.b right join td on td.b = py.a where nvl(py.r.a, 99) = 77 order by 1, 2, 3, 4, 5;
 select py.a py_a, py.ra py_ra, tc.a tc_a, td.a td_a, td.b td_b from pyx py inner join tc on tc.a = py.b right join td on td.b = py.a where nvl(py.ra, 99) = 77 order by 1, 2, 3, 4, 5;
+--@queryplan
 select /*+ use_merge */ py.a py_a, py.r.a py_ra, tc.a tc_a, td.a td_a, td.b td_b from py py inner join tc on tc.a = py.b right join td on td.b = py.a where nvl(py.r.a, 99) = 77 order by 1, 2, 3, 4, 5;
 select py.a py_a, py.ra py_ra, tc.a tc_a, td.a td_a, td.b td_b from pyx py inner join tc on tc.a = py.b right join td on td.b = py.a where nvl(py.ra, 99) = 77 order by 1, 2, 3, 4, 5;
 
@@ -307,6 +320,7 @@ select /*+ use_merge */ py.a py_a, py.r.a py_ra, tc.a tc_a, td.a td_a, td.b td_b
 select py.a py_a, py.ra py_ra, tc.a tc_a, td.a td_a, td.b td_b from pyx py left join tc on tc.a = py.b right join td on td.b = py.a where ((py.ra is not null) is unknown) order by 1, 2, 3, 4, 5;
 
 evaluate 'Case 19: other path terms over a null-padded join are evaluated after the join';
+--@queryplan
 select py.a py_a, py.r.a py_ra, tc.a tc_a, td.a td_a, td.b td_b from py py inner join tc on tc.a = py.b right join td on td.b = py.a where coalesce(py.r.a, 0) = 0 order by 1, 2, 3, 4, 5;
 select py.a py_a, py.ra py_ra, tc.a tc_a, td.a td_a, td.b td_b from pyx py inner join tc on tc.a = py.b right join td on td.b = py.a where coalesce(py.ra, 0) = 0 order by 1, 2, 3, 4, 5;
 select py.a py_a, py.r.a py_ra, tc.a tc_a, td.a td_a, td.b td_b from py py inner join tc on tc.a = py.b right join td on td.b = py.a where py.r.a is null order by 1, 2, 3, 4, 5;
@@ -317,6 +331,7 @@ select py.a py_a, py.r.a py_ra, tc.a tc_a, td.a td_a, td.b td_b from py py inner
 select py.a py_a, py.ra py_ra, tc.a tc_a, td.a td_a, td.b td_b from pyx py inner join tc on tc.a = py.b right join td on td.b = py.a where td.a = coalesce(py.ra, 0) + 2 order by 1, 2, 3, 4, 5;
 
 evaluate 'Case 20: a null-padded join over a class hierarchy evaluates the path term after the join';
+--@queryplan
 select py.a py_a, py.r.a py_ra, tc.a tc_a, td.a td_a, td.b td_b from all py inner join tc on tc.a = py.b right join td on td.b = py.a where nvl(py.r.a, 99) = 77 order by 1, 2, 3, 4, 5;
 select py.a py_a, py.ra py_ra, tc.a tc_a, td.a td_a, td.b td_b from pyax py inner join tc on tc.a = py.b right join td on td.b = py.a where nvl(py.ra, 99) = 77 order by 1, 2, 3, 4, 5;
 select py.a py_a, py.r.a py_ra, tc.a tc_a, td.a td_a, td.b td_b from all py inner join tc on tc.a = py.b right join td on td.b = py.a where nvl(py.r.a, 99) = 3 order by 1, 2, 3, 4, 5;
@@ -325,6 +340,7 @@ select py.a py_a, py.r.a py_ra, tc.a tc_a, td.a td_a, td.b td_b from all py left
 select py.a py_a, py.ra py_ra, tc.a tc_a, td.a td_a, td.b td_b from pyax py left join tc on tc.a = py.b right join td on td.b = py.a where ((py.ra is not null) is unknown) order by 1, 2, 3, 4, 5;
 
 evaluate 'Case 21: LEFT OUTER JOIN with ON 5 is null keeps the rows whose path is NULL';
+--@queryplan
 select pw.a pw_a, pw.r.b pw_rb, td.a td_a from pw pw left join td on 5 is null where (pw.r.b = 3) is not true order by 1, 2, 3;
 select pw.a pw_a, pw.rb pw_rb, td.a td_a from pwx pw left join td on 5 is null where (pw.rb = 3) is not true order by 1, 2, 3;
 select pw.a pw_a, pw.r.b pw_rb, td.a td_a from pw pw left join td on 5 is null where pw.r.b is null order by 1, 2, 3;
@@ -356,15 +372,14 @@ select pw.a pw_a, pw.rb pw_rb, td.a td_a from td right join pwx pw on 1 = 0 wher
 select pw.a pw_a, pw.r.b pw_rb, td.a td_a from td right join pw pw on 1 = 0 where coalesce(pw.r.b, 0) = 0 order by 1, 2, 3;
 select pw.a pw_a, pw.rb pw_rb, td.a td_a from td right join pwx pw on 1 = 0 where coalesce(pw.rb, 0) = 0 order by 1, 2, 3;
 
-evaluate 'Case 25: a false ON keeps the rows whose path is NULL under each join hint';
-select /*+ use_hash */ pw.a pw_a, pw.r.b pw_rb, td.a td_a from td right join pw pw on 5 is null where (pw.r.b = 3) is not true order by 1, 2, 3;
+evaluate 'Case 25: a false ON of RIGHT OUTER JOIN and an ON 1 = 0 keep the path of the preserved side an outer path in the plan';
+-- a false ON leaves no join method to choose, so these queries take no join hint
+--@queryplan
+select pw.a pw_a, pw.r.b pw_rb, td.a td_a from td right join pw pw on 5 is null where (pw.r.b = 3) is not true order by 1, 2, 3;
 select pw.a pw_a, pw.rb pw_rb, td.a td_a from td right join pwx pw on 5 is null where (pw.rb = 3) is not true order by 1, 2, 3;
-select /*+ use_merge */ pw.a pw_a, pw.r.b pw_rb, td.a td_a from td right join pw pw on 5 is null where (pw.r.b = 3) is not true order by 1, 2, 3;
-select pw.a pw_a, pw.rb pw_rb, td.a td_a from td right join pwx pw on 5 is null where (pw.rb = 3) is not true order by 1, 2, 3;
-select /*+ use_nl */ pw.a pw_a, pw.r.b pw_rb, td.a td_a from td right join pw pw on 5 is null where (pw.r.b = 3) is not true order by 1, 2, 3;
-select pw.a pw_a, pw.rb pw_rb, td.a td_a from td right join pwx pw on 5 is null where (pw.rb = 3) is not true order by 1, 2, 3;
-select /*+ ordered */ pw.a pw_a, pw.r.b pw_rb, td.a td_a from td right join pw pw on 5 is null where (pw.r.b = 3) is not true order by 1, 2, 3;
-select pw.a pw_a, pw.rb pw_rb, td.a td_a from td right join pwx pw on 5 is null where (pw.rb = 3) is not true order by 1, 2, 3;
+--@queryplan
+select pw.a pw_a, pw.r.b pw_rb, td.a td_a from pw pw left join td on 1 = 0 where (pw.r.b = 3) is not true order by 1, 2, 3;
+select pw.a pw_a, pw.rb pw_rb, td.a td_a from pwx pw left join td on 1 = 0 where (pw.rb = 3) is not true order by 1, 2, 3;
 
 evaluate 'Case 26: a false ON keeps the rows whose path is NULL for a nested path, a class hierarchy, a second outer join and an ON on the preserved side';
 select pw.a pw_a, pw.r.q.a pw_rqa, td.a td_a from pw pw left join td on 5 is null where (pw.r.q.a = 1) is not true order by 1, 2, 3;
@@ -377,7 +392,7 @@ select pw.a pw_a, pw.r.b pw_rb, td.a td_a from pw pw left join td on pw.a is nul
 select pw.a pw_a, pw.rb pw_rb, td.a td_a from pwx pw left join td on pw.a is null where (pw.rb = 3) is not true order by 1, 2, 3;
 
 evaluate 'Case 27: ANTI JOIN with a false constant ON conjunct keeps the rows whose path is NULL';
--- the select list holds only pw.a: an ANTI JOIN cannot reference td, and a path of pw in the select list of this query prints NULL in every row, which is a separate defect
+-- the select list holds only pw.a: an ANTI JOIN cannot reference td, and a path of pw in the select list of this query prints NULL in every row, which is a separate defect, CBRD-28435
 select pw.a pw_a from pw pw anti join td on td.a = pw.a and 5 is null where (pw.r.b = 3) is not true order by 1;
 select pw.a pw_a from pwx pw anti join td on td.a = pw.a and 5 is null where (pw.rb = 3) is not true order by 1;
 
