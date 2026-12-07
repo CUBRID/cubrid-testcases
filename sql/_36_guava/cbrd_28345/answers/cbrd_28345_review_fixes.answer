@@ -1,0 +1,772 @@
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+6000
+===================================================
+0
+===================================================
+2000
+===================================================
+0
+===================================================
+6000
+===================================================
+0
+===================================================
+300
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: small driving scan (< 32p) with 1:N fan-out gets parallel workers; result = serial     
+
+===================================================
+count(*)    max(f.pad)    
+60000     ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (left outer join)
+    TABLE SCAN (d)
+    TABLE SCAN (f)
+
+  rewritten query: select /*+ ORDERED USE_HASH */ count(*), max(f.pad) from [dba.t_drv] d left outer join [dba.t_fan] f on d.ka=f.ka
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_drv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          SCAN (table: dba.t_fan), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+count(*)    max(f.pad)    
+60000     ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff     
+
+===================================================
+    
+Case 2: same small driving scan (< 32p) with 1:1 unique build stays serial     
+
+===================================================
+count(*)    max(u.pad)    
+1000     uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (left outer join)
+    TABLE SCAN (d)
+    TABLE SCAN (u)
+
+  rewritten query: select /*+ ORDERED USE_HASH */ count(*), max(u.pad) from [dba.t_drv] d left outer join [dba.t_uniq] u on d.kb=u.kb
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_drv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          SCAN (table: dba.t_uniq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+count(*)    max(u.pad)    
+1000     uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu     
+
+===================================================
+    
+Case 3: tiny driving scan (< 8p) with 2-stage fan-out promotes to exchange queue; result = serial     
+
+===================================================
+count(*)    max(fb.pad)    
+120000     gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (left outer join)
+    HASH JOIN (left outer join)
+      TABLE SCAN (t)
+      TABLE SCAN (fa)
+    TABLE SCAN (fb)
+
+  rewritten query: select /*+ ORDERED USE_HASH */ count(*), max(fb.pad) from [dba.t_tiny] t left outer join [dba.t_fanb] fa on t.ka=fa.ka left outer join [dba.t_fanb] fb on t.ka=fb.ka
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_tiny), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                        (parallel workers: ?)
+            SCAN (table: dba.t_fanb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          SCAN (table: dba.t_fanb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+count(*)    max(fb.pad)    
+120000     gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg     
+
+===================================================
+0
+===================================================
+    
+Case 4: correlated HASHBUILD_PROC batch filtering across types, collations, NULLs, range, expr projection, NL rewind     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+2000
+===================================================
+100
+===================================================
+0
+===================================================
+id    cnt    
+1     400     
+2     0     
+3     400     
+4     400     
+5     0     
+6     400     
+
+===================================================
+id    cnt    
+1     400     
+2     0     
+3     400     
+4     400     
+5     0     
+6     400     
+
+===================================================
+id    cnt    
+1     400     
+2     0     
+3     0     
+4     400     
+5     0     
+6     0     
+
+===================================================
+id    cnt    
+1     400     
+2     0     
+3     0     
+4     400     
+5     0     
+6     0     
+
+===================================================
+id    cnt    
+1     400     
+2     0     
+3     400     
+4     400     
+5     0     
+6     0     
+
+===================================================
+id    cnt    
+1     400     
+2     0     
+3     400     
+4     400     
+5     0     
+6     0     
+
+===================================================
+id    cnt    
+1     400     
+2     0     
+3     400     
+4     400     
+5     0     
+6     400     
+
+===================================================
+id    cnt    
+1     400     
+2     0     
+3     400     
+4     400     
+5     0     
+6     400     
+
+===================================================
+id    cnt    
+1     400     
+2     0     
+3     400     
+4     400     
+5     0     
+6     400     
+
+===================================================
+id    cnt    
+1     400     
+2     0     
+3     400     
+4     400     
+5     0     
+6     400     
+
+===================================================
+id    cnt    
+1     400     
+2     0     
+3     400     
+4     400     
+5     0     
+6     400     
+
+===================================================
+id    cnt    
+1     400     
+2     0     
+3     400     
+4     400     
+5     0     
+6     400     
+
+===================================================
+id    cnt    
+1     1200     
+2     0     
+3     1000     
+4     1200     
+5     0     
+6     600     
+
+===================================================
+id    cnt    
+1     1200     
+2     0     
+3     1000     
+4     1200     
+5     0     
+6     600     
+
+===================================================
+count(*)    
+1600     
+
+===================================================
+count(*)    
+1600     
+
+===================================================
+    
+Case 5: parallel UNION ALL of hash joins and nested UNION ALL inside HASHBUILD_PROC     
+
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+'PXH'    count(*)    
+PXH     114300     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH */ a.ka from [dba.t_ua] a, [dba.t_ub] b where a.ka=b.ka and a.kb= ?:? 
+
+  HASH JOIN (inner join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH */ a.ka from [dba.t_ua] a, [dba.t_ub] b where a.ka=b.ka and a.kb= ?:? 
+
+  TABLE SCAN (t)
+
+  rewritten query: select 'PXH', count(*) from (select /*+ ORDERED USE_HASH */ a.ka from [dba.t_ua] a, [dba.t_ub] b where a.ka=b.ka and a.kb= ?:?  union all select /*+ ORDERED USE_HASH */ a.ka from [dba.t_ua] a, [dba.t_ub] b where a.ka=b.ka and a.kb= ?:? ) t (ka)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_ub), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                            (parallel workers: ?)
+                RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+                SCAN (table: dba.t_ua), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                     (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_ub), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                            (parallel workers: ?)
+                RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+                SCAN (table: dba.t_ua), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                     (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+'NESTED_PXH'    count(*)    
+NESTED_PXH     32719     
+
+===================================================
+'NESTED_PXH'    count(*)    
+NESTED_PXH     32719     
+
+===================================================
+    
+Case 6: max_hash_list_scan_size=0 after PREPARE keeps prepared budget; fresh query skips HASH JOIN     
+
+===================================================
+0
+===================================================
+0
+===================================================
+15000
+===================================================
+200
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    count(b.ka)    max(b.pad)    
+600     600     zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    count(b.ka)    max(b.pad)    
+600     600     zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_zp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          SCAN (table: dba.t_zb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+count(*)    count(b.ka)    
+30     30     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (p)
+    TABLE SCAN (b)
+
+  rewritten query: select count(*), count(b.ka) from [dba.t_zp] p left outer join [dba.t_zb] b on p.ka=b.ka where (p.ka<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_zp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (table: dba.t_zb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 7: Phase 2 preserved-side role reversal (LEFT/SEMI/ANTI, parallel small_parts & large_parts, during-join, LIMIT)     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1500
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+'R7_LEFT_H'    count(*)    count(b.id)    sum(nvl(b.v, 0))    max(b.pad)    
+R7_LEFT_H     48300     48000     143994     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (left outer join)
+    TABLE SCAN (p)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH */ 'R?_LEFT_H', count(*), count(b.id), sum(nvl(b.v, ?)), max(b.pad) from [dba.t_rsmall] p left outer join [dba.t_rbig] b on p.k=b.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_rsmall), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          SCAN (table: dba.t_rbig), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+'R7_LEFT_M'    count(*)    count(b.id)    sum(nvl(b.v, 0))    max(b.pad)    
+R7_LEFT_M     48300     48000     143994     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb     
+
+===================================================
+'R7_DJ_H'    count(*)    count(b.id)    sum(nvl(b.v, 0))    
+R7_DJ_H     12894     11994     54837     
+
+===================================================
+'R7_DJ_M'    count(*)    count(b.id)    sum(nvl(b.v, 0))    
+R7_DJ_M     12894     11994     54837     
+
+===================================================
+0
+===================================================
+0
+===================================================
+'R7_SEMI_S'    count(*)    sum(p.id)    
+R7_SEMI_S     1200     900000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (semi join)
+    TABLE SCAN (p)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ USE_HASH NO_PARALLEL_HASH_JOIN */ 'R?_SEMI_S', count(*), sum(p.id) from [dba.t_rsmall] p semi join [dba.t_rbig] b on b.pad<>p.pad and b.k=p.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_rsmall), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_rbig), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+'R7_ANTI_S'    count(*)    sum(p.id)    
+R7_ANTI_S     300     225750     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (anti join)
+    TABLE SCAN (p)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ USE_HASH NO_PARALLEL_HASH_JOIN */ 'R?_ANTI_S', count(*), sum(p.id) from [dba.t_rsmall] p anti join [dba.t_rbig] b on b.pad<>p.pad and b.k=p.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_rsmall), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          SCAN (table: dba.t_rbig), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+'R7_SEMI_P'    count(*)    sum(p.id)    
+R7_SEMI_P     1200     900000     
+
+===================================================
+'R7_SEMI_R'    count(*)    sum(p.id)    
+R7_SEMI_R     1200     900000     
+
+===================================================
+'R7_ANTI_P'    count(*)    sum(p.id)    
+R7_ANTI_P     300     225750     
+
+===================================================
+'R7_ANTI_R'    count(*)    sum(p.id)    
+R7_ANTI_R     300     225750     
+
+===================================================
+id    count(b.id)    
+1     40     
+2     40     
+3     40     
+4     40     
+5     0     
+6     40     
+7     40     
+8     40     
+9     40     
+10     0     
+11     40     
+12     40     
+13     40     
+14     40     
+15     0     
+
+===================================================
+id    count(b.id)    
+1     40     
+2     40     
+3     40     
+4     40     
+5     0     
+6     40     
+7     40     
+8     40     
+9     40     
+10     0     
+11     40     
+12     40     
+13     40     
+14     40     
+15     0     
+
+===================================================
+0
+===================================================
+'R7_LP_LEFT'    count(*)    count(b.id)    sum(nvl(b.v, 0))    
+R7_LP_LEFT     48300     48000     143994     
+
+===================================================
+'R7_LP_SEMI'    count(*)    sum(p.id)    
+R7_LP_SEMI     1200     900000     
+
+===================================================
+'R7_LP_ANTI'    count(*)    sum(p.id)    
+R7_LP_ANTI     300     225750     
+
+===================================================
+0
+===================================================
+    
+Case 8: dedicated HASHBUILD_PROC batch consumer (fixed/varchar/composite/expr + DATETIME fallback)     
+
+===================================================
+0
+===================================================
+0
+===================================================
+4000
+===================================================
+500
+===================================================
+0
+===================================================
+'H8_FIX_S'    count(*)    sum(b.v)    max(b.pad)    
+H8_FIX_S     4500     111450     p99     
+
+===================================================
+'H8_FIX_P'    count(*)    sum(b.v)    max(b.pad)    
+H8_FIX_P     4500     111450     p99     
+
+===================================================
+'H8_FIX_M'    count(*)    sum(b.v)    max(b.pad)    
+H8_FIX_M     4500     111450     p99     
+
+===================================================
+'H8_STR_P'    count(*)    sum(b.v)    max(b.pad)    
+H8_STR_P     12092     300346     p99     
+
+===================================================
+'H8_STR_M'    count(*)    sum(b.v)    max(b.pad)    
+H8_STR_M     12092     300346     p99     
+
+===================================================
+'H8_EXP_P'    count(*)    sum(b.v+p.v)    
+H8_EXP_P     3644     183076     
+
+===================================================
+'H8_EXP_M'    count(*)    sum(b.v+p.v)    
+H8_EXP_M     3644     183076     
+
+===================================================
+'H8_DT_S'    count(*)    sum(b.v)    
+H8_DT_S     10000     245000     
+
+===================================================
+'H8_DT_P'    count(*)    sum(b.v)    
+H8_DT_P     10000     245000     
+
+===================================================
+'H8_DT_M'    count(*)    sum(b.v)    
+H8_DT_M     10000     245000     
+
+===================================================
+    
+Case 9: each hash build of a two-stage chain gets the whole budget; result = nested loop join     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum( char_length(bone.pad))    sum( char_length(btwo.pad))    
+11425     108039490     2285000     2285000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      TABLE SCAN (p)
+      TABLE SCAN (bone)
+    TABLE SCAN (btwo)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(p.v), sum( char_length(bone.pad)), sum( char_length(btwo.pad)) from [dba.t_sp] p, [dba.t_sb_one] bone, [dba.t_sb_two] btwo where p.ka=bone.ka and p.kb=btwo.kb
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_sp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+            SCAN (table: dba.t_sb_two), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_sb_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum( char_length(bone.pad))    sum( char_length(btwo.pad))    
+11425     108039490     2285000     2285000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      TABLE SCAN (p)
+      TABLE SCAN (bone)
+    TABLE SCAN (btwo)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(p.v), sum( char_length(bone.pad)), sum( char_length(btwo.pad)) from [dba.t_sp] p, [dba.t_sb_one] bone, [dba.t_sb_two] btwo where p.ka=bone.ka and p.kb=btwo.kb
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_sp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+             (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+            SCAN (table: dba.t_sb_two), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_sb_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum( char_length(bone.pad))    sum( char_length(btwo.pad))    
+11425     108039490     2285000     2285000     
+
+===================================================
+0

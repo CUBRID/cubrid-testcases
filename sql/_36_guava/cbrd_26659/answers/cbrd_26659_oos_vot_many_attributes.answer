@@ -1,0 +1,66 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: values on both sides of the 1-byte and the 2-byte offset limits read back unchanged, and the two values above 4060 bytes go out of row     
+
+===================================================
+4
+===================================================
+id    octet_length(payload)    disk_size(payload)    md5(payload)    
+1     91     96     f657a378bbaad4f6af83aac82ed350ae     
+2     92     100     dcd057850dfdcc8ea5e336d807dc3887     
+3     32731     32736     1c3782144e31f9155c2f7f98eb58162c     
+4     32732     32740     89f7f0a3050f81dc170b0de19836b6a1     
+
+===================================================
+id    has_oos    
+1     0     
+2     0     
+3     1     
+4     1     
+
+===================================================
+    
+Case 2: 12 FORCE_OUTLINE values of 600 to 688 bytes all go out of row and read back unchanged, and the record holds 12 stubs; result = full_len 356     
+
+===================================================
+1
+===================================================
+id    octet_length(c01)    md5(c01)    octet_length(c02)    md5(c02)    octet_length(c03)    md5(c03)    octet_length(c04)    md5(c04)    octet_length(c05)    md5(c05)    octet_length(c06)    md5(c06)    octet_length(c07)    md5(c07)    octet_length(c08)    md5(c08)    octet_length(c09)    md5(c09)    octet_length(c10)    md5(c10)    octet_length(c11)    md5(c11)    octet_length(c12)    md5(c12)    total_octets    total_serialized    
+1     600     8c3e99be7586923ec1a86d91f2a4b177     608     3bd39efcb9422b5ffdf36ecbc04c7956     616     306114e8abcde555b204edfc6a6862f0     624     eec60747fb07858762a9afb158d6e9cd     632     b6a630e57cd20f6cc31558b454449021     640     f00460ccb338451b22439ef83ac7699d     648     110a95df38cbd55b01a54b13228cee9f     656     389c2376c7c7cd35027c1e25ac5057c0     664     c4fda1e465cc847ce72348f4e7341db0     672     4cfc5cd3d1dd6ed9ac1948ea4c9698b2     680     7a81d012a89ff3c8906984db438bfde8     688     fe3e6470620784d5d4ae6ee666819d18     7728     7824     
+
+===================================================
+id    has_oos    full_len    
+1     1     356     
+
+===================================================
+    
+Case 3: the same 12 values under the default policy read back unchanged, and the record keeps c01 to c06 in the row and moves the six largest out of row; result = full_len 3980     
+
+===================================================
+1
+===================================================
+id    octet_length(c01)    md5(c01)    octet_length(c02)    md5(c02)    octet_length(c03)    md5(c03)    octet_length(c04)    md5(c04)    octet_length(c05)    md5(c05)    octet_length(c06)    md5(c06)    octet_length(c07)    md5(c07)    octet_length(c08)    md5(c08)    octet_length(c09)    md5(c09)    octet_length(c10)    md5(c10)    octet_length(c11)    md5(c11)    octet_length(c12)    md5(c12)    total_octets    total_serialized    
+1     600     8c3e99be7586923ec1a86d91f2a4b177     608     3bd39efcb9422b5ffdf36ecbc04c7956     616     306114e8abcde555b204edfc6a6862f0     624     eec60747fb07858762a9afb158d6e9cd     632     b6a630e57cd20f6cc31558b454449021     640     f00460ccb338451b22439ef83ac7699d     648     110a95df38cbd55b01a54b13228cee9f     656     389c2376c7c7cd35027c1e25ac5057c0     664     c4fda1e465cc847ce72348f4e7341db0     672     4cfc5cd3d1dd6ed9ac1948ea4c9698b2     680     7a81d012a89ff3c8906984db438bfde8     688     fe3e6470620784d5d4ae6ee666819d18     7728     7824     
+
+===================================================
+id    has_oos    full_len    
+1     1     3980     
+
+===================================================
+    
+Case 4: DROP TABLE removes the three tables from the catalog     
+
+===================================================
+0
+===================================================
+count(*)    
+0     
+

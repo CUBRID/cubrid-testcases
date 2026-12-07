@@ -1,0 +1,163 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+200000
+===================================================
+100000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: partition path - the parallel probe must not re-enter here     
+
+===================================================
+count(*)    
+100000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH PARALLEL(?) */ count(*) from [dba.t_med] a, [dba.t_big] b where a.ckey=b.ckey
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_med), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+    
+Case 2: same query as JSON trace - partition path method string     
+
+===================================================
+0
+===================================================
+count(*)    
+100000     
+
+===================================================
+trace    
+{
+  "Query Plan": {
+    "HASH JOIN (inner join)": [
+      {
+        "TABLE SCAN": {
+          "table": "a"
+        }
+      },
+      {
+        "TABLE SCAN": {
+          "table": "b"
+        }
+      }
+    ],
+    "rewritten query": "select /*+ ORDERED USE_HASH PARALLEL(?) */ count(*) from [dba.t_med] a, [dba.t_big] b where a.ckey=b.ckey"
+  },
+  "Trace Statistics": {
+    "SELECT": {
+      "time": ?,
+      "fetch": ?,
+      "fetch_time": ?,
+      "ioread": ?,
+      "SCAN": {
+        "access": "table (dba.t_big)",
+        "heap": {
+          "time": ?,
+          "fetch": ?,
+          "ioread": ?,
+          "readrows": ?,
+          "rows": ?
+        },
+        "parallel heap": {
+          "parallel_workers": ?,
+          "time": "?..?",
+          "readrows": "?..?",
+          "rows": "?..?",
+          "gather": "buildvalue"
+        },
+        "SCAN": {
+          "access": "hash_probe",
+          "hash_build": ?,
+          "time": ?,
+          "readrows": ?,
+          "readkeys": ?,
+          "rows": ?,
+          "spill": {
+            "parallel_workers": ?,
+            "time_min": ?,
+            "time_max": ?,
+            "fetch": ?,
+            "ioread": ?,
+            "readrows": ?,
+            "rows": ?
+          }
+        },
+        "SUBQUERY (uncorrelated)": [
+          {
+            "HASH BUILD": {
+              "time": ?,
+              "fetch": ?,
+              "fetch_time": ?,
+              "ioread": ?,
+              "rows": ?,
+              "method": "hybrid",
+              "number": ?,
+              "parallel_workers": ?,
+              "RUNTIME FILTER": {
+                "keys": ?,
+                "rows": ?,
+                "dropped": ?,
+                "off_after_rows": ?
+              },
+              "SCAN": {
+                "access": "table (dba.t_med)",
+                "heap": {
+                  "time": ?,
+                  "fetch": ?,
+                  "ioread": ?,
+                  "readrows": ?,
+                  "rows": ?
+                },
+                "parallel heap": {
+                  "parallel_workers": ?,
+                  "time": "?..?",
+                  "readrows": "?..?",
+                  "rows": "?..?",
+                  "gather": "mergeable list"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
