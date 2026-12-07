@@ -25,6 +25,10 @@
 ===================================================
 0
 ===================================================
+f_sqlc(1)    
+2     
+
+===================================================
 0
 ===================================================
     
@@ -259,6 +263,10 @@ Trace Statistics:
           SCAN (table: dba.t_mid), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
                (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
      
+
+===================================================
+count(*)    sum(x.a)    
+500     12525000     
 
 ===================================================
 count(*)    sum(x.a)    
@@ -631,9 +639,11 @@ count(*)    sum(x.a)
 trace    
 
 Query Plan:
-  TABLE SCAN (dba.t_code)
+  HASH JOIN (inner join)
+    TABLE SCAN (x)
+    TABLE SCAN (y)
 
-  rewritten query: select count(*) from [dba.t_code] [dba.t_code] where [dba.t_code].c= mod( ?:? -?, ?)+?
+  rewritten query: select /*+ USE_HASH PARALLEL(?) */ count(*), sum(x.a) from [dba.t_big] x, [dba.t_mid] y where x.a=y.a and (y.b<[dba.f_sqlc](x.b)) and (x.a>?)
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)

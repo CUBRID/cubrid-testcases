@@ -21,6 +21,10 @@
 ===================================================
 0
 ===================================================
+f_sqlc(1)    
+2     
+
+===================================================
 0
 ===================================================
     
@@ -518,9 +522,26 @@ s    n    m
 trace    
 
 Query Plan:
-  TABLE SCAN (dba.t_code)
+  TABLE SCAN (dba.t_big)
 
-  rewritten query: select count(*) from [dba.t_code] [dba.t_code] where [dba.t_code].c= mod( ?:? -?, ?)+?
+  rewritten query: (select sum( cast([dba.f_sqlc]([dba.t_big].a) as bigint)) from [dba.t_big] [dba.t_big] where ([dba.t_big].a>?))
+
+  TABLE SCAN (dba.t_mid)
+
+  rewritten query: (select sum( cast([dba.t_mid].b as bigint)) from [dba.t_mid] [dba.t_mid])
+
+  TABLE SCAN (dba.t_mid)
+
+  rewritten query: (select max([dba.t_mid].b) from [dba.t_mid] [dba.t_mid])
+
+  NESTED LOOPS (cross join)
+    NESTED LOOPS (cross join)
+      TABLE SCAN (d)
+      TABLE SCAN (e)
+    TABLE SCAN (f)
+
+  rewritten query: select /*+ PARALLEL(?) */ d.s, e.n, f.m from (select sum( cast([dba.f_sqlc]([dba.t_big].a) as bigint)) as [s] from [dba.t_big] [dba.t_big] where ([dba.t_big].a>?)) d (s), (select sum( cast([dba.t_mid].b as bigint)) as [n] from [dba.t_mid] [dba.t_mid]) e (n), (select max([dba.t_mid].b) as [m] from [dba.t_mid] [dba.t_mid]) f (m)
+
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)

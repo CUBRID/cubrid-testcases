@@ -4,7 +4,7 @@
  *  only changes its own return value.
  *
  *  The fix refuses jdbc:default:connection for every call of a declared function, so a worker
- *  without the caller's connection never tries it. The Java methods below come from the CTP
+ *  without the connection of the caller never tries it. The Java methods below come from the CTP
  *  SpTest classes and all catch the refusal: SpTest8.SP catches Exception and returns NULL,
  *  SpTest8.SP3 catches SQLException and returns 0. An undeclared function over the same method
  *  still reads the database. Before the fix every PARALLEL_ENABLE declaration was refused.

@@ -23,6 +23,8 @@
  *    Case 10: the first forbidden construct in the body decides the message
  *    Case 11: PARALLEL_ENABLE and duplicate options on a local routine
  *    Case 12: nothing refused was created, the undeclared bodies still compile and run
+ *    Case 13: CREATE OR REPLACE with PARALLEL_ENABLE over a forbidden body is refused and the
+ *             existing function keeps its declaration and body
  */
 
 drop table if exists t_one;
@@ -144,7 +146,19 @@ select u_commit(2);
 --+ server-message off
 select sp_name, is_parallel_enabled from db_stored_procedure where sp_name like 'k\_%' escape '\' or sp_name like 'u\_%' escape '\' order by 1;
 
-drop function k_pure, k_ok, k_rec, k_ldet, u_sql, u_commit, u_abs, u_dbo;
+
+evaluate 'Case 13: CREATE OR REPLACE with PARALLEL_ENABLE over a forbidden body is refused and the existing function keeps its declaration and body';
+-- r_sql is undeclared with static SQL, r_pure is declared with a pure body
+create function r_sql(n int) return int as c int; begin select count(*) into c from t_one; return c + n; end;
+create function r_pure(n int) return int parallel_enable as begin return n + 1; end;
+--+ server-message on
+create or replace function r_sql(n int) return int parallel_enable as c int; begin select count(*) into c from t_one; return c + n; end;
+create or replace function r_pure(n int) return int parallel_enable as begin dbms_output.put_line('x'); return n; end;
+--+ server-message off
+select sp_name, is_parallel_enabled from db_stored_procedure where sp_name like 'r\_%' escape '\' order by 1;
+select r_sql(1), r_pure(1);
+
+drop function k_pure, k_ok, k_rec, k_ldet, u_sql, u_commit, u_abs, u_dbo, r_sql, r_pure;
 drop procedure e_proc;
 drop serial s_pe;
 drop table t_one;
