@@ -708,7 +708,7 @@ Query Plan:
       TABLE SCAN (bone)
     TABLE SCAN (btwo)
 
-  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_HASH_JOIN */ count(*), sum(p.v), sum( char_length(bone.pad)), sum( char_length(btwo.pad)) from [dba.t_sp] p, [dba.t_sb_one] bone, [dba.t_sb_two] btwo where p.k?=bone.k? and p.k?=btwo.k?
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(p.v), sum( char_length(bone.pad)), sum( char_length(btwo.pad)) from [dba.t_sp] p, [dba.t_sb_one] bone, [dba.t_sb_two] btwo where p.ka=bone.ka and p.kb=btwo.kb
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -741,7 +741,7 @@ Query Plan:
       TABLE SCAN (bone)
     TABLE SCAN (btwo)
 
-  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_HASH_JOIN */ count(*), sum(p.v), sum( char_length(bone.pad)), sum( char_length(btwo.pad)) from [dba.t_sp] p, [dba.t_sb_one] bone, [dba.t_sb_two] btwo where p.k?=bone.k? and p.k?=btwo.k?
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(p.v), sum( char_length(bone.pad)), sum( char_length(btwo.pad)) from [dba.t_sp] p, [dba.t_sb_one] bone, [dba.t_sb_two] btwo where p.ka=bone.ka and p.kb=btwo.kb
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)

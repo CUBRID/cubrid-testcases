@@ -52,19 +52,19 @@ set trace on;
 evaluate 'Case 1: small driving scan (< 32p) with 1:N fan-out gets parallel workers; result = serial';
 select /*+ recompile ORDERED USE_HASH */ count(*), max(f.pad) from t_drv d left outer join t_fan f on d.ka = f.ka;
 show trace;
-select /*+ recompile ORDERED USE_HASH NO_PARALLEL_HEAP_SCAN NO_PARALLEL_HASH_JOIN */ count(*), max(f.pad) from t_drv d left outer join t_fan f on d.ka = f.ka;
+select /*+ recompile ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), max(f.pad) from t_drv d left outer join t_fan f on d.ka = f.ka;
 
 
 evaluate 'Case 2: same small driving scan (< 32p) with 1:1 unique build stays serial';
 select /*+ recompile ORDERED USE_HASH */ count(*), max(u.pad) from t_drv d left outer join t_uniq u on d.kb = u.kb;
 show trace;
-select /*+ recompile ORDERED USE_HASH NO_PARALLEL_HEAP_SCAN NO_PARALLEL_HASH_JOIN */ count(*), max(u.pad) from t_drv d left outer join t_uniq u on d.kb = u.kb;
+select /*+ recompile ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), max(u.pad) from t_drv d left outer join t_uniq u on d.kb = u.kb;
 
 
 evaluate 'Case 3: tiny driving scan (< 8p) with 2-stage fan-out promotes to exchange queue; result = serial';
 select /*+ recompile ORDERED USE_HASH */ count(*), max(fb.pad) from t_tiny t left outer join t_fanb fa on t.ka = fa.ka left outer join t_fanb fb on t.ka = fb.ka;
 show trace;
-select /*+ recompile ORDERED USE_HASH NO_PARALLEL_HEAP_SCAN NO_PARALLEL_HASH_JOIN */ count(*), max(fb.pad) from t_tiny t left outer join t_fanb fa on t.ka = fa.ka left outer join t_fanb fb on t.ka = fb.ka;
+select /*+ recompile ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), max(fb.pad) from t_tiny t left outer join t_fanb fa on t.ka = fa.ka left outer join t_fanb fb on t.ka = fb.ka;
 
 set trace off;
 
@@ -329,31 +329,31 @@ from t_hb_p p inner join t_hb_b b on p.dt = b.dt;
 
 
 evaluate 'Case 9: each hash build of a two-stage chain gets the whole budget; result = nested loop join';
--- t_sp: 20,000 probe rows; k1 and k2 each hold 0..3999 five times
-create table t_sp (k1 int, k2 int, v int);
+-- t_sp: 20,000 probe rows; ka and kb each hold 0..3999 five times
+create table t_sp (ka int, kb int, v int);
 insert into t_sp select mod(rownum, 4000), mod(rownum * 7, 4000), rownum from db_class a, db_class b, db_class c limit 20000;
 -- t_sb_one and t_sb_two: 3,000 build rows each with a 200-byte pad that the select list reads, so that one
 -- build needs more than 512K and less than 768K of max_hash_list_scan_size (measured on the build of the fix):
 -- at 1M each build fits alone and the two together do not
-create table t_sb_one (k1 int, pad varchar(200));
+create table t_sb_one (ka int, pad varchar(200));
 insert into t_sb_one select rownum - 1, repeat('1', 200) from db_class a, db_class b, db_class c limit 3000;
-create table t_sb_two (k2 int, pad varchar(200));
+create table t_sb_two (kb int, pad varchar(200));
 insert into t_sb_two select rownum - 1, repeat('2', 200) from db_class a, db_class b, db_class c limit 3000;
 update statistics on t_sp, t_sb_one, t_sb_two with fullscan;
 
 -- serial build and probe: a parallel build divides the budget among its workers
 set system parameters 'max_hash_list_scan_size=1M';
 set trace on;
-select /*+ recompile ORDERED USE_HASH NO_PARALLEL_HEAP_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(p.v), sum(length(bone.pad)), sum(length(btwo.pad))
-from t_sp p, t_sb_one bone, t_sb_two btwo where p.k1 = bone.k1 and p.k2 = btwo.k2;
+select /*+ recompile ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(p.v), sum(length(bone.pad)), sum(length(btwo.pad))
+from t_sp p, t_sb_one bone, t_sb_two btwo where p.ka = bone.ka and p.kb = btwo.kb;
 show trace;
 set system parameters 'max_hash_list_scan_size=512K';
-select /*+ recompile ORDERED USE_HASH NO_PARALLEL_HEAP_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(p.v), sum(length(bone.pad)), sum(length(btwo.pad))
-from t_sp p, t_sb_one bone, t_sb_two btwo where p.k1 = bone.k1 and p.k2 = btwo.k2;
+select /*+ recompile ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(p.v), sum(length(bone.pad)), sum(length(btwo.pad))
+from t_sp p, t_sb_one bone, t_sb_two btwo where p.ka = bone.ka and p.kb = btwo.kb;
 show trace;
 set trace off;
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ recompile ORDERED USE_NL */ count(*), sum(p.v), sum(length(bone.pad)), sum(length(btwo.pad))
-from t_sp p, t_sb_one bone, t_sb_two btwo where p.k1 = bone.k1 and p.k2 = btwo.k2;
+from t_sp p, t_sb_one bone, t_sb_two btwo where p.ka = bone.ka and p.kb = btwo.kb;
 
 drop table t_drv, t_fan, t_fanb, t_uniq, t_tiny, t_co, t_ci, t_cd, t_ua, t_ub, t_zp, t_zb, t_rsmall, t_rbig, t_hb_b, t_hb_p, t_sp, t_sb_one, t_sb_two;
