@@ -22,6 +22,13 @@ Case 1: the Jira query on a partitioned table returns the rows of the table with
 count(*)    sum(id)    min(id)    max(id)    
 546     819546     2     3000     
 
+Query plan:
+iscan
+    class: pp node[?]
+    index: i_d term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(pp.id), min(pp.id), max(pp.id) from pp pp where  abs(pp.a)= ?:?  using index pp.i_d(+)
 ===================================================
 count(*)    sum(id)    min(id)    max(id)    
 546     819546     2     3000     
@@ -106,6 +113,13 @@ Case 3: after ADD PARTITION and REORGANIZE PARTITION the index returns the rows 
 count(*)    sum(id)    min(id)    max(id)    
 546     819546     2     3000     
 
+Query plan:
+iscan
+    class: pg node[?]
+    index: i_g term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(pg.id), min(pg.id), max(pg.id) from pg pg where  abs(pg.a)= ?:?  using index pg.i_g(+)
 ===================================================
 count(*)    sum(id)    min(id)    max(id)    
 546     819546     2     3000     
@@ -150,6 +164,13 @@ Case 4: after PARTITION BY on a table with the index the index returns the rows 
 count(*)    sum(id)    min(id)    max(id)    
 1635     2452635     1     3000     
 
+Query plan:
+iscan
+    class: plate node[?]
+    index: i_lt term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(plate.id), min(plate.id), max(plate.id) from plate plate where ( abs(plate.a)>= ?:? ) using index plate.i_lt(+)
 ===================================================
 count(*)    sum(id)    min(id)    max(id)    
 1635     2452635     1     3000     
@@ -273,6 +294,18 @@ Case 7: the partitioned table as the inner side of a nested loop join returns th
 count(*)    sum(pp.id)    min(pp.id)    max(pp.id)    
 3000     4501500     1     3000     
 
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: d node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: pp node[?]
+               index: i_d term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ count(*), sum(pp.id), min(pp.id), max(pp.id) from drv d, pp pp where  abs(pp.a)=d.v using index pp.i_d(+)
 ===================================================
 count(*)    sum(pn.id)    min(pn.id)    max(pn.id)    
 3000     4501500     1     3000     
@@ -281,6 +314,21 @@ count(*)    sum(pn.id)    min(pn.id)    max(pn.id)
 count(*)    sum(pp.id)    min(pp.id)    max(pp.id)    
 60     89670     49     2940     
 
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: d node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: pp node[?]
+               index: i_d term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ count(*), sum(pp.id), min(pp.id), max(pp.id) from pn d, pp pp where (d.id<= ?:? ) and pp.id=d.id*? and  abs(pp.a)= abs( mod(d.id*?, ?)-?) using index d.none, pp.i_d(+)
 ===================================================
 count(*)    sum(e.id)    min(e.id)    max(e.id)    
 60     89670     49     2940     
@@ -364,5 +412,171 @@ prn     prn__p__p1     i_rn     1     ASC     b
 ps     ps__p__p0     i_s     0     DESC     null     
 ps     ps__p__p1     i_s     0     DESC     null     
 
+===================================================
+    
+Case 9: a parallel index scan of the partitioned table returns the rows of the serial scan and of the table without the index     
+
+===================================================
+0
+===================================================
+40000
+===================================================
+0
+===================================================
+40000
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+21818     436385451     1     39998     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.bp.i_bp) (key range: ( abs([dba.bp].a)>= ?:? ))
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.bp].id), min([dba.bp].id), max([dba.bp].id) from [dba.bp] [dba.bp] where ( abs([dba.bp].a)>= ?:? ) using index [dba.bp].i_bp(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.bp.i_bp), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, gather: buildvalue) (lookup time: ?..?, rows: ?..?)
+           PARTITION (index: dba.bp__p__p?.i_bp), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+           PARTITION (index: dba.bp__p__p?.i_bp), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+21818     436385451     1     39998     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.bp.i_bp) (key range: ( abs([dba.bp].a)>= ?:? ))
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.bp].id), min([dba.bp].id), max([dba.bp].id) from [dba.bp] [dba.bp] where ( abs([dba.bp].a)>= ?:? ) using index [dba.bp].i_bp(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.bp.i_bp), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+           PARTITION (index: dba.bp__p__p?.i_bp), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+           PARTITION (index: dba.bp__p__p?.i_bp), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+21818     436385451     1     39998     
+
+===================================================
+    
+Case 10: OWNER TO, PROMOTE PARTITION and ALTER MODIFY keep the DESC function key     
+
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+owner_name    class_name    index_name    key_order    asc_desc    key_attr_name    
+DBA     pmd     i_md     0     DESC     null     
+DBA     pmd     i_md     1     ASC     b     
+DBA     pmd__p__p0     i_md     0     DESC     null     
+DBA     pmd__p__p0     i_md     1     ASC     b     
+DBA     pmd__p__p1     i_md     0     DESC     null     
+DBA     pmd__p__p1     i_md     1     ASC     b     
+DBA     ppr     i_pr     0     DESC     null     
+DBA     ppr     i_pr     1     ASC     b     
+DBA     ppr__p__p0     i_pr     0     DESC     null     
+DBA     ppr__p__p0     i_pr     1     ASC     b     
+DBA     ppr__p__p1     i_pr     0     DESC     null     
+DBA     ppr__p__p1     i_pr     1     ASC     b     
+U_FIDX     pown     i_ow     0     DESC     null     
+U_FIDX     pown     i_ow     1     ASC     b     
+U_FIDX     powp     i_op     0     DESC     null     
+U_FIDX     powp     i_op     1     ASC     b     
+U_FIDX     powp__p__p0     i_op     0     DESC     null     
+U_FIDX     powp__p__p0     i_op     1     ASC     b     
+U_FIDX     powp__p__p1     i_op     0     DESC     null     
+U_FIDX     powp__p__p1     i_op     1     ASC     b     
+
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+981     1463820     1     3000     
+
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+981     1463820     1     3000     
+
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+981     1463820     1     3000     
+
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+981     1463820     1     3000     
+
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+326     160193     1     979     
+
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+326     160193     1     979     
+
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+655     1303627     1000     3000     
+
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+655     1303627     1000     3000     
+
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+981     1463820     1     3000     
+
+===================================================
+count(*)    sum(id)    min(id)    max(id)    
+981     1463820     1     3000     
+
+===================================================
+0
+===================================================
+0
 ===================================================
 0
