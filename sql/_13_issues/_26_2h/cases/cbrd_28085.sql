@@ -12,9 +12,9 @@
  *  Coverage:
  *    Case 1:  a VARCHAR THEN and a JSON ELSE return the whole JSON value - CASE, DECODE, two WHEN, a false WHEN
  *    Case 2:  a VARCHAR(3) THEN and an ENUM ELSE return the whole ENUM value
- *    Case 3:  VARCHAR with CHAR and VARBIT with BIT give a variable length column in either order, same kinds keep
- *             their length
- *    Case 4:  a NULL THEN before a JSON ELSE - a middle NULL, a false WHEN, no ELSE, two NULLs, DECODE, a CTAS column
+ *    Case 3:  VARCHAR with CHAR, JSON or ENUM and VARBIT with BIT give a variable length column in either order,
+ *             same kinds keep their length
+ *    Case 4:  a NULL THEN before a JSON ELSE - a middle NULL, a false WHEN, no ELSE, two NULLs, DECODE, CTAS columns
  *    Case 5:  a NULL THEN between a TIME or TIMESTAMP THEN and an INT ELSE is folded as the CASE without it
  *    Case 6:  a NULL THEN between a JSON THEN and a BIT ELSE gives the CASE without it, also in a view
  *    Case 7:  a NULL THEN with CHAR, SMALLINT and MONETARY branches gives DOUBLE, as the CASE without the NULL THEN
@@ -22,7 +22,7 @@
  */
 
 drop view if exists v_case;
-drop table if exists t_case, t_ctas, t_ctas_null;
+drop table if exists t_case, t_ctas, t_ctas_json, t_ctas_null;
 
 create table t_case (k varchar(10), v varchar(10), v3 varchar(3), c char(5), j json, e enum('abcdefghijkl', 'x'),
                      ti time, ts timestamp, i int, b bit(8), vb bit varying(16), si smallint, m monetary);
@@ -40,7 +40,7 @@ evaluate 'Case 2: a VARCHAR(3) THEN and an ENUM ELSE return the whole ENUM value
 select case when k = 'q' then v3 else e end from t_case;
 select decode (k, 'q', v3, e) from t_case;
 
-evaluate 'Case 3: VARCHAR with CHAR and VARBIT with BIT give a variable length result in either order';
+evaluate 'Case 3: VARCHAR with CHAR, JSON or ENUM and VARBIT with BIT give a variable length result in either order';
 create table t_ctas as
 select case when k = 'q' then v else c end r_vc, case when k = 'q' then c else v end r_cv,
        case when k = 'q' then v else v3 end r_vv, case when k = 'q' then c else c end r_cc,
@@ -48,6 +48,12 @@ select case when k = 'q' then v else c end r_vc, case when k = 'q' then c else v
 from t_case;
 select attr_name, data_type, prec from db_attribute where class_name = 't_ctas' order by def_order;
 select * from t_ctas;
+create table t_ctas_json as
+select case when k = 'q' then v else j end r_vj, case when k = 'q' then j else v end r_jv,
+       case when k = 'q' then v3 else e end r_ve, case when k = 'q' then e else v3 end r_ev
+from t_case;
+select attr_name, data_type, prec from db_attribute where class_name = 't_ctas_json' order by def_order;
+select * from t_ctas_json;
 
 evaluate 'Case 4: a NULL THEN before a JSON ELSE returns the whole JSON value';
 select case when k = 'q' then v when k = 'z' then null else j end from t_case;
@@ -56,7 +62,11 @@ select case when k = 'q' then v when k = 'z' then null when k = 'a' then j end f
 select case when k = 'q' then v when k = 'z' then null when k = 'y' then null else j end from t_case;
 select decode (k, 'q', v, 'z', null, j) from t_case;
 create table t_ctas_null as
-select case when k = 'q' then v when k = 'z' then null else j end r_null from t_case;
+select case when k = 'q' then v when k = 'z' then null else j end r_null,
+       case when k = 'q' then v when k = 'z' then null when k = 'y' then null else j end r_nulls,
+       case when k = 'q' then v when k = 'z' then null when k = 'a' then j end r_noelse,
+       decode (k, 'q', v, 'z', null, j) r_decode
+from t_case;
 select attr_name, data_type, prec from db_attribute where class_name = 't_ctas_null' order by def_order;
 select * from t_ctas_null;
 
@@ -90,4 +100,4 @@ deallocate prepare q_case;
 deallocate prepare q_case_null;
 
 drop view v_case;
-drop table t_case, t_ctas, t_ctas_null;
+drop table t_case, t_ctas, t_ctas_json, t_ctas_null;

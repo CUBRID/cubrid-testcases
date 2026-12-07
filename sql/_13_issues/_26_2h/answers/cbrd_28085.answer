@@ -40,7 +40,7 @@ abcdefghijkl
 
 ===================================================
     
-Case 3: VARCHAR with CHAR and VARBIT with BIT give a variable length result in either order     
+Case 3: VARCHAR with CHAR, JSON or ENUM and VARBIT with BIT give a variable length result in either order     
 
 ===================================================
 0
@@ -56,6 +56,19 @@ r_bvb     VARBIT     -1
 ===================================================
 r_vc    r_cv    r_vv    r_cc    r_vbb    r_bvb    
 abcde     a     abc     abcde     ab     cdef     
+
+===================================================
+0
+===================================================
+attr_name    data_type    prec    
+r_vj     STRING     1073741823     
+r_jv     STRING     1073741823     
+r_ve     STRING     1073741823     
+r_ev     STRING     1073741823     
+
+===================================================
+r_vj    r_jv    r_ve    r_ev    
+{"key":"0123456789abcdef"}     a     abcdefghijkl     abc     
 
 ===================================================
     
@@ -86,10 +99,13 @@ decode(k, 'q', v, 'z', null, j)
 ===================================================
 attr_name    data_type    prec    
 r_null     STRING     1073741823     
+r_nulls     STRING     1073741823     
+r_noelse     STRING     1073741823     
+r_decode     STRING     1073741823     
 
 ===================================================
-r_null    
-{"key":"0123456789abcdef"}     
+r_null    r_nulls    r_noelse    r_decode    
+{"key":"0123456789abcdef"}     {"key":"0123456789abcdef"}     {"key":"0123456789abcdef"}     {"key":"0123456789abcdef"}     
 
 ===================================================
     
