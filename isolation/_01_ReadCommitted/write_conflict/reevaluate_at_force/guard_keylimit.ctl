@@ -10,9 +10,9 @@ it reads at the select phase also under READ COMMITTED.
 C1 has read row 1 and is sleeping on row 2. C2 waits for C1 to commit before it updates row 1, and row 1
 becomes 1 * 2 + 100 = 102 (a statement that reevaluates at force would give (1 + 100) * 2 = 202).
 Before the fix: the same (control).
-Without KEYLIMIT the same statement reevaluates at force and row 1 becomes 202 (shape 3) of no_lost_update_shapes reads
-through an index the same way). The index is on w, not on id, so the SLEEP condition is not checked on the index keys first
-(see guard_update_order_by).
+Without KEYLIMIT the same statement reevaluates at force and row 1 becomes 202 (shape 3 of
+no_lost_update_shapes reads through an index the same way). The index is on w, not on id, so the SLEEP condition
+is not checked on the index keys first (see guard_update_order_by).
 
 NUM_CLIENTS = 3
 C1: UPDATE t27653_t SET v = v * 2 WHERE w >= 0 AND SLEEP(CASE WHEN id = 2 THEN 5 ELSE 0 END) = 0 USING INDEX i27653_w KEYLIMIT 0, 3; -- C1 reads row 1, then sleeps on row 2
