@@ -8,8 +8,10 @@
  *  aggregates and no GROUP BY skipped the check, although NVL of the key reads a value from that row. The loose index
  *  scan is now used only when a term or a NOT NULL key column rules such a row out, or when every aggregate of such a
  *  query reads a plain key column, which is NULL in that row. The ON condition of an inner join or of an IN subquery
- *  counts as such a term, since that join drops the rows it does not match, while the ON condition of an outer join
- *  does not. An aggregate in a subquery belongs to the subquery and is not checked. Each query with the hint is
+ *  counts as such a term, since that join drops the rows it does not match, and so does the ON condition of a LEFT
+ *  OUTER JOIN on the side it pads with NULL, whose rows show only where the condition holds, while the ON condition
+ *  of an outer join does not filter its preserved rows. An aggregate in a subquery belongs to the subquery and is not
+ *  checked. Each query with the hint is
  *  followed by its twin without the hint, and the plans show where the loose index scan stays.
  *
  *  Coverage:
@@ -24,6 +26,9 @@
  *    Case 9: NVL of the key next to an aggregate of the plain key column turns the loose index scan off, in either order
  *    Case 10: an aggregate in a subquery belongs to the subquery and keeps the loose index scan
  *    Case 11: the ON condition of an IN subquery, and of an inner join next to an outer join, rejects a NULL key and keeps the loose index scan
+ *    Case 12: the ON condition of a LEFT OUTER JOIN on the side it pads with NULL rejects a NULL key and keeps the loose index scan, and the preserved side of a RIGHT OUTER JOIN keeps the NULL row
+ *    Case 13: an EXISTS whose ON condition does not reject a NULL key, and an EXISTS over an aggregate, keep the NULL row
+ *    Case 14: a term on a plain key column of a function index keeps the loose index scan
  */
 drop table if exists t_sub, t_ils, t_ils_nn, t_ils_fn, t_in;
 create table t_sub (s_val varchar(10));
@@ -120,5 +125,26 @@ select distinct k_str from t_ils where k_str in (select s_val from t_in) order b
 --@queryplan
 select /*+ index_ls */ distinct t_ils.k_str from t_ils left outer join t_sub on t_sub.s_val = t_ils.k_str inner join t_in on t_in.s_val = t_ils.k_str order by 1;
 select distinct t_ils.k_str from t_ils left outer join t_sub on t_sub.s_val = t_ils.k_str inner join t_in on t_in.s_val = t_ils.k_str order by 1;
+
+evaluate 'Case 12: the ON condition of a LEFT OUTER JOIN on the side it pads with NULL keeps the loose index scan, and the preserved side of a RIGHT OUTER JOIN keeps the NULL row; result = empty, x twice, then NULL, empty, x, y twice';
+--@queryplan
+select /*+ index_ls */ distinct t_ils.k_str from t_in left outer join t_ils on t_in.s_val = t_ils.k_str order by 1;
+select distinct t_ils.k_str from t_in left outer join t_ils on t_in.s_val = t_ils.k_str order by 1;
+--@queryplan
+select /*+ index_ls */ distinct t_ils.k_str from t_sub right outer join t_ils on t_sub.s_val = t_ils.k_str order by 1;
+select distinct t_ils.k_str from t_sub right outer join t_ils on t_sub.s_val = t_ils.k_str order by 1;
+
+evaluate 'Case 13: an EXISTS whose ON condition does not reject a NULL key, and an EXISTS over an aggregate, keep the NULL row; result = NULL twice, then NULL, empty, x, y twice';
+--@queryplan
+select /*+ index_ls */ distinct k_str from t_ils where exists (select 1 from t_sub where t_sub.s_val = nvl(t_ils.k_str, 'a')) order by 1;
+select distinct k_str from t_ils where exists (select 1 from t_sub where t_sub.s_val = nvl(t_ils.k_str, 'a')) order by 1;
+--@queryplan
+select /*+ index_ls */ distinct k_str from t_ils where exists (select max(s_val) from t_sub where t_sub.s_val = t_ils.k_str) order by 1;
+select distinct k_str from t_ils where exists (select max(s_val) from t_sub where t_sub.s_val = t_ils.k_str) order by 1;
+
+evaluate 'Case 14: a term on a plain key column of a function index keeps the loose index scan; result = aa 1, bb 2, cc 3, dd 4 twice';
+--@queryplan
+select /*+ recompile index_ls */ distinct lower(a), b from t_ils_fn where b > 0 order by 1, 2;
+select distinct lower(a), b from t_ils_fn where b > 0 order by 1, 2;
 
 drop table t_sub, t_ils, t_ils_nn, t_ils_fn, t_in;

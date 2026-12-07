@@ -480,4 +480,152 @@ k_str
 x     
 
 ===================================================
+    
+Case 12: the ON condition of a LEFT OUTER JOIN on the side it pads with NULL keeps the loose index scan, and the preserved side of a RIGHT OUTER JOIN keeps the NULL row; result = empty, x twice, then NULL, empty, x, y twice     
+
+===================================================
+k_str    
+     
+x     
+
+Query plan:
+temp(distinct)
+    subplan: idx-join (left outer join)
+                 outer: sscan
+                            class: t_in node[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: t_ils node[?]
+                            index: i_ils_key term[?] (covers) (loose index scan on prefix ?)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_ils.k_str from t_in t_in left outer join t_ils t_ils on t_in.s_val=t_ils.k_str order by ?
+===================================================
+k_str    
+     
+x     
+
+===================================================
+k_str    
+null     
+     
+x     
+y     
+
+Query plan:
+temp(distinct)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: t_ils node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_sub node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_ils.k_str from t_sub t_sub right outer join t_ils t_ils on t_sub.s_val=t_ils.k_str order by ?
+===================================================
+k_str    
+null     
+     
+x     
+y     
+
+===================================================
+    
+Case 13: an EXISTS whose ON condition does not reject a NULL key, and an EXISTS over an aggregate, keep the NULL row; result = NULL twice, then NULL, empty, x, y twice     
+
+===================================================
+k_str    
+null     
+
+Query plan:
+temp(distinct)
+    subplan: nl-join (semi join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: t_ils node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_sub node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_ils.k_str from t_ils t_ils semi join t_sub t_sub on t_sub.s_val=nvl(t_ils.k_str, 'a') order by ?
+===================================================
+k_str    
+null     
+
+===================================================
+k_str    
+null     
+     
+x     
+y     
+
+Query plan:
+sscan
+    class: t_sub node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select max(t_sub.s_val) from t_sub t_sub where (t_sub.s_val=t_ils.k_str) and inst_num()<= ?:? )
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: t_ils node[?]
+                 sargs: term[?]
+                 subqs: ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_ils.k_str from t_ils t_ils where  exists (select max(t_sub.s_val) from t_sub t_sub where (t_sub.s_val=t_ils.k_str) and inst_num()<= ?:? ) order by ?
+===================================================
+k_str    
+null     
+     
+x     
+y     
+
+===================================================
+    
+Case 14: a term on a plain key column of a function index keeps the loose index scan; result = aa 1, bb 2, cc 3, dd 4 twice     
+
+===================================================
+lower(a)    b    
+aa     1     
+bb     2     
+cc     3     
+dd     4     
+
+Query plan:
+temp(distinct)
+    subplan: iscan
+                 class: t_ils_fn node[?]
+                 index: i_fn_key (covers) (loose index scan on prefix ?)
+                 filtr: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct  lower(t_ils_fn.a), t_ils_fn.b from t_ils_fn t_ils_fn where (t_ils_fn.b> ?:? ) order by ?, ?
+===================================================
+lower(a)    b    
+aa     1     
+bb     2     
+cc     3     
+dd     4     
+
+===================================================
 0
