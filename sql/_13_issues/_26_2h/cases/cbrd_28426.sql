@@ -15,8 +15,8 @@
  *  by their tokens. The page latch timeout itself needs two sessions and is a shell case.
  *
  *  Cases 8 and 10 read a row and then evaluate what may wait for another page or a lock: the
- *  heap step of a bitmap heap scan evaluated its data filter with the row's heap page held, and
- *  a path expression waited for a class lock with the fetched object's page held. A debug
+ *  heap step of a bitmap heap scan evaluated its data filter with the heap page of the row held, and
+ *  a path expression waited for a class lock with the page of the fetched object held. A debug
  *  server checks at those operators that no page is held. Case 9: a scalar subquery that is a
  *  select list item ran when the first row was output, so every worker of a parallel scan ran
  *  it (rows of one result carried different serial values), a worker of a parallel index scan
@@ -67,7 +67,7 @@
  *    Case 9:  a scalar subquery that is a select list item runs once for all workers of a parallel scan
  *    Case 10: path expression with a condition and a subquery on the fetched object
  *    Case 11: a select list subquery runs before a serial expression and a variable of its list
- *    Case 12: a table subquery that reads an outer block's table runs when a row reaches it
+ *    Case 12: a table subquery that reads a table of an outer block runs when a row reaches it
  *    Case 13: a stored function in an ON condition and the covering scans of the join
  *    Case 14: a subquery in a key filter of a hash join or merge join input runs before the inputs
  *    Case 15: an uncorrelated WHERE subquery runs before the derived tables of its query block
@@ -342,6 +342,7 @@ select s_side.next_value from db_root;
 select /*+ recompile */ l.a, (select count(*) from t_right r where r.a = l.a and r.b not in (select s_side.next_value + 10 from db_root where l.b >= 0 and ('x' is not null or r.a in (1, 2)))), (select count(*) from t_right r where r.a <= l.a) from t_left l order by 1;
 select s_side.next_value from db_root;
 
+drop variable @v_ord, @v_a, @v_b, @v_e, @v_c;
 drop function f_same;
 drop serial s_cnt;
 drop serial s_bm;
