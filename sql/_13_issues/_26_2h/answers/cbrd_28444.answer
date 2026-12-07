@@ -47,6 +47,40 @@ temp(order by)
 Query stmt:
 select /*+ NO_MULTI_RANGE_OPT */ t?.j, t?.i? from t? t? where  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
 ===================================================
+id    j    i1    
+3     3     5     
+133     133     7     
+153     153     2     
+233     233     5     
+363     363     7     
+
+Query plan:
+iscan
+    class: t? node[?]
+    index: i_sq_first term[?] AND term[?] (multi_range_opt)
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.id, t?.j, t?.i? from t? t? where  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
+===================================================
+id    j    i1    
+3     3     5     
+133     133     7     
+153     153     2     
+233     233     5     
+363     363     7     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_sq_first term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t?.id, t?.j, t?.i? from t? t? where  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
+===================================================
     
 Case 2: issue Q2, multi range optimization returns the rows of NO_MULTI_RANGE_OPT     
 
@@ -571,6 +605,71 @@ temp(order by)
     cost:  ? card ?
 Query stmt:
 select t?.id from t? t? where (t?.j>= ?:?  and t?.j<= ?:? ) and t?.k= ?:?  using index none order by ?
+===================================================
+0
+===================================================
+    
+Case 10: the inner scan of a join, multi range optimization returns the rows of NO_MULTI_RANGE_OPT     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+j    
+1     
+2     
+3     
+4     
+5     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: t? node[?]
+               index: i_t? term[?] AND term[?] AND term[?] (covers) (multi_range_opt)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED */ t?.j from o o, t? t? where t?.g=o.g and  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
+===================================================
+j    
+1     
+2     
+3     
+4     
+5     
+
+Query plan:
+temp(order by)
+    subplan: idx-join (inner join)
+                 outer: sscan
+                            class: o node[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: t? node[?]
+                            index: i_t? term[?] AND term[?] AND term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED NO_MULTI_RANGE_OPT */ t?.j from o o, t? t? where t?.g=o.g and  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
 ===================================================
 0
 ===================================================

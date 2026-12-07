@@ -12,7 +12,8 @@
  *  (multi_range_opt) and the plan of the second does not.
  *
  *  Coverage:
- *    Case 1: issue Q1, index (sqrt(d1), i1, j), sqrt(d1) = 4 and i1 in (2,5,7) order by j
+ *    Case 1: issue Q1, index (sqrt(d1), i1, j), sqrt(d1) = 4 and i1 in (2,5,7) order by j, and the same query
+ *            that also reads id, a column not in the index
  *    Case 2: issue Q2, sqrt(d1) in (4,8) and i1 = 3 order by j
  *    Case 3: order by j desc
  *    Case 4: two ORDER BY columns, index (sqrt(d1), i1, k, j)
@@ -26,6 +27,7 @@
  *      9b: the key filter column before the function column, index (i1, k, j, sqrt(d1))
  *      9c: the function result as the key filter, index (i1, k, j, sqrt(d1))
  *      9d: an index without a function column, index (k, i1, j)
+ *    Case 10: the inner scan of a join, outer o (2 rows), inner t2 (1000 rows) on index (sqrt(d1), g, i1, j)
  */
 drop table if exists t1;
 create table t1 (id int primary key, d1 double, i1 int, j int, k int, s varchar(10));
@@ -39,6 +41,10 @@ update statistics on t1 with fullscan;
 select /*+ recompile */ j, i1 from t1 where sqrt(d1) = 4 and i1 in (2, 5, 7) order by j limit 5;
 --@queryplan
 select /*+ recompile no_multi_range_opt */ j, i1 from t1 where sqrt(d1) = 4 and i1 in (2, 5, 7) order by j limit 5;
+--@queryplan
+select /*+ recompile */ id, j, i1 from t1 where sqrt(d1) = 4 and i1 in (2, 5, 7) order by j limit 5;
+--@queryplan
+select /*+ recompile no_multi_range_opt */ id, j, i1 from t1 where sqrt(d1) = 4 and i1 in (2, 5, 7) order by j limit 5;
 
 evaluate 'Case 2: issue Q2, multi range optimization returns the rows of NO_MULTI_RANGE_OPT';
 --@queryplan
@@ -124,5 +130,20 @@ select /*+ recompile */ id from t1 where k = 4 and j between 100 and 300 using i
 --@queryplan
 select /*+ recompile */ id from t1 where k = 4 and j between 100 and 300 using index none order by id;
 drop index i_plain on t1;
+
+evaluate 'Case 10: the inner scan of a join, multi range optimization returns the rows of NO_MULTI_RANGE_OPT';
+drop table if exists o, t2;
+create table o (g int);
+insert into o values (1), (2);
+create table t2 (id int primary key, d1 double, g int, i1 int, j int);
+insert into t2 select rownum, 16, mod(rownum, 2) + 1, mod(rownum, 3), rownum from db_class a, db_class b limit 1000;
+create index i_t2 on t2 (sqrt(d1), g, i1, j);
+update statistics on o with fullscan;
+update statistics on t2 with fullscan;
+--@queryplan
+select /*+ recompile ordered */ t2.j from o, t2 where t2.g = o.g and sqrt(t2.d1) = 4 and t2.i1 in (0, 1, 2) order by t2.j limit 5;
+--@queryplan
+select /*+ recompile ordered no_multi_range_opt */ t2.j from o, t2 where t2.g = o.g and sqrt(t2.d1) = 4 and t2.i1 in (0, 1, 2) order by t2.j limit 5;
+drop table o, t2;
 
 drop table t1;
