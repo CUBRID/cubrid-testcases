@@ -24,7 +24,8 @@
  *    Case 7:  MODIFY CLASS ATTRIBUTE without visibility and INVISIBLE or VISIBLE on a normal attribute succeed
  */
 
-drop table if exists t;
+-- t2 and t3 are dropped here and at the end so that Case 5 sees only what its CREATE statements leave
+drop table if exists t, t2, t3;
 create table t (a int, b int, sa varchar(100) shared 'x', class ca varchar(100));
 update class t set ca = 'v';
 
@@ -71,4 +72,4 @@ alter table t change b b int visible;
 select attr_name, attr_type, data_type, prec, is_invisible from db_attribute where class_name = 't' order by attr_type, def_order;
 select ca from class t;
 
-drop table t;
+drop table if exists t, t2, t3;
