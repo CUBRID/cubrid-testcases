@@ -341,7 +341,7 @@ Trace Statistics:
 
 ===================================================
     
-Case 7: SMALLINT expression = FLOAT drops the ORDER BY, NUMERIC columns = a cast of another type keep it     
+Case 7: SMALLINT expression = FLOAT and NUMERIC columns = an exact cast of another type drop the ORDER BY     
 
 ===================================================
 abs(s)    
@@ -372,15 +372,13 @@ m
 trace    
 
 Query Plan:
-  SORT (order by)
-    TABLE SCAN (dba.tx)
+  TABLE SCAN (dba.tx)
 
-  rewritten query: select [dba.tx].m from [dba.tx] [dba.tx] where [dba.tx].m= cast(?.? as float) order by ? desc 
+  rewritten query: select [dba.tx].m from [dba.tx] [dba.tx] where [dba.tx].m= cast(?.? as float)
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -392,15 +390,13 @@ n
 trace    
 
 Query Plan:
-  SORT (order by)
-    TABLE SCAN (dba.tx)
+  TABLE SCAN (dba.tx)
 
-  rewritten query: select [dba.tx].n from [dba.tx] [dba.tx] where [dba.tx].n= cast(? as double) order by ? desc 
+  rewritten query: select [dba.tx].n from [dba.tx] [dba.tx] where [dba.tx].n= cast(? as double)
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.tx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -570,16 +566,6 @@ Case 11: FLOAT column = integer literal that FLOAT rounds; result = 0 rows, then
 ===================================================
 f    id    
 
-Query plan:
-iscan
-    class: tr node[?]
-    index: pk_tr_id 
-    sargs: term[?] AND term[?]
-    sort:  ? asc
-    cost:  ? card ?
-Query stmt:
-select tr.f, tr.id from tr tr where ( cast(? as float))<>? and tr.f= ?:?  order by ?
-/* ---> skip ORDER BY */
 ===================================================
 f    id    
 
@@ -608,16 +594,6 @@ Case 12: DOUBLE column = BIGINT literal that DOUBLE rounds; result = 0 rows, the
 ===================================================
 d    id    
 
-Query plan:
-iscan
-    class: tr node[?]
-    index: pk_tr_id 
-    sargs: term[?] AND term[?]
-    sort:  ? asc
-    cost:  ? card ?
-Query stmt:
-select tr.d, tr.id from tr tr where ( cast(? as double))<>? and tr.d= ?:?  order by ?
-/* ---> skip ORDER BY */
 ===================================================
 d    id    
 
@@ -636,16 +612,6 @@ Case 13: FLOAT column = integer literal that FLOAT holds is still replaced; resu
 ===================================================
 f    id    
 
-Query plan:
-iscan
-    class: tr node[?]
-    index: pk_tr_id 
-    sargs: term[?] AND term[?]
-    sort:  ? asc
-    cost:  ? card ?
-Query stmt:
-select tr.f, tr.id from tr tr where ( cast(? as float))<>? and tr.f= ?:?  order by ?
-/* ---> skip ORDER BY */
 ===================================================
 f    id    
 
@@ -674,16 +640,6 @@ Case 14: numeric column = literal of another type keeps the type of the other te
 ===================================================
 f    id    
 
-Query plan:
-iscan
-    class: tr node[?]
-    index: pk_tr_id 
-    sargs: term[?] AND term[?]
-    sort:  ? asc
-    cost:  ? card ?
-Query stmt:
-select tr.f, tr.id from tr tr where ( cast(?.?e? as float))<>?.? and tr.f= ?:?  order by ?
-/* ---> skip ORDER BY */
 ===================================================
 f    id    
 
@@ -757,6 +713,159 @@ id    f
 3     0.5     
 5     16777220.0     
 
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+3
+===================================================
+    
+Case 17: parent key = constant of another type - the join with the parent is eliminated; result = rows 1 and 2, rows 1 and 2, 0 rows     
+
+===================================================
+id    p_a    p_b    
+1     7     1     
+2     7     2     
+
+Query plan:
+iscan
+    class: c node[?]
+    index: pk_t_child_id 
+    sargs: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select c.id, c.p_a, c.p_b from t_child c where c.p_a= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+id    p_a    p_b    
+1     7     1     
+2     7     2     
+
+Query plan:
+iscan
+    class: c node[?]
+    index: pk_t_child_id 
+    sargs: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select c.id, c.p_a, c.p_b from t_child c where c.p_a=( cast(? as numeric(?,?))) order by ?
+/* ---> skip ORDER BY */
+===================================================
+id    p_a    p_b    
+
+Query plan:
+iscan
+    class: c node[?]
+    index: pk_t_child_id 
+    sargs: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select c.id, c.p_a, c.p_b from t_child c where c.p_a= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 18: a condition left with constants alone is folded; result = 0 rows, then row 2     
+
+===================================================
+f    id    
+
+===================================================
+f    id    
+
+===================================================
+f    id    
+1000.0     2     
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.f, tr.id from tr tr where ( cast(? as float))>? and tr.f= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+f    id    
+1000.0     2     
+
+===================================================
+    
+Case 19: column = bind of another type or cast to DOUBLE drops the ORDER BY, INT column = cast to FLOAT keeps it     
+
+===================================================
+0
+===================================================
+i    id    
+5     3     
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.i, tr.id from tr tr where tr.i= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+0
+===================================================
+0
+===================================================
+f    id    
+1000.0     2     
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.f, tr.id from tr tr where tr.f= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+0
+===================================================
+i    id    
+5     3     
+
+Query plan:
+iscan
+    class: tr node[?]
+    index: pk_tr_id 
+    sargs: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tr.i, tr.id from tr tr where tr.i= cast(? as double) order by ?
+/* ---> skip ORDER BY */
+===================================================
+0
+===================================================
+i    id    
+5     3     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================

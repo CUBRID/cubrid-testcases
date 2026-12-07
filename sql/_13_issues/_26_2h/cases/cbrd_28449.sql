@@ -15,14 +15,18 @@
  *  column also changed the type that the other terms compare in. The fix puts the literal cast to the
  *  column type into the other terms, and the literal inside that cast is still auto-parameterized, so
  *  statements that differ only in the literal share a plan and still return their own rows. A constant of
- *  another type that is not a literal, such as a cast, no longer replaces the column, so the ORDER BY on
- *  the column stays.
+ *  another type that is not a literal, such as a cast or a bind of another type, does not replace the column
+ *  in the other terms, yet an exact equality still fixes the column to one value, so the ORDER BY on the
+ *  column is still dropped. An equality of the column with a column of its own type takes the constant as
+ *  it is, so a foreign key join is still eliminated, and a condition that the replacement leaves with
+ *  constants alone is still folded when the statement is compiled.
  *
  *  Each case prints the rows and the trace, whose rewritten query shows whether the ORDER BY is still there.
  *  A query whose ORDER BY is dropped selects only values that are equal on every result row, so its rows do
- *  not depend on the output order. Cases 11 to 16 print the rows, and the plan of some queries, whose
- *  rewritten query shows the cast that replaced the column. Each query whose column is replaced is followed
- *  by its twin on f + 0, d + 0 or i + 0, which is not replaced.
+ *  not depend on the output order. Cases 11 to 19 print the rows, and the plan of some queries, whose
+ *  rewritten query shows the cast that replaced the column, the folded condition, the eliminated join or
+ *  the dropped ORDER BY. Each query whose column is replaced is followed by its twin on f + 0, d + 0 or
+ *  i + 0, which is not replaced.
  *
  *  Coverage:
  *    Case 1:  INT expression = FLOAT constant keeps the ORDER BY, Jira Q1 and Q2
@@ -31,8 +35,8 @@
  *    Case 4:  INT column = FLOAT constant is not replaced by the constant and keeps the ORDER BY, Jira Q3 and Q4
  *    Case 5:  NUMERIC(10,2) column = FLOAT constant is not replaced by the constant, Jira Q5
  *    Case 6:  INT expression compared with an integer, DOUBLE, MONETARY or string constant still drops the ORDER BY
- *    Case 7:  SMALLINT expression = FLOAT constant still drops the ORDER BY, while a NUMERIC(6,2) column = cast to FLOAT
- *             and a NUMERIC(10,2) column = cast to DOUBLE, constants of another type that are not literals, keep it
+ *    Case 7:  SMALLINT expression = FLOAT constant, NUMERIC(6,2) column = cast to FLOAT and NUMERIC(10,2) column
+ *             = cast to DOUBLE, exact comparisons with constants of another type, still drop the ORDER BY
  *    Case 8:  host variable with recompile - a FLOAT bind keeps the ORDER BY, other bind types drop it
  *    Case 9:  host variable without recompile - the plan of one bind type is not reused for another, the trace
  *             of a FLOAT bind keeps the ORDER BY and the trace of an integer bind drops it
@@ -43,6 +47,11 @@
  *    Case 14: numeric column = literal of another type - the other terms still compare in the type of the column
  *    Case 15: statements that differ only in the literal, without recompile - each returns its own row
  *    Case 16: UPDATE and DELETE on a FLOAT column = integer literal that FLOAT rounds change no row
+ *    Case 17: parent key = constant of another type - the join with the parent is still eliminated by the foreign key
+ *    Case 18: a condition left with constants alone is folded - a false one runs no scan, a true one stays as a
+ *             dummy term
+ *    Case 19: INT or FLOAT column = bind of another type or cast to DOUBLE still drops the ORDER BY, INT column = cast
+ *             to FLOAT keeps it
  */
 
 drop view if exists vx;
@@ -101,7 +110,7 @@ show trace;
 select i + 0 from tx where i + 0 = '16777217' order by 1 desc;
 show trace;
 
-evaluate 'Case 7: SMALLINT expression = FLOAT drops the ORDER BY, NUMERIC columns = a cast of another type keep it';
+evaluate 'Case 7: SMALLINT expression = FLOAT and NUMERIC columns = an exact cast of another type drop the ORDER BY';
 select abs (s) from tx where abs (s) = cast (1 as float) order by 1 desc;
 show trace;
 select m from tx where m = cast (1234.56 as float) order by 1 desc;
@@ -193,8 +202,52 @@ select id, v from tr order by id;
 delete from tr where f = 16777217 and f <> 16777216;
 select id, f from tr order by id;
 
+drop table if exists t_child;
+drop table if exists t_parent;
+create table t_parent (a int, b int, primary key (a, b));
+create table t_child (id int primary key, p_a int not null, p_b int not null, foreign key (p_a, p_b) references t_parent (a, b));
+insert into t_parent values (7, 1), (7, 2), (8, 1);
+insert into t_child values (1, 7, 1), (2, 7, 2), (3, 8, 1);
+
+evaluate 'Case 17: parent key = constant of another type - the join with the parent is eliminated; result = rows 1 and 2, rows 1 and 2, 0 rows';
+--@queryplan
+select c.* from t_child c, t_parent p where c.p_a = p.a and c.p_b = p.b and p.a = 7.0 order by c.id;
+--@queryplan
+select c.* from t_child c, t_parent p where c.p_a = p.a and c.p_b = p.b and p.a = cast (7 as numeric (1, 0)) order by c.id;
+--@queryplan
+select c.* from t_child c, t_parent p where c.p_a = p.a and c.p_b = p.b and p.a = 7.5 order by c.id;
+
+evaluate 'Case 18: a condition left with constants alone is folded; result = 0 rows, then row 2';
+--@queryplan
+select f, id from tr where f = 5e0 and f = 6e0 order by id;
+select f, id from tr where f + 0 = 5e0 and f = 6e0 order by id;
+--@queryplan
+select f, id from tr where f = 1000 and f > 3 order by id;
+select f, id from tr where f + 0 = 1000 and f > 3 order by id;
+
+evaluate 'Case 19: column = bind of another type or cast to DOUBLE drops the ORDER BY, INT column = cast to FLOAT keeps it';
+--@queryplan
+prepare st3 from 'select i, id from tr where i = ? order by 1 desc, 2';
+--@queryplan
+execute st3 using 5e0;
+deallocate prepare st3;
+--@queryplan
+prepare st4 from 'select f, id from tr where f = ? order by 1 desc, 2';
+--@queryplan
+execute st4 using '1000';
+deallocate prepare st4;
+--@queryplan
+select i, id from tr where i = cast (5 as double) order by 1 desc, 2;
+--@queryplan
+prepare st5 from 'select i, id from tr where i = cast (? as float) order by 1 desc, 2';
+--@queryplan
+execute st5 using 5;
+deallocate prepare st5;
+
 drop view vx;
 drop table tx;
 drop table tn;
 drop table ts;
 drop table tr;
+drop table t_child;
+drop table t_parent;
