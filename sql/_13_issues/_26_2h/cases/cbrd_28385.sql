@@ -21,6 +21,11 @@
  *             the folded query in its place (it printed "(null)", a statement no reader parses)
  *    Case 11: ALTER VIEW ADD QUERY and CHANGE QUERY of such a set operation add and change a query of the view
  *             (ADD QUERY added none, and CHANGE QUERY failed)
+ *    Case 12: such a set operation as an operand of a UNION or EXCEPT whose other operand has rows: the set operation
+ *             above returns each row once, compared in the collation a COLLATE of an empty operand gives it, as its
+ *             twin (it returned duplicate rows). A collation a column of the other empty operand gives is not taken:
+ *             the empty operand keeps its own, as before. With a COLLATE in the operand with rows as well, which its
+ *             twin rejects, the set operation compares in that COLLATE, as before
  */
 drop view if exists v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6, v28385_7;
 drop table if exists t28385;
@@ -116,6 +121,24 @@ alter view v28385_7 change query 1 select a, s from t28385 where 1 = 2 union all
 select vclass_name, count (vclass_def) from db_vclass where vclass_name = 'v28385_7' group by vclass_name;
 select count (*) from v28385_7;
 
+evaluate 'Case 12: such a set operation as an operand of a UNION or EXCEPT whose other operand has rows; result = the rows of its twin, each once, and A, a, b for the last, which has no twin';
+create table ci28385_2 (c varchar(10) collate utf8_en_ci);
+insert into ci28385_2 values ('a'), ('a'), ('b');
+create table ci28385_3 (c varchar(10) collate utf8_en_ci);
+insert into ci28385_3 values ('a'), ('A'), ('b');
+create table bi28385 (c varchar(10) collate utf8_bin);
+select c from ci28385_2 where 1 = 2 union all select c collate utf8_bin from ci28385_2 where 1 = 2 union select c from ci28385_2 order by 1;
+select c from ci28385_2 where c is null and c is not null union all select c collate utf8_bin from ci28385_2 where c is null and c is not null union select c from ci28385_2 order by 1;
+select count (*) from (select c from ci28385_2 where 1 = 2 union all select c collate utf8_bin from ci28385_2 where 1 = 2 union select c from ci28385_2) x;
+select count (*) from (select c from ci28385_2 where c is null and c is not null union all select c collate utf8_bin from ci28385_2 where c is null and c is not null union select c from ci28385_2) x;
+select c from ci28385_3 where 1 = 2 union all select c collate utf8_bin from ci28385_3 where 1 = 2 union select c from ci28385_3 order by 1;
+select c from ci28385_3 where c is null and c is not null union all select c collate utf8_bin from ci28385_3 where c is null and c is not null union select c from ci28385_3 order by 1;
+select c from ci28385_3 except (select c from ci28385_3 where 1 = 2 union all select c collate utf8_bin from ci28385_3 where 1 = 2) order by 1;
+select c from ci28385_3 except (select c from ci28385_3 where c is null and c is not null union all select c collate utf8_bin from ci28385_3 where c is null and c is not null) order by 1;
+select concat (c, '') from ci28385_2 where 1 = 2 union all select c from bi28385 where 1 = 2 union select concat (c, '') from ci28385_2 order by 1;
+select concat (c, '') from ci28385_2 where c is null and c is not null union all select c from bi28385 where c is null and c is not null union select concat (c, '') from ci28385_2 order by 1;
+select c from ci28385_3 where 1 = 2 union all select c collate utf8_bin from ci28385_3 where 1 = 2 union select c collate utf8_en_cs from ci28385_3 order by 1;
+
 drop view v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6, v28385_7;
-drop table c28385_1, c28385_2, c28385_3, c28385_4, d28385, ci28385;
+drop table c28385_1, c28385_2, c28385_3, c28385_4, d28385, ci28385, ci28385_2, ci28385_3, bi28385;
 drop table t28385;
