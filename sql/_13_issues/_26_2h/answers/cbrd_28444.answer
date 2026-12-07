@@ -641,12 +641,12 @@ idx-join (inner join)
                class: o node[?]
                cost:  ? card ?
     inner: iscan
-               class: t? node[?]
-               index: i_t? term[?] AND term[?] AND term[?] (covers) (multi_range_opt)
+               class: t_inner node[?]
+               index: i_inner term[?] AND term[?] AND term[?] (covers) (multi_range_opt)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ ORDERED */ t?.j from o o, t? t? where t?.g=o.g and  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
+select /*+ ORDERED */ t_inner.j from o o, t_inner t_inner where t_inner.g=o.g and  sqrt(t_inner.d?)= ?:?  and ((t_inner.i?= ?:? ) or (t_inner.i?= ?:? ) or (t_inner.i?= ?:? )) order by ? for orderby_num()<= ?:? 
 ===================================================
 j    
 1     
@@ -662,14 +662,14 @@ temp(order by)
                             class: o node[?]
                             cost:  ? card ?
                  inner: iscan
-                            class: t? node[?]
-                            index: i_t? term[?] AND term[?] AND term[?] (covers)
+                            class: t_inner node[?]
+                            index: i_inner term[?] AND term[?] AND term[?] (covers)
                             cost:  ? card ?
                  cost:  ? card ?
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-select /*+ ORDERED NO_MULTI_RANGE_OPT */ t?.j from o o, t? t? where t?.g=o.g and  sqrt(t?.d?)= ?:?  and ((t?.i?= ?:? ) or (t?.i?= ?:? ) or (t?.i?= ?:? )) order by ? for orderby_num()<= ?:? 
+select /*+ ORDERED NO_MULTI_RANGE_OPT */ t_inner.j from o o, t_inner t_inner where t_inner.g=o.g and  sqrt(t_inner.d?)= ?:?  and ((t_inner.i?= ?:? ) or (t_inner.i?= ?:? ) or (t_inner.i?= ?:? )) order by ? for orderby_num()<= ?:? 
 ===================================================
 0
 ===================================================

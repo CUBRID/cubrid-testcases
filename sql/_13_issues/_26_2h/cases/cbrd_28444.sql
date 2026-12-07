@@ -27,7 +27,7 @@
  *      9b: the key filter column before the function column, index (i1, k, j, sqrt(d1))
  *      9c: the function result as the key filter, index (i1, k, j, sqrt(d1))
  *      9d: an index without a function column, index (k, i1, j)
- *    Case 10: the inner scan of a join, outer o (2 rows), inner t2 (1000 rows) on index (sqrt(d1), g, i1, j)
+ *    Case 10: the inner scan of a join, outer o (2 rows), inner t_inner (1000 rows) on index (sqrt(d1), g, i1, j)
  */
 drop table if exists t1;
 create table t1 (id int primary key, d1 double, i1 int, j int, k int, s varchar(10));
@@ -132,18 +132,18 @@ select /*+ recompile */ id from t1 where k = 4 and j between 100 and 300 using i
 drop index i_plain on t1;
 
 evaluate 'Case 10: the inner scan of a join, multi range optimization returns the rows of NO_MULTI_RANGE_OPT';
-drop table if exists o, t2;
+drop table if exists o, t_inner;
 create table o (g int);
 insert into o values (1), (2);
-create table t2 (id int primary key, d1 double, g int, i1 int, j int);
-insert into t2 select rownum, 16, mod(rownum, 2) + 1, mod(rownum, 3), rownum from db_class a, db_class b limit 1000;
-create index i_t2 on t2 (sqrt(d1), g, i1, j);
+create table t_inner (id int primary key, d1 double, g int, i1 int, j int);
+insert into t_inner select rownum, 16, mod(rownum, 2) + 1, mod(rownum, 3), rownum from db_class a, db_class b limit 1000;
+create index i_inner on t_inner (sqrt(d1), g, i1, j);
 update statistics on o with fullscan;
-update statistics on t2 with fullscan;
+update statistics on t_inner with fullscan;
 --@queryplan
-select /*+ recompile ordered */ t2.j from o, t2 where t2.g = o.g and sqrt(t2.d1) = 4 and t2.i1 in (0, 1, 2) order by t2.j limit 5;
+select /*+ recompile ordered */ t_inner.j from o, t_inner where t_inner.g = o.g and sqrt(t_inner.d1) = 4 and t_inner.i1 in (0, 1, 2) order by t_inner.j limit 5;
 --@queryplan
-select /*+ recompile ordered no_multi_range_opt */ t2.j from o, t2 where t2.g = o.g and sqrt(t2.d1) = 4 and t2.i1 in (0, 1, 2) order by t2.j limit 5;
-drop table o, t2;
+select /*+ recompile ordered no_multi_range_opt */ t_inner.j from o, t_inner where t_inner.g = o.g and sqrt(t_inner.d1) = 4 and t_inner.i1 in (0, 1, 2) order by t_inner.j limit 5;
+drop table o, t_inner;
 
 drop table t1;
