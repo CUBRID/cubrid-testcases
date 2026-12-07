@@ -63,8 +63,10 @@ evaluate 'Case 1: with histograms t_lft joins t_mid first and t_rgt comes last';
 select /*+ recompile */ count(*), sum(r.v) from t_lft l, t_mid m, t_rgt r where l.k = m.k and m.id = r.id;
 
 evaluate 'Case 2: without histograms 1/max(NDV) stays - t_rgt joins t_mid_nh before t_lft_nh';
+-- NO_PUSH_GROUP_BY keeps the three-table join that this case checks: without histograms the group-by placement of
+-- CBRD-28183 cannot see that t_lft_nh.k and t_mid_nh.k share no value, and would group t_mid_nh with t_rgt first
 --@queryplan
-select /*+ recompile */ count(*), sum(r.v) from t_lft_nh l, t_mid_nh m, t_rgt r where l.k = m.k and m.id = r.id;
+select /*+ recompile NO_PUSH_GROUP_BY */ count(*), sum(r.v) from t_lft_nh l, t_mid_nh m, t_rgt r where l.k = m.k and m.id = r.id;
 
 evaluate 'Case 3: with histograms and overlapping values the matched frequencies count - t_rgt joins t_mid_ov before t_lft';
 --@queryplan
