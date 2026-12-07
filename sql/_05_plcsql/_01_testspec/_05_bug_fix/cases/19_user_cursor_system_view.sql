@@ -1,18 +1,30 @@
---+ server-message on
--- verified the CBRD-25563
--- bug fix: normal user has permission error when search to db_class, db_vclass, db_attribute on pl/csql cursor
+/**
+ *  This test case verifies CBRD-25563: a user who is not dba gets a privilege error when a PL/CSQL cursor reads a system catalog view
+ *
+ *  A cursor of a stored procedure reads db_class, db_vclass and db_attribute with the privileges of the user who
+ *  runs it. Each case prints through DBMS_OUTPUT what its cursors read. Case 1 counts over the whole catalog, since
+ *  u1 sees fewer rows of the owner DBA than dba and u2 do, by its privileges. Those counts hold the system classes,
+ *  so the answer file changes when a system class gains or loses a column.
+ *
+ *  Coverage:
+ *    Case 1:  dba, u1 and u2 (a member of dba) each count by owner the rows of db_class, db_vclass and db_attribute that they may see, in a cursor of their own procedure, without a privilege error
+ *    Case 2:  a cursor of u1 over db_class calls a Java function of dba that u1 may execute, without a privilege error
+ *    Case 3:  u1 reads the row of dba.t1 through a procedure of u2, a member of dba
+ */
 
 create user u1;
 create user u2 groups dba;
 
-evaluate 'case 1: search to db_class, db_vclass, db_attribute from each users on pl/csql';
+evaluate 'Case 1: dba, u1 and u2 count by owner the rows of the system views in a cursor without a privilege error';
+drop view if exists dba.v1;
+drop table if exists dba.t1;
 create table dba.t1(col1 char(1));
 create view  dba.v1 as select * from dba.t1;
- 
+
 create or replace procedure dba.test_sp1 as
-    cursor c1 is select owner_name, count(*) cnt from db_class group by owner_name;        
-    cursor c2 is select owner_name, count(*) cnt from db_vclass group by owner_name;       
-    cursor c3 is select owner_name, count(*) cnt from db_attribute group by owner_name;    
+    cursor c1 is select owner_name, count(*) cnt from db_class group by owner_name order by owner_name;
+    cursor c2 is select owner_name, count(*) cnt from db_vclass group by owner_name order by owner_name;
+    cursor c3 is select owner_name, count(*) cnt from db_attribute group by owner_name order by owner_name;
 begin
     DBMS_OUTPUT.put_line('onwer is dba');
     FOR r IN c1 LOOP
@@ -26,13 +38,15 @@ begin
     END LOOP;
 end;
 
+drop view if exists u1.v1;
+drop table if exists u1.t1;
 create table u1.t1(col1 char(1));
 create view  u1.v1 as select * from u1.t1;
- 
+
 create or replace procedure u1.test_sp1 as
-    cursor c1 is select owner_name, count(*) cnt from db_class group by owner_name;        
-    cursor c2 is select owner_name, count(*) cnt from db_vclass group by owner_name;       
-    cursor c3 is select owner_name, count(*) cnt from db_attribute group by owner_name;    
+    cursor c1 is select owner_name, count(*) cnt from db_class group by owner_name order by owner_name;
+    cursor c2 is select owner_name, count(*) cnt from db_vclass group by owner_name order by owner_name;
+    cursor c3 is select owner_name, count(*) cnt from db_attribute group by owner_name order by owner_name;
 begin
     DBMS_OUTPUT.put_line('onwer is u1');
     FOR r IN c1 LOOP
@@ -46,13 +60,15 @@ begin
     END LOOP;
 end;
 
+drop view if exists u2.v1;
+drop table if exists u2.t1;
 create table u2.t1(col1 char(1));
 create view  u2.v1 as select * from u2.t1;
- 
+
 create or replace procedure u2.test_sp1 as
-    cursor c1 is select owner_name, count(*) cnt from db_class group by owner_name;        
-    cursor c2 is select owner_name, count(*) cnt from db_vclass group by owner_name;       
-    cursor c3 is select owner_name, count(*) cnt from db_attribute group by owner_name;    
+    cursor c1 is select owner_name, count(*) cnt from db_class group by owner_name order by owner_name;
+    cursor c2 is select owner_name, count(*) cnt from db_vclass group by owner_name order by owner_name;
+    cursor c3 is select owner_name, count(*) cnt from db_attribute group by owner_name order by owner_name;
 begin
     DBMS_OUTPUT.put_line('onwer is u2');
     FOR r IN c1 LOOP
@@ -66,15 +82,17 @@ begin
     END LOOP;
 end;
 
+--+ server-message on
 call dba.test_sp1();
-evaluate 'connect u1';
+--+ server-message off
 call login('u1','') on class db_user;
+--+ server-message on
 call u1.test_sp1();
-evaluate 'connect u2';
+--+ server-message off
 call login('u2','') on class db_user;
+--+ server-message on
 call u2.test_sp1();
-
-evaluate 'connect dba';
+--+ server-message off
 call login('dba','') on class db_user;
 
 drop procedure dba.test_sp1;
@@ -85,7 +103,7 @@ drop view dba.v1, u1.v1, u2.v1;
 drop table dba.t1, u1.t1, u2.t1;
 
 
-evaluate 'case 2: u1 is search to db_class with dba function on cursor';
+evaluate 'Case 2: a cursor of u1 over db_class calls a Java function of dba without a privilege error';
 CREATE or replace FUNCTION hello(i String) RETURN STRING
 AS LANGUAGE JAVA
 NAME 'SpTest.Hello(java.lang.String) return java.lang.String';
@@ -100,14 +118,17 @@ begin
     END LOOP;
 end;
 
+--+ server-message on
 call u1.test_sp2();
+--+ server-message off
 
 drop procedure u1.test_sp2;
 
 drop function hello;
 
 
-evaluate 'u1 is call the u2(=dba group) function then u1 is possible to watch the dba.t1 value';
+evaluate 'Case 3: u1 reads the row of dba.t1 through a procedure of u2';
+drop table if exists t1;
 create table t1(col1 char(1));
 insert t1 values('z');
 
@@ -121,22 +142,14 @@ end;
 
 grant execute on procedure u2.test_sp1 to u1;
 
-evaluate 'connect u1';
 call login('u1','') on class db_user;
-
+--+ server-message on
 call u2.test_sp1();
-
-evaluate 'connect dba';
+--+ server-message off
 call login('dba','') on class db_user;
 
 drop procedure u2.test_sp1;
-drop t1;
+drop table t1;
 
-
-
-evaluate 'test end';
 drop user u1;
 drop user u2;
-
-
---+ server-message off
