@@ -21,6 +21,9 @@
  *    Case 10: a string bound, as a literal and as a host variable, keeps the evaluation of each row
  *    Case 11: a correlated subquery with LIMIT runs again for each outer row and starts its counter again
  *    Case 12: LIMIT in each branch of UNION ALL counts the rows of its own branch
+ *    Case 13: the rows up to the lower bound do not evaluate the other terms of the predicate, so a term that
+ *             divides by zero raises no error when no row passes the bound, in either order of the terms; it
+ *             raises the error once a row passes the bound
  */
 
 drop table if exists t_row, t_grp;
@@ -134,5 +137,16 @@ select p.g, (select max(r.a) from t_row r where r.g = p.g and inst_num () > 3) m
 evaluate 'Case 12: LIMIT in each branch of UNION ALL counts the rows of its own branch';
 select a from ((select a from t_row order by a limit 18, 5) union all (select a from t_row order by a desc limit 18, 5)) u order by a;
 select g from ((select g from t_row group by g limit 3, 5) union all (select g from t_row group by g limit 4, 5)) u order by g;
+
+evaluate 'Case 13: the rows up to the lower bound do not evaluate the other terms of the predicate';
+select a, b from t_row order by b, a for orderby_num () > 25 and orderby_num () / 0 > 1;
+select a, b from t_row order by b, a for orderby_num () / 0 > 1 and orderby_num () > 25;
+select a, b from t_row order by b, a for orderby_num () > 15 and orderby_num () / 0 > 1;
+select a from t_row where a > 0 and inst_num () > 25 and inst_num () / 0 > 1 using index pk_t_row_a;
+select a from t_row where a > 0 and inst_num () / 0 > 1 and inst_num () > 25 using index pk_t_row_a;
+select a from t_row where a > 0 and inst_num () > 15 and inst_num () / 0 > 1 using index pk_t_row_a;
+select g, count(*) from t_row group by g having groupby_num () > 7 and groupby_num () / 0 > 1;
+select g, count(*) from t_row group by g having groupby_num () / 0 > 1 and groupby_num () > 7;
+select g, count(*) from t_row group by g having groupby_num () > 3 and groupby_num () / 0 > 1;
 
 drop table t_row, t_grp;
