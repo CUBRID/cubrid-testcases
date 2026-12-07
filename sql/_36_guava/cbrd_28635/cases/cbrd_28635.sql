@@ -4,9 +4,10 @@
  *  LIMIT m, n turns into the row number predicate num > m and num <= m + n, on ORDERBY_NUM after ORDER BY, on
  *  INST_NUM without ORDER BY and on GROUPBY_NUM after GROUP BY. The executor now reads the lower bound num > v or
  *  num >= v of such a predicate once per execution, when v is a literal or a host variable, and returns false for
- *  the rows up to it without evaluating the predicate. The results do not change. The cases print the rows that
- *  tell the rows apart at the bounds 0, 1, the row count and past it, with literals and host variables, and
- *  compare a query with its twin, whose lower bound sits inside an OR so that no lower bound is read.
+ *  the rows up to it without evaluating the predicate. The result rows do not change; only a term that raises an
+ *  error is no longer evaluated for those rows (Case 13). The cases print the rows that tell the rows apart at the
+ *  bounds 0, 1, the row count and past it, with literals and host variables, and compare a query with its twin,
+ *  whose lower bound sits inside an OR so that no lower bound is read.
  *
  *  Coverage:
  *    Case 1:  ORDER BY with LIMIT at the offsets 0, 1, the row count and past it
@@ -23,7 +24,11 @@
  *    Case 12: LIMIT in each branch of UNION ALL counts the rows of its own branch
  *    Case 13: the rows up to the lower bound do not evaluate the other terms of the predicate, so a term that
  *             divides by zero raises no error when no row passes the bound, in either order of the terms; it
- *             raises the error once a row passes the bound
+ *             raises the error once a row passes the bound. Without the fix, which order raises the error
+ *             depends on the row number
+ *    Case 14: GROUP BY over an index that the scan reads in group order (skip GROUP BY)
+ *    Case 15: an analytic function over a scan with INST_NUM
+ *    Case 16: BIGINT bounds and bounds out of the BIGINT range
  */
 
 drop table if exists t_row, t_grp;
@@ -48,6 +53,7 @@ select a, b from t_row order by b, a for orderby_num () > 17.5;
 select a, b from t_row order by b, a for orderby_num () >= 17.5 and orderby_num () < 20;
 select a, b from t_row order by b, a for orderby_num () > -1 and orderby_num () <= 2;
 select a, b from t_row order by b, a for 17 < orderby_num ();
+select a, b from t_row order by b, a for 18 <= orderby_num ();
 select a, b from t_row order by b, a for orderby_num () between 18 and 19;
 select a, b from t_row order by b, a for orderby_num () > 20;
 
@@ -65,13 +71,15 @@ select a from t_row where a > 0 using index pk_t_row_a limit 20, 5;
 select a from t_row where a > 0 and inst_num () > 17 using index pk_t_row_a;
 select a from t_row where a > 0 and inst_num () >= 17.5 using index pk_t_row_a;
 select a from t_row where a > 0 and 18 < rownum using index pk_t_row_a;
+select a from t_row where a > 0 and 19 <= rownum using index pk_t_row_a;
 select a from t_row where a > 0 and (inst_num () > 17 or inst_num () < 0) using index pk_t_row_a;
 select count(*) from (select a from t_row limit 15, 10) x;
 
 evaluate 'Case 5: an ORDER BY that the index scan skips - LIMIT and its twin';
 --@queryplan
-select a from t_row where a > 0 order by a limit 15, 3;
-select a from t_row where a > 0 order by a for orderby_num () <= 18 and (orderby_num () > 15 or orderby_num () < 0);
+select a from t_row where a > 0 using index pk_t_row_a order by a limit 15, 3;
+--@queryplan
+select a from t_row where a > 0 using index pk_t_row_a order by a for orderby_num () <= 18 and (orderby_num () > 15 or orderby_num () < 0);
 
 evaluate 'Case 6: GROUP BY with LIMIT and HAVING GROUPBY_NUM at the same bounds, and WITH ROLLUP';
 select g, count(*), sum(a) from t_row group by g limit 0, 2;
@@ -80,6 +88,7 @@ select g, count(*), sum(a) from t_row group by g limit 5, 2;
 select g, count(*), sum(a) from t_row group by g having groupby_num () > 3;
 select g, count(*), sum(a) from t_row group by g having groupby_num () >= 3.5;
 select g, count(*), sum(a) from t_row group by g having 3 < groupby_num ();
+select g, count(*), sum(a) from t_row group by g having 4 <= groupby_num ();
 select g, count(*), sum(a) from t_row group by g having groupby_num () > 3 or groupby_num () < 0;
 select g, count(*), sum(a) from t_row group by g having count(*) > 3 and groupby_num () > 2;
 select g, count(*), sum(a) from t_row group by g with rollup limit 3, 5;
@@ -98,17 +107,24 @@ execute q_ord using 20, 2;
 deallocate prepare q_ord;
 prepare q_ordnum from 'select a, b from t_row order by b, a for orderby_num () > ?';
 execute q_ordnum using 18;
+execute q_ordnum using 3;
 execute q_ordnum using null;
 deallocate prepare q_ordnum;
 prepare q_inst from 'select a from t_row where a > 0 and inst_num () > ? using index pk_t_row_a';
 execute q_inst using 18;
+execute q_inst using 3;
 execute q_inst using 18.5;
 execute q_inst using null;
 deallocate prepare q_inst;
 prepare q_grp from 'select g, count(*) from t_row group by g having groupby_num () > ?';
 execute q_grp using 3;
+execute q_grp using 1;
 execute q_grp using null;
 deallocate prepare q_grp;
+prepare q_ge from 'select a from t_row where a > 0 and inst_num () >= ? using index pk_t_row_a';
+execute q_ge using 19;
+execute q_ge using 2;
+deallocate prepare q_ge;
 
 evaluate 'Case 9: analytic functions and a hash join with LIMIT and their twins';
 select a, b, sum(b) over () s, row_number () over (order by b, a) r from t_row order by r limit 15, 3;
@@ -148,5 +164,32 @@ select a from t_row where a > 0 and inst_num () > 15 and inst_num () / 0 > 1 usi
 select g, count(*) from t_row group by g having groupby_num () > 7 and groupby_num () / 0 > 1;
 select g, count(*) from t_row group by g having groupby_num () / 0 > 1 and groupby_num () > 7;
 select g, count(*) from t_row group by g having groupby_num () > 3 and groupby_num () / 0 > 1;
+-- an upper bound turns on the top-N sort, and a host variable bound is read at each execution
+select a, b from t_row order by b, a for orderby_num () > 25 and orderby_num () <= 30 and orderby_num () / 0 > 1;
+prepare q_div from 'select a from t_row where a > 0 and inst_num () / 0 > 1 and inst_num () > ? using index pk_t_row_a';
+execute q_div using 25;
+deallocate prepare q_div;
+
+evaluate 'Case 14: GROUP BY over an index that the scan reads in group order (skip GROUP BY)';
+create table t_gs (g int, a int);
+insert into t_gs select mod (rownum, 8), rownum from db_class x, db_class y limit 40;
+create index i_t_gs_g_a on t_gs (g, a);
+--@queryplan
+select g, count(*) from t_gs where g >= 0 group by g having groupby_num () > 5;
+select g, count(*) from t_gs where g >= 0 group by g having groupby_num () > 5 or groupby_num () < 0;
+select g, count(*) from t_gs where g >= 0 group by g limit 3, 2;
+select g, count(*) from t_gs where g >= 0 group by g having groupby_num () / 0 > 1 and groupby_num () > 9;
+drop table t_gs;
+
+evaluate 'Case 15: an analytic function over a scan with INST_NUM';
+--@queryplan
+select a, row_number () over (order by a) rn from t_row where a > 0 and inst_num () > 17 using index pk_t_row_a;
+select a, row_number () over (order by a) rn from t_row where a > 0 and (inst_num () > 17 or inst_num () < 0) using index pk_t_row_a;
+
+evaluate 'Case 16: BIGINT bounds and bounds out of the BIGINT range';
+select count(*) from t_row where a > 0 and inst_num () >= -9223372036854775808 using index pk_t_row_a;
+select count(*) from t_row where a > 0 and inst_num () > 9223372036854775807 using index pk_t_row_a;
+select count(*) from t_row where a > 0 and inst_num () > 99999999999999999999 using index pk_t_row_a;
+select count(*) from t_row where a > 0 and inst_num () > -99999999999999999999 using index pk_t_row_a;
 
 drop table t_row, t_grp;
