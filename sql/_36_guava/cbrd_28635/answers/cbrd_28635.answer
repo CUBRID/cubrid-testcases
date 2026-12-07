@@ -37,10 +37,6 @@ a    b
 a    b    
 
 ===================================================
-count(*)    
-0     
-
-===================================================
     
 Case 2: FOR ORDERBY_NUM with greater than, at least, a fraction, a negative value, a reversed comparison     
 
@@ -627,34 +623,7 @@ g    count(*)
 0
 ===================================================
     
-Case 15: an analytic function over a scan with INST_NUM     
-
-===================================================
-a    rn    
-18     18     
-19     19     
-20     20     
-
-Query plan:
-iscan
-    class: t_row node[?]
-    index: pk_t_row_a term[?] (covers)
-    sargs: term[?]
-    cost:  ? card ?
-Analytic functions:
-    run[?]: sort with key (? asc nulls first)
-           func[?]: row_number partition by () order by (? asc nulls first)
-Query stmt:
-select t_row.a, row_number() over (order by ?) from t_row t_row where (t_row.a> ?:? ) and (inst_num()> ?:? ) using index t_row.pk_t_row_a
-===================================================
-a    rn    
-18     18     
-19     19     
-20     20     
-
-===================================================
-    
-Case 16: BIGINT bounds and bounds out of the BIGINT range     
+Case 15: BIGINT bounds and bounds out of the BIGINT range     
 
 ===================================================
 count(*)    

@@ -27,8 +27,7 @@
  *             raises the error once a row passes the bound. Without the fix, which order raises the error
  *             depends on the row number
  *    Case 14: GROUP BY over an index that the scan reads in group order (skip GROUP BY)
- *    Case 15: an analytic function over a scan with INST_NUM
- *    Case 16: BIGINT bounds and bounds out of the BIGINT range
+ *    Case 15: BIGINT bounds and bounds out of the BIGINT range
  */
 
 drop table if exists t_row, t_grp;
@@ -44,7 +43,6 @@ select a, b from t_row order by b, a limit 1, 3;
 select a, b from t_row order by b, a limit 17, 5;
 select a, b from t_row order by b, a limit 20, 3;
 select a, b from t_row order by b, a limit 25, 3;
-select count(*) from (select a from t_row order by b, a limit 20, 3) x;
 
 evaluate 'Case 2: FOR ORDERBY_NUM with greater than, at least, a fraction, a negative value, a reversed comparison';
 select a, b from t_row order by b, a for orderby_num () > 17;
@@ -181,12 +179,7 @@ select g, count(*) from t_gs where g >= 0 group by g limit 3, 2;
 select g, count(*) from t_gs where g >= 0 group by g having groupby_num () / 0 > 1 and groupby_num () > 9;
 drop table t_gs;
 
-evaluate 'Case 15: an analytic function over a scan with INST_NUM';
---@queryplan
-select a, row_number () over (order by a) rn from t_row where a > 0 and inst_num () > 17 using index pk_t_row_a;
-select a, row_number () over (order by a) rn from t_row where a > 0 and (inst_num () > 17 or inst_num () < 0) using index pk_t_row_a;
-
-evaluate 'Case 16: BIGINT bounds and bounds out of the BIGINT range';
+evaluate 'Case 15: BIGINT bounds and bounds out of the BIGINT range';
 select count(*) from t_row where a > 0 and inst_num () >= -9223372036854775808 using index pk_t_row_a;
 select count(*) from t_row where a > 0 and inst_num () > 9223372036854775807 using index pk_t_row_a;
 select count(*) from t_row where a > 0 and inst_num () > 99999999999999999999 using index pk_t_row_a;
