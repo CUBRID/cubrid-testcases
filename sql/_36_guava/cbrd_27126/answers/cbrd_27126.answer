@@ -1,0 +1,253 @@
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    count(distinct k)    
+10000     100     
+
+===================================================
+    
+Case 1: defaults - k = 5 is an index scan, k < 50 a sequential scan, no Cost parameters line     
+
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
+count(v)    sum(v)    
+5000     12502500     
+
+Query plan:
+sscan
+    class: t_cost node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where (t_cost.k< ?:? )
+===================================================
+    
+Case 2: cost_random_page = 100 - k = 5 turns to a sequential scan, with the Cost parameters line     
+
+===================================================
+0
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+Cost parameters: cost_seq_page ?, cost_random_page ?, cost_cpu_tuples_per_page ?, cost_effective_cache_pages ?, cost_heap_fetch_per_oid ?
+sscan
+    class: t_cost node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
+0
+===================================================
+    
+Case 3: cost_seq_page = 100 - k < 50 turns to an index scan, with the Cost parameters line     
+
+===================================================
+0
+===================================================
+count(v)    sum(v)    
+5000     12502500     
+
+Query plan:
+Cost parameters: cost_seq_page ?, cost_random_page ?, cost_cpu_tuples_per_page ?, cost_effective_cache_pages ?, cost_heap_fetch_per_oid ?
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where (t_cost.k< ?:? )
+===================================================
+0
+===================================================
+    
+Case 4: back to the defaults - the plans of Case 1, no Cost parameters line     
+
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
+count(v)    sum(v)    
+5000     12502500     
+
+Query plan:
+sscan
+    class: t_cost node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where (t_cost.k< ?:? )
+===================================================
+    
+Case 5: the lower and the upper bound of each parameter are accepted     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+Cost parameters: cost_seq_page ?, cost_random_page ?, cost_cpu_tuples_per_page ?, cost_effective_cache_pages ?, cost_heap_fetch_per_oid ?
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 6: values past the bounds and a value that is not a number fail; result = Error:-839 each     
+
+===================================================
+Error:-839
+===================================================
+Error:-839
+===================================================
+Error:-839
+===================================================
+Error:-839
+===================================================
+Error:-839
+===================================================
+Error:-839
+===================================================
+Error:-839
+===================================================
+Error:-839
+===================================================
+Error:-839
+===================================================
+Error:-839
+===================================================
+Error:-839
+===================================================
+    
+Case 7: after the refused values every parameter keeps its default - no Cost parameters line     
+
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
+    
+Case 8: cost_cpu_tuples_per_page and cost_effective_cache_pages one at a time - the Cost parameters line comes with each and goes with its default     
+
+===================================================
+0
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+Cost parameters: cost_seq_page ?, cost_random_page ?, cost_cpu_tuples_per_page ?, cost_effective_cache_pages ?, cost_heap_fetch_per_oid ?
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
+0
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
+0
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+Cost parameters: cost_seq_page ?, cost_random_page ?, cost_cpu_tuples_per_page ?, cost_effective_cache_pages ?, cost_heap_fetch_per_oid ?
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
+0
+===================================================
+count(v)    sum(v)    
+100     55050     
+
+Query plan:
+iscan
+    class: t_cost node[?]
+    index: i_cost_k term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_cost.v), sum(t_cost.v) from t_cost t_cost where t_cost.k= ?:? 
+===================================================
+0
