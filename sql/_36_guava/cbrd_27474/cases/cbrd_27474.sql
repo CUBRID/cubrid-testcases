@@ -43,13 +43,16 @@ insert into t_27474_d
 with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 25)
 select n, 'N' || n from cte;
 
--- 10,000 rows, 57 pages: under the 256-page parallel_hash_join_page_threshold
+-- 10,000 rows, 57 pages: under the 256-page parallel_scan_page_threshold, so a
+-- sequential scan of t_27474_m is never priced as parallel (Case 5, 7, 8)
 insert into t_27474_m
 with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 100)
 select rownum, mod (rownum, 25) + 1, 'm' from cte a, cte b;
 
 -- 30,000 rows, 1,113 pages: past the 256-page parallel_scan_page_threshold, so
--- a sequential scan of t_27474_b alone is always priced as parallel (Case 8).
+-- a sequential scan of t_27474_b alone is priced as parallel (Case 8) whenever
+-- the divisor is above 1.0, i.e. parallelism 3 or more (Case 14's PARALLEL(2)
+-- stays at divisor 1.0, so b's own scan is not discounted there either).
 -- A hash join over it is priced as parallel only when the projected list it
 -- builds or probes also reaches the separate 256-page
 -- parallel_hash_join_page_threshold: with b.pad projected, Case 7's list does;
