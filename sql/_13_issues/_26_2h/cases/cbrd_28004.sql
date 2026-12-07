@@ -2,17 +2,19 @@
  *  This test case verifies CBRD-28004: the server stopped on an assertion when it read the object of a label whose heap page another file had taken
  *
  *  A label keeps the OID of a row, and the CAS keeps the label after the row and its table are gone.
- *  TRUNCATE destroys the heap file of a table created under create_table_reuseoid=no, and a file created later takes its pages.
- *  The server took the page of such an OID for a heap page. The fix checks an OID that a client sends before the server reads it -
- *  its page must be a heap page that the heap file of its class owns - and reports an object that fails the check as missing.
- *  A label whose object is missing is not defined, error -494.
+ *  TRUNCATE destroys the heap file of a table created under create_table_reuseoid=no, and a file created later may take its pages.
+ *  Whether it does depends on the state of the database: the pages may stay free. The server stopped on an assertion either way.
+ *  The fix checks an OID that a client sends before the server reads it - its page must be a heap page that the heap file of its
+ *  class owns - and reports an object that fails the check as missing. A label whose object is missing is not defined, error -494.
+ *  When the server stops, the driver connects to another CAS, which has no label, so the label of the truncated row reads as not
+ *  defined too. Case 5 then reads the label of a live row, which only the CAS that kept running still has.
  *
  *  Coverage:
  *    Case 1:  a label of a live row reads the row, and UPDATE OBJECT through it changes the row
  *    Case 2:  a label of a deleted row is not defined
  *    Case 3:  a label of a row of a dropped table is not defined
  *    Case 4:  inside the transaction of a TRUNCATE the label of a truncated row is not defined, and after its ROLLBACK the label reads the row
- *    Case 5:  after TRUNCATE and new index files, the label of a truncated row is not defined
+ *    Case 5:  after TRUNCATE and new index files, the label of a truncated row is not defined, and the label of a live row still reads its row
  *    Case 6:  UPDATE OBJECT through the label of Case 5 fails and changes no row
  *    Case 7:  the tables still answer after Case 5 and Case 6
  */
@@ -66,13 +68,15 @@ select a from t_back order by a;
 commit;
 autocommit on;
 
-evaluate 'Case 5: after TRUNCATE and new index files, the label of a truncated row is not defined; result = Error -494';
+evaluate 'Case 5: after TRUNCATE and new index files, the label of a truncated row is not defined; result = Error -494. The label of a live row still reads its row';
 truncate t_trunc;
 -- one key of 3,072 bytes that does not compress: it is longer than a key that fits in an index page (16K page), so the insert creates
--- the overflow key file of i_key_s, and i_key_a is one more new file. A new file takes the pages that the TRUNCATE freed.
+-- the overflow key file of i_key_s, and i_key_a is one more new file. A new file may take the pages that the TRUNCATE freed.
 insert into t_key select 1, group_concat (sha2 (i, 512) order by 1 separator '') from t_num;
 create index i_key_a on t_key (a);
 select lb_trunc.a;
+-- the server and the CAS kept running: a CAS that the driver reached after a stop has no label, and this would be Error -494
+select lb_live.a, lb_live.b;
 
 evaluate 'Case 6: UPDATE OBJECT through the label of Case 5 fails and changes no row';
 update object :lb_trunc set a = 50;
