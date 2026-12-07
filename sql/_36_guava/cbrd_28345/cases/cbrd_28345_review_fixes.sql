@@ -1,27 +1,28 @@
 /**
- *  This test case verifies CBRD-28345 review follow-ups:
- *    Case 1: small driving heap scan (< parallel_scan_page_threshold, >= 8 pages) probing a 1:N fan-out
- *            hash build scales its parallel degree via Linear Counting fan-out estimate and dynamic page
- *            granules; result = serial hash join.
- *    Case 2: the same small driving heap scan probing a 1:1 unique hash build keeps est_fanout = 1.0 and
- *            stays serial (no unnecessary parallel scan workers).
- *    Case 3: tiny driving heap scan (< 8 pages) probing a 2-stage fan-out hash probe chain triggers
- *            exchange-queue fan-out promotion (input: exchange queue); result = serial hash join.
- *    Case 4: correlated subqueries whose inner HASHBUILD_PROC filters by an outer column (INT, NUMERIC,
- *            DOUBLE, VARCHAR utf8_bin, VARCHAR utf8_en_ci, cross-collation, NULLs, range, expression
- *            projection) and NL rewind match USE_NL results.
- *    Case 5: UNION ALL of two hash joins runs the UNION node in parallel (parallel workers), and nested
- *            UNION ALL inside HASHBUILD_PROC inside parallel UNION ALL matches NO_PARALLEL_SUBQUERY.
- *    Case 6: switching max_hash_list_scan_size to 0 after PREPARE executes the prepared hash-join plan
- *            under its prepare-time memory budget (method: hybrid, not unbounded method: memory), while a
- *            freshly compiled query under 0 does not choose HASH JOIN.
- *    Case 7: Phase 2 preserved-side role reversal on LEFT OUTER, SEMI (EXISTS), and ANTI (NOT EXISTS)
- *            joins across parallel small_parts and large_parts, during-join predicates, and LIMIT early stop.
- *    Case 8: dedicated HASHBUILD_PROC batch consumer for filterless fixed, VARCHAR (NULL/empty), composite,
- *            and expression keys, plus DATETIME row-path eval_prog fallback in serial and parallel builds.
+ *  This test case verifies CBRD-28345: the streaming hash join in the cases that its engine PR review added.
+ *
+ *  A hash join builds its hash table from one input and probes it from the scan that drives it, with no
+ *  list file. Each case compares its result with the same join run as a nested loop, merge or serial hash
+ *  join, and checks the words of its trace. CTP masks the digits of a trace.
+ *
+ *  Coverage:
+ *    Case 1: a small driving heap scan (under 32 pages) probing a 1:N fan-out build takes parallel workers
+ *    Case 2: the same driving scan probing a 1:1 unique build stays serial
+ *    Case 3: a tiny driving scan (under 8 pages) before a two-stage fan-out chain uses the exchange queue
+ *    Case 4: a correlated subquery whose hash build filters by an outer column (INT, NUMERIC, DOUBLE,
+ *            VARCHAR utf8_bin and utf8_en_ci, cross collation, NULL, range, expression) and an NL rewind
+ *    Case 5: UNION ALL of two hash joins runs in parallel, and UNION ALL nested inside a hash build
+ *    Case 6: max_hash_list_scan_size=0 set after PREPARE keeps the prepared budget (method: hybrid), and a
+ *            query compiled under 0 does not choose HASH JOIN
+ *    Case 7: Phase 2 role reversal on LEFT OUTER, SEMI and ANTI joins over parallel small and large
+ *            partitions, with during-join predicates and LIMIT
+ *    Case 8: the batch consumer of a hash build for fixed, VARCHAR (NULL and empty), composite and
+ *            expression keys, and the DATETIME row path, in serial and parallel builds
+ *    Case 9: each hash build of a two-stage chain gets the whole max_hash_list_scan_size: two builds that
+ *            fit it one at a time but not together stay in memory, and both spill under half of it
  */
 
-drop table if exists t_drv, t_fan, t_fanb, t_uniq, t_tiny, t_co, t_ci, t_cd, t_ua, t_ub, t_zp, t_zb, t_rsmall, t_rbig, t_hb_b, t_hb_p;
+drop table if exists t_drv, t_fan, t_fanb, t_uniq, t_tiny, t_co, t_ci, t_cd, t_ua, t_ub, t_zp, t_zb, t_rsmall, t_rbig, t_hb_b, t_hb_p, t_sp, t_sb_one, t_sb_two;
 
 -- t_drv: 1,000 rows (~16 heap pages, below test_mode=yes parallel_scan_page_threshold=32 and >= 8 pages)
 create table t_drv (ka int, kb int, pad varchar(180));
@@ -326,4 +327,33 @@ from t_hb_p p inner join t_hb_b b on p.dt = b.dt;
 select /*+ recompile ORDERED USE_MERGE */ 'H8_DT_M', count(*), sum(b.v)
 from t_hb_p p inner join t_hb_b b on p.dt = b.dt;
 
-drop table t_drv, t_fan, t_fanb, t_uniq, t_tiny, t_co, t_ci, t_cd, t_ua, t_ub, t_zp, t_zb, t_rsmall, t_rbig, t_hb_b, t_hb_p;
+
+evaluate 'Case 9: each hash build of a two-stage chain gets the whole budget; result = nested loop join';
+-- t_sp: 20,000 probe rows; k1 and k2 each hold 0..3999 five times
+create table t_sp (k1 int, k2 int, v int);
+insert into t_sp select mod(rownum, 4000), mod(rownum * 7, 4000), rownum from db_class a, db_class b, db_class c limit 20000;
+-- t_sb_one and t_sb_two: 3,000 build rows each with a 200-byte pad that the select list reads, so that one
+-- build needs more than 512K and less than 768K of max_hash_list_scan_size (measured on the build of the fix):
+-- at 1M each build fits alone and the two together do not
+create table t_sb_one (k1 int, pad varchar(200));
+insert into t_sb_one select rownum - 1, repeat('1', 200) from db_class a, db_class b, db_class c limit 3000;
+create table t_sb_two (k2 int, pad varchar(200));
+insert into t_sb_two select rownum - 1, repeat('2', 200) from db_class a, db_class b, db_class c limit 3000;
+update statistics on t_sp, t_sb_one, t_sb_two with fullscan;
+
+-- serial build and probe: a parallel build divides the budget among its workers
+set system parameters 'max_hash_list_scan_size=1M';
+set trace on;
+select /*+ recompile ORDERED USE_HASH NO_PARALLEL_HEAP_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(p.v), sum(length(bone.pad)), sum(length(btwo.pad))
+from t_sp p, t_sb_one bone, t_sb_two btwo where p.k1 = bone.k1 and p.k2 = btwo.k2;
+show trace;
+set system parameters 'max_hash_list_scan_size=512K';
+select /*+ recompile ORDERED USE_HASH NO_PARALLEL_HEAP_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(p.v), sum(length(bone.pad)), sum(length(btwo.pad))
+from t_sp p, t_sb_one bone, t_sb_two btwo where p.k1 = bone.k1 and p.k2 = btwo.k2;
+show trace;
+set trace off;
+set system parameters 'max_hash_list_scan_size=default';
+select /*+ recompile ORDERED USE_NL */ count(*), sum(p.v), sum(length(bone.pad)), sum(length(btwo.pad))
+from t_sp p, t_sb_one bone, t_sb_two btwo where p.k1 = bone.k1 and p.k2 = btwo.k2;
+
+drop table t_drv, t_fan, t_fanb, t_uniq, t_tiny, t_co, t_ci, t_cd, t_ua, t_ub, t_zp, t_zb, t_rsmall, t_rbig, t_hb_b, t_hb_p, t_sp, t_sb_one, t_sb_two;
