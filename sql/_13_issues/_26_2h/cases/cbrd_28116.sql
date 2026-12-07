@@ -20,9 +20,10 @@
  *    Case 8: no index holds the column - no NULL filter is added, in a correlated subquery and in a query of one table
  *    Case 9: EXISTS over an aggregate without GROUP BY that has HAVING, also as an operand of UNION ALL
  *    Case 10: ROWNUM in the WHERE - no NULL filter, which would number other rows, and no min/max only scan
+ *    Case 11: a function index whose key columns come before the function key - the column after it is a key
  */
 
-drop table if exists t, tn, td, gt, nx, eh;
+drop table if exists t, tn, td, gt, nx, eh, fx;
 
 create table t (id int primary key, g int not null, v int not null);
 create index i_t on t (g, v);
@@ -40,7 +41,7 @@ create index i_td on td (g asc, v desc);
 insert into td select id, g, v from tn;
 
 create table gt (k int, g int, x int);
-insert into gt values (1, 1, 100), (2, 2, -400), (3, 3, 0), (4, 4, 450), (5, 5, null), (6, null, 1), (7, 6, 2), (8, 1, -499);
+insert into gt values (1, 1, 1000), (2, 2, -400), (3, 3, 0), (4, 4, 450), (5, 5, null), (6, null, 1), (7, 6, 2), (8, 1, -499);
 
 create table nx (id int, g int, v int);
 insert into nx select id, g, v from tn;
@@ -92,6 +93,7 @@ select /*+ recompile */ max (v) from tn where g = 3 having max (v) is null;
 select /*+ recompile */ max (v + 0) from tn where g = 3 having max (v + 0) is null;
 
 evaluate 'Case 6: HAVING of a correlated subquery compared with an outer column, in EXISTS and in the select list';
+-- gt rows 1 and 8 are both of g = 1: x = 1000 is above every v, so HAVING rejects the group for row 1 and keeps it for row 8
 set trace on;
 select /*+ recompile */ gt.k, (select max (t.v) from t where t.g = gt.g having max (t.v) > gt.x) from gt order by gt.k;
 show trace;
@@ -138,13 +140,28 @@ select count (*) from db_root where exists (select v from eh group by v having c
 select count (*) from db_root where exists (select max (v) from eh where v > 1000);
 
 evaluate 'Case 10: ROWNUM in the WHERE - no NULL filter, which would number other rows, and no min/max only scan';
--- the first three rows of g = 1 in the index have NULL keys, so the MIN of them is NULL
+-- the first three rows of g = 1 in the index have NULL keys, so the MIN of them is NULL; every query reads index i_tn
 set trace on;
-select /*+ recompile */ min (v) from tn where g = 1 and rownum <= 3;
+select /*+ recompile */ min (v) from tn where g = 1 and rownum <= 3 using index i_tn(+);
 show trace;
 set trace off;
-select /*+ recompile */ min (v + 0) from tn where g = 1 and rownum <= 3;
-select /*+ recompile */ gt.k, (select min (tn.v) from tn where tn.g = gt.g and rownum <= 3) from gt order by gt.k;
-select /*+ recompile */ gt.k, (select min (tn.v + 0) from tn where tn.g = gt.g and rownum <= 3) from gt order by gt.k;
+select /*+ recompile */ min (v + 0) from tn where g = 1 and rownum <= 3 using index i_tn(+);
+select /*+ recompile */ gt.k, (select min (tn.v) from tn where tn.g = gt.g and rownum <= 3 using index tn.i_tn(+)) from gt order by gt.k;
+select /*+ recompile */ gt.k, (select min (tn.v + 0) from tn where tn.g = gt.g and rownum <= 3 using index tn.i_tn(+)) from gt order by gt.k;
 
-drop table t, tn, td, gt, nx, eh;
+evaluate 'Case 11: a function index whose key columns come before the function key - the column after it is a key';
+-- index (abs (g), v): the function key is the first key, v the second; the rewritten queries in the trace have v is not null
+create table fx (id int primary key, g int, v int);
+create index i_fx on fx (abs (g), v);
+insert into fx select id, case when mod (id, 2) = 0 then g else -g end, v from tn;
+update statistics on fx with fullscan;
+set trace on;
+select /*+ recompile */ max (v) from fx where abs (g) = 2;
+show trace;
+select /*+ recompile */ gt.k, (select min (fx.v) from fx where abs (fx.g) = gt.g) from gt order by gt.k;
+show trace;
+set trace off;
+select /*+ recompile */ max (v + 0) from fx where abs (g) = 2;
+select /*+ recompile */ gt.k, (select min (fx.v + 0) from fx where abs (fx.g) = gt.g) from gt order by gt.k;
+
+drop table t, tn, td, gt, nx, eh, fx;
