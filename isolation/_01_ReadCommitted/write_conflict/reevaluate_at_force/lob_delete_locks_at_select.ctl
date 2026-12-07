@@ -12,6 +12,8 @@ phase also under READ COMMITTED. C1's DELETE (v = 1) has read row 1 and is sleep
 2) C3 updates row 1, which C1 has already read, and waits until C1 commits; then it finds row 1 deleted.
 After the commit, row 3 is left and its CLOB value is still read back as 'three'.
 Before the fix: the same (control).
+C2's lock timeout is 10 seconds: if C2 came late and C1 had already locked row 3, C2 would wait for C1, whose
+COMMIT comes only after MC: wait until C2 ready; the timeout ends the case with an error instead of hanging.
 
 NUM_CLIENTS = 3
 C1: DELETE FROM t27653_t WHERE v = 1 AND SLEEP(CASE WHEN id = 2 THEN 5 ELSE 0 END) = 0; -- C1 reads row 1, then sleeps on row 2
@@ -27,7 +29,7 @@ C1: login as 'dba';
 C1: set transaction lock timeout INFINITE;
 C1: set transaction isolation level read committed;
 C2: login as 'dba';
-C2: set transaction lock timeout INFINITE;
+C2: set transaction lock timeout 10;
 C2: set transaction isolation level read committed;
 C3: login as 'dba';
 C3: set transaction lock timeout INFINITE;

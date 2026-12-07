@@ -9,8 +9,9 @@ An UPDATE with ORDER BY is outside the allowance, so it locks the rows it reads 
 C1 has read row 1 and is sleeping on row 2. C2 waits for C1 to commit before it updates row 1, and row 1
 becomes 1 * 2 + 100 = 102 (a statement that reevaluates at force would give (1 + 100) * 2 = 202).
 Before the fix: the same (control).
-ORDER BY w, id makes the select phase sort. With ORDER BY id, C2 does not wait and row 1 becomes 202
-also before the fix (checked on 11.5.0.2950), so that form does not test the allowance.
+ORDER BY w, id makes the select phase sort. With ORDER BY id, the select phase reads through the primary key index
+and checks the SLEEP condition on the index keys first, so C1 reads row 1 only after C2 commits: C2 does not wait
+and row 1 becomes 202 also before the fix (checked on 11.5.0.2950), so that form does not test the allowance.
 
 NUM_CLIENTS = 3
 C1: UPDATE t27653_t SET v = v * 2 WHERE SLEEP(CASE WHEN id = 2 THEN 5 ELSE 0 END) = 0 ORDER BY w, id; -- C1 reads row 1, then sleeps on row 2

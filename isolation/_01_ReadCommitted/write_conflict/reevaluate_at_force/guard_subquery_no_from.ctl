@@ -7,7 +7,8 @@ Author: sionyun
 Test Point:
 An UPDATE with a subquery without FROM in its condition is outside the allowance, so it locks the rows it reads at the select phase also under READ COMMITTED.
 C1 has read row 1 and is sleeping on row 2. C2 waits for C1 to commit before it updates row 1, and row 1
-becomes 1 * 2 + 100 = 102 (a statement that reevaluates at force would give (1 + 100) * 2 = 202).
+becomes 1 * 2 + 100 = 102 (a statement that reevaluates at force would skip row 1, which C2 moved out of v = 1,
+and leave 101).
 Before the fix: the same (control).
 
 NUM_CLIENTS = 3

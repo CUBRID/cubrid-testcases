@@ -6,6 +6,9 @@ Author: sionyun
 
 Test Point:
 1) C3 keeps mvcc_reevaluate_at_force on and runs the UPDATE first, so its plan is in the plan cache. Row 1 becomes 2.
+   The current engine builds the same plan whatever the switch is and decides at execution time from the session's
+   switch whether to lock at the select phase. If that decision moved to compile time, 2) would take C3's cached
+   plan and be NOK.
 2) C1 turns mvcc_reevaluate_at_force off in its session and runs the same SQL text. C1 locks row 1 at the select
    phase although the cached plan came from C3, so C2 waits until C1 commits and row 1 becomes 2 * 2 + 100 = 104.
    Before the fix: the same, 104 (the switch brings back the old behavior). The SET SYSTEM PARAMETERS statement

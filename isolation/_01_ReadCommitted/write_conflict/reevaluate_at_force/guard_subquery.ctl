@@ -9,6 +9,9 @@ An UPDATE with a subquery in its condition is outside the allowance, so it locks
 C1 has read row 1 and is sleeping on row 2. C2 waits for C1 to commit before it updates row 1, and row 1
 becomes 1 * 2 + 100 = 102 (a statement that reevaluates at force would give (1 + 100) * 2 = 202).
 Before the fix: the same (control).
+The optimizer turns the IN subquery into a join with t27653_s, so this statement is stopped by the rule that the
+statement reads one class, before the subquery rule. guard_subquery_correlated keeps a subquery that is not
+turned into a join.
 
 NUM_CLIENTS = 3
 C1: UPDATE t27653_t SET v = v * 2 WHERE id IN (SELECT id FROM t27653_s) AND SLEEP(CASE WHEN id = 2 THEN 5 ELSE 0 END) = 0; -- C1 reads row 1, then sleeps on row 2

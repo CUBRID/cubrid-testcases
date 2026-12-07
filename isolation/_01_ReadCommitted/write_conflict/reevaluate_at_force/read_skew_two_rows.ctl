@@ -8,7 +8,8 @@ Test Point:
 Row 1 has 150 and row 2 has 50. C1 marks the rows with v < 100 and has read rows 1 and 2 when C2 moves 100 from
 row 1 to row 2 and commits. C2 does not wait. C1 checks row 2 again at the force phase against the version C2
 committed (150) and skips it, while row 1 was already left out by the snapshot (150). So neither row 1 nor row 2 is
-marked, the same result as when C2 commits before C1 starts. Row 3, which nobody changes, is marked.
+marked, the same result as when C2 commits after C1's snapshot but before C1's scan reaches rows 1 and 2. Row 3,
+which nobody changes, is marked.
 Before the fix: C2 waits for C1 on row 2, and row 2 is marked (1 50 n, 2 150 y, 3 60 y).
 
 NUM_CLIENTS = 3

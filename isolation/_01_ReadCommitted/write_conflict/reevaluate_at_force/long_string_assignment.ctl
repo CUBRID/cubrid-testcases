@@ -16,6 +16,7 @@ NUM_CLIENTS = 3
 C1: UPDATE t27653_t SET s = REPEAT('abcd', 2000) WHERE SLEEP(CASE WHEN id = 4 THEN 5 ELSE 0 END) = 0; -- C1 reads rows 1 to 3, then sleeps on row 4
 C2: { UPDATE t27653_t SET v = v + 1 WHERE id <= 3; COMMIT; }; -- not blocked
 C1: COMMIT;
+C1: SET @s27653 = REPEAT('efgh', 2000);
 C1: PREPARE st27653 FROM 'UPDATE t27653_t SET s = ? WHERE SLEEP(CASE WHEN id = 4 THEN 5 ELSE 0 END) = 0';
 C1: EXECUTE st27653 USING @s27653; -- C1 reads rows 1 to 3, then sleeps on row 4
 C2: { UPDATE t27653_t SET v = v + 1 WHERE id <= 3; COMMIT; }; -- not blocked

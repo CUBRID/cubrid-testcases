@@ -56,7 +56,7 @@ C1: COMMIT;
 MC: wait until C1 ready;
 
 /* expected end state */
-/* expect 1 101, 2 2, 3 2 (before the fix: 1 2) */
+/* expect 1 101, 2 2, 3 2 (before the fix: not reached, see the header) */
 C3: SELECT id, v FROM t27653_t ORDER BY id;
 MC: wait until C3 ready;
 

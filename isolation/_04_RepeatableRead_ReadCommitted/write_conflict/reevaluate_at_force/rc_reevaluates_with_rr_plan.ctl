@@ -9,6 +9,9 @@ C1 runs the UPDATE under REPEATABLE READ first, so its plan is in the plan cache
 READ COMMITTED: it does not lock row 1 at the select phase, so C2 updates row 1 and commits without waiting, and C3
 computes v * 2 again from the version C2 committed: row 1 becomes (2 + 100) * 2 = 204.
 Before the fix: C3 locks row 1 at the select phase, C2 waits until C3 commits, and row 1 becomes 2 * 2 + 100 = 104.
+The current engine builds the same plan for every isolation level and decides at execution time from the session's
+isolation level whether to lock at the select phase. If that decision moved to compile time, the second run would
+take the cached plan and this case would be NOK.
 
 NUM_CLIENTS = 3
 C1: UPDATE t27653_t SET v = v * 2 WHERE SLEEP(CASE WHEN id = 2 THEN 5 ELSE 0 END) = 0; -- REPEATABLE READ
