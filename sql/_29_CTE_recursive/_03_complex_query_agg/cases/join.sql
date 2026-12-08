@@ -9,7 +9,7 @@ INSERT INTO t2 values(2,2);
 with cte1 as 
 (SELECT /*+ RECOMPILE*/ * FROM t1)
 ,cte2 as 
-(SELECT /*+ RECOMPILE*/ *FROM t2) select * from cte1 NATURAL JOIN cte2 order by 1,2,3;
+(SELECT /*+ RECOMPILE*/ *FROM t2) select * from cte1 NATURAL JOIN cte2 order by 1,2,3,4;
 
 with cte1 as 
 (SELECT /*+ RECOMPILE*/ * FROM t1)
@@ -19,12 +19,12 @@ with cte1 as
 with cte1 as 
 (SELECT /*+ RECOMPILE*/ * FROM t1)
 ,cte2 as 
-(SELECT /*+ RECOMPILE*/ *FROM t2) select * from cte1 NATURAL LEFT JOIN  cte2 order by 1,2,3;
+(SELECT /*+ RECOMPILE*/ *FROM t2) select * from cte1 NATURAL LEFT JOIN  cte2 order by 1,2,3,4;
 
 with cte1 as 
 (SELECT /*+ RECOMPILE*/ * FROM t1)
 ,cte2 as 
-(SELECT /*+ RECOMPILE*/ *FROM t2) select * from cte1 NATURAL RIGHT JOIN  cte2 order by 1,2,3;
+(SELECT /*+ RECOMPILE*/ *FROM t2) select * from cte1 NATURAL RIGHT JOIN  cte2 order by 1,2,3,4;
 with cte1 as 
 (SELECT /*+ RECOMPILE*/ * FROM t1)
 ,cte2 as 

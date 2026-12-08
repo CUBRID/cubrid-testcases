@@ -64,9 +64,9 @@ select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural join (s
 select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural left join (select * from t2 order by 1,2) t2;
 select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural right join (select * from t2 order by 1,2) t2;
 
-select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural join (select * from t2 order by 1,2) t2 order by 1,2;
-select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural left join (select * from t2 order by 1,2) t2 order by 1,2;
-select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural right join (select * from t2 order by 1,2) t2 order by 1,2;
+select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural join (select * from t2 order by 1,2) t2 order by 1,2,3,4;
+select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural left join (select * from t2 order by 1,2) t2 order by 1,2,3,4;
+select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural right join (select * from t2 order by 1,2) t2 order by 1,2,3,4;
 
 select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural join (select * from t2 order by 1,2) t2 order by t2.a,t2.b;
 select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural left join (select * from t2 order by 1,2) t2 order by t2.a,t2.b;
@@ -301,9 +301,9 @@ create table son2 under father1, father3 inherit a of father1, b2 of father3;
 insert into son1 values(1,1);
 insert into son2 values(1,1);
 insert into son2 values(2,2);
-select /*+ RECOMPILE*/ * from son1 natural join son2 order by 1,2,3;
-select /*+ RECOMPILE*/ * from son1 natural left join son2 order by 1,2,3;
-select /*+ RECOMPILE*/ * from son1 natural right join son2 order by 1,2,3;
+select /*+ RECOMPILE*/ * from son1 natural join son2 order by 1,2,3,4;
+select /*+ RECOMPILE*/ * from son1 natural left join son2 order by 1,2,3,4;
+select /*+ RECOMPILE*/ * from son1 natural right join son2 order by 1,2,3,4;
 drop table if exists father1;
 drop table if exists father2;
 drop table if exists father3;
