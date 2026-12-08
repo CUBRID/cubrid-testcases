@@ -1,18 +1,20 @@
 /**
- *  This test case verifies CBRD-28249: a page batch runs the range comparisons of a string column as leaves -- the
- *  bounds the rewrite adds to "col LIKE ?" (like_match_lower_bound / like_match_upper_bound, computed once per
- *  execution) and "col < 'x'", "col >= ?" and the other orders -- with the results and the errors of the row path.
+ *  This test case verifies CBRD-28249: a page batch runs the range comparisons of a string column as leaves - the
+ *  bounds the rewrite adds to col LIKE with a bound pattern (like_match_lower_bound / like_match_upper_bound,
+ *  computed once per execution), and col compared with a literal or a bound value in any order - with the results
+ *  and the errors of the row path. The cases check the results and the errors only: the path a scan takes shows
+ *  only in a csql trace with the plans in detail, which a SQL test file cannot print.
  *
  *  Coverage:
- *    Case 1: col LIKE ? over a utf8_bin VARCHAR -- a prefix, a pattern without one, other case, the empty pattern,
- *            NULL, '_', a trailing space
+ *    Case 1: col LIKE with a bound pattern over a utf8_bin VARCHAR - a prefix, a pattern without one, other case,
+ *            the empty pattern, NULL, an underscore, a trailing space
  *    Case 2: the same over a utf8_en_ci VARCHAR, and over a CHAR column as a control the page batch does not run
  *    Case 3: literal orders over the three columns, the constant on either side, trailing spaces
  *    Case 4: host-variable orders, a NULL bound value
  *    Case 5: an ESCAPE the bounds reject: the error on a table with rows, none on an empty table, none where an
  *            earlier term is FALSE on every row, and a valid ESCAPE
- *    Case 6: the same handle again after the bounds failed: a valid ESCAPE, the failing one, other bounds -- each
- *            execution computes its own bounds -- and an ESCAPE the bounds reject where an earlier term lets some
+ *    Case 6: the same handle again after the bounds failed: a valid ESCAPE, the failing one, other bounds - each
+ *            execution computes its own bounds - and an ESCAPE the bounds reject where an earlier term lets some
  *            rows reach the LIKE (the error) or none
  */
 drop table if exists tb, te;
