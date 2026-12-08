@@ -20,6 +20,9 @@
  *    Case 6: once the statistics count every row, the range of Case 1 is priced inside the histogram
  *    Case 7: a string column under a binary collation, order numbers and times written as digits, added after
  *            the statistics
+ *    Case 8: a column of few values, 50 rows a day: its histogram holds only most common values, and the scale is
+ *            measured from them
+ *    Case 9: one row far above every other (9999-12-31) does not hide the rows added just above the histogram
  */
 
 drop table if exists th_r, tr_r;
@@ -102,4 +105,39 @@ select /*+ recompile */ count (*) from ts_r where ord > 'ORD-0050000' and st = 1
 --@queryplan
 select /*+ recompile */ count (*) from ts_r where ymd >= '202501010000' and st = 17;
 
-drop table th_r, tr_r, ts_r;
+-- 50 rows a day: 200 days in the statistics, every one of them a most common value, then 1800 days more
+drop table if exists td_r;
+create table td_r (id int not null primary key, d date not null, st int not null);
+create index idx_td_r_d on td_r (d);
+create index idx_td_r_st on td_r (st);
+insert into td_r
+  select rownum, date'2024-01-01' + cast ((rownum - 1) / 50 as int), mod (rownum * 7919, 200) + 1
+  from db_attribute a, db_attribute b, db_class c limit 10000;
+update statistics on td_r with fullscan;
+insert into td_r
+  select 10000 + rownum, date'2024-01-01' + cast ((10000 + rownum - 1) / 50 as int), mod ((10000 + rownum) * 7919, 200) + 1
+  from db_attribute a, db_attribute b, db_class c limit 90000;
+
+evaluate 'Case 8: a range over days added after the statistics, 50 rows a day, reads the index of st; result = 279 rows';
+--@queryplan
+select /*+ recompile */ count (*) from td_r where d >= date'2026-06-01' and st = 17;
+
+-- the rows of th_r, one a minute, and one row of 9999-12-31 added after the statistics
+drop table if exists tn_r;
+create table tn_r (id int not null primary key, created datetime not null, st int not null);
+create index idx_tn_r_created on tn_r (created);
+create index idx_tn_r_st on tn_r (st);
+insert into tn_r
+  select rownum, datetime'2024-01-01 00:00:00' + rownum * 60000, mod (rownum * 7919, 200) + 1
+  from db_attribute a, db_attribute b, db_class c limit 10000;
+update statistics on tn_r with fullscan;
+insert into tn_r
+  select 10000 + rownum, datetime'2024-01-01 00:00:00' + (10000 + rownum) * 60000, mod ((10000 + rownum) * 7919, 200) + 1
+  from db_attribute a, db_attribute b, db_class c limit 90000;
+insert into tn_r values (200000, datetime'9999-12-31 00:00:00', 1);
+
+evaluate 'Case 9: with one row of 9999-12-31, BETWEEN over days added after the statistics reads the index of st; result = 72 rows';
+--@queryplan
+select /*+ recompile */ count (*) from tn_r where created between datetime'2024-02-01 00:00:00' and datetime'2024-02-10 23:59:59' and st = 17;
+
+drop table th_r, tr_r, ts_r, td_r, tn_r;
