@@ -32,7 +32,8 @@
  *    Case 2: 1,500 rows, 50 keys - fewer than 2,000 tuples, hash kept
  *    Case 3: 1,500 rows, 2KB unique keys in one hash context - the 2MB budget is exceeded before
  *            2,000 tuples, the cutoff is held at 0.95 and the ratio is 1.0, so hashing is abandoned
- *    Case 4: 20,000 rows, unique key - ratio 1.0 above 0.95 at the first check, abandoned
+ *    Case 4: 20,000 rows, unique key - ratio 1.0 above 0.95 at the first check, abandoned on the
+ *            workers of a parallel scan of two workers
  *    Case 5: 20,000 rows, 50 keys - ratio about 0.03, hash kept
  *    Case 6: 20,000 rows, 5,000 scattered keys - ratio about 0.87 at 2,000 tuples, kept under the
  *            new cutoff in one hash context and on every worker of the parallel scan
@@ -47,9 +48,13 @@
  *            ratio test of the budget path, and Case 3 shows that the budget is reached
  *    Case 10: 5,000 clustered keys (four rows in a row each, the same group count as Case 6) in one
  *            hash context - ratio 0.25 at the first check, hash kept before and after the fix
+ *    Case 11: 400,000 rows whose cumulative unique ratio settles at 0.48 in one hash context - past
+ *            300,000 tuples the cutoff stops at 0.5 instead of decaying further, so hashing is kept
+ *            (a cutoff that kept decaying would abandon it at about 375,000 tuples). Builds before
+ *            the fix keep it too, so this case guards the floor of the cutoff
  */
 
-drop table if exists hg_t, hg_wide, hg_pair;
+drop table if exists hg_t, hg_wide, hg_pair, hg_num, hg_floor;
 
 -- hg_t: 20,000 rows of about 130 bytes (pad char(100)), about 160 heap pages, past the parallel
 -- heap scan threshold of 32 pages that CTP sets with test_mode=yes, so the default runs scan it
@@ -74,9 +79,20 @@ insert into hg_wide select lpad(rownum, 2000, '0'), mod(rownum, 1000) from db_cl
 create table hg_pair (key_s varchar(4100), v int);
 insert into hg_pair select lpad(floor((rownum + 1) / 2), 4000, '0'), mod(rownum, 1000) from db_class a, db_class b, db_class c limit 1800;
 
+-- hg_floor: 400,000 rows of 8 bytes in the order of id, the fewest rows that pass the 300,000
+-- tuples where the cutoff stops at 0.5 with a margin. The key is id on 12 rows of every 25 and
+-- the constant mod(id, 25) (12 to 24) on the other 13, so the cumulative unique ratio is
+-- (12 * n / 25 + 13) / n, 0.48 from the first check on, below the 0.5 floor of the cutoff and
+-- above the 0.4797 that an unfloored log decay would reach at 376,000 tuples
+create table hg_num (n int);
+insert into hg_num select rownum from db_class a, db_class b, db_class c limit 1000;
+create table hg_floor (id int, v int);
+insert into hg_floor select rownum, mod(rownum, 1000) from hg_num a, hg_num b limit 400000;
+
 select count(*), count(distinct k_uniq), count(distinct k_few), count(distinct k_mid) from hg_t;
 select count(*), count(distinct key_s), min(length(key_s)), max(length(key_s)) from hg_wide;
 select count(*), count(distinct key_s), min(length(key_s)), max(length(key_s)) from hg_pair;
+select count(*), min(id), max(id) from hg_floor;
 
 set trace on;
 
@@ -102,11 +118,15 @@ select count(*) grp_cnt, sum(cnt) row_cnt, sum(length(ks)) sum_key_len, sum(sv) 
   from (select /*+ NO_PARALLEL_SCAN */ key_s ks, count(*) cnt, sum(v) sv from hg_wide group by key_s) d;
 show trace;
 
+-- the hash run takes two workers (PARALLEL(2)). With more workers, whether the GROUPBY line of the
+-- trace shows the hash merge of the rows left after abandoning depends on how many rows each worker
+-- hashed before it abandoned, so on the CPU count and the share of each worker. Two workers hash
+-- at most 4,000 rows of the 20,000, too few for the merge
 evaluate 'Case 4: 20,000 rows, unique key, ratio 1.0 at the first check; result = 20000 groups as in the sort reference, hash: partial';
 select count(*) grp_cnt, sum(cnt) row_cnt, sum(kk) sum_k, sum(sv) sum_v, sum(kk * cnt) wsum_cnt, sum(cast(kk as bigint) * sv) wsum_v
   from (select /*+ NO_HASH_AGGREGATE PARALLEL(1) */ k_uniq kk, count(*) cnt, sum(v) sv from hg_t group by k_uniq) d;
 select count(*) grp_cnt, sum(cnt) row_cnt, sum(kk) sum_k, sum(sv) sum_v, sum(kk * cnt) wsum_cnt, sum(cast(kk as bigint) * sv) wsum_v
-  from (select k_uniq kk, count(*) cnt, sum(v) sv from hg_t group by k_uniq) d;
+  from (select /*+ PARALLEL(2) */ k_uniq kk, count(*) cnt, sum(v) sv from hg_t group by k_uniq) d;
 show trace;
 
 evaluate 'Case 5: 20,000 rows, 50 keys; result = 50 groups of 400 rows as in the sort reference, hash: true';
@@ -116,9 +136,9 @@ select count(*) grp_cnt, sum(cnt) row_cnt, sum(kk) sum_k, sum(sv) sum_v, sum(kk 
   from (select k_few kk, count(*) cnt, sum(v) sv from hg_t group by k_few) d;
 show trace;
 
--- the trace of the sort reference shows that NO_HASH_AGGREGATE took effect (hash: false),
--- then one hash context (NO_PARALLEL_SCAN) and the parallel scan, one hash context per worker
-evaluate 'Case 6: 20,000 rows, 5,000 scattered keys, ratio about 0.87 at 2,000 tuples; result = 5000 groups of 3 to 5 rows as in the sort reference, hash: true';
+-- the trace of the sort reference shows that NO_HASH_AGGREGATE took effect, then one hash
+-- context (NO_PARALLEL_SCAN) and the parallel scan, one hash context per worker
+evaluate 'Case 6: 20,000 rows, 5,000 scattered keys, ratio about 0.87 at 2,000 tuples; result = 5000 groups of 3 to 5 rows as in the sort reference, hash: false for the sort reference and true for the two hash runs';
 select count(*) grp_cnt, sum(cnt) row_cnt, sum(kk) sum_k, sum(sv) sum_v, sum(kk * cnt) wsum_cnt, sum(cast(kk as bigint) * sv) wsum_v, min(cnt) min_cnt, max(cnt) max_cnt
   from (select /*+ NO_HASH_AGGREGATE PARALLEL(1) */ k_mid kk, count(*) cnt, sum(v) sv from hg_t group by k_mid) d;
 show trace;
@@ -159,15 +179,27 @@ select count(*) grp_cnt, sum(cnt) row_cnt, sum(length(ks)) sum_key_len, sum(sv) 
   from (select /*+ NO_PARALLEL_SCAN */ key_s ks, count(*) cnt, sum(v) sv from hg_pair group by key_s) d;
 show trace;
 
--- one hash context reads hg_t in the order of id, and floor(id / 4) puts four rows in a row on
--- each key, the clustered counterpart of the scattered keys of Case 6
-evaluate 'Case 10: 5,000 clustered keys, ratio 0.25 at the first check; result = 5001 groups as in the sort reference, hash: true';
+-- one hash context reads hg_t in the order of id, and floor((id - 1) / 4) puts four rows in a row
+-- on each key, the clustered counterpart of the scattered keys of Case 6
+evaluate 'Case 10: 5,000 clustered keys, ratio 0.25 at the first check; result = 5000 groups of 4 rows as in the sort reference, hash: true';
 select count(*) grp_cnt, sum(cnt) row_cnt, sum(kk) sum_k, sum(sv) sum_v, sum(kk * cnt) wsum_cnt, sum(cast(kk as bigint) * sv) wsum_v, min(cnt) min_cnt, max(cnt) max_cnt
-  from (select /*+ NO_HASH_AGGREGATE PARALLEL(1) */ floor(id / 4) kk, count(*) cnt, sum(v) sv from hg_t group by floor(id / 4)) d;
+  from (select /*+ NO_HASH_AGGREGATE PARALLEL(1) */ floor((id - 1) / 4) kk, count(*) cnt, sum(v) sv from hg_t group by floor((id - 1) / 4)) d;
 select count(*) grp_cnt, sum(cnt) row_cnt, sum(kk) sum_k, sum(sv) sum_v, sum(kk * cnt) wsum_cnt, sum(cast(kk as bigint) * sv) wsum_v, min(cnt) min_cnt, max(cnt) max_cnt
-  from (select /*+ NO_PARALLEL_SCAN */ floor(id / 4) kk, count(*) cnt, sum(v) sv from hg_t group by floor(id / 4)) d;
+  from (select /*+ NO_PARALLEL_SCAN */ floor((id - 1) / 4) kk, count(*) cnt, sum(v) sv from hg_t group by floor((id - 1) / 4)) d;
+show trace;
+
+-- one hash context reads hg_floor in the order of id: its groups pass the 2MB hash budget at a
+-- ratio of 0.48, below every cutoff, so the budget path evicts entries and the checks at 300,000
+-- tuples and after compare 0.48 with 0.5
+evaluate 'Case 11: 400,000 rows, ratio 0.48 past 300,000 tuples where the cutoff stops at 0.5; result = 192013 groups as in the sort reference, hash: true';
+select count(*) grp_cnt, sum(cnt) row_cnt, sum(cast(kk as bigint)) sum_k, sum(sv) sum_v, sum(cast(kk as bigint) * cnt) wsum_cnt, sum(cast(kk as bigint) * sv) wsum_v, min(cnt) min_cnt, max(cnt) max_cnt
+  from (select /*+ NO_HASH_AGGREGATE PARALLEL(1) */ case when mod(id, 25) < 12 then id else mod(id, 25) end kk, count(*) cnt, sum(v) sv
+        from hg_floor group by case when mod(id, 25) < 12 then id else mod(id, 25) end) d;
+select count(*) grp_cnt, sum(cnt) row_cnt, sum(cast(kk as bigint)) sum_k, sum(sv) sum_v, sum(cast(kk as bigint) * cnt) wsum_cnt, sum(cast(kk as bigint) * sv) wsum_v, min(cnt) min_cnt, max(cnt) max_cnt
+  from (select /*+ NO_PARALLEL_SCAN */ case when mod(id, 25) < 12 then id else mod(id, 25) end kk, count(*) cnt, sum(v) sv
+        from hg_floor group by case when mod(id, 25) < 12 then id else mod(id, 25) end) d;
 show trace;
 
 set trace off;
 
-drop table hg_t, hg_wide, hg_pair;
+drop table hg_t, hg_wide, hg_pair, hg_num, hg_floor;

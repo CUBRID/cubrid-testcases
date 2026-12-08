@@ -13,6 +13,14 @@
 ===================================================
 1800
 ===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+400000
+===================================================
 count(*)    count(distinct k_uniq)    count(distinct k_few)    count(distinct k_mid)    
 20000     20000     50     5000     
 
@@ -23,6 +31,10 @@ count(*)    count(distinct key_s)    min( char_length(key_s))    max( char_lengt
 ===================================================
 count(*)    count(distinct key_s)    min( char_length(key_s))    max( char_length(key_s))    
 1800     900     4000     4000     
+
+===================================================
+count(*)    min(id)    max(id)    
+400000     1     400000     
 
 ===================================================
 0
@@ -154,11 +166,11 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.hg_t)
 
-  rewritten query: (select count(*), [dba.hg_t].k_uniq, sum([dba.hg_t].v) from [dba.hg_t] [dba.hg_t] group by [dba.hg_t].k_uniq)
+  rewritten query: (select /*+ PARALLEL(?) */ count(*), [dba.hg_t].k_uniq, sum([dba.hg_t].v) from [dba.hg_t] [dba.hg_t] group by [dba.hg_t].k_uniq)
 
   TABLE SCAN (d)
 
-  rewritten query: select count(*), sum(d.cnt), sum(d.kk), sum(d.sv), sum( cast(d.kk as bigint)*d.cnt), sum( cast(d.kk as bigint)* cast(d.sv as bigint)) from (select count(*) as [cnt], [dba.hg_t].k_uniq as [kk], sum([dba.hg_t].v) as [sv] from [dba.hg_t] [dba.hg_t] group by [dba.hg_t].k_uniq) d (cnt, kk, sv)
+  rewritten query: select count(*), sum(d.cnt), sum(d.kk), sum(d.sv), sum( cast(d.kk as bigint)*d.cnt), sum( cast(d.kk as bigint)* cast(d.sv as bigint)) from (select /*+ PARALLEL(?) */ count(*) as [cnt], [dba.hg_t].k_uniq as [kk], sum([dba.hg_t].v) as [sv] from [dba.hg_t] [dba.hg_t] group by [dba.hg_t].k_uniq) d (cnt, kk, sv)
 
 
 Trace Statistics:
@@ -168,7 +180,7 @@ Trace Statistics:
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.hg_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
              (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
-        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge partitions: ? (levels: ?, sorted parts: ?) (workers: ?), groups (est.): ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
                 (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
 
@@ -211,7 +223,7 @@ Trace Statistics:
 
 ===================================================
     
-Case 6: 20,000 rows, 5,000 scattered keys, ratio about 0.87 at 2,000 tuples; result = 5000 groups of 3 to 5 rows as in the sort reference, hash: true     
+Case 6: 20,000 rows, 5,000 scattered keys, ratio about 0.87 at 2,000 tuples; result = 5000 groups of 3 to 5 rows as in the sort reference, hash: false for the sort reference and true for the two hash runs     
 
 ===================================================
 grp_cnt    row_cnt    sum_k    sum_v    wsum_cnt    wsum_v    min_cnt    max_cnt    
@@ -395,15 +407,15 @@ Trace Statistics:
 
 ===================================================
     
-Case 10: 5,000 clustered keys, ratio 0.25 at the first check; result = 5001 groups as in the sort reference, hash: true     
+Case 10: 5,000 clustered keys, ratio 0.25 at the first check; result = 5000 groups of 4 rows as in the sort reference, hash: true     
 
 ===================================================
 grp_cnt    row_cnt    sum_k    sum_v    wsum_cnt    wsum_v    min_cnt    max_cnt    
-5001     20000     12502500     9990000     49995000     25386665000     1     4     
+5000     20000     12497500     9990000     49990000     25384175000     4     4     
 
 ===================================================
 grp_cnt    row_cnt    sum_k    sum_v    wsum_cnt    wsum_v    min_cnt    max_cnt    
-5001     20000     12502500     9990000     49995000     25386665000     1     4     
+5000     20000     12497500     9990000     49990000     25384175000     4     4     
 
 ===================================================
 trace    
@@ -412,11 +424,11 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.hg_t)
 
-  rewritten query: (select /*+ NO_PARALLEL_SCAN */ count(*), ( floor([dba.hg_t].id/?)), sum([dba.hg_t].v) from [dba.hg_t] [dba.hg_t] group by  floor([dba.hg_t].id/?))
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ count(*), ( floor(([dba.hg_t].id-?)/?)), sum([dba.hg_t].v) from [dba.hg_t] [dba.hg_t] group by  floor(([dba.hg_t].id-?)/?))
 
   TABLE SCAN (d)
 
-  rewritten query: select count(*), sum(d.cnt), sum(d.kk), sum(d.sv), sum( cast(d.kk as bigint)*d.cnt), sum( cast(d.kk as bigint)* cast(d.sv as bigint)), min(d.cnt), max(d.cnt) from (select /*+ NO_PARALLEL_SCAN */ count(*) as [cnt], ( floor([dba.hg_t].id/?)) as [kk], sum([dba.hg_t].v) as [sv] from [dba.hg_t] [dba.hg_t] group by  floor([dba.hg_t].id/?)) d (cnt, kk, sv)
+  rewritten query: select count(*), sum(d.cnt), sum(d.kk), sum(d.sv), sum( cast(d.kk as bigint)*d.cnt), sum( cast(d.kk as bigint)* cast(d.sv as bigint)), min(d.cnt), max(d.cnt) from (select /*+ NO_PARALLEL_SCAN */ count(*) as [cnt], ( floor(([dba.hg_t].id-?)/?)) as [kk], sum([dba.hg_t].v) as [sv] from [dba.hg_t] [dba.hg_t] group by  floor(([dba.hg_t].id-?)/?)) d (cnt, kk, sv)
 
 
 Trace Statistics:
@@ -425,6 +437,43 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.hg_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+    
+Case 11: 400,000 rows, ratio 0.48 past 300,000 tuples where the cutoff stops at 0.5; result = 192013 groups as in the sort reference, hash: true     
+
+===================================================
+grp_cnt    row_cnt    sum_k    sum_v    wsum_cnt    wsum_v    min_cnt    max_cnt    
+192013     400000     38399056234     199800000     38402800000     18948425200000     1     16000     
+
+===================================================
+grp_cnt    row_cnt    sum_k    sum_v    wsum_cnt    wsum_v    min_cnt    max_cnt    
+192013     400000     38399056234     199800000     38402800000     18948425200000     1     16000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.hg_floor)
+
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ count(*), (case when  mod([dba.hg_floor].id, ?)<? then [dba.hg_floor].id else  mod([dba.hg_floor].id, ?) end), sum([dba.hg_floor].v) from [dba.hg_floor] [dba.hg_floor] group by case when  mod([dba.hg_floor].id, ?)<? then [dba.hg_floor].id else  mod([dba.hg_floor].id, ?) end)
+
+  TABLE SCAN (d)
+
+  rewritten query: select count(*), sum(d.cnt), sum( cast(d.kk as bigint)), sum(d.sv), sum( cast(d.kk as bigint)*d.cnt), sum( cast(d.kk as bigint)* cast(d.sv as bigint)), min(d.cnt), max(d.cnt) from (select /*+ NO_PARALLEL_SCAN */ count(*) as [cnt], (case when  mod([dba.hg_floor].id, ?)<? then [dba.hg_floor].id else  mod([dba.hg_floor].id, ?) end) as [kk], sum([dba.hg_floor].v) as [sv] from [dba.hg_floor] [dba.hg_floor] group by case when  mod([dba.hg_floor].id, ?)<? then [dba.hg_floor].id else  mod([dba.hg_floor].id, ?) end) d (cnt, kk, sv)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.hg_floor), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
         GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
                 (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
