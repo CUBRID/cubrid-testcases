@@ -36,7 +36,10 @@ C1: commit work;
 MC: wait until C1 ready;
 
 /* test case */
-C1: SELECT * FROM tb1 a INNER JOIN tb2 b ON a.id = b.id and a.id < 3 and sleep(1)=0;
+/* Revised: since CBRD-28627 the scan keeps its heap page while it evaluates sleep() for a row, and the other
+   client's DML on that page waits for the latch. sleep() runs in a correlated subquery, so the scan releases
+   the page for each row as before; the plan and the timing of the scenario do not change. */
+C1: SELECT * FROM tb1 a INNER JOIN tb2 b ON a.id = b.id and a.id < 3 WHERE (select sleep(1) from db_root where coalesce(a.id, b.id, 0) is not null)=0;
 C2: DELETE a,b FROM tb1 a INNER JOIN tb2 b ON a.id = b.id WHERE a.id between 1 and 4;
 /* expect: C2 - tb1 id = 1 is deleted, tb2 id = 1 is deleted */
 C2: SELECT * FROM tb1 order by 1,2;

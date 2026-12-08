@@ -51,7 +51,10 @@ C1: COMMIT WORK;
 MC: wait until C1 ready;
 
 /* test case */
-C1: SELECT title, DECR(read_count) FROM t1 WHERE read_count >= 5 and sleep(4)=0; 
+/* Revised: since CBRD-28627 the scan keeps its heap page while it evaluates sleep() for a row, and the other
+   client's DML on that page waits for the latch. sleep() runs in a correlated subquery, so the scan releases
+   the page for each row as before; the plan and the timing of the scenario do not change. */
+C1: SELECT title, DECR(read_count) FROM t1 WHERE read_count >= 5 and (select sleep(4) from db_root where coalesce(t1.id, 0) is not null)=0; 
 C2: UPDATE t1 SET read_count = 5 WHERE id IN (3,6);
 /* expect: no transactions need to wait, assume C2 finished before C1 */
 MC: wait until C2 ready;
