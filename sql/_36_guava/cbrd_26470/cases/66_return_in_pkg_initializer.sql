@@ -83,16 +83,16 @@ CREATE OR REPLACE FUNCTION w66_4 RETURN INT AS BEGIN RETURN p66_4.f(); END;
 
 
 evaluate 'Case 1: RETURN in IF -> 1';
-select w66_1() from dual;
+call w66_1();
 
 evaluate 'Case 2: RETURN in a nested block -> 1';
-select w66_2() from dual;
+call w66_2();
 
 evaluate 'Case 3: RETURN in the exception handler -> 1';
-select w66_3() from dual;
+call w66_3();
 
 evaluate 'Case 4: no RETURN -> 2';
-select w66_4() from dual;
+call w66_4();
 
 evaluate 'Case 5: RETURN 3 in the initializer -> package initialization block may not return a value';
 create or replace package body p66_4 as

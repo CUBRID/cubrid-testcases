@@ -109,26 +109,27 @@ CREATE OR REPLACE FUNCTION w65_8 RETURN INT AS BEGIN RETURN p65_8.f(); END;
 
 
 evaluate 'Case 1: INSERT in the initializer -> 1';
-select w65_1() from dual;
+call w65_1();
 
 evaluate 'Case 2: INSERT and COMMIT in the initializer -> 1';
 call w65_2();
 select count(*) from t65_2;
 
 evaluate 'Case 3: EXECUTE IMMEDIATE in the initializer -> 2';
-select w65_3() from dual;
+call w65_3();
 
 evaluate 'Case 4: SQL%ROWCOUNT after UPDATE in the initializer -> 3';
-select w65_4() from dual;
+call w65_4();
 
 evaluate 'Case 5: INSERT in the exception handler of the initializer -> 6';
-select w65_5() from dual;
+call w65_5();
 
 evaluate 'Case 6: SQL in a routine called by the initializer -> 7';
-select w65_6() from dual;
+call w65_6();
 
 evaluate 'Case 7: initialized once in a session -> 1, 1';
-select w65_7(), w65_7() from dual;
+call w65_7();
+call w65_7();
 
 evaluate 'Case 8: no data found in the initializer -> error while initializing the package instance of dba.p65_8.f: no data found';
 select w65_8() from dual;
