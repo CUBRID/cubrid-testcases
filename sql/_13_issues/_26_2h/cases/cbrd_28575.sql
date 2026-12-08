@@ -10,7 +10,8 @@
  *  query below ranks the rows as if the window were sorted.
  *
  *  Coverage:
- *    Case 1: both hints, a descending window (the issue), in both hint orders
+ *    Case 1: both hints, a descending window (the issue), in both hint orders - the plan of the first query
+ *            shows the index it reads
  *    Case 2: both hints, an ascending window
  *    Case 3: one hint only - USE_DESC_IDX, then NO_DESC_IDX
  */
@@ -23,6 +24,7 @@ create unique index i1 on t1 (c0 desc);
 insert into t1 values (3);
 
 evaluate 'Case 1: both hints, a descending window';
+--@queryplan
 select /*+ NO_DESC_IDX USE_DESC_IDX */ c0, dense_rank() over (order by c0 desc) from t1 order by c0 desc;
 select /*+ USE_DESC_IDX NO_DESC_IDX */ c0, dense_rank() over (order by c0 desc) from t1 order by c0 desc;
 select /*+ NO_DESC_IDX USE_DESC_IDX */ c0, row_number() over (order by c0 desc) from t1 order by c0;

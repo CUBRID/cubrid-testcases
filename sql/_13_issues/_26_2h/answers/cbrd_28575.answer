@@ -20,6 +20,19 @@ c0    dense_rank() over (order by c0 desc )
 2.0     2     
 1.0     3     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i? (covers) (desc_index forced)
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? desc nulls last)
+           func[?]: dense_rank partition by () order by (? desc nulls last)
+Query stmt:
+select /*+ USE_DESC_IDX NO_DESC_IDX */ t?.c?, dense_rank() over (order by ? desc ) from t? t? order by ? desc 
 ===================================================
 c0    dense_rank() over (order by c0 desc )    
 3.0     1     
