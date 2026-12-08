@@ -98,9 +98,9 @@ insert into t1 values(1,'hello');
 insert into t2 values(3);
 insert into t2 values(5);
 
-select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural join (select * from t2 order by 1) t2 order by 1,2;
-select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural left join (select * from t2 order by 1) t2 order by 1,2;
-select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural right join (select * from t2 order by 1) t2 order by 1,2;
+select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural join (select * from t2 order by 1) t2 order by 1,2,3,4;
+select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural left join (select * from t2 order by 1) t2 order by 1,2,3,4;
+select /*+ RECOMPILE*/ * from (select * from t1 order by 1,2) t1 natural right join (select * from t2 order by 1) t2 order by 1,2,3,4;
 
 
 drop table if exists t1;
@@ -136,7 +136,7 @@ select * from (select i1+1 from t1) t1 order by 1;
 
 select * from (select i1+1 from t1) t1 natural join (select i1+1 from t2) t2 order by 1, 2;
 
-select * from (select i1+1 as i1 from t1) t1 natural join (select i1+1 as i1 from t2) t2 order by 1;
+select * from (select i1+1 as i1 from t1) t1 natural join (select i1+1 as i1 from t2) t2 order by 1,2;
 
 drop table t1;
 drop table t2;

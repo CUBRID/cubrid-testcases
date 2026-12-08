@@ -55,9 +55,9 @@ CREATE TABLE `a` (
 ) ;
 INSERT INTO `a` (`ida`,`value`) VALUES (1,1),(2,2),(3,3),(4,4),(5,5);
 
-select * from a natural join c natural join b order by 1,2,3,4;
-select * from a natural join c natural join b order by 1,2,3,4;
-select * from c natural join a natural join b order by 1,2,3,4;
+select * from a natural join c natural join b order by 1,2,3,4,5;
+select * from a natural join c natural join b order by 1,2,3,4,5;
+select * from c natural join a natural join b order by 1,2,3,4,5;
 
 select * from a join c join b on a.ida = c.ida and b.idb = c.idb where a.ida = 1 order by 1,2,3,4;
 
@@ -67,9 +67,9 @@ select * from a join b on b.idb = a.ida where a.ida = 1 order by 1,2,3,4;
 
 select * from a join c using (ida) order by 1,2,3,4;
 
-select * from a natural join c natural join b order by 1,2,3,4;
-select * from a natural join c natural join b order by 1,2,3,4;
-select * from c natural join a natural join b order by 1,2,3,4;
+select * from a natural join c natural join b order by 1,2,3,4,5;
+select * from a natural join c natural join b order by 1,2,3,4,5;
+select * from c natural join a natural join b order by 1,2,3,4,5;
 drop table if exists a,b,c;
 
 ----------------------------------------------
