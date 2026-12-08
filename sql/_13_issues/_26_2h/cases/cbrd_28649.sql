@@ -42,9 +42,9 @@ commit;
 select sleep (10);
 
 evaluate 'Case 1: the rows read through the index after vacuum merged its pages; result = 285 rows of each a';
-select a, count (*), sum (length (s)) from t_28649 where a > 0 group by a using index i_t_28649(+);
+select a, count (*), sum (length (s)) from t_28649 where a > 0 group by a using index i_t_28649(+) order by a;
 
 evaluate 'Case 2: the same rows read from the heap; result = the rows of Case 1';
-select a, count (*), sum (length (s)) from t_28649 group by a using index none;
+select a, count (*), sum (length (s)) from t_28649 group by a using index none order by a;
 
 drop table t_28649;
