@@ -7,6 +7,8 @@
 ===================================================
 20000
 ===================================================
+0
+===================================================
     
 Case 1: MIN of a first column that is NULL in every row; result = NULL     
 
@@ -15,11 +17,46 @@ min(a)
 null     
 
 ===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select min([dba.t_?].a) from [dba.t_?] [dba.t_?]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?), (noscan time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, agl: i_t_?)
+     
+
+===================================================
+min(a+0)    
+null     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select min( cast([dba.t_?].a as integer)+?) from [dba.t_?] [dba.t_?]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
+
+===================================================
     
 Case 2: MAX of the same column; result = NULL     
 
 ===================================================
 max(a)    
+null     
+
+===================================================
+max(a+0)    
 null     
 
 ===================================================
@@ -37,6 +74,20 @@ Case 4: MIN of the second column; result = v0
 ===================================================
 min(b)    
 v0     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select min([dba.t_?].b) from [dba.t_?] [dba.t_?]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
 
 ===================================================
 0
@@ -57,8 +108,71 @@ min(a)
 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx     
 
 ===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?_c)
+
+  rewritten query: select min([dba.t_?_c].a) from [dba.t_?_c] [dba.t_?_c]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_c), (noscan time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, agl: i_t_?_c)
+     
+
+===================================================
 max(a)    
 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy     
 
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?_c)
+
+  rewritten query: select max([dba.t_?_c].a) from [dba.t_?_c] [dba.t_?_c]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_c), (noscan time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, agl: i_t_?_c)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+    
+Case 6: MIN and MAX of a first column that is NULL in most rows; result = -3, 42     
+
+===================================================
+min(a)    max(a)    
+-3     42     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?_p)
+
+  rewritten query: select min([dba.t_?_p].a), max([dba.t_?_p].a) from [dba.t_?_p] [dba.t_?_p]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_p), (noscan time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, agl: i_t_?_p)
+     
+
+===================================================
+min(a+0)    max(a+0)    
+-3     42     
+
+===================================================
+0
 ===================================================
 0

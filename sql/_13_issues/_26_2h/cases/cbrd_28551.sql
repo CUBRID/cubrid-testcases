@@ -7,12 +7,23 @@
  *  in a buffer of its own, and before the fix each skipped key leaked that buffer, so a debug server
  *  aborted at the end of the request. The fix clears the key of each skipped slot.
  *
+ *  The trace of a MIN/MAX shows how it was evaluated: a SCAN line with noscan and agl and the name of
+ *  the index means that the value came from the index bound, and a heap scan line without agl means
+ *  that the rows were read. MIN (a + 0) and MAX (a + 0) cannot use the index bound, and in Cases 1, 2
+ *  and 6 they follow the query at the bound and must return the same value. Case 1 also shows the
+ *  trace of its twin. CTP masks the digits of a trace.
+ *  Case 2 prints no trace: MAX over a first column that is NULL in every row reads the index from its
+ *  last key toward the first, and that read gives up and reads the rows when it cannot latch the
+ *  previous leaf page at once, so its trace can change from run to run.
+ *
  *  Coverage:
  *    Case 1:  MIN of a first column that is NULL in every row returns NULL
  *    Case 2:  MAX of the same column returns NULL
  *    Case 3:  the next statement runs on the same server
  *    Case 4:  MIN of the second column does not take the index bound and returns its smallest value
  *    Case 5:  MIN and MAX of a first column that holds strings long enough to be compressed in the key
+ *    Case 6:  MIN and MAX of a first column that is NULL in most rows return the smallest and the largest
+ *             of the other values
  */
 
 drop table if exists t_28551;
@@ -24,17 +35,25 @@ create index i_t_28551 on t_28551 (a, b desc, c desc);
 insert into t_28551 (b, c)
   select 'v' || to_char (mod (rownum, 20)), to_char (rownum) from db_class x, db_class y, db_class z limit 20000;
 
+-- the trace stays on until the end of the file: show trace prints the plan and the scan of the query before it
+set trace on;
+
 evaluate 'Case 1: MIN of a first column that is NULL in every row; result = NULL';
 select min (a) from t_28551;
+show trace;
+select min (a + 0) from t_28551;
+show trace;
 
 evaluate 'Case 2: MAX of the same column; result = NULL';
 select max (a) from t_28551;
+select max (a + 0) from t_28551;
 
 evaluate 'Case 3: the next statement runs on the same server; result = 20000';
 select count (*) from t_28551;
 
 evaluate 'Case 4: MIN of the second column; result = v0';
 select min (b) from t_28551;
+show trace;
 
 drop table t_28551;
 
@@ -47,6 +66,27 @@ insert into t_28551_c values (repeat ('x', 300), 1), (repeat ('y', 300), 2);
 
 evaluate 'Case 5: MIN and MAX of a compressed first column; result = 300 x, 300 y';
 select min (a) from t_28551_c;
+show trace;
 select max (a) from t_28551_c;
+show trace;
 
 drop table t_28551_c;
+
+-- 20000 rows as in Case 1, but a is -3 in 1000 rows and 42 in 1000 rows: the NULL keys come first in
+-- the index, so MIN skips 18000 of them before it returns -3 from the first key that is not NULL, and
+-- MAX reads 42 from the last key
+drop table if exists t_28551_p;
+create table t_28551_p (a smallint, b varchar, c varchar);
+create index i_t_28551_p on t_28551_p (a, b desc, c desc);
+insert into t_28551_p (a, b, c)
+  select case when rownum <= 1000 then -3 when rownum <= 2000 then 42 end, 'v' || to_char (mod (rownum, 20)),
+         to_char (rownum)
+  from db_class x, db_class y, db_class z limit 20000;
+
+evaluate 'Case 6: MIN and MAX of a first column that is NULL in most rows; result = -3, 42';
+select min (a), max (a) from t_28551_p;
+show trace;
+select min (a + 0), max (a + 0) from t_28551_p;
+
+drop table t_28551_p;
+set trace off;
