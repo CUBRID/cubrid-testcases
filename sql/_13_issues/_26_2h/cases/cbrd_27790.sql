@@ -15,7 +15,8 @@
  *    Case 3:  WITH INCREMENT FOR with only SELECT is refused
  *    Case 4:  WITH DECREMENT FOR with only SELECT is refused
  *    Case 5:  INCR on a view with only SELECT on the view is refused as UPDATE of the view is
- *    Case 6:  INCR of a path expression is refused on the class at the end of the path
+ *    Case 6:  INCR of a path expression is refused on the class at the end of the path,
+ *             also when the user has UPDATE on the class where the path starts
  *    Case 7:  with UPDATE on the target, INCR returns the old value and adds 1
  *    Case 8:  UPDATE is not needed on a class that the click counter only reads
  *    Case 9:  DBA cannot change system catalog classes with a click counter
@@ -91,11 +92,21 @@ select incr (hits) from dba.v_pref where id = 1;
 call login('dba', '') on class db_user;
 select id, hits from t_pref order by id;
 
-evaluate 'Case 6: INCR of the path expression l.pref.hits; result = refused on t_pref, t_pref unchanged';
+evaluate 'Case 6: INCR of the path expression l.pref.hits, then again with UPDATE only on t_link; result = refused on t_pref both times, t_pref unchanged';
 call login('u_cc', '') on class db_user;
 select incr (l.pref.hits) from dba.t_link l where l.id = 1;
 select l.id from dba.t_link l where l.id = 1 with increment for l.pref.hits;
 call login('dba', '') on class db_user;
+select id, hits from t_pref order by id;
+
+-- UPDATE only on t_link, where the path starts: the value changes in t_pref, so still refused
+grant update on t_link to u_cc;
+call login('u_cc', '') on class db_user;
+select incr (l.pref.hits) from dba.t_link l where l.id = 1;
+select l.id from dba.t_link l where l.id = 1 with increment for l.pref.hits;
+call login('dba', '') on class db_user;
+-- Case 8 needs t_link with SELECT only
+revoke update on t_link from u_cc;
 select id, hits from t_pref order by id;
 
 evaluate 'Case 7: with UPDATE on t_hit; result = INCR returns 10 and hits becomes 11';
