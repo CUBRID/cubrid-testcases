@@ -3,6 +3,8 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
     
 Case 1: VARCHAR index, INTEGER host variables     
 
@@ -25,6 +27,19 @@ group_concat(cb order by 1)
 ===================================================
 group_concat(cb order by 1)    
 9,10     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.ia) (key range: (([dba.ta].ca= ?:? ) or ([dba.ta].ca= ?:? )))
+
+  rewritten query: select group_concat([dba.ta].cb order by ?) from [dba.ta] [dba.ta] where (([dba.ta].ca= ?:? ) or ([dba.ta].ca= ?:? )) using index [dba.ta].ia(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.ia), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
 
 ===================================================
 0
@@ -63,10 +78,38 @@ group_concat(cb order by 1)
 4     
 
 ===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tb.ib) (key range: (([dba.tb].ca= ?:? ) or ([dba.tb].ca= ?:? )))
+
+  rewritten query: select group_concat([dba.tb].cb order by ?) from [dba.tb] [dba.tb] where (([dba.tb].ca= ?:? ) or ([dba.tb].ca= ?:? )) using index [dba.tb].ib(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tb.ib), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
 0
 ===================================================
 group_concat(cb order by 1)    
 4     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tb_p)
+
+  rewritten query: select group_concat([dba.tb_p].cb order by ?) from [dba.tb_p] [dba.tb_p] where (([dba.tb_p].ca= ?:? ) or ([dba.tb_p].ca= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tb_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.tb_p__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.tb_p__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
 
 ===================================================
 0
@@ -105,10 +148,38 @@ group_concat(cb order by 1)
 2,5     
 
 ===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tc.ic) (key range: (([dba.tc].ca= ?:? ) or ([dba.tc].ca= ?:? )))
+
+  rewritten query: select group_concat([dba.tc].cb order by ?) from [dba.tc] [dba.tc] where (([dba.tc].ca= ?:? ) or ([dba.tc].ca= ?:? )) using index [dba.tc].ic(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tc.ic), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
 0
 ===================================================
 group_concat(cb order by 1)    
 2,5     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tc_p)
+
+  rewritten query: select group_concat([dba.tc_p].cb order by ?) from [dba.tc_p] [dba.tc_p] where (([dba.tc_p].ca= ?:? ) or ([dba.tc_p].ca= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tc_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.tc_p__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.tc_p__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
 
 ===================================================
 0
@@ -147,10 +218,38 @@ group_concat(cb order by 1)
 4     
 
 ===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.td.id) (key range: (([dba.td].ca= ?:? ) or ([dba.td].ca= ?:? )))
+
+  rewritten query: select group_concat([dba.td].cb order by ?) from [dba.td] [dba.td] where (([dba.td].ca= ?:? ) or ([dba.td].ca= ?:? )) using index [dba.td].id(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.td.id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
 0
 ===================================================
 group_concat(cb order by 1)    
 4     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.td_p)
+
+  rewritten query: select group_concat([dba.td_p].cb order by ?) from [dba.td_p] [dba.td_p] where (([dba.td_p].ca= ?:? ) or ([dba.td_p].ca= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.td_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.td_p__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.td_p__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
 
 ===================================================
 0
@@ -226,6 +325,8 @@ group_concat(cb order by 1)
 group_concat(cb order by 1)    
 null     
 
+===================================================
+0
 ===================================================
 0
 ===================================================

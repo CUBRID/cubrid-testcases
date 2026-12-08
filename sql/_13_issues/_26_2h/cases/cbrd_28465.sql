@@ -15,6 +15,7 @@
  *    Case 7: a host variable list typed as DATE, typed again after the equality with a constant is reduced
  */
 SET TIME ZONE 'America/New_York';
+SET TRACE ON;
 DROP TABLE IF EXISTS ta, tb, tb_p, tc, tc_p, td, td_p, te, tf;
 
 evaluate 'Case 1: VARCHAR index, INTEGER host variables';
@@ -26,6 +27,7 @@ prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHE
 execute q using 9, 10;
 prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca IN (?, ?) USING INDEX ia(+)';
 execute q using 9, 10;
+show trace;
 prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca = ? OR ca = ? USING INDEX NONE';
 execute q using 9, 10;
 deallocate prepare q;
@@ -41,8 +43,10 @@ prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tb WHE
 execute q using DATETIME'2024-11-03 01:30:00', DATETIME'2024-11-04 00:00:00';
 prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tb WHERE ca IN (?, ?) USING INDEX ib(+)';
 execute q using DATETIME'2024-11-03 01:30:00', DATETIME'2024-11-04 00:00:00';
+show trace;
 prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tb_p WHERE ca IN (?, ?)';
 execute q using DATETIME'2024-11-03 01:30:00', DATETIME'2024-11-04 00:00:00';
+show trace;
 prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tb WHERE ca = ? OR ca = ? USING INDEX NONE';
 execute q using DATETIME'2024-11-03 01:30:00', DATETIME'2024-11-04 00:00:00';
 deallocate prepare q;
@@ -58,8 +62,10 @@ prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tc WHE
 execute q using DATE'2024-01-02', DATE'2024-12-31';
 prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tc WHERE ca IN (?, ?) USING INDEX ic(+)';
 execute q using DATE'2024-01-02', DATE'2024-12-31';
+show trace;
 prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tc_p WHERE ca IN (?, ?)';
 execute q using DATE'2024-01-02', DATE'2024-12-31';
+show trace;
 prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tc WHERE ca = ? OR ca = ? USING INDEX NONE';
 execute q using DATE'2024-01-02', DATE'2024-12-31';
 deallocate prepare q;
@@ -75,8 +81,10 @@ prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM td WHE
 execute q using DATETIME'2024-11-03 01:30:00', DATETIME'2024-11-04 00:00:00';
 prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM td WHERE ca IN (?, ?) USING INDEX id(+)';
 execute q using DATETIME'2024-11-03 01:30:00', DATETIME'2024-11-04 00:00:00';
+show trace;
 prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM td_p WHERE ca IN (?, ?)';
 execute q using DATETIME'2024-11-03 01:30:00', DATETIME'2024-11-04 00:00:00';
+show trace;
 prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM td WHERE ca = ? OR ca = ? USING INDEX NONE';
 execute q using DATETIME'2024-11-03 01:30:00', DATETIME'2024-11-04 00:00:00';
 deallocate prepare q;
@@ -104,5 +112,6 @@ execute q using '2020-01-01', '2020-01-03';
 execute q using '2020-01-03', '2020-01-04';
 deallocate prepare q;
 
+SET TRACE OFF;
 DROP TABLE ta, tb, tb_p, tc, tc_p, td, td_p, te, tf;
 SET TIME ZONE 'Asia/Seoul';
