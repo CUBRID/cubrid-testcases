@@ -102,15 +102,11 @@ count(*)    sum(rn)    sum( cast(rn as bigint)*a)    rows_at_ends
 
 ===================================================
     
-Case 8: ROWNUM over a non-covering index scan matches the serial scan     
+Case 8: ROWNUM over a non-covering index scan numbers every row as the serial scan does     
 
 ===================================================
-count(*)    sum(rn)    sum( cast(rn as bigint)*a)    rows_at_ends    
-20000     200010000     10000373223860     00001:7919,00002:15838,00003:23757,19998:59413,19999:67332,20000:75251     
-
-===================================================
-count(*)    sum(rn)    sum( cast(rn as bigint)*a)    rows_at_ends    
-20000     200010000     10000373223860     00001:7919,00002:15838,00003:23757,19998:59413,19999:67332,20000:75251     
+count(*)    sum( cast(p.rn as bigint)*s.rn)    
+20000     2666866670000     
 
 ===================================================
     
@@ -209,7 +205,7 @@ Trace Statistics:
 
 ===================================================
     
-Case 13: trace of the Case 10 shape and of the index without ROWNUM - both stay parallel     
+Case 13: trace of the Case 10 shape, of the index and of the Case 1 temp list without ROWNUM - all stay parallel     
 
 ===================================================
 sum(rn)    
@@ -261,6 +257,43 @@ Trace Statistics:
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (index: dba.px_tb.i_tb_acd), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
              (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: mergeable list)
+     
+
+===================================================
+count(a)    
+20000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.px_tb)
+
+  rewritten query: (select distinct [dba.px_tb].a, [dba.px_tb].id, [dba.px_tb].b from [dba.px_tb] [dba.px_tb] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a from (select distinct [dba.px_tb].a, [dba.px_tb].id, [dba.px_tb].b from [dba.px_tb] [dba.px_tb] order by ?, ?) x (a, id, b))
+
+  TABLE SCAN (y)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(y.a) from (select /*+ NO_MERGE */ x.a from (select distinct [dba.px_tb].a, [dba.px_tb].id, [dba.px_tb].b from [dba.px_tb] [dba.px_tb] order by ?, ?) x (a, id, b)) y (a)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
 
 ===================================================

@@ -6,10 +6,13 @@
  *  so ROWNUM no longer matched the sort order of the view or the key order of the index and changed from run to run.
  *  The fix keeps the list and index specs of a block with ROWNUM serial, and heap specs keep the parallel renumbering of CBRD-27135.
  *
- *  Each case numbers the rows of px_tb and prints the row count, sum of rn, the order-sensitive signature sum of rn times a,
+ *  Cases 1 to 7 and 9 number the rows of px_tb and print the row count, sum of rn, the order-sensitive signature sum of rn times a,
  *  and the first three and last three pairs of rn and a.
  *  The same query with NO_PARALLEL_SCAN in the ROWNUM block follows as the serial twin and prints the same values.
- *  Column a is unique, so the serial numbering of each case is fixed.
+ *  Column a is unique, so the serial numbering of these cases is fixed.
+ *  Case 8 joins the parallel and the serial numbering on a and prints the sum of their products,
+ *  which equals the sum of rn squared only when every row gets the same number in both.
+ *  Case 10 prints only values that do not depend on the row order, and Cases 11 to 13 print traces.
  *
  *  Coverage:
  *    Case 1:  ROWNUM over a DISTINCT + ORDER BY view follows the sort order
@@ -19,12 +22,12 @@
  *    Case 5:  ROWNUM over a CTE with DISTINCT + ORDER BY follows the sort order
  *    Case 6:  INSERT SELECT with ROWNUM over the Case 1 view stores the sort order
  *    Case 7:  ROWNUM over a covering index scan follows the key order
- *    Case 8:  ROWNUM over a non-covering index scan matches the serial scan
+ *    Case 8:  ROWNUM over a non-covering index scan numbers every row as the serial scan does
  *    Case 9:  WHERE ROWNUM over the Case 1 view keeps the first rows of the sort order
  *    Case 10: ROWNUM over a heap scan still numbers the rows 1 to N
  *    Case 11: trace of the Case 1 shape - the view list scan is serial and the heap scan inside the view stays parallel
  *    Case 12: trace of the Case 7 shape - the index scan is serial
- *    Case 13: trace of the Case 10 shape and of the index without ROWNUM - both stay parallel
+ *    Case 13: trace of the Case 10 shape, of the index and of the Case 1 temp list without ROWNUM - all stay parallel
  */
 
 drop table if exists px_res, px_ser, px_tb;
@@ -85,11 +88,12 @@ from (select /*+ NO_MERGE */ rownum rn, a, c from px_tb where a >= 0 using index
 select count(*), sum(rn), sum(cast(rn as bigint) * a), group_concat(if(rn <= 3 or rn > 19997, concat(lpad(rn, 5, '0'), ':', a), null) order by 1) rows_at_ends
 from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ rownum rn, a, c from px_tb where a >= 0 using index i_tb_acd(+)) y;
 
-evaluate 'Case 8: ROWNUM over a non-covering index scan matches the serial scan';
-select count(*), sum(rn), sum(cast(rn as bigint) * a), group_concat(if(rn <= 3 or rn > 19997, concat(lpad(rn, 5, '0'), ':', a), null) order by 1) rows_at_ends
-from (select /*+ NO_MERGE */ rownum rn, a, b from px_tb where a >= 0 using index i_tb_acd(+)) y;
-select count(*), sum(rn), sum(cast(rn as bigint) * a), group_concat(if(rn <= 3 or rn > 19997, concat(lpad(rn, 5, '0'), ':', a), null) order by 1) rows_at_ends
-from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ rownum rn, a, b from px_tb where a >= 0 using index i_tb_acd(+)) y;
+-- the non-covering scan reads the heap in OID order after the index, so the numbering follows the heap layout and only the join of the two numberings is fixed
+evaluate 'Case 8: ROWNUM over a non-covering index scan numbers every row as the serial scan does';
+select count(*), sum(cast(p.rn as bigint) * s.rn)
+from (select /*+ NO_MERGE */ rownum rn, a, b from px_tb where a >= 0 using index i_tb_acd(+)) p,
+     (select /*+ NO_MERGE NO_PARALLEL_SCAN */ rownum rn, a, b from px_tb where a >= 0 using index i_tb_acd(+)) s
+where p.a = s.a;
 
 evaluate 'Case 9: WHERE ROWNUM over the Case 1 view keeps the first rows of the sort order';
 select count(*), sum(rn), sum(cast(rn as bigint) * a), group_concat(if(rn <= 3 or rn > 997, concat(lpad(rn, 5, '0'), ':', a), null) order by 1) rows_at_ends
@@ -115,10 +119,12 @@ evaluate 'Case 12: trace of the Case 7 shape - the index scan is serial';
 select /*+ RECOMPILE NO_PARALLEL_SCAN */ sum(rn) from (select /*+ NO_MERGE */ rownum rn, a, c from px_tb where a >= 0 using index i_tb_acd(+)) y;
 show trace;
 
-evaluate 'Case 13: trace of the Case 10 shape and of the index without ROWNUM - both stay parallel';
+evaluate 'Case 13: trace of the Case 10 shape, of the index and of the Case 1 temp list without ROWNUM - all stay parallel';
 select /*+ RECOMPILE NO_PARALLEL_SCAN */ sum(rn) from (select /*+ NO_MERGE */ rownum rn, a from px_tb) y;
 show trace;
 select /*+ RECOMPILE NO_PARALLEL_SCAN */ count(c) from (select /*+ NO_MERGE */ a, c from px_tb where a >= 0 using index i_tb_acd(+)) y;
+show trace;
+select /*+ RECOMPILE NO_PARALLEL_SCAN */ count(a) from (select /*+ NO_MERGE */ x.a from (select distinct a, id, b from px_tb order by a, id) x) y;
 show trace;
 
 set trace off;
