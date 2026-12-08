@@ -47,8 +47,9 @@ select k, count(*) c, sum(v) sv from t28181 group by k order by c desc, sv, k;
 select mod(k, 7) a, mod(k, 5) b, count(*) c from t28181 group by mod(k, 7), mod(k, 5) order by c, b desc, a;
 
 -- Case 9: the query of IN with an ORDER BY and with a row number, which still reads the groups in their order
+--   (the row number query leaves out k = 1000: its two rows come last in id order but may sit on any heap page)
 select count(*) from t28181 where k in (select k from t28181 group by k order by k);
-select count(*) from t28181 where k in (select k from t28181 where rownum < 5000 group by k);
+select count(*) from t28181 where k in (select k from t28181 where k < 1000 and rownum < 5000 group by k);
 
 -- Case 10: no ORDER BY, the groups come in the GROUP BY's order
 select k, count(*) from t28181 where k < 20 group by k;
