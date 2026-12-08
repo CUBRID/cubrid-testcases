@@ -33,11 +33,12 @@
  *    Case 11: each run of an INSERT starts a seeded DEFAULT from its seed again
  *    Case 12: DEFAULT(c) of a seeded DEFAULT in ON DUPLICATE KEY UPDATE keeps one sequence on both paths
  *    Case 13: a session variable in a DEFAULT is its value when the DDL runs, cast to the column
+ *    Case 14: WEEK without a mode takes the default_week_format of the DDL session, so its DEFAULT keeps that mode
  */
 
 drop table if exists t_cls_bad_upper, t_cls_bad_round, t_cls_bad_tz, t_cls_bad_adddate, t_cls_bad_fn;
 drop table if exists t_cls_bad_agg, t_cls_bad_anl, t_cls_bad_ins, t_cls_bad_serial, t_cls_bad_nest, t_cls_alt;
-drop table if exists t_cls_ok, t_cls_cast, t_cls_cat, t_cls_prop, t_cls_src, t_cls_var;
+drop table if exists t_cls_ok, t_cls_cast, t_cls_cat, t_cls_prop, t_cls_src, t_cls_var, t_cls_week;
 drop serial if exists t_cls_sr;
 drop table if exists t_cls_ins, t_cls_key, t_cls_mrg, t_cls_part, t_cls_trg, t_cls_trg_log, t_cls_mode;
 drop table if exists t_cls_sub, t_cls_sup;
@@ -333,10 +334,20 @@ select id, a, b, c, d, j from t_cls_var order by id;
 drop variable @t_cls_n, @t_cls_s, @t_cls_j;
 
 
+evaluate 'Case 14: WEEK without a mode takes the default_week_format of the DDL session, so its DEFAULT keeps that mode';
+set system parameters 'default_week_format=1';
+create table t_cls_week (id int, a int default (week(date '2000-01-09')), b int default (week(date '2000-01-09', 0)), c int default (week(sys_date)));
+select attr_name, default_value from db_attribute where class_name = 't_cls_week' order by def_order;
+-- the parameter changes after the DDL, and the rows still take the mode of the DDL
+set system parameters 'default_week_format=default';
+insert into t_cls_week (id) values (1);
+select id, a, b, c is not null from t_cls_week order by id;
+
+
 drop trigger t_cls_trg_bi;
 drop trigger t_cls_rt_bi;
 drop function t_cls_fn;
-drop table t_cls_alt, t_cls_ok, t_cls_cast, t_cls_cat, t_cls_prop, t_cls_src, t_cls_var;
+drop table t_cls_alt, t_cls_ok, t_cls_cast, t_cls_cat, t_cls_prop, t_cls_src, t_cls_var, t_cls_week;
 drop serial t_cls_sr;
 drop table t_cls_ins, t_cls_key, t_cls_mrg, t_cls_part, t_cls_trg, t_cls_trg_log, t_cls_mode;
 drop table t_cls_sub, t_cls_sup;
