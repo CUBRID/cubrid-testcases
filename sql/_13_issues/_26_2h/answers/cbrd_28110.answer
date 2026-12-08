@@ -149,3 +149,59 @@ Query stmt:
 select count(*), sum(th_r.amount) from th_r th_r where (th_r.created>= ?:?  and th_r.created<= ?:? ) and th_r.st= ?:? 
 ===================================================
 0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+90000
+===================================================
+    
+Case 7: ranges over order numbers and times added after the statistics read the index of st; result = 75, 250 and 236 rows     
+
+===================================================
+count(*)    
+75     
+
+Query plan:
+iscan
+    class: ts_r node[?]
+    index: idx_ts_r_st term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ts_r ts_r where (ts_r.ord>= ?:?  and ts_r.ord<= ?:? ) and ts_r.st= ?:? 
+===================================================
+count(*)    
+250     
+
+Query plan:
+iscan
+    class: ts_r node[?]
+    index: idx_ts_r_st term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ts_r ts_r where (ts_r.ord> ?:? ) and ts_r.st= ?:? 
+===================================================
+count(*)    
+236     
+
+Query plan:
+iscan
+    class: ts_r node[?]
+    index: idx_ts_r_st term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ts_r ts_r where (ts_r.ymd>= ?:? ) and ts_r.st= ?:? 
+===================================================
+0

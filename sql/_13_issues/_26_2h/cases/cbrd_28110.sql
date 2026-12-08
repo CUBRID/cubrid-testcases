@@ -18,6 +18,8 @@
  *    Case 5: a column of random values whose added rows fall among the old values: a range past its largest value
  *            holds no row and keeps the index of that column
  *    Case 6: once the statistics count every row, the range of Case 1 is priced inside the histogram
+ *    Case 7: a string column under a binary collation, order numbers and times written as digits, added after
+ *            the statistics
  */
 
 drop table if exists th_r, tr_r;
@@ -77,4 +79,27 @@ update statistics on th_r with fullscan;
 --@queryplan
 select /*+ recompile */ count (*), sum (amount) from th_r where created between datetime'2024-02-01 00:00:00' and datetime'2024-02-10 23:59:59' and st = 17;
 
-drop table th_r, tr_r;
+-- strings that grow: an order number and a time written as digits under a binary collation. 10000 rows, one every ten minutes from 2024-01-01 00:10 to 2024-03-10 10:40,
+-- their statistics, then 90000 more (up to 2025-11-25)
+drop table if exists ts_r;
+create table ts_r (id int not null primary key, ord varchar(12) collate utf8_bin not null, ymd varchar(12) collate utf8_bin not null, st int not null);
+create index idx_ts_r_ord on ts_r (ord);
+create index idx_ts_r_ymd on ts_r (ymd);
+create index idx_ts_r_st on ts_r (st);
+insert into ts_r
+  select rownum, 'ORD-' || lpad (rownum, 7, '0'), to_char (datetime'2024-01-01 00:00:00' + rownum * 600000, 'YYYYMMDDHH24MI'), mod (rownum * 7919, 200) + 1
+  from db_attribute a, db_attribute b, db_class c limit 10000;
+update statistics on ts_r with fullscan;
+insert into ts_r
+  select 10000 + rownum, 'ORD-' || lpad (10000 + rownum, 7, '0'), to_char (datetime'2024-01-01 00:00:00' + (10000 + rownum) * 600000, 'YYYYMMDDHH24MI'), mod ((10000 + rownum) * 7919, 200) + 1
+  from db_attribute a, db_attribute b, db_class c limit 90000;
+
+evaluate 'Case 7: ranges over order numbers and times added after the statistics read the index of st; result = 75, 250 and 236 rows';
+--@queryplan
+select /*+ recompile */ count (*) from ts_r where ord between 'ORD-0050001' and 'ORD-0065000' and st = 17;
+--@queryplan
+select /*+ recompile */ count (*) from ts_r where ord > 'ORD-0050000' and st = 17;
+--@queryplan
+select /*+ recompile */ count (*) from ts_r where ymd >= '202501010000' and st = 17;
+
+drop table th_r, tr_r, ts_r;
