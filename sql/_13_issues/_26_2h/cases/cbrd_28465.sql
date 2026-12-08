@@ -1,6 +1,6 @@
 /*
  *  CBRD-28465: an IN list of two or more values compares each value with the column as = does: the value takes the
- *  column's type and the column keeps its own. Before the fix the list took the common type of the column and the
+ *  type of the column and the column keeps its own. Before the fix the list took the common type of the column and the
  *  values, so the heap scan compared in that type while the index range and the hash partition pruning compared with
  *  the keys, and the three returned different rows. Each case runs the heap scan, the index scan or the partitioned
  *  table, and the same values written with = and OR.
@@ -15,6 +15,7 @@
  *    Case 7: a host variable list typed as DATE, typed again after the equality with a constant is reduced
  */
 SET TIME ZONE 'America/New_York';
+DROP TABLE IF EXISTS ta, tb, tb_p, tc, tc_p, td, td_p, te, tf;
 
 evaluate 'Case 1: VARCHAR index, INTEGER host variables';
 CREATE TABLE ta (ca VARCHAR (20), cb INT);
