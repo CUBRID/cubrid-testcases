@@ -32,7 +32,7 @@
  *             counts the groups that pass the term, so the bound skips the first of them, not the first groups
  */
 
-drop table if exists t_row, t_grp;
+drop table if exists t_row, t_grp, t_gs;
 
 create table t_row (a int primary key, b int, g int);
 insert into t_row select rownum, mod (rownum * 7, 20), mod (rownum, 5) from db_class x, db_class y limit 20;
@@ -201,5 +201,20 @@ execute q_part using 1;
 execute q_part using 2;
 execute q_part using 3;
 deallocate prepare q_part;
+
+evaluate 'Case 17: a FLOAT host variable above 2^24 compares with a row number rounded to FLOAT (16777219 is 16777220.0)';
+create table t_big (a int);
+insert into t_big select rownum from db_class x, db_class y limit 4100;
+prepare q_big_ge from 'select count(*) from t_big x, t_big y where inst_num () >= ?';
+prepare q_big_gt from 'select count(*) from t_big x, t_big y where inst_num () > ?';
+set @f_ge = cast (16777220 as float);
+set @d_ge = cast (16777220 as double);
+set @f_gt = cast (16777220 as float);
+execute q_big_ge using @f_ge;
+execute q_big_ge using @d_ge;
+execute q_big_gt using @f_gt;
+deallocate prepare q_big_ge;
+deallocate prepare q_big_gt;
+drop table t_big;
 
 drop table t_row, t_grp;
