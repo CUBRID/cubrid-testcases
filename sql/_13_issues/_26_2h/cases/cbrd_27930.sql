@@ -5,8 +5,9 @@
  *  An aggregate with DISTINCT or with an ORDER BY collects the values of a group in a list file.
  *  The subtotal and grand total levels of ROLLUP shared that list file with the group level, so
  *  each value went in once per level, and starting the next group emptied what the subtotals and
- *  the grand total had collected. Each level now collects in a list file of its own. Each case
- *  checks one aggregate, over data with a NULL value and a value repeated in two groups.
+ *  the grand total had collected. Each level now collects in a list file of its own. Cases 1 to
+ *  10 each check one aggregate, over data with a NULL value and a value repeated in two groups.
+ *  Cases 11 to 13 put these aggregates in one query, and Cases 14 and 15 use tables of their own.
  *
  *  Coverage:
  *    Case 1:  COUNT(DISTINCT) - each subtotal and the grand total count the values of all their groups
@@ -22,6 +23,18 @@
  *             distinct values of all their groups
  *    Case 9:  BIT_OR with DISTINCT - the same as Case 8
  *    Case 10: BIT_XOR with DISTINCT - the same as Case 8
+ *    Case 11: the form of the issue - every aggregate of Cases 1, 2, 4 and 8 to 10 and SUM in one
+ *             query - each subtotal and the grand total are right for every aggregate of the query,
+ *             and the plan sorts for the GROUP BY
+ *    Case 12: the query of Case 11 over the index (the issue comment) - the plan skips the GROUP BY
+ *             and the rows are those of Case 11
+ *    Case 13: control - the query of Case 11 without WITH ROLLUP - the same rows before the fix,
+ *             and the same as the group rows of Case 11
+ *    Case 14: three GROUP BY columns - a change of the first column closes two subtotal levels in a
+ *             row, and each counts the values of all its groups
+ *    Case 15: a NULL GROUP BY key and a group with only NULL values - the group with the NULL key
+ *             counts in its subtotal and the grand total, and a subtotal whose last group has no
+ *             value still counts the values of its other groups
  */
 
 drop table if exists t_roll;
@@ -70,4 +83,35 @@ select ka, kb, bit_or(distinct v) as bo from t_roll ignore index (i_roll) where 
 evaluate 'Case 10: BIT_XOR with DISTINCT, the same as Case 8';
 select ka, kb, bit_xor(distinct v) as bx from t_roll ignore index (i_roll) where ka > 0 group by ka, kb with rollup order by ka, kb;
 
+
+evaluate 'Case 11: the form of the issue, every aggregate in one query, each subtotal and the grand total are right for every aggregate; the plan sorts for the GROUP BY';
+--@queryplan
+select ka, kb, count(distinct v) as cnt_d, sum(v) as sm, median(v) as med, group_concat(v order by v) as gc, bit_and(distinct v) as ba, bit_or(distinct v) as bo, bit_xor(distinct v) as bx from t_roll ignore index (i_roll) where ka > 0 group by ka, kb with rollup order by ka, kb;
+
+
+evaluate 'Case 12: the query of Case 11 over the index skips the sort of the GROUP BY; result = the rows of Case 11';
+--@queryplan
+select ka, kb, count(distinct v) as cnt_d, sum(v) as sm, median(v) as med, group_concat(v order by v) as gc, bit_and(distinct v) as ba, bit_or(distinct v) as bo, bit_xor(distinct v) as bx from t_roll force index (i_roll) where ka > 0 group by ka, kb with rollup order by ka, kb;
+
+
+evaluate 'Case 13: control, the query of Case 11 without WITH ROLLUP; result = the group rows of Case 11';
+select ka, kb, count(distinct v) as cnt_d, sum(v) as sm, median(v) as med, group_concat(v order by v) as gc, bit_and(distinct v) as ba, bit_or(distinct v) as bo, bit_xor(distinct v) as bx from t_roll ignore index (i_roll) where ka > 0 group by ka, kb order by ka, kb;
+
+-- t_lvl and t_nul have no index, so their GROUP BY sorts
+drop table if exists t_lvl, t_nul;
+create table t_lvl (ka int, kb int, kc int, v int);
+insert into t_lvl values (1, 1, 1, 10), (1, 1, 2, 20), (1, 2, 1, 20), (1, 2, 2, 30), (2, 1, 1, 40), (2, 1, 1, 10);
+create table t_nul (ka int, kb int, v int);
+insert into t_nul values (null, 1, 5), (null, 1, 6), (1, null, 10), (1, 1, 20), (1, 2, null);
+
+
+evaluate 'Case 14: three GROUP BY columns, a change of ka closes the subtotals of (ka, kb) and of ka in a row, and each counts the values of all its groups';
+select ka, kb, kc, count(distinct v) as cnt_d, group_concat(v order by v) as gc from t_lvl group by ka, kb, kc with rollup order by ka, kb, kc;
+
+
+-- the group (1, NULL) and the subtotal of ka = 1 print the same keys, and so do the subtotal of ka = NULL and the grand total: cnt_d and gc put them in a fixed order
+evaluate 'Case 15: a NULL GROUP BY key and a group with only NULL values, each subtotal and the grand total count the values of all their groups';
+select ka, kb, count(distinct v) as cnt_d, median(v) as med, group_concat(v order by v) as gc from t_nul group by ka, kb with rollup order by ka, kb, cnt_d, gc;
+
 drop table t_roll;
+drop table t_lvl, t_nul;
