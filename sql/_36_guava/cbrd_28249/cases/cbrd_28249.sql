@@ -1,9 +1,10 @@
 /**
- *  This test case verifies CBRD-28249: a page batch runs the range comparisons of a string column as leaves - the
- *  bounds the rewrite adds to col LIKE with a bound pattern (like_match_lower_bound / like_match_upper_bound,
- *  computed once per execution), and col compared with a literal or a bound value in any order - with the results
- *  and the errors of the row path. The cases check the results and the errors only: the path a scan takes shows
- *  only in a csql trace with the plans in detail, which a SQL test file cannot print.
+ *  This test case checks the results and the errors of the filters that CBRD-28249 lets a page batch run as
+ *  leaves: the range comparisons of a string column - the bounds the rewrite adds to col LIKE with a bound pattern
+ *  (like_match_lower_bound / like_match_upper_bound, computed once per execution), and col compared with a literal
+ *  or a bound value in any order. They must equal the results and the errors of the row path. The path a scan
+ *  takes is not checked here: it shows only in a csql trace with the plans in detail, which a SQL test file
+ *  cannot print.
  *
  *  Coverage:
  *    Case 1: col LIKE with a bound pattern over a utf8_bin VARCHAR - a prefix, a pattern without one, other case,
