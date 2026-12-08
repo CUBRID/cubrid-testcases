@@ -25,7 +25,8 @@
  *             USING INDEX run without a client crash (controls: an index name qualified by its table,
  *             USING INDEX NONE, an unknown index name)
  *    Case 3:  an analytic function ordered DESC whose sort a key list scan skips ranks in descending
- *             order, and the trace of the LIMIT query shows the key list and the skipped sort (controls:
+ *             order, and the traces of the two LIMIT queries show the key list, the skipped sort, and the
+ *             LIMIT optimization of the analytic evaluation (stopkey) (controls:
  *             the same query without the index, ascending orders, a single range, ORDER BY DESC skip)
  *    Case 4:  multi range optimization is not used for a query with analytic functions, as its plan
  *             shows (controls: NO_MULTI_RANGE_OPT, the query without an analytic function, whose plan
@@ -146,11 +147,16 @@ set trace off;
 -- other functions, a nested loop join, top level with LIMIT
 select a, min(f), max(f), min(c), count(*) from (select a, first_value(a) over (order by a desc) as f, count(*) over (order by a desc) as c from t_klist where a in (1, 3, 5)) z group by a order by a;
 select a, min(r), max(r), count(*) from (select /*+ ordered use_nl */ x.a, rank() over (order by x.a desc) as r from t_klist x, t_outer o where x.a in (1, 3, 5) and o.a = x.a) z group by a order by a;
--- the LIMIT query is ordered by r first: an ORDER BY a DESC that the scan skips reverses the key list by itself (as in
--- the query after it), and the analytic function would then be right without the fix. Its trace shows the key list of
--- the index scan and sort: false without (stopkey) for the analytic evaluation, so the index order skipped its sort
+-- the LIMIT query is ordered by r, then a, so the two rows it keeps are fixed. Its trace shows the key list of the
+-- index scan and sort: false without (stopkey) for the analytic evaluation, so the index order skipped its sort
 set trace on;
 select a, rank() over (order by a desc) as r from t_klist where a in (1, 3, 5) order by r, a limit 2;
+show trace;
+set trace off;
+-- LIMIT without ORDER BY in a derived table becomes an inst_num() condition, and the analytic evaluation stops after
+-- the rows it keeps, so the key list order picks them; the outer query orders them. Its trace shows (stopkey)
+set trace on;
+select a, r from (select a, rank() over (order by a desc) as r from t_klist where a in (1, 3, 5) limit 2) z order by a, r;
 show trace;
 set trace off;
 -- a skipped ORDER BY DESC over the key list, as before
@@ -214,15 +220,16 @@ select id, v, nth_value(id, 1) over (order by id desc) as nv, count(*) over (par
 -- reference
 select id, v, nv, c from (select id, v, nth_value(id, 1) over (order by id desc) as nv, count(*) over (partition by g) as c from t_spill) x order by id desc limit 4;
 
--- Case 7: the data of Case 4. The index scan of t_mro is the inner scan of a nested loop join
+-- Case 7: the data of Case 4. The hints fix the plan the case checks: a nested loop join with t_digit outer and the
+-- index scan of t_mro inner
 evaluate 'Case 7: multi range optimization is not used for the inner index scan of a join with an analytic function';
 --@queryplan
-select x.id, x.b, sum(x.b) over () as s from t_mro x inner join t_digit d on d.i = x.a where x.a = 1 order by x.b limit 3;
+select /*+ ordered use_nl */ x.id, x.b, sum(x.b) over () as s from t_digit d inner join t_mro x on d.i = x.a where x.a = 1 order by x.b limit 3;
 -- reference
-select /*+ no_multi_range_opt */ x.id, x.b, sum(x.b) over () as s from t_mro x inner join t_digit d on d.i = x.a where x.a = 1 order by x.b limit 3;
+select /*+ ordered use_nl no_multi_range_opt */ x.id, x.b, sum(x.b) over () as s from t_digit d inner join t_mro x on d.i = x.a where x.a = 1 order by x.b limit 3;
 -- no analytic function: the plan keeps (multi_range_opt)
 --@queryplan
-select x.id, x.b from t_mro x inner join t_digit d on d.i = x.a where x.a = 1 order by x.b limit 3;
+select /*+ ordered use_nl */ x.id, x.b from t_digit d inner join t_mro x on d.i = x.a where x.a = 1 order by x.b limit 3;
 
 -- Case 8: the data of Case 5. The analytic function is an argument of a function, elt
 evaluate 'Case 8: a merged constant column in PARTITION BY of an analytic function inside a function is ignored';

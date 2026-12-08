@@ -482,6 +482,39 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+0
+===================================================
+a    r    
+5     1     
+5     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_klist.i_klist_ad) (key range: (([dba.t_klist].a= ?:?  or [dba.t_klist].a= ?:?  or [dba.t_klist].a= ?:? )), covered: true)
+
+  rewritten query: (select [dba.t_klist].a, rank() over (order by ? desc ) from [dba.t_klist] [dba.t_klist] where (([dba.t_klist].a= ?:?  or [dba.t_klist].a= ?:?  or [dba.t_klist].a= ?:? )) and (inst_num()<= ?:? ))
+
+  SORT (order by)
+    TABLE SCAN (z)
+
+  rewritten query: select z.a, z.r from (select [dba.t_klist].a, rank() over (order by ? desc ) as [r] from [dba.t_klist] [dba.t_klist] where (([dba.t_klist].a= ?:?  or [dba.t_klist].a= ?:?  or [dba.t_klist].a= ?:? )) and (inst_num()<= ?:? )) z (a, r) order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_klist.i_klist_ad), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?) (stopkey)
+     
+
+===================================================
+0
+===================================================
 a    
 5     
 5     
@@ -709,7 +742,7 @@ Analytic functions:
     run[?]: sort with key ()
            func[?]: sum partition by () order by ()
 Query stmt:
-select x.id, x.b, sum(x.b) over () from t_mro x, t_digit d where d.i= ?:?  and x.a= ?:?  and d.i=x.a order by ? for orderby_num()<= ?:? 
+select /*+ ORDERED USE_NL */ x.id, x.b, sum(x.b) over () from t_digit d inner join t_mro x on d.i=x.a and d.i= ?:?  where x.a= ?:?  order by ? for orderby_num()<= ?:? 
 ===================================================
 id    b    s    
 1     1     49600     
@@ -734,7 +767,7 @@ nl-join (cross join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select x.id, x.b from t_mro x, t_digit d where d.i= ?:?  and x.a= ?:?  and d.i=x.a order by ? for orderby_num()<= ?:? 
+select /*+ ORDERED USE_NL */ x.id, x.b from t_digit d inner join t_mro x on d.i=x.a and d.i= ?:?  where x.a= ?:?  order by ? for orderby_num()<= ?:? 
 ===================================================
     
 Case 8: a merged constant column in PARTITION BY of an analytic function inside a function is ignored     
