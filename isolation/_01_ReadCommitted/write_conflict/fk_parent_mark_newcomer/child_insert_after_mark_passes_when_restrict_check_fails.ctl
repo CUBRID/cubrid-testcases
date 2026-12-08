@@ -70,6 +70,17 @@ C1: SELECT COUNT(*) FROM t27463_child c WHERE c.pid IS NOT NULL AND NOT EXISTS (
 MC: wait until C1 ready;
 C1: SELECT id, pid FROM t27463_child2 ORDER BY id;
 MC: wait until C1 ready;
+/* expect 2: every child of parent 7, the late one too, has its entry in the foreign key index */
+C1: SELECT COUNT(*) FROM t27463_child WHERE pid = 7 USING INDEX fk_t27463_child;
+MC: wait until C1 ready;
+/* the RESTRICT child goes first, so the DELETE below is not restricted */
+C1: DELETE FROM t27463_child2 WHERE id = 3;
+MC: wait until C1 ready;
+/* a parent DELETE finds the children through those entries: expect 0 children of parent 7 left in the heap, rolled back below */
+C1: DELETE FROM t27463_parent WHERE id = 7;
+MC: wait until C1 ready;
+C1: SELECT COUNT(*) FROM t27463_child WHERE pid = 7 USING INDEX NONE;
+MC: wait until C1 ready;
 /* clean up */
 C1: rollback work;
 MC: wait until C1 ready;

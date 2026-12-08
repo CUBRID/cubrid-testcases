@@ -28,7 +28,7 @@ C2: set transaction isolation level repeatable read;
 C1: DROP TABLE IF EXISTS t27463_child;
 C1: DROP TABLE IF EXISTS t27463_parent;
 C1: CREATE TABLE t27463_parent (id INT PRIMARY KEY, name VARCHAR(20));
-C1: CREATE TABLE t27463_child (cid INT PRIMARY KEY, pid INT, note VARCHAR(20), FOREIGN KEY (pid) REFERENCES t27463_parent(id) ON DELETE RESTRICT);
+C1: CREATE TABLE t27463_child (cid INT PRIMARY KEY, pid INT, note VARCHAR(20), CONSTRAINT fk_t27463_child_pid FOREIGN KEY (pid) REFERENCES t27463_parent(id) ON DELETE RESTRICT);
 C1: INSERT INTO t27463_parent VALUES (1,'a'),(2,'b');
 C1: INSERT INTO t27463_child VALUES (10,1,'c');
 C1: commit work;

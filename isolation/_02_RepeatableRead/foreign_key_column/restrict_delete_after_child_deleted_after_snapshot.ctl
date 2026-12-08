@@ -6,12 +6,13 @@ Author: hgryoo
 
 Test Point:
 Under REPEATABLE READ, another transaction deletes the only child of a parent and commits after the snapshot of the deleting transaction.
-The parent DELETE (ON DELETE RESTRICT) finds no child, so it succeeds.
+The snapshot still sees the child, but the parent DELETE (ON DELETE RESTRICT) finds no child, so it succeeds.
 
 NUM_CLIENTS = 2
 C1: SELECT COUNT(*) FROM t27463_parent;
 C2: DELETE FROM t27463_child WHERE id = 20;
 C2: commit work;
+C1: SELECT COUNT(*) FROM t27463_child WHERE pid = 8;
 C1: DELETE FROM t27463_parent WHERE id = 8;
 C1: commit work;
 */
@@ -43,6 +44,9 @@ C2: DELETE FROM t27463_child WHERE id = 20;
 MC: wait until C2 ready;
 C2: commit work;
 MC: wait until C2 ready;
+/* expect 1: the snapshot of C1 still sees child 20 */
+C1: SELECT COUNT(*) FROM t27463_child WHERE pid = 8;
+MC: wait until C1 ready;
 C1: DELETE FROM t27463_parent WHERE id = 8;
 MC: wait until C1 ready;
 C1: commit work;

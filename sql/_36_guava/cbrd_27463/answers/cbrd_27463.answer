@@ -22,10 +22,30 @@ dangling
 via    id    
 fk index     1     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t?_s? node[?]
+                 index: fk_t?_s?_mgr term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select 'fk index', t?_s?.id from t?_s? t?_s? where t?_s?.mgr= ?:?  using index t?_s?.fk_t?_s?_mgr(+) order by ?
 ===================================================
 via    id    
 heap     1     
 
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t?_s? node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select 'heap', t?_s?.id from t?_s? t?_s? where t?_s?.mgr= ?:?  using index none order by ?
 ===================================================
     
 Case 2: RESTRICT, the same row, key UPDATE fails with a foreign key error     
@@ -92,11 +112,31 @@ via    id
 fk index     1     
 fk index     2     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t?_s? node[?]
+                 index: fk_t?_s?_mgr term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select 'fk index', t?_s?.id from t?_s? t?_s? where t?_s?.mgr= ?:?  using index t?_s?.fk_t?_s?_mgr(+) order by ?
 ===================================================
 via    id    
 heap     1     
 heap     2     
 
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t?_s? node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select 'heap', t?_s?.id from t?_s? t?_s? where t?_s?.mgr= ?:?  using index none order by ?
 ===================================================
     
 Case 5: SET NULL, one statement changes several keys, key UPDATE fails with a foreign key error     
@@ -124,11 +164,31 @@ via    id
 fk index     1     
 fk index     3     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t?_s? node[?]
+                 index: fk_t?_s?_mgr term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select 'fk index', t?_s?.id from t?_s? t?_s? where t?_s?.mgr= ?:?  using index t?_s?.fk_t?_s?_mgr(+) order by ?
 ===================================================
 via    id    
 heap     1     
 heap     3     
 
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t?_s? node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select 'heap', t?_s?.id from t?_s? t?_s? where t?_s?.mgr= ?:?  using index none order by ?
 ===================================================
     
 Case 6: SET NULL, two rows refer to each other, both keys change, both references become NULL     
@@ -196,6 +256,16 @@ dangling
 via    id    
 fk index     101     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t?_s? node[?]
+                 index: fk_t?_s?_mgr term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select 'fk index', t?_s?.id from t?_s? t?_s? where t?_s?.mgr= ?:?  using index t?_s?.fk_t?_s?_mgr(+) order by ?
 ===================================================
     
 Case 9: SET NULL, key changes and the reference is set to NULL, the UPDATE succeeds     
