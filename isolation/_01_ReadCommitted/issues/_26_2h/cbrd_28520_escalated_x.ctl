@@ -17,7 +17,7 @@ C3: (released) COMMIT;
 
 MC: setup NUM_CLIENTS = 3;
 
-C1: login as 'dba';
+C1: CALL login ('dba', '') ON CLASS db_user;
 C1: set transaction lock timeout INFINITE;
 C1: set transaction isolation level read committed;
 /* C2 stops waiting after 5 seconds, so that a read that waits for the lock of C1 fails the case instead of hanging it */
