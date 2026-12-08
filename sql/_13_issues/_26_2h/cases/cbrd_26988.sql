@@ -1,0 +1,218 @@
+/**
+ *  This test case verifies CBRD-26988: INSERT through a view keeps the DEFAULT
+ *  that the base column had when the view was created.
+ *
+ *  CREATE VIEW copied the DEFAULT and the ON UPDATE of each base column into the
+ *  view attribute, so an INSERT through the view kept the old value after the
+ *  base table was created again or its DEFAULT was altered. A view attribute whose
+ *  copy was NULL gave the DEFAULT of the base table to an omitted column, but NULL
+ *  to the DEFAULT keyword, to UPDATE SET col = DEFAULT and to DEFAULT(col).
+ *  The fix removes the copy. A view attribute without a DEFAULT of its own now
+ *  takes the DEFAULT that the base column has when the statement runs, and a
+ *  DEFAULT written on a view stays, also for a view defined on that view.
+ *  A DEFAULT taken from the view below goes in as a value of the view column.
+ *
+ *  A view on a REUSE_OID table is not updatable, so the base tables use DONT_REUSE_OID.
+ *  Time and user DEFAULTs print as derived values, not as the values themselves.
+ *  Case 11 is last because it stopped the client of a debug build before the fix.
+ *
+ *  Coverage:
+ *    Case 1:  the base table is dropped and created again with another DEFAULT - an omitted column takes the new one
+ *    Case 2:  every form that uses the DEFAULT takes the DEFAULT that the base column has now
+ *    Case 3:  ALTER ... SET DEFAULT on the base column changes the DEFAULT of the view
+ *    Case 4:  expression DEFAULTs altered on the base table are taken through the view
+ *    Case 5:  a DEFAULT written on the view stays after the base DEFAULT changes
+ *    Case 6:  a view on a view takes the DEFAULT of the view under it, or that of the base table
+ *    Case 7:  an INSERT that the client runs because the base table has a trigger
+ *    Case 8:  db_attribute shows no DEFAULT for a view attribute without its own
+ *    Case 9:  UPDATE through the view still sets the ON UPDATE column of the base table
+ *    Case 10: a DEFAULT taken from the view below goes in as a value of the view column, in every form
+ *    Case 11: a time DEFAULT of a base column that the view leaves out, with a trigger on the base table
+ */
+
+drop view if exists v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_hid, v_hid2;
+drop table if exists t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_hid, t_hid_log;
+
+
+evaluate 'Case 1: the base table is dropped and created again with another DEFAULT - an omitted column takes the new one';
+create table t_re (a int default 15, b int) dont_reuse_oid;
+create view v_re as select * from t_re;
+insert into v_re (b) values (0), (1);
+select a, b from v_re order by b;
+drop table t_re;
+create table t_re (a int default 20, b int) dont_reuse_oid;
+insert into v_re (b) values (0), (1);
+select a, b from v_re order by b;
+
+
+evaluate 'Case 2: every form that uses the DEFAULT takes the DEFAULT that the base column has now';
+create table t_t (a int default 15, b int) dont_reuse_oid;
+create view v_t as select * from t_t;
+drop table t_t;
+create table t_t (a int default 20, b int) dont_reuse_oid;
+insert into v_t (b) values (1), (2);
+insert into v_t (b) values (3);
+insert into v_t (b) values (default);
+insert into v_t default values;
+insert into v_t values default;
+insert into v_t (a, b) values (default, 4);
+insert into v_t (a, b) values (default (a), 5);
+insert into v_t (b) select 6 from db_root;
+insert into v_t (b) select 7 from db_root union all select 8 from db_root;
+select a, b from t_t order by b, a;
+delete from t_t;
+insert into t_t values (1, 9), (2, 10);
+update v_t set a = default where b = 9;
+select a, b from t_t order by b;
+select default (a) from v_t order by 1;
+-- a column without any DEFAULT stays NULL
+select default (b) from v_t order by 1;
+
+
+evaluate 'Case 3: ALTER ... SET DEFAULT on the base column changes the DEFAULT of the view';
+-- Case 3 uses v_t and t_t of Case 2, whose base DEFAULT is now 20
+delete from t_t;
+insert into v_t (b) values (1);
+alter table t_t alter column a set default 30;
+insert into v_t (b) values (2);
+insert into v_t (a, b) values (default, 3);
+insert into v_t (b) select 4 from db_root;
+insert into t_t values (1, 5);
+update v_t set a = default where b = 5;
+select a, b from t_t order by b;
+select default (a) from v_t order by 1;
+
+
+evaluate 'Case 4: expression DEFAULTs altered on the base table are taken through the view';
+create table t_ex (u varchar(64) default 'old', w varchar(64) default user, ts datetime, b int) dont_reuse_oid;
+create view v_ex as select * from t_ex;
+alter table t_ex alter column u set default user;
+alter table t_ex alter column w set default 'new';
+alter table t_ex alter column ts set default sysdatetime;
+insert into v_ex (b) values (1);
+insert into v_ex (u, w, ts, b) values (default, default, default, 2);
+insert into v_ex default values;
+insert into v_ex (b) select 3 from db_root;
+insert into t_ex values ('x', 'y', null, 4);
+update v_ex set u = default, w = default, ts = default where b = 4;
+select b, u = user, w, ts is not null from t_ex order by b;
+
+
+evaluate 'Case 5: a DEFAULT written on the view stays after the base DEFAULT changes';
+create table t_own (a int default 15, b int) dont_reuse_oid;
+create view v_own (a int default 99, b int) as select a, b from t_own;
+alter table t_own alter column a set default 20;
+insert into v_own (b) values (1);
+insert into v_own (a, b) values (default, 2);
+insert into v_own default values;
+insert into v_own (b) select 3 from db_root;
+-- the base table itself takes its own DEFAULT
+insert into t_own (b) values (4);
+insert into t_own values (1, 5);
+update v_own set a = default where b = 5;
+select a, b from t_own order by b, a;
+select default (a) from v_own order by 1;
+
+
+evaluate 'Case 6: a view on a view takes the DEFAULT of the view under it, or that of the base table';
+-- v_up is on v_own of Case 5, v_top is on v_mid on v_t of Case 3, and no view under v_top has a DEFAULT
+create view v_up as select * from v_own;
+create view v_mid as select * from v_t;
+create view v_top as select * from v_mid;
+delete from t_own;
+insert into v_up (b) values (1);
+insert into v_up (a, b) values (default, 2);
+insert into v_up default values;
+insert into v_up (b) select 3 from db_root;
+select a, b from t_own order by b, a;
+select default (a) from v_up order by 1;
+delete from t_t;
+insert into v_top (b) values (1);
+insert into v_top (a, b) values (default, 2);
+insert into v_top (b) select 3 from db_root;
+select a, b from t_t order by b;
+select default (a) from v_top order by 1;
+-- the view under v_up gets another DEFAULT
+create or replace view v_own (a int default 77, b int) as select a, b from t_own;
+delete from t_own;
+insert into v_up (b) values (1);
+insert into v_up (a, b) values (default, 2);
+select a, b from t_own order by b;
+
+
+evaluate 'Case 7: an INSERT that the client runs because the base table has a trigger';
+create table t_tr (a int default 15, ts datetime default sysdatetime, b int) dont_reuse_oid;
+create table t_tr_log (n int);
+create view v_tr as select * from t_tr;
+create trigger tr_t_tr after insert on t_tr execute insert into t_tr_log values (obj.b);
+alter table t_tr alter column a set default 20;
+insert into v_tr (b) values (1);
+insert into v_tr (a, ts, b) values (default, default, 2);
+insert into v_tr (b) select 3 from db_root;
+select a, ts is not null, b from t_tr order by b;
+select n from t_tr_log order by n;
+
+
+evaluate 'Case 8: db_attribute shows no DEFAULT for a view attribute without its own';
+select class_name, attr_name, default_value from db_attribute
+ where class_name in ('v_t', 'v_ex', 'v_own', 't_t') and attr_name in ('a', 'ts')
+ order by class_name, attr_name;
+
+
+evaluate 'Case 9: UPDATE through the view still sets the ON UPDATE column of the base table';
+create table t_ou (a int, ts datetime default datetime '2000-01-01 00:00:00' on update current_datetime) dont_reuse_oid;
+create view v_ou as select * from t_ou;
+insert into v_ou (a) values (1), (2);
+update v_ou set a = 3 where a = 2;
+select a, ts > datetime '2001-01-01 00:00:00' from t_ou order by a;
+select class_name, attr_name, default_value from db_attribute
+ where class_name in ('v_ou', 't_ou') and attr_name = 'ts'
+ order by class_name;
+
+
+evaluate 'Case 10: a DEFAULT taken from the view below goes in as a value of the view column, in every form';
+-- v_c2.a is an INT over a VARCHAR, so the DEFAULT '012' of v_c1 goes in as 12 and is stored as '12'
+create table t_c (a varchar(10), b int) dont_reuse_oid;
+create view v_c1 (a varchar(10) default '012', b int) as select a, b from t_c;
+create view v_c2 as select cast (a as int) a, b from v_c1;
+insert into v_c2 (b) values (1);
+insert into v_c2 (a, b) values (default, 2);
+insert into v_c2 (b) select 3 from db_root;
+insert into v_c2 (b) select 4 from db_root union all select 5 from db_root;
+select a, b from t_c order by b;
+-- the same through an INSERT that the client runs
+create table t_ct (a varchar(10), b int) dont_reuse_oid;
+create table t_ct_log (n int);
+create view v_c1t (a varchar(10) default '012', b int) as select a, b from t_ct;
+create view v_c2t as select cast (a as int) a, b from v_c1t;
+create trigger tr_t_ct after insert on t_ct execute insert into t_ct_log values (obj.b);
+insert into v_c2t (b) values (1);
+insert into v_c2t (b) select 2 from db_root;
+select a, b from t_ct order by b;
+select n from t_ct_log order by n;
+-- 'abc' is no INT, so the DEFAULT fails as the value itself would
+create view v_x1 (a varchar(10) default 'abc', b int) as select a, b from t_c;
+create view v_x2 as select cast (a as int) a, b from v_x1;
+insert into v_x2 (b) values (6);
+insert into v_x2 (b) select 7 from db_root;
+select count(*) from t_c where b in (6, 7);
+
+
+evaluate 'Case 11: a time DEFAULT of a base column that the view leaves out, with a trigger on the base table';
+create table t_hid (a int default 15, ts datetime default sysdatetime, b int) dont_reuse_oid;
+create table t_hid_log (n int);
+create view v_hid as select a, b from t_hid;
+create view v_hid2 as select * from v_hid;
+create trigger tr_t_hid after insert on t_hid execute insert into t_hid_log values (obj.b);
+insert into v_hid (b) values (1);
+insert into v_hid default values;
+insert into v_hid2 (b) values (2);
+select a, ts is not null, b from t_hid order by b;
+select n from t_hid_log order by n;
+
+
+drop trigger tr_t_tr;
+drop trigger tr_t_ct;
+drop trigger tr_t_hid;
+drop view v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_hid, v_hid2;
+drop table t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_hid, t_hid_log;
