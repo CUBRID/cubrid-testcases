@@ -148,11 +148,12 @@ select sp_name, is_parallel_enabled from db_stored_procedure where sp_name like 
 
 
 evaluate 'Case 13: CREATE OR REPLACE with PARALLEL_ENABLE over a forbidden body is refused and the existing function keeps its declaration and body';
--- r_sql is undeclared with static SQL, r_pure is declared with a pure body
+-- r_sql is undeclared with static SQL, r_pure is declared with a pure body, and each refused
+-- body returns another value than the existing one (r_sql 14 for 4, r_pure 1 for 2)
 create function r_sql(n int) return int as c int; begin select count(*) into c from t_one; return c + n; end;
 create function r_pure(n int) return int parallel_enable as begin return n + 1; end;
 --+ server-message on
-create or replace function r_sql(n int) return int parallel_enable as c int; begin select count(*) into c from t_one; return c + n; end;
+create or replace function r_sql(n int) return int parallel_enable as c int; begin select count(*) into c from t_one; return c + n + 10; end;
 create or replace function r_pure(n int) return int parallel_enable as begin dbms_output.put_line('x'); return n; end;
 --+ server-message off
 select sp_name, is_parallel_enabled from db_stored_procedure where sp_name like 'r\_%' escape '\' order by 1;

@@ -7,9 +7,10 @@
  *  residual term reached the workers, and the pre-fix optdebug server aborted. The fix checks
  *  ON terms, outer-join WHERE terms and inner-join residual terms, and passes declared ones.
  *
- *  The line "(parallel workers: ...)" under PROBE marks a parallel hash join. Joins return at
- *  most 500 rows, so the scan over the result stays serial on every build. Undeclared calls stay
- *  near 2000 per statement (x.a > 48000): each one sends rights to the broker. Every query is
+ *  A parallel hash join shows "(parallel workers: ...)" on the line under HASH BUILD and on
+ *  the driving scan right above "SCAN (hash_probe: ...)". Joins return at most 500 rows, so
+ *  the scan over the result stays serial on every build. Undeclared calls stay near 2000 per
+ *  statement (x.a > 48000): each one sends rights to the broker. Every query is
  *  followed by its no_parallel_hash_join twin and the result blocks must match. Queries of one
  *  case that differ only in the owner, the nesting order, the order of their terms or the hint
  *  share the twin after them, because they return the same result. The shapes the
@@ -117,7 +118,7 @@ select /*+ recompile use_hash no_parallel_hash_join */ count(*), sum(x.a) from t
 
 evaluate 'Case 9: CREATE OR REPLACE removes and restores the declaration of a cached plan; result = no_parallel_hash_join';
 -- no recompile: the three queries share one cached plan text, and each declaration change must
--- drop it; a reused plan would keep PROBE parallel after the declaration is removed
+-- drop it; a reused plan would keep the hash join parallel after the declaration is removed
 select /*+ use_hash parallel(4) */ count(*), sum(x.a) from t_big x, t_mid y where x.a = y.a and f_tg(x.b) > y.b and x.a > 48000;
 show trace;
 create or replace function f_tg(x int) return int as language java name 'SpTest.testInt(int) return int';
