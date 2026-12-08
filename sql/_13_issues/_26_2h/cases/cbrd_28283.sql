@@ -15,10 +15,13 @@
  *  order, which the USING INDEX hint and LIMIT fix.
  *
  *  Cases 17 to 23 run under the default index_scan_in_oid_order. They put the key range that holds MIN or MAX after
- *  an empty one, end the ranges with an open bound, let the scan merge overlapping ranges or drop repeated values, and
- *  use an index whose two columns are descending. A query with MIN alone reads its key ranges from the first in one
- *  pass, which the fix must not change. Their traced queries carry the recompile hint, since several of them differ
- *  from an earlier query only in constants and a cached plan prints no Query Plan of its own.
+ *  an empty one, end the ranges with an open bound, give the scan overlapping ranges to merge or repeated values to
+ *  drop, and use an index whose two columns are descending. A query with MIN alone reads its key ranges from the first
+ *  in one pass, which the fix must not change. The trace of Case 18 shows no min_max_only, since its scan finds no row.
+ *  The second traced query of Case 17 differs from the first only in constants, so it carries the recompile hint to
+ *  print a Query Plan of its own, and the query after its twin repeats it without the hint from a cached plan. Case 20
+ *  binds the bounds of its ranges through PREPARE and EXECUTE, so the optimizer cannot merge the ranges and the scan
+ *  merges them at run time.
  *
  *  Coverage:
  *    Case 1:  MIN and MAX over an IN list, covering
@@ -41,7 +44,7 @@
  *    Case 17: an IN list whose largest value, smallest value or NULL has no row, covering
  *    Case 18: an IN list none of whose values has a row, so MIN and MAX are NULL (control)
  *    Case 19: an OR of ranges open at both ends, not covering
- *    Case 20: an OR of overlapping ranges that the scan merges, not covering
+ *    Case 20: an OR of overlapping ranges with bound values, which the scan merges at run time, not covering
  *    Case 21: an IN list out of order with repeated values, not covering
  *    Case 22: MIN alone over an IN list and over an OR of ranges (control)
  *    Case 23: an index whose two columns are descending, MIN alone (control), MAX alone, and both, not covering
@@ -190,42 +193,45 @@ create index i_ta_cb_cc on ta (cb, cc);
 update statistics on ta with fullscan;
 
 evaluate 'Case 17: an IN list whose largest value, smallest value or NULL has no row, covering; result = ignore index';
-select /*+ recompile */ min (cb), max (cb) from ta where cb in (1, 5, 13) and cc > 0;
+select min (cb), max (cb) from ta where cb in (1, 5, 13) and cc > 0;
 show trace;
 select min (cb), max (cb) from ta ignore index (i_ta_cb_cc) where cb in (1, 5, 13) and cc > 0;
 select /*+ recompile */ min (cb), max (cb) from ta where cb in (-1, 5, 9) and cc > 0;
 show trace;
 select min (cb), max (cb) from ta ignore index (i_ta_cb_cc) where cb in (-1, 5, 9) and cc > 0;
-select /*+ recompile */ min (cb), max (cb) from ta where cb in (1, null, 9) and cc > 0;
+select min (cb), max (cb) from ta where cb in (-1, 5, 9) and cc > 0;
+select min (cb), max (cb) from ta where cb in (1, null, 9) and cc > 0;
 show trace;
 select min (cb), max (cb) from ta ignore index (i_ta_cb_cc) where cb in (1, null, 9) and cc > 0;
 
 /* the trace marks min_max_only only when a pass finds its row, so the trace of Case 18 shows no min_max_only */
 evaluate 'Case 18: an IN list none of whose values has a row, so MIN and MAX are NULL (control); result = ignore index';
-select /*+ recompile */ min (cb), max (cb) from ta where cb in (12, 13) and cc > 0;
+select min (cb), max (cb) from ta where cb in (12, 13) and cc > 0;
 show trace;
 select min (cb), max (cb) from ta ignore index (i_ta_cb_cc) where cb in (12, 13) and cc > 0;
 
 evaluate 'Case 19: an OR of ranges open at both ends, not covering; result = ignore index';
-select /*+ recompile */ min (cb), max (cb) from ta where (cb < 3 or cb > 8) and cd = 'y';
+select min (cb), max (cb) from ta where (cb < 3 or cb > 8) and cd = 'y';
 show trace;
 select min (cb), max (cb) from ta ignore index (i_ta_cb_cc) where (cb < 3 or cb > 8) and cd = 'y';
 
-evaluate 'Case 20: an OR of overlapping ranges that the scan merges, not covering; result = ignore index';
-select /*+ recompile */ min (cb), max (cb) from ta where (cb between 4 and 6 or cb between 1 and 5 or cb between 9 and 10) and cd = 'y';
+evaluate 'Case 20: an OR of overlapping ranges with bound values, which the scan merges at run time, not covering; result = ignore index';
+prepare q_mm_merge from 'select min (cb), max (cb) from ta where (cb between ? and ? or cb between ? and ? or cb between ? and ?) and cd = ''y''';
+execute q_mm_merge using 4, 6, 1, 5, 9, 10;
 show trace;
+deallocate prepare q_mm_merge;
 select min (cb), max (cb) from ta ignore index (i_ta_cb_cc) where (cb between 4 and 6 or cb between 1 and 5 or cb between 9 and 10) and cd = 'y';
 
 evaluate 'Case 21: an IN list out of order with repeated values, not covering; result = ignore index';
-select /*+ recompile */ min (cb), max (cb) from ta where cb in (10, 1, 5, 10, 1) and cd = 'y';
+select min (cb), max (cb) from ta where cb in (10, 1, 5, 10, 1) and cd = 'y';
 show trace;
 select min (cb), max (cb) from ta ignore index (i_ta_cb_cc) where cb in (10, 1, 5, 10, 1) and cd = 'y';
 
 evaluate 'Case 22: MIN alone over an IN list and over an OR of ranges (control); result = ignore index';
-select /*+ recompile */ min (cb) from ta where cb in (1, 5, 9) and cc > 0;
+select min (cb) from ta where cb in (1, 5, 9) and cc > 0;
 show trace;
 select min (cb) from ta ignore index (i_ta_cb_cc) where cb in (1, 5, 9) and cc > 0;
-select /*+ recompile */ min (cb) from ta where (cb between 1 and 3 or cb between 7 and 9) and cd = 'y';
+select min (cb) from ta where (cb between 1 and 3 or cb between 7 and 9) and cd = 'y';
 show trace;
 select min (cb) from ta ignore index (i_ta_cb_cc) where (cb between 1 and 3 or cb between 7 and 9) and cd = 'y';
 
@@ -234,13 +240,13 @@ create index i_ta_cbd_ccd on ta (cb desc, cc desc);
 update statistics on ta with fullscan;
 
 evaluate 'Case 23: an index whose two columns are descending, MIN alone (control), MAX alone, and both, not covering; result = ignore index';
-select /*+ recompile */ min (cb) from ta where cb in (1, 5, 9) and cd = 'y';
+select min (cb) from ta where cb in (1, 5, 9) and cd = 'y';
 show trace;
 select min (cb) from ta ignore index (i_ta_cbd_ccd) where cb in (1, 5, 9) and cd = 'y';
-select /*+ recompile */ max (cb) from ta where cb in (1, 5, 9) and cd = 'y';
+select max (cb) from ta where cb in (1, 5, 9) and cd = 'y';
 show trace;
 select max (cb) from ta ignore index (i_ta_cbd_ccd) where cb in (1, 5, 9) and cd = 'y';
-select /*+ recompile */ min (cb), max (cb) from ta where (cb < 3 or cb > 8) and cd = 'y';
+select min (cb), max (cb) from ta where (cb < 3 or cb > 8) and cd = 'y';
 show trace;
 select min (cb), max (cb) from ta ignore index (i_ta_cbd_ccd) where (cb < 3 or cb > 8) and cd = 'y';
 

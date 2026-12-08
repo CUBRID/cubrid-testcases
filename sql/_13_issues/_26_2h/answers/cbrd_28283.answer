@@ -586,6 +586,10 @@ min(cb)    max(cb)
 
 ===================================================
 min(cb)    max(cb)    
+5     9     
+
+===================================================
+min(cb)    max(cb)    
 1     9     
 
 ===================================================
@@ -657,8 +661,10 @@ min(cb)    max(cb)
 
 ===================================================
     
-Case 20: an OR of overlapping ranges that the scan merges, not covering; result = ignore index     
+Case 20: an OR of overlapping ranges with bound values, which the scan merges at run time, not covering; result = ignore index     
 
+===================================================
+0
 ===================================================
 min(cb)    max(cb)    
 1     10     
@@ -667,15 +673,17 @@ min(cb)    max(cb)
 trace    
 
 Query Plan:
-  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? ) or ([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? )))
+  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? ) or ([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? ) or ([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? )))
 
-  rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? ) or ([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? )) and [dba.ta].cd= ?:? 
+  rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? ) or ([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? ) or ([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? )) and [dba.ta].cd= ?:? 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (index: dba.ta.i_ta_cb_cc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, min_max_only: true) (lookup time: ?, rows: ?)
      
 
+===================================================
+0
 ===================================================
 min(cb)    max(cb)    
 1     10     
