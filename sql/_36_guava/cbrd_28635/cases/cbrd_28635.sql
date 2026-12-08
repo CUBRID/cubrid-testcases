@@ -28,6 +28,8 @@
  *             depends on the row number
  *    Case 14: GROUP BY over an index that the scan reads in group order (skip GROUP BY)
  *    Case 15: BIGINT bounds and bounds out of the BIGINT range
+ *    Case 16: a HAVING term that only some groups pass (sum(a) > 40) next to GROUPBY_NUM () > v - the counter
+ *             counts the groups that pass the term, so the bound skips the first of them, not the first groups
  */
 
 drop table if exists t_row, t_grp;
@@ -162,6 +164,10 @@ select a from t_row where a > 0 and inst_num () > 15 and inst_num () / 0 > 1 usi
 select g, count(*) from t_row group by g having groupby_num () > 7 and groupby_num () / 0 > 1;
 select g, count(*) from t_row group by g having groupby_num () / 0 > 1 and groupby_num () > 7;
 select g, count(*) from t_row group by g having groupby_num () > 3 and groupby_num () / 0 > 1;
+-- at least: n >= 26 has the same bound as n > 25
+select a, b from t_row order by b, a for orderby_num () >= 26 and orderby_num () / 0 > 1;
+select a from t_row where a > 0 and inst_num () >= 26 and inst_num () / 0 > 1 using index pk_t_row_a;
+select g, count(*) from t_row group by g having groupby_num () >= 8 and groupby_num () / 0 > 1;
 -- an upper bound turns on the top-N sort, and a host variable bound is read at each execution
 select a, b from t_row order by b, a for orderby_num () > 25 and orderby_num () <= 30 and orderby_num () / 0 > 1;
 prepare q_div from 'select a from t_row where a > 0 and inst_num () / 0 > 1 and inst_num () > ? using index pk_t_row_a';
@@ -184,5 +190,16 @@ select count(*) from t_row where a > 0 and inst_num () >= -9223372036854775808 u
 select count(*) from t_row where a > 0 and inst_num () > 9223372036854775807 using index pk_t_row_a;
 select count(*) from t_row where a > 0 and inst_num () > 99999999999999999999 using index pk_t_row_a;
 select count(*) from t_row where a > 0 and inst_num () > -99999999999999999999 using index pk_t_row_a;
+
+evaluate 'Case 16: a HAVING term that only some groups pass - GROUPBY_NUM counts the groups that pass it';
+select g, count(*), sum(a) from t_row group by g having sum(a) > 40 and groupby_num () > 1;
+select g, count(*), sum(a) from t_row group by g having groupby_num () > 1 and sum(a) > 40;
+select g, count(*), sum(a) from t_row group by g having sum(a) > 40 and groupby_num () >= 2;
+select g, count(*), sum(a) from t_row group by g having sum(a) > 40 and (groupby_num () > 1 or groupby_num () < 0);
+prepare q_part from 'select g, count(*), sum(a) from t_row group by g having sum(a) > 40 and groupby_num () > ?';
+execute q_part using 1;
+execute q_part using 2;
+execute q_part using 3;
+deallocate prepare q_part;
 
 drop table t_row, t_grp;
