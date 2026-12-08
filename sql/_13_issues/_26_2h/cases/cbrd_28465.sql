@@ -10,7 +10,7 @@
  *    Case 2: TIMESTAMP index and hash partition, DATETIME host variables at the end of daylight saving time
  *    Case 3: VARCHAR index and hash partition, DATE host variables
  *    Case 4: TIMESTAMPLTZ index and hash partition, DATETIME host variables
- *    Case 5: constants: IN, NOT IN and = ANY {set} against the = form
+ *    Case 5: constants: IN, NOT IN, = ANY {set}, <> ALL {set} and <> SOME {set} against the = and <> forms
  *    Case 6: an IN subquery keeps the common type, as = (SELECT ...) and a join do
  *    Case 7: a host variable list typed as DATE, typed again after the equality with a constant is reduced
  */
@@ -89,13 +89,19 @@ prepare q from 'SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM td WHE
 execute q using DATETIME'2024-11-03 01:30:00', DATETIME'2024-11-04 00:00:00';
 deallocate prepare q;
 
-evaluate 'Case 5: constants: IN, NOT IN and = ANY {set} against the = form';
+evaluate 'Case 5: constants: IN, NOT IN, = ANY {set}, <> ALL {set} and <> SOME {set} against the = and <> forms';
 SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca IN (9, 10) USING INDEX NONE;
 SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca IN (9, 10) USING INDEX ia(+);
 SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca = 9 OR ca = 10;
 SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca NOT IN (9, 10);
 SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca <> 9 AND ca <> 10;
 SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca = ANY {9, 10};
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca <> ALL {9, 10};
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca <> ALL {9};
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca <> SOME {9, 10};
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca <> 9 OR ca <> 10;
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca <> SOME {9, 9};
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM ta WHERE ca <> 9;
 
 evaluate 'Case 6: an IN subquery keeps the common type, as = (SELECT ...) and a join do';
 CREATE TABLE te (i INT);
