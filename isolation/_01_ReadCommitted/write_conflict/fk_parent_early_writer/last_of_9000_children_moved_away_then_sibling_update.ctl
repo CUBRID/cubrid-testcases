@@ -7,7 +7,7 @@ Author: hgryoo
 Test Point:
 A parent has 9,000 children, more than one OID buffer of the child scan holds. A transaction moves the last child to another parent, and a parent DELETE (ON DELETE CASCADE) waits for that transaction before it locks any child, so the transaction's UPDATE of the first child does not wait and the two do not deadlock.
 After the commit the DELETE takes the 8,999 children, and the moved child stays with its new parent.
-The case does not check that the scan reads the key in more than one step. It relies on the size of that buffer today: with 16K pages and the default bt_oid_nbuffers (4.0) it holds 8,192 OIDs. With a larger buffer the 9,000 children fit in one step, and the case runs the path of its smaller sibling cases and passes without testing the later step.
+The case does not check that the scan reads the key in more than one step. It relies on the size of that buffer today: with 16K pages and the default index_scan_oid_buffer_pages (4.0) it holds 8,192 OIDs. With a larger buffer the 9,000 children fit in one step, and the case runs the path of its smaller sibling cases and passes without testing the later step.
 
 NUM_CLIENTS = 2
 C2: UPDATE t27463_child SET pid = 8 WHERE id = 9000;

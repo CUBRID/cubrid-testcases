@@ -7,7 +7,7 @@ Author: hgryoo
 Test Point:
 A parent DELETE (ON DELETE CASCADE) waits for a child INSERT, and meanwhile a third transaction updates committed child 3 and keeps its transaction open. When the INSERT commits, the DELETE does not keep any child locked while it waits for the third transaction, so neither the third transaction's second UPDATE of child 3 nor its UPDATE of committed child 1 waits or deadlocks with it.
 After the commits the DELETE takes the three children.
-Child 1 is the check: the third transaction already holds child 3, so its second UPDATE of child 3 passes even if the DELETE locked children while it waits. Child 1 is inserted before child 3, so the scan of the DELETE meets it first; a DELETE that locked each child it meets would hold child 1 while it waits on child 3, and the UPDATE of child 1 would deadlock with it.
+Child 1 is the check: the DELETE waits on child 3 for the third transaction and holds no lock on child 3 in either implementation, so the second UPDATE of child 3 passes even if the DELETE locked the children it met before. Child 1 is inserted before child 3, so the scan of the DELETE meets it first; a DELETE that locked each child it meets would hold child 1 while it waits on child 3, and the UPDATE of child 1 would deadlock with it.
 A build with #8198 but without CBRD-27654 (#8619), which retries the CASCADE child locks, locks child 1 after the wait and then waits on child 3, so the UPDATE of child 1 deadlocks there.
 The case does not check that the scan meets child 1 first. It relies on how the heap gives out slots today, which gives the rows of an empty table slots in the order they are inserted.
 

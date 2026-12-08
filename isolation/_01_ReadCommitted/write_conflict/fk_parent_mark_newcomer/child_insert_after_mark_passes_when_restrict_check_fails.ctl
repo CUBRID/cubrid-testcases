@@ -71,7 +71,7 @@ MC: wait until C1 ready;
 C1: SELECT id, pid FROM t27463_child2 ORDER BY id;
 MC: wait until C1 ready;
 /* expect 2: every child of parent 7, the late one too, has its entry in the foreign key index */
-C1: SELECT COUNT(*) FROM t27463_child WHERE pid = 7 USING INDEX fk_t27463_child;
+C1: SELECT /*+ recompile */ COUNT(*) FROM t27463_child WHERE pid = 7 USING INDEX fk_t27463_child(+);
 MC: wait until C1 ready;
 /* the RESTRICT child goes first, so the DELETE below is not restricted */
 C1: DELETE FROM t27463_child2 WHERE id = 3;

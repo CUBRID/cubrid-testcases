@@ -7,7 +7,7 @@ Author: hgryoo
 Test Point:
 A transaction deletes a committed child after a savepoint, and a parent DELETE (ON DELETE CASCADE) waits for it. The transaction rolls back to the savepoint, the DELETE still waits, and the transaction updates that child and then its committed sibling: the parent DELETE holds no lock on any child while it waits, so neither UPDATE waits and the two do not deadlock.
 After the commit the DELETE takes both children.
-The sibling is the check: the transaction already holds the row of the child it deleted, so its UPDATE of that child passes even if the DELETE locked children while it waits. The sibling, child 1, is inserted first, so the scan of the DELETE meets it before child 2; a DELETE that locked each child it meets would hold child 1 while it waits on child 2, and the UPDATE of child 1 would deadlock with it.
+The sibling is the check: the DELETE waits on child 2 for this transaction and holds no lock on child 2 in either implementation, so the UPDATE of child 2 passes even if the DELETE locked the children it met before. The sibling, child 1, is inserted first, so the scan of the DELETE meets it before child 2; a DELETE that locked each child it meets would hold child 1 while it waits on child 2, and the UPDATE of child 1 would deadlock with it.
 The case does not check that the scan meets child 1 first. It relies on how the heap gives out slots today, which gives the first row of an empty table the first slot.
 
 NUM_CLIENTS = 2
