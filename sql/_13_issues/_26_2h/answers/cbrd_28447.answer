@@ -1,0 +1,89 @@
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+8000
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: a division by zero on an outer column in an aggregate fails with the same error in the parallel and the serial scan     
+
+===================================================
+Error:-539
+===================================================
+Error:-539
+===================================================
+    
+Case 2: a division by zero on the derived table column in an aggregate fails with the same error in the parallel and the serial scan     
+
+===================================================
+Error:-539
+===================================================
+Error:-539
+===================================================
+    
+Case 3: a division by zero in the join condition of a projection fails with the same error in the parallel and the serial scan     
+
+===================================================
+Error:-539
+===================================================
+Error:-539
+===================================================
+    
+Case 4: after the errors the server runs the next query, and the parallel scan returns the serial result     
+
+===================================================
+n    c    x    
+6000     8000     0     
+
+===================================================
+n    c    x    
+6000     8000     0     
+
+===================================================
+    
+Case 5: the join runs with parallel workers and the buildvalue gather     
+
+===================================================
+0
+===================================================
+count(*)    sum(d.c)    
+6000     8000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tb.ix_tb_k?) (key range: [dba.tb].k?=[dba.ta].k, covered: true)
+
+  rewritten query: (select count(*) from [dba.tb] [dba.tb] where [dba.tb].k?=[dba.ta].k)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (dba.ta)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.c) from [dba.ta] [dba.ta], (select count(*) from [dba.tb] [dba.tb] where [dba.tb].k?=[dba.ta].k) d (c) where ([dba.ta].k<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.tb.ix_tb_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+0
