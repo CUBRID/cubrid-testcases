@@ -19,7 +19,8 @@
  *             column compared with a column of its own collation and with the ci column in one ON
  *    Case 5:  control - a column of the same collation as the constant: the term is still reduced, and the plan
  *             shows the term on t1.c2 that the reduction adds
- *    Case 6:  UPDATE with the LEFT JOIN sets the rows that match under utf8_en_ci
+ *    Case 6:  UPDATE with the LEFT JOIN sets c2 to ab on the rows that match under utf8_en_ci and to NULL on
+ *             the others
  *
  *  Case 5 runs its query twice: first for the rows, then with the recompile hint for the plan. A plan prints only
  *  when the statement is compiled, and the hint is not part of the statement text that the plan cache is keyed on,
@@ -63,7 +64,7 @@ select t1.id, t2.x1 from ra t1 left join rv t2 on t1.c2 = t2.x1 order by 1;
 --@queryplan
 select /*+ recompile */ t1.id, t2.x1 from ra t1 left join rv t2 on t1.c2 = t2.x1 order by 1;
 
-evaluate 'Case 6: UPDATE with the LEFT JOIN sets the rows that match under utf8_en_ci';
+evaluate 'Case 6: UPDATE with the LEFT JOIN sets c2 to ab on the rows that match under utf8_en_ci and to NULL on the others';
 update ra t1 left join rv t2 on t1.c1 = t2.x1 set t1.c2 = t2.x1;
 select id, c1, c2 from ra order by 1;
 
