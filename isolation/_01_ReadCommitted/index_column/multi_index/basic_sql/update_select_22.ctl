@@ -42,9 +42,8 @@ MC: wait until C1 ready;
 C1: update t1 set col='aaa' where id=1 and col='abc';
 C1: commit;
 MC: wait until C1 ready;
-/* Revised: since CBRD-28627 the scan keeps its heap page while it evaluates sleep() for a row, and the other
-   client's DML on that page waits for the latch. sleep() runs in a correlated subquery, so the scan releases
-   the page for each row as before; the plan and the timing of the scenario do not change. */
+/* Revised for CBRD-28627 since the scan keeps its heap page during sleep and the other client DML waits for it
+   sleep now runs in a correlated subquery so the scan releases the page for each row as before */
 C3: select *, (select sleep(5) from db_root where coalesce(t1.id, 0) is not null) from t1 where id>0 and col not like 'cc' order by 1,2;
 MC: sleep 6;
 C2: update t1 set col='bbb' where id=5 and col='opq';
