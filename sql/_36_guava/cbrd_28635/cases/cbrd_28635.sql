@@ -148,7 +148,7 @@ deallocate prepare q_str;
 
 evaluate 'Case 11: a correlated subquery with LIMIT runs again for each outer row and starts its counter again';
 select p.g, (select count(*) from (select r.a from t_row r where r.g = p.g order by r.a limit 2, 5) x) c from t_grp p order by p.g;
-select p.g, (select max(r.a) from t_row r where r.g = p.g and inst_num () > 3) m from t_grp p order by p.g;
+select p.g, (select max(r.a) from t_row r where r.a > 0 and r.g = p.g and inst_num () > 3 using index pk_t_row_a) m from t_grp p order by p.g;
 
 evaluate 'Case 12: LIMIT in each branch of UNION ALL counts the rows of its own branch';
 select a from ((select a from t_row order by a limit 18, 5) union all (select a from t_row order by a desc limit 18, 5)) u order by a;
