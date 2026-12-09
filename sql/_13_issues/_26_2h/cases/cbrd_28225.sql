@@ -14,7 +14,7 @@
  *  still changes the answer.
  *
  *  Coverage:
- *    Case 1:  four tables, both sides of the expression key over lower merge joins, default parallelism
+ *    Case 1:  four tables, the outer side of the expression key over two levels of lower merge joins, default parallelism
  *    Case 2:  Case 1 with PARALLEL(0), the serial plan
  *    Case 3:  the outer side is a lower merge join, the same constant on both sides of the key
  *    Case 4:  different constants on the two sides of the key
@@ -88,7 +88,7 @@ set trace on;
 -- because a column read above the merge is carried into the lower join result list anyway.
 -- Cases 3, 4, 6, 12 to 14, 16 and 18 to 20 fix the join order with ORDERED, so that the side that the expression reads is the lower join.
 
-evaluate 'Case 1: four tables, both sides of the key over lower merge joins, default parallelism';
+evaluate 'Case 1: four tables, the outer side of the key over two levels of lower merge joins, default parallelism';
 select /*+ USE_MERGE */ count(*), count(distinct b.id), sum(d.id), sum(b.id)
 from ta d, ta a, ta b, ta c where a.kb+1 = b.kb+1 and a.k = c.id and d.k = a.kn;
 show trace;
@@ -150,7 +150,8 @@ show trace;
 select /*+ USE_NL */ count(*), count(a.id), count(distinct a.id), sum(b.id), sum(c.id)
 from ta a inner join ta c on a.k = c.id right join ta b on a.kb+1 = b.kb+500;
 
--- Cases 10 and 11 read no column above the merge, so they print count(*) alone: any other aggregate would read a column
+-- Cases 10 and 11 read no column above the merge, so they print count(*) alone: any other aggregate would read a column.
+-- They keep the aliases t0 to t3 of the repro in the issue, which print alike as t? in the trace
 evaluate 'Case 10: the repro query of the issue, count(*) only';
 select /*+ USE_MERGE */ count(*) from mu t0, mu t1, mu t2, mu t3 where t1.kb+1 = t2.kb+1 and t1.k = t3.id and t0.k = t1.kn;
 show trace;
