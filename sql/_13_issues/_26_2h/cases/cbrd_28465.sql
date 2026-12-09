@@ -13,10 +13,12 @@
  *    Case 5: constants: IN, NOT IN, = ANY {set}, <> ALL {set} and <> SOME {set} against the = and <> forms
  *    Case 6: an IN subquery keeps the common type, as = (SELECT ...) and a join do
  *    Case 7: a host variable list typed as DATE, typed again after the equality with a constant is reduced
+ *    Case 8: string constants against number columns: IN against = OR, and NOT IN, <> ALL {set} and <> SOME {set}
+ *            against the <> forms, which compare a constant with a number column as DOUBLE
  */
 SET TIME ZONE 'America/New_York';
 SET TRACE ON;
-DROP TABLE IF EXISTS ta, tb, tb_p, tc, tc_p, td, td_p, te, tf;
+DROP TABLE IF EXISTS ta, tb, tb_p, tc, tc_p, td, td_p, te, tf, tg;
 
 evaluate 'Case 1: VARCHAR index, INTEGER host variables';
 CREATE TABLE ta (ca VARCHAR (20), cb INT);
@@ -118,6 +120,27 @@ execute q using '2020-01-01', '2020-01-03';
 execute q using '2020-01-03', '2020-01-04';
 deallocate prepare q;
 
+evaluate 'Case 8: string constants against number columns: IN against = OR, and NOT IN, <> ALL {set} and <> SOME {set} against the <> forms';
+CREATE TABLE tg (n NUMERIC (10, 2), i INT, s SMALLINT, b BIGINT, f FLOAT, cb INT);
+INSERT INTO tg VALUES (1.50, 1, 1, 9007199254740993, 0.1, 1), (2.00, 2, 2, 9007199254740992, 0.5, 2), (7.00, 7, 3, 5, 7, 7), (8.00, 8, 40, 6, 8, 8);
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE n IN ('1.5', '7');
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE n = '1.5' OR n = '7';
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE n NOT IN ('1.5', '7');
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE n <> '1.5' AND n <> '7';
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE i IN ('1.5', '7');
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE i = '1.5' OR i = '7';
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE i NOT IN ('1.5', '7');
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE i <> '1.5' AND i <> '7';
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE i <> ALL {'1.5', '7'};
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE i <> SOME {'1.5', '1.5'};
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE i <> '1.5' OR i <> '1.5';
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE s NOT IN ('40000', '1');
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE s <> '40000' AND s <> '1';
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE b NOT IN ('9007199254740993', '5');
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE b <> '9007199254740993' AND b <> '5';
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE f NOT IN ('0.1', '7');
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE f <> '0.1' AND f <> '7';
+
 SET TRACE OFF;
-DROP TABLE ta, tb, tb_p, tc, tc_p, td, td_p, te, tf;
+DROP TABLE ta, tb, tb_p, tc, tc_p, td, td_p, te, tf, tg;
 SET TIME ZONE 'Asia/Seoul';
