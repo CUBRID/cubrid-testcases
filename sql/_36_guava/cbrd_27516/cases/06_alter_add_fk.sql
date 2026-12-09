@@ -24,7 +24,7 @@
  *    Case 6:  CHAR(4) parent, CHAR(8) child, (a DESC, b): created, then 10, 11 cascade
  *    Case 7:  (a DESC, b), a child (9,9) without parent: ER_FK_INVALID error -922 expected, no foreign key
  *    Case 8:  (a, b), a child (9,9) without parent: ER_FK_INVALID error -922 expected, no foreign key (control)
- *    Case 9:  (a DESC, b), a child whose foreign key columns are NULL: created, the NULL row is not checked
+ *    Case 9:  (a DESC, b), a child whose first foreign key column is NULL: created, the row is not checked
  */
 
 evaluate 'Case 1: PRIMARY KEY (a, b): created, then 10, 11 cascade (control)';
@@ -147,7 +147,7 @@ SELECT a, b FROM fk27516_p ORDER BY a, b;
 SELECT id, fa, fb FROM fk27516_c ORDER BY id;
 SELECT index_name FROM db_index WHERE class_name = 'fk27516_c' AND is_foreign_key = 'YES';
 
-evaluate 'Case 9: (a DESC, b), a child whose foreign key columns are NULL: created, the NULL row is not checked';
+evaluate 'Case 9: (a DESC, b), a child whose first foreign key column is NULL: created, the row is not checked';
 DROP TABLE IF EXISTS fk27516_c2;
 DROP TABLE IF EXISTS fk27516_c;
 DROP TABLE IF EXISTS fk27516_p;
