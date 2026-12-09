@@ -9,21 +9,21 @@
  *  named from ta, and drops them afterwards.
  *
  *  Every sub-case is followed by a query that counts, in the trace of the sub-case, the SCAN (temp ...)
- *  lines (temp_scans) and those with readrows: 0 (pass_through). A passed-through result reads no rows, so
- *  the two counts are equal when every scan passes through. Without the change pass_through is 0, except
- *  where the comment of a sub-case says the counts are the same on develop. CTP masks the digits of a
- *  trace, so the counts are read as a result row. The Counts column below is temp_scans / pass_through.
+ *  lines (temp_scans) and the HASH BUILD # lines (hash_builds). Since CBRD-28345 a streaming hash join
+ *  hands its rows on without writing a list file, so temp_scans counts only the list files written by
+ *  other nodes and hash_builds confirms the hash join ran. CTP masks the digits of a trace, so the
+ *  counts are read as a result row.
  *
  *  A sub-case marked "trace" also shows its trace: the node tree is the same as without the change.
  *
  *  Sub-cases:
- *    Sub-case     Counts         Case
- *    TC-2-02-01   2 / 1          uncorrelated subquery
- *    TC-2-02-02   2 / 1          correlated subquery
- *    TC-2-02-03   2 / 1          ROWNUM
- *    TC-2-02-04   3 / 2          reading a session variable
- *    TC-2-02-05   2 / 1          assigning a session variable
- *    TC-2-02-06   2 / 1          assigning a session variable under a PARALLEL(4) hint
+ *    Sub-case     Case
+ *    TC-2-02-01   uncorrelated subquery
+ *    TC-2-02-02   correlated subquery
+ *    TC-2-02-03   ROWNUM
+ *    TC-2-02-04   reading a session variable
+ *    TC-2-02-05   assigning a session variable
+ *    TC-2-02-06   assigning a session variable under a PARALLEL(4) hint
  */
 
 set trace on;
@@ -48,65 +48,59 @@ update statistics on ta, tb, tc, td with fullscan;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-02-01: uncorrelated subquery
 --
--- expected: temp_scans 2, pass_through 1
---   The node above evaluates the uncorrelated subquery, while the joins below it pass through.
+--   The node above evaluates the uncorrelated subquery, while the joins below it stream without temp lists.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-02-01: uncorrelated subquery';
 select /*+ recompile use_hash */ a.cb, (select max(cb) from td) from ta a, tb b, tc c where a.ca = b.ca and b.ca = c.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-02-02: correlated subquery
 --
--- expected: temp_scans 2, pass_through 1
---   The node above runs the correlated subquery for each row, while the joins below it pass through.
+--   The node above runs the correlated subquery for each row, while the joins below it stream without temp lists.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-02-02: correlated subquery';
 select /*+ recompile use_hash */ a.cb, (select max(d.cb) from td d where d.ca = a.ca) from ta a, tb b, tc c where a.ca = b.ca and b.ca = c.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-02-03: ROWNUM
 --
--- expected: temp_scans 2, pass_through 1
---   The node above numbers the rows for ROWNUM, while the joins below it pass through.
+--   The node above numbers the rows for ROWNUM, while the joins below it stream without temp lists.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-02-03: ROWNUM';
 select /*+ recompile use_hash */ rownum, a.cb from ta a, tb b, tc c where a.ca = b.ca and b.ca = c.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-02-04: reading a session variable
 --
--- expected: temp_scans 3, pass_through 2
---   The node above reads the session variable, while the joins below it pass through.
+--   The node above reads the session variable, while the joins below it stream without temp lists.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-02-04: reading a session variable';
 set @v = 1;
 select /*+ recompile use_hash */ @v, d.cb from ta a, tb b, tc c, td d where a.ca = b.ca and b.ca = c.ca and c.ca = d.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-02-05: assigning a session variable
 --
--- expected: temp_scans 2, pass_through 1
---   The node above assigns the session variable for each row, while the joins below it pass through.
+--   The node above assigns the session variable for each row, while the joins below it stream without temp lists.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-02-05: assigning a session variable';
 set @n = 0;
 select /*+ recompile use_hash */ @n := @n + 1, a.cb from ta a, tb b, tc c where a.ca = b.ca and b.ca = c.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- TC-2-02-06: assigning a session variable under a PARALLEL(4) hint
 --
--- expected: temp_scans 2, pass_through 1
 --   The node above assigns the session variable under the PARALLEL(4) hint as well.
 -- ---------------------------------------------------------------------------------------------------------------------
 evaluate 'TC-2-02-06: assigning a session variable under a PARALLEL(4) hint';
 set @n = 0;
 select /*+ recompile use_hash parallel(4) */ @n := @n + 1, a.cb from ta a, tb b, tc c where a.ca = b.ca and b.ca = c.ca;
-select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'SCAN \(temp[^)]*readrows: 0,') as pass_through from db_root;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
 
 drop table if exists ta, tb, tc, td;
 

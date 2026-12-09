@@ -118,7 +118,7 @@
 0
 ===================================================
     
-[1-1] covering + key filter on (i1, sqrt(d1))     
+Case 1: (i1, sqrt(d1)) covered, key filter on the expression, same rows as NO_COVERING_IDX     
 
 ===================================================
 i1    r    
@@ -144,7 +144,7 @@ PASS
 
 ===================================================
     
-[1-2] nested expression and CASE over the indexed expression     
+Case 2: nested expression and CASE over the indexed expression, same rows as NO_COVERING_IDX     
 
 ===================================================
 result    
@@ -152,7 +152,7 @@ PASS
 
 ===================================================
     
-[1-3] analytic function over the indexed expression     
+Case 3: analytic function over the indexed expression, same rows as NO_COVERING_IDX     
 
 ===================================================
 result    
@@ -160,7 +160,7 @@ PASS
 
 ===================================================
     
-[1-4] single-column function index: key range + key filter on the expression     
+Case 4: single-column function index, key range and key filter on the expression, covered     
 
 ===================================================
 0
@@ -187,7 +187,7 @@ PASS
 0
 ===================================================
     
-[1-5] multi-argument expression mod(a, b) where a is also a key column     
+Case 5: mod(a, b) with a also a key column, covered, same rows as NO_COVERING_IDX     
 
 ===================================================
 a    m    
@@ -210,7 +210,7 @@ PASS
 
 ===================================================
     
-[2-1] raw argument projected with the expression -> no covering     
+Case 6: raw argument projected with the expression, not covered     
 
 ===================================================
 i1    d1    r    
@@ -233,7 +233,7 @@ PASS
 
 ===================================================
     
-[2-2] raw argument in a data filter / ORDER BY -> no covering     
+Case 7: raw argument in a data filter, same rows as NO_COVERING_IDX, and in ORDER BY d1 desc     
 
 ===================================================
 result    
@@ -247,7 +247,7 @@ i1    r
 
 ===================================================
     
-[3-1] expression inside a scalar subquery of the select list     
+Case 8: expression inside a scalar subquery of the select list, not covered     
 
 ===================================================
 r    sub    
@@ -277,7 +277,7 @@ PASS
 
 ===================================================
     
-[3-2] expression inside a correlated EXISTS subquery     
+Case 9: expression inside a correlated EXISTS subquery, same rows as NO_COVERING_IDX     
 
 ===================================================
 result    
@@ -285,7 +285,7 @@ PASS
 
 ===================================================
     
-[3-3] expression in a nested-loop join condition     
+Case 10: expression in a nested-loop join condition, not covered     
 
 ===================================================
 i1    r    x    
@@ -315,7 +315,7 @@ PASS
 
 ===================================================
     
-[3-4] expression in a hash join condition     
+Case 11: expression in a USE_HASH join condition, same rows as NO_COVERING_IDX     
 
 ===================================================
 result    
@@ -323,7 +323,7 @@ PASS
 
 ===================================================
     
-[3-5] expression in an outer join ON condition     
+Case 12: expression in an outer join ON condition, same rows as NO_COVERING_IDX     
 
 ===================================================
 result    
@@ -331,7 +331,7 @@ PASS
 
 ===================================================
     
-[4-1] key filter without covering: collation term stays a data filter     
+Case 13: key filter without covering, the collation term stays a data filter     
 
 ===================================================
 s    r    
@@ -358,7 +358,7 @@ PASS
 
 ===================================================
     
-[5-1] UPDATE assignment from the indexed expression     
+Case 14: UPDATE assignment from the indexed expression stores sqrt(d1)     
 
 ===================================================
 3
@@ -380,7 +380,7 @@ i1    k
 3
 ===================================================
     
-[5-2] DELETE with the indexed expression in the condition     
+Case 15: DELETE with the indexed expression in the condition removes 5 rows     
 
 ===================================================
 5
@@ -392,7 +392,7 @@ PASS
 5
 ===================================================
     
-[5-3] SELECT ... FOR UPDATE with the indexed expression     
+Case 16: SELECT ... FOR UPDATE with the indexed expression, not covered     
 
 ===================================================
 i1    r    
@@ -416,7 +416,7 @@ select fi_t.i?,  sqrt(fi_t.d?) from fi_t fi_t where (fi_t.i?>= ?:?  and fi_t.i?<
 0
 ===================================================
     
-[6-1] (d1, sqrt(d1)): expression projected over a key range on the argument     
+Case 17: (d1, sqrt(d1)) expression projected over a key range on the argument, covered     
 
 ===================================================
 r    
@@ -447,7 +447,7 @@ PASS
 
 ===================================================
     
-[6-2] (d1, sqrt(d1)): key filter on the expression     
+Case 18: (d1, sqrt(d1)) key filter on the expression, covered     
 
 ===================================================
 r    
@@ -478,7 +478,7 @@ PASS
 
 ===================================================
     
-[6-3] (d1, sqrt(d1)): raw argument projected and filtered with the expression     
+Case 19: (d1, sqrt(d1)) raw argument and expression projected, covered, mod(d1, 32) = 0 on the argument a key filter     
 
 ===================================================
 d1    r    
@@ -504,7 +504,7 @@ PASS
 
 ===================================================
     
-[6-4] (d1, sqrt(d1)): ORDER BY the argument / the expression, with LIMIT     
+Case 20: (d1, sqrt(d1)) ORDER BY the argument or the expression in descending order, with LIMIT     
 
 ===================================================
 r    
@@ -531,7 +531,7 @@ PASS
 
 ===================================================
     
-[7-1] CONNECT BY over (i1, sqrt(d1)) forced by USING INDEX     
+Case 21: CONNECT BY over (i1, sqrt(d1)) forced by USING INDEX, same rows and levels as NO_COVERING_IDX     
 
 ===================================================
 i1    r    lv    
@@ -547,7 +547,7 @@ PASS
 
 ===================================================
     
-[7-2] CONNECT BY over (d1, sqrt(d1)): raw argument and expression at every level     
+Case 22: CONNECT BY over (d1, sqrt(d1)), raw argument and expression at every level, same rows as NO_COVERING_IDX     
 
 ===================================================
 d1    r    lv    
@@ -568,7 +568,7 @@ PASS
 
 ===================================================
     
-[7-3] CONNECT BY over (d1, sqrt(d1)): expression only, with a filter on it     
+Case 23: CONNECT BY over (d1, sqrt(d1)), expression only with a filter on it, same rows as NO_COVERING_IDX     
 
 ===================================================
 result    
@@ -576,7 +576,7 @@ PASS
 
 ===================================================
     
-[8-1] merge join over the (i1, sqrt(d1)) scan, expression only projected     
+Case 24: merge join input (i1, sqrt(d1)) not covered, sqrt(t.d1) > 2 a key filter, same rows as NO_COVERING_IDX     
 
 ===================================================
 x    r    
@@ -618,7 +618,7 @@ PASS
 
 ===================================================
     
-[8-2] hash join over the (i1, sqrt(d1)) scan, both build orders     
+Case 25: hash join input (i1, sqrt(d1)) not covered, sqrt(t.d1) > 2 a key filter, same rows as NO_COVERING_IDX in both build orders     
 
 ===================================================
 x    r    
@@ -655,7 +655,7 @@ PASS
 
 ===================================================
     
-[8-3] merge / hash join over the (d1, sqrt(d1)) scan joined on the argument     
+Case 26: USE_MERGE and USE_HASH over the (d1, sqrt(d1)) scan joined on the argument, same rows as NO_COVERING_IDX     
 
 ===================================================
 result    
@@ -667,7 +667,7 @@ PASS
 
 ===================================================
     
-[9-1] click counter on the other table of a join, function index scan first     
+Case 27: click counter on the other table of a join, function index table first, sqrt(d1) matches 4 * i1     
 
 ===================================================
 i1    r    c    chk    
@@ -679,7 +679,7 @@ i1    r    c    chk
 
 ===================================================
     
-[9-2] click counter on the other table of a join, function index scan second     
+Case 28: click counter on the other table of a join, function index table second, each counter row incremented once     
 
 ===================================================
 c    i1    r    chk    
@@ -695,7 +695,7 @@ PASS
 
 ===================================================
     
-[10-1] (d1, sqrt(d1)) covering an aggregate over the argument only     
+Case 29: (d1, sqrt(d1)) covers an aggregate over the argument only, same values as NO_COVERING_IDX and the heap-only copy     
 
 ===================================================
 mx    c    
@@ -714,7 +714,7 @@ PASS
 
 ===================================================
     
-[10-2] (d1, sqrt(d1)) covering min / max / count over a key range of the argument     
+Case 30: (d1, sqrt(d1)) covers min, max and count over a key range of the argument     
 
 ===================================================
 mx    mn    c    
@@ -733,7 +733,7 @@ PASS
 
 ===================================================
     
-[10-3] (i1, sqrt(d1)) covering an analytic function over the leading key column     
+Case 31: (i1, sqrt(d1)) covers an analytic function over the leading key column     
 
 ===================================================
 i1    mx    
@@ -762,7 +762,7 @@ PASS
 
 ===================================================
     
-[10-4] (i1, sqrt(d1)) expression only in the key filter, not projected     
+Case 32: (i1, sqrt(d1)) expression only in the key filter, not projected, covered     
 
 ===================================================
 i1    
@@ -788,7 +788,7 @@ PASS
 
 ===================================================
     
-[10-5] (d1, sqrt(d1)) expression only in a subquery over the heap-only copy     
+Case 33: (d1, sqrt(d1)) expression only in a subquery over the heap-only copy, covered     
 
 ===================================================
 mx    
@@ -814,7 +814,7 @@ PASS
 
 ===================================================
     
-[10-6] (d1, sqrt(d1)) covered scan inside an inline view, argument only     
+Case 34: (d1, sqrt(d1)) covers a scan inside an inline view that reads the argument only     
 
 ===================================================
 mx    
@@ -833,7 +833,7 @@ PASS
 
 ===================================================
     
-[11-1] (i1, j, sqrt(d1)) multi-range optimization projecting the expression     
+Case 35: (i1, j, sqrt(d1)) multi-range optimization reads the projected expression from the kept keys     
 
 ===================================================
 j    r    chk    
@@ -860,7 +860,7 @@ j    r    chk
 
 ===================================================
     
-[11-2] (i1, j, sqrt(d1)) multi-range optimization with the expression in the key filter     
+Case 36: (i1, j, sqrt(d1)) multi-range optimization with the expression in the key filter     
 
 ===================================================
 j    r    chk    
@@ -888,7 +888,7 @@ j    r    chk
 
 ===================================================
     
-[11-3] (i1, j, sqrt(d1)) multi-range optimization in descending order     
+Case 37: (i1, j, sqrt(d1)) multi-range optimization in descending order, same rows as NO_COVERING_IDX     
 
 ===================================================
 i1    j    r    chk    
@@ -916,7 +916,7 @@ i1    j    r    chk
 
 ===================================================
     
-[11-4] (i1, j, sqrt(d1)) multi-range optimization by FOR ORDERBY_NUM ()     
+Case 38: (i1, j, sqrt(d1)) multi-range optimization by FOR ORDERBY_NUM (), same rows as NO_COVERING_IDX     
 
 ===================================================
 j    r    chk    
@@ -943,7 +943,7 @@ j    r    chk
 
 ===================================================
     
-[12-1] self join over (k, mod(a, b)): an expression mixing both aliases is not read from the key     
+Case 39: self join over (k, mod(a, b)), an expression mixing both aliases is not read from the key     
 
 ===================================================
 k    r    m    chk    
@@ -986,7 +986,7 @@ k    r    m    chk
 
 ===================================================
     
-[12-2] plain index (d) of a table with a function index on sqrt(d): covered, sqrt(d) computed from the key value     
+Case 40: plain index (d) next to a function index on sqrt(d) is covered, sqrt(d) computed from the key value     
 
 ===================================================
 r    
@@ -1012,7 +1012,7 @@ r
 
 ===================================================
     
-[12-3] (i, j, sqrt(d)) without the expression: FOR UPDATE / DELETE keep the key filter     
+Case 41: (i, j, sqrt(d)) without the expression, FOR UPDATE and DELETE keep the key filter     
 
 ===================================================
 i    j    
@@ -1047,7 +1047,7 @@ PASS
 
 ===================================================
     
-[12-4] (i, to_datetime_tz(s)): equal keys of different time zones are not read from the key     
+Case 42: (i, to_datetime_tz(s)) equal keys of different time zones are not read from the key     
 
 ===================================================
 r    
@@ -1083,7 +1083,7 @@ PASS
 
 ===================================================
     
-[12-5] (n, s collate utf8_en_ci): case-insensitive equal keys are not read from the key     
+Case 43: (n, s collate utf8_en_ci) case-insensitive equal keys are not read from the key     
 
 ===================================================
 a    
@@ -1107,7 +1107,7 @@ a
 
 ===================================================
     
-[12-6] outer join: expression in the ON condition of the preserved side (during join)     
+Case 44: outer join, expression in the ON condition of the preserved side (during join), same rows as NO_COVERING_IDX     
 
 ===================================================
 x    k    
@@ -1138,7 +1138,7 @@ x    k
 
 ===================================================
     
-[12-7] outer join: expression in the WHERE clause of the null-supplying side (after join)     
+Case 45: outer join, expression in the WHERE clause of the null-supplying side (after join), same rows as NO_COVERING_IDX     
 
 ===================================================
 x    r    
@@ -1167,7 +1167,7 @@ x    r
 
 ===================================================
     
-[12-8] loose index scan under a hash / merge join with the expression projected     
+Case 46: INDEX_LS under a hash join with the expression projected, neither covered nor loose, same rows under a merge join and NO_COVERING_IDX     
 
 ===================================================
 a    r    
@@ -1202,7 +1202,7 @@ a    r
 
 ===================================================
     
-[12-9] single-column function index over two arguments: mod(a, b)     
+Case 47: single-column function index over two arguments, mod(a, b) read from the key     
 
 ===================================================
 r    
@@ -1225,7 +1225,7 @@ r
 
 ===================================================
     
-[12-10] single-column function index over two arguments: left(s, n)     
+Case 48: single-column function index over two arguments, left(s, n) read from the key     
 
 ===================================================
 r    
@@ -1248,7 +1248,7 @@ xy
 
 ===================================================
     
-[12-11] (i, date_format(ts, '%H')) over a TIMESTAMP stored in another session time zone     
+Case 49: (i, date_format(ts, '%H')) over a TIMESTAMP stored in another session time zone is not read from the key     
 
 ===================================================
 0
@@ -1295,7 +1295,7 @@ r
 0
 ===================================================
     
-[12-12] (i, date_format(d, '%W')) read in another session date language     
+Case 50: (i, date_format(d, '%W')) in another session date language is not read from the key     
 
 ===================================================
 0
@@ -1340,7 +1340,7 @@ i
 0
 ===================================================
     
-[13-1] non-covered (i, sqrt(d)) scan: the expression is a key filter while p is read from the heap     
+Case 51: non-covered (i, sqrt(d)) scan, the expression is a key filter while p is read from the heap     
 
 ===================================================
 0
@@ -1393,7 +1393,7 @@ p9
 
 ===================================================
     
-[13-2] (c1, abs(c2), c3) with c4 outside the key: function and plain column key filters     
+Case 52: (c1, abs(c2), c3) not covered (c4 read from the heap), the plain column c3 = -3 a key filter with and without abs(c2) > 1 in the key range     
 
 ===================================================
 0
@@ -1449,7 +1449,7 @@ e
 
 ===================================================
     
-[13-3] key filter of a merged derived table (parenthesized expression)     
+Case 53: key filter of a merged derived table (parenthesized expression)     
 
 ===================================================
 p    
@@ -1484,7 +1484,7 @@ p9
 
 ===================================================
     
-[13-4] key filter next to a raw argument term (d < 5000 stays a data filter)     
+Case 54: key filter next to a raw argument term, d < 5000 stays a data filter     
 
 ===================================================
 p    
@@ -1524,7 +1524,7 @@ p9
 
 ===================================================
     
-[13-5] (i, date_format(d, '%W')) read in another session date language: data filter     
+Case 55: (i, date_format(d, '%W')) in another session date language stays a data filter     
 
 ===================================================
 0
@@ -1561,7 +1561,7 @@ tue
 0
 ===================================================
     
-[13-6] to_datetime_tz and utf8_en_ci results whose equal keys differ: data filter     
+Case 56: to_datetime_tz and utf8_en_ci results whose equal keys differ stay data filters     
 
 ===================================================
 0
@@ -1617,7 +1617,7 @@ lower
 
 ===================================================
     
-[13-7] UPDATE / DELETE / FOR UPDATE keep the expression as a data filter (heap re-evaluation)     
+Case 57: UPDATE, DELETE and FOR UPDATE keep the expression as a data filter (heap re-evaluation)     
 
 ===================================================
 p    
@@ -1672,7 +1672,7 @@ PASS
 
 ===================================================
     
-[14-1] hash / merge join over the whole range of (k, sqrt(d)): heap scan input     
+Case 58: hash and merge join over the whole range of (k, sqrt(d)) take the heap scan input     
 
 ===================================================
 0
@@ -1745,7 +1745,7 @@ PASS
 
 ===================================================
     
-[15-1] (i, ceil(d)): -0 and 0 are equal keys, each row keeps its own result     
+Case 59: (i, ceil(d)) -0 and 0 are equal keys, each row keeps its own result     
 
 ===================================================
 0
@@ -1818,7 +1818,7 @@ neg
 
 ===================================================
     
-[15-2] round, trunc, mod over DOUBLE, ceil over FLOAT, round over MONETARY: not read from the key     
+Case 60: round, trunc, mod over DOUBLE, ceil over FLOAT, round over MONETARY are not read from the key     
 
 ===================================================
 i    r    
@@ -1952,7 +1952,7 @@ PASS
 
 ===================================================
     
-[15-3] results that are -0 only for a -0 argument: ceil over NUMERIC and sqrt over DOUBLE stay covered     
+Case 61: ceil over NUMERIC and sqrt over DOUBLE, -0 only for a -0 argument, are covered, unlike Case 60     
 
 ===================================================
 i    r    

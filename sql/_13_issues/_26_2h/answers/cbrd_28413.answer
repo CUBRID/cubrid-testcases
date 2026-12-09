@@ -1,0 +1,58 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+    
+Case 1: the literal form returns the row of t_outer from the semi join and from the UNION ALL operand; result = 2 rows     
+
+===================================================
+c0    
+1.0     
+1.0     
+
+===================================================
+    
+Case 2: the prepared form with an INTEGER and a DOUBLE value returns the same rows; result = 2 rows     
+
+===================================================
+c0    
+1.0     
+1.0     
+
+===================================================
+    
+Case 3: the prepared form with a DOUBLE and an INTEGER value returns the same rows; result = 2 rows     
+
+===================================================
+c0    
+1.0     
+1.0     
+
+===================================================
+    
+Case 4: the prepared form with a VARCHAR first value that converts to a number returns the same rows; result = 2 rows     
+
+===================================================
+c0    
+1.0     
+1.0     
+
+===================================================
+    
+Case 5: the prepared form with a first value that no row of t_inner holds returns the row of the UNION ALL operand only; result = 1 row     
+
+===================================================
+c0    
+1.0     
+
+===================================================
+0
