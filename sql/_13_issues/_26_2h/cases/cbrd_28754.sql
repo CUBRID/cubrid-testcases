@@ -58,7 +58,7 @@ evaluate 'Case 7: DISTINCT of a COLLATE cast';
 select count (*) from (select distinct s collate utf8_en_ci from t_28754) d;
 
 evaluate 'Case 8: a COLLATE cast as a join key and in a correlated subquery';
-select u.k, count (*) from u_28754 u, t_28754 t where t.s collate utf8_en_ci = u.k collate utf8_en_ci group by u.k order by 1;
+select /*+ use_nl */ u.k, count (*) from u_28754 u, t_28754 t where t.s collate utf8_en_ci = u.k collate utf8_en_ci group by u.k order by 1;
 select /*+ use_hash */ u.k, count (*) from u_28754 u, t_28754 t where t.s collate utf8_en_ci = u.k collate utf8_en_ci group by u.k order by 1;
 select u.k, (select count (*) from t_28754 t where t.s collate utf8_en_ci = u.k collate utf8_en_ci) from u_28754 u order by 1;
 
