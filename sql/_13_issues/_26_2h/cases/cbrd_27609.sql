@@ -11,11 +11,19 @@
  *  into the inserted value. The fix fetches the clock whenever the translation expands
  *  a view as the target of an INSERT, UPDATE, or MERGE.
  *
+ *  The translation did not invert the view column expressions of the ON DUPLICATE KEY
+ *  UPDATE assignments of an INSERT into a view: the client stored the assigned value as
+ *  is, and the server path failed on an assignment to an expression. The fix inverts them
+ *  as it inverts the assignments of an UPDATE.
+ *
  *  A view on a REUSE_OID table is not updatable, so the base tables use DONT_REUSE_OID.
  *  The current time changes from run to run, so the cases store values far below it
  *  (small numbers, dates of 2000 and 2001) or far above it (99999999999, dates of 2037
  *  and 2999) and print the stored rows and the error code of a refusal. A DEFAULT of
- *  SYS_DATETIME is printed as its distance from the current time in hours.
+ *  SYS_DATETIME is printed as its distance from the current time in hours. A value that
+ *  a view column of a clock expression stores is printed as its distance from the
+ *  expected value, divided by ten minutes in integer arithmetic: 0 when it is right, NULL
+ *  or another number when the clock was unset.
  *
  *  Coverage:
  *    Case 1:  INSERT VALUES of rows that satisfy n < UNIX_TIMESTAMP() succeeds
@@ -37,10 +45,12 @@
  *    Case 17: a CHECK OPTION view fills the SYS_DATETIME DEFAULT of a column that it hides
  *    Case 18: a view column of n + UNIX_TIMESTAMP() stores the inverted value on every INSERT path
  *    Case 19: a view column of dt - SYS_DATETIME stores the inverted value on the client path
+ *    Case 20: UPDATE through a NO_MERGE view, which the translation reads as a derived table, checks the clock predicate
+ *    Case 21: the ON DUPLICATE KEY UPDATE assignment to a view column of n + 100 stores the inverted value on every path
  */
 
-drop view if exists v_casc, v_unix, v_sub_next, v_sysdt, v_curd, v_systs, v_utc, v_plain, v_uxarg, v_nochk, v_dflt_chk, v_dflt_no, v_inv_chk, v_inv_no, v_inv_dt;
-drop table if exists t_base, t_src, t_trg, t_dflt, t_inv, t_inv_trg, t_inv_dt;
+drop view if exists v_casc, v_unix, v_sub_next, v_sysdt, v_curd, v_systs, v_utc, v_plain, v_uxarg, v_nochk, v_dflt_chk, v_dflt_no, v_inv_chk, v_inv_no, v_inv_dt, v_nm, v_odku_2, v_odku_chk, v_odku_no;
+drop table if exists t_base, t_src, t_trg, t_dflt, t_inv, t_inv_trg, t_inv_dt, t_nm, t_odku, t_odku_src;
 
 create table t_base (id int, n bigint, d date, dt datetime, ts timestamp) dont_reuse_oid;
 create table t_src (id int, n bigint);
@@ -197,6 +207,8 @@ create view v_inv_chk as select id, n + unix_timestamp() as x from t_inv where i
 create view v_inv_no as select id, n + unix_timestamp() as x from t_inv where id > 0;
 create table t_inv_trg (id int);
 create trigger trg_27609_inv after insert on t_inv_trg execute insert into v_inv_chk (id, x) values (obj.id, 2000000000);
+-- the rows that the UPDATE (9) and the duplicate key arm (10) change
+insert into t_inv values (9, 0), (10, 0);
 
 -- x = 2000000000 stores n = 2000000000 - UNIX_TIMESTAMP(), so n + UNIX_TIMESTAMP() is near 2000000000 when it is read
 evaluate 'Case 18: a view column of n + UNIX_TIMESTAMP() stores the inverted value on every INSERT path';
@@ -206,10 +218,11 @@ insert into v_inv_no (id, x) values (3, 2000000000);
 insert into v_inv_chk (id, x) select 4, 2000000000 from db_root;
 merge into v_inv_chk t using (select 5 as id from db_root) s on (t.id = s.id) when not matched then insert (id, x) values (s.id, 2000000000);
 insert into v_inv_chk (id, x) values (6, 2000000000) on duplicate key update x = 1;
+insert into v_inv_chk (id, x) values (10, 1) on duplicate key update x = 2000000000;
 replace into v_inv_chk (id, x) values (7, 2000000000);
 insert into t_inv_trg values (8);
-update v_inv_chk set x = 2000000000 where id = 3;
-select id, n is null as n_is_null, abs(n + unix_timestamp() - 2000000000) < 3600 as near from t_inv order by id;
+update v_inv_chk set x = 2000000000 where id = 9;
+select id, (n + unix_timestamp() - 2000000000) / 600 as drift_10min from t_inv order by id;
 
 
 create table t_inv_dt (id int, dt datetime) dont_reuse_oid;
@@ -218,10 +231,39 @@ create view v_inv_dt as select id, dt - sys_datetime as x from t_inv_dt where id
 -- x = 1000 stores dt = SYS_DATETIME + 1000 milliseconds
 evaluate 'Case 19: a view column of dt - SYS_DATETIME stores the inverted value on the client path';
 insert into v_inv_dt (id, x) values (1, 1000);
-select id, dt is null as dt_is_null, abs(dt - sys_datetime) < 3600000 as near from t_inv_dt order by id;
+select id, (sys_datetime - dt + 1000) / 600000 as drift_10min from t_inv_dt order by id;
+
+
+create table t_nm (id int, n bigint) dont_reuse_oid;
+create view v_nm as select /*+ no_merge */ id, n from t_nm where n < unix_timestamp() with check option;
+insert into t_nm values (1, 1), (2, 1);
+
+evaluate 'Case 20: UPDATE through a NO_MERGE view, which the translation reads as a derived table, checks the clock predicate';
+update v_nm set n = 5 where id = 1;
+update v_nm set n = 99999999999 where id = 2;
+select id, n from t_nm order by id;
+
+
+create table t_odku (id int primary key, n bigint) dont_reuse_oid;
+create table t_odku_src (id int, v bigint);
+create view v_odku_chk as select id, n + 100 as x from t_odku where id > 0 with check option;
+create view v_odku_no as select id, n + 100 as x from t_odku where id > 0;
+create view v_odku_2 as select id, x * 2 as y from v_odku_no;
+insert into t_odku values (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0);
+insert into t_odku_src values (4, 2000);
+
+-- x = 1000 stores n = 900; the CHECK OPTION view and the hint run on the client, the view without CHECK OPTION on the server
+evaluate 'Case 21: the ON DUPLICATE KEY UPDATE assignment to a view column of n + 100 stores the inverted value on every path';
+insert into v_odku_chk (id, x) values (1, 1) on duplicate key update x = 1000;
+insert into v_odku_no (id, x) values (2, 1) on duplicate key update x = 1000;
+insert /*+ insert_execution_mode(0) */ into v_odku_no (id, x) values (3, 1) on duplicate key update x = 1000;
+insert into v_odku_no (id, x) select id, v from t_odku_src on duplicate key update x = t_odku_src.v + 1;
+insert into v_odku_no (id, x) values (5, 1) on duplicate key update x = x + 50;
+insert into v_odku_2 (id, y) values (6, 1) on duplicate key update y = 3000;
+select id, n from t_odku order by id;
 
 
 drop trigger trg_27609;
 drop trigger trg_27609_inv;
-drop view v_casc, v_unix, v_sub_next, v_sysdt, v_curd, v_systs, v_utc, v_plain, v_uxarg, v_nochk, v_dflt_chk, v_dflt_no, v_inv_chk, v_inv_no, v_inv_dt;
-drop table t_base, t_src, t_trg, t_dflt, t_inv, t_inv_trg, t_inv_dt;
+drop view v_casc, v_unix, v_sub_next, v_sysdt, v_curd, v_systs, v_utc, v_plain, v_uxarg, v_nochk, v_dflt_chk, v_dflt_no, v_inv_chk, v_inv_no, v_inv_dt, v_nm, v_odku_2, v_odku_chk, v_odku_no;
+drop table t_base, t_src, t_trg, t_dflt, t_inv, t_inv_trg, t_inv_dt, t_nm, t_odku, t_odku_src;
