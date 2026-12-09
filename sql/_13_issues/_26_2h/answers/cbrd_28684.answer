@@ -36,7 +36,7 @@ min(x.cv)    max(x.cv)    sum(x.alpha_v+x.beta_v)
 Query plan:
 nl-join (cross join)
     outer: sscan
-               class: x node[?]
+               class: s node[?]
                sargs: term[?]
                cost:  ? card ?
     inner: sscan
@@ -44,7 +44,13 @@ nl-join (cross join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ ORDERED USE_NL */ min(x.current_val), max(x.current_val), sum((serial_next_value(s_alpha, ?))+(serial_next_value(s_beta, ?))) from [_db_serial] x, t_one o where ((x.[name]= ?:?  or x.[name]= ?:? ))
+(select /*+ ORDERED USE_NL */ s.current_val, serial_next_value(s_alpha, ?), serial_next_value(s_beta, ?) from [_db_serial] s, t_one o where ((s.[name]= ?:? ) or (s.[name]= ?:? )))
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select min(x.cv), max(x.cv), sum(x.alpha_v+x.beta_v) from (select /*+ ORDERED USE_NL */ s.current_val as [cv], serial_next_value(s_alpha, ?) as [alpha_v], serial_next_value(s_beta, ?) as [beta_v] from [_db_serial] s, t_one o where ((s.[name]= ?:? ) or (s.[name]= ?:? ))) x (cv, alpha_v, beta_v)
 ===================================================
 name    current_val    
 s_alpha     4     
@@ -60,11 +66,17 @@ min(x.cv)    max(x.cv)    sum(x.alpha_v+x.beta_v)
 
 Query plan:
 sscan
-    class: x node[?]
+    class: s node[?]
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-select min(x.current_val), max(x.current_val), sum((serial_next_value(s_alpha, ?))+(serial_next_value(s_beta, ?))) from [_db_serial] x where ((x.[name]= ?:?  or x.[name]= ?:? ))
+(select s.current_val, serial_next_value(s_alpha, ?), serial_next_value(s_beta, ?) from [_db_serial] s where ((s.[name]= ?:? ) or (s.[name]= ?:? )))
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select min(x.cv), max(x.cv), sum(x.alpha_v+x.beta_v) from (select s.current_val as [cv], serial_next_value(s_alpha, ?) as [alpha_v], serial_next_value(s_beta, ?) as [beta_v] from [_db_serial] s where ((s.[name]= ?:? ) or (s.[name]= ?:? ))) x (cv, alpha_v, beta_v)
 ===================================================
 name    current_val    
 s_alpha     6     
@@ -81,7 +93,7 @@ min(x.cv)    max(x.cv)    sum(x.alpha_v+x.beta_v)
 Query plan:
 nl-join (cross join)
     outer: sscan
-               class: x node[?]
+               class: o node[?]
                cost:  ? card ?
     inner: sscan
                class: s node[?]
@@ -89,7 +101,13 @@ nl-join (cross join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ ORDERED USE_NL */ min(s.current_val), max(s.current_val), sum((serial_next_value(s_alpha, ?))+(serial_next_value(s_beta, ?))) from t_one x, [_db_serial] s where ((s.[name]= ?:?  or s.[name]= ?:? ))
+(select /*+ ORDERED USE_NL */ s.current_val, serial_next_value(s_alpha, ?), serial_next_value(s_beta, ?) from t_one o, [_db_serial] s where ((s.[name]= ?:? ) or (s.[name]= ?:? )))
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select min(x.cv), max(x.cv), sum(x.alpha_v+x.beta_v) from (select /*+ ORDERED USE_NL */ s.current_val as [cv], serial_next_value(s_alpha, ?) as [alpha_v], serial_next_value(s_beta, ?) as [beta_v] from t_one o, [_db_serial] s where ((s.[name]= ?:? ) or (s.[name]= ?:? ))) x (cv, alpha_v, beta_v)
 ===================================================
 name    current_val    
 s_alpha     8     
@@ -105,11 +123,17 @@ min(x.cv)    max(x.cv)
 
 Query plan:
 sscan
-    class: x node[?]
+    class: s node[?]
     sargs: term[?] AND term[?] AND term[?]
     cost:  ? card ?
 Query stmt:
-select min(x.current_val), max(x.current_val) from [_db_serial] x where ((x.[name]= ?:?  or x.[name]= ?:? )) and serial_next_value(s_alpha, ?)>? and serial_next_value(s_beta, ?)>?
+(select s.current_val from [_db_serial] s where ((s.[name]= ?:? ) or (s.[name]= ?:? )) and serial_next_value(s_alpha, ?)>? and serial_next_value(s_beta, ?)>?)
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select min(x.cv), max(x.cv) from (select s.current_val as [cv] from [_db_serial] s where ((s.[name]= ?:? ) or (s.[name]= ?:? )) and serial_next_value(s_alpha, ?)>? and serial_next_value(s_beta, ?)>?) x (cv)
 ===================================================
 name    current_val    
 s_alpha     10     
@@ -129,14 +153,20 @@ sscan
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-(select serial_next_value(s_alpha, ?)+serial_next_value(s_beta, ?) from t_one o where o.k= char_length(x.[name])*?+?)
+(select serial_next_value(s_alpha, ?)+serial_next_value(s_beta, ?) from t_one o where o.k= char_length(s.[name])*?+?)
 Query plan:
 sscan
-    class: x node[?]
+    class: s node[?]
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-select min(x.current_val), max(x.current_val), sum((select serial_next_value(s_alpha, ?)+serial_next_value(s_beta, ?) from t_one o where o.k= char_length(x.[name])*?+?)) from [_db_serial] x where ((x.[name]= ?:?  or x.[name]= ?:? ))
+(select s.current_val, (select serial_next_value(s_alpha, ?)+serial_next_value(s_beta, ?) from t_one o where o.k= char_length(s.[name])*?+?) from [_db_serial] s where ((s.[name]= ?:? ) or (s.[name]= ?:? )))
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select min(x.cv), max(x.cv), sum(x.nv) from (select s.current_val as [cv], (select serial_next_value(s_alpha, ?)+serial_next_value(s_beta, ?) from t_one o where o.k= char_length(s.[name])*?+?) as [nv] from [_db_serial] s where ((s.[name]= ?:? ) or (s.[name]= ?:? ))) x (cv, nv)
 ===================================================
 name    current_val    
 s_alpha     12     
@@ -182,11 +212,17 @@ min(x.cv)    max(x.cv)    sum(x.alpha_v+x.beta_v)
 
 Query plan:
 sscan
-    class: x node[?]
+    class: s node[?]
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-select min(x.current_val), max(x.current_val), sum((serial_next_value(s_alpha, ?))+(serial_next_value(s_beta, ?))) from [_db_serial] x where ((x.[name]= ?:?  or x.[name]= ?:? ))
+(select s.current_val, serial_next_value(s_alpha, ?), serial_next_value(s_beta, ?) from [_db_serial] s where ((s.[name]= ?:? ) or (s.[name]= ?:? )))
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select min(x.cv), max(x.cv), sum(x.alpha_v+x.beta_v) from (select s.current_val as [cv], serial_next_value(s_alpha, ?) as [alpha_v], serial_next_value(s_beta, ?) as [beta_v] from [_db_serial] s where ((s.[name]= ?:? ) or (s.[name]= ?:? ))) x (cv, alpha_v, beta_v)
 ===================================================
 name    current_val    
 s_alpha     16     

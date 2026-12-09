@@ -12,7 +12,7 @@
  *  Which row is read first depends on where the serials lie in _db_serial, which
  *  other test cases share, so each query prints min and max of current_val and the
  *  sum of the values NEXT_VALUE returned over its rows. Each NEXT_VALUE column is
- *  referenced once: the derived table is merged and a second reference bumps again.
+ *  referenced once, and the derived table is not merged, so each row bumps each serial once.
  *  The pre-fix build prints equal min and max of current_val when the two rows
  *  share a page. No hint or parameter runs the old path, so the values are literal.
  *  After each case a plain scan prints both rows, so every case bumps each serial twice.
