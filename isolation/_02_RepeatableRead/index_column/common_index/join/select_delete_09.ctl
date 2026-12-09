@@ -35,9 +35,7 @@ C1: INSERT INTO tb2 VALUES(1,'stu'),(2,'vwx'),(3,'yzab'),(4,'abc'),(5,'def'),(6,
 C1: commit work;
 
 /* test case */
-/* Revised for CBRD-28627 since the scan keeps its heap page during sleep and the other client DML waits for it
-   sleep now runs in a correlated subquery so the scan releases the page for each row as before */
-C1: SELECT *,(select sleep(1) from db_root where coalesce(a.id, b.id, 0) is not null) FROM tb1 a RIGHT JOIN tb2 b ON a.id = b.id WHERE a.id >3 and b.id <7 ;
+C1: SELECT *,sleep(1) FROM tb1 a RIGHT JOIN tb2 b ON a.id = b.id WHERE a.id >3 and b.id <7 ;
 C2: DELETE a,b FROM tb1 a RIGHT JOIN tb2 b ON a.id = b.id WHERE b.id >= 4;
 /* expect: no transactions need to wait */
 MC: wait until C2 ready;
@@ -46,19 +44,19 @@ MC: sleep 2;
 C2: select * from tb1 order by id;
 C2: select * from tb2 order by id;
 MC: wait until C2 ready;
-C1: SELECT *,(select sleep(1) from db_root where coalesce(a.id, b.id, 0) is not null) FROM tb1 a RIGHT JOIN tb2 b ON a.id = b.id WHERE a.id >3 and b.id <7 ;
+C1: SELECT *,sleep(1) FROM tb1 a RIGHT JOIN tb2 b ON a.id = b.id WHERE a.id >3 and b.id <7 ;
 C2: rollback;
 MC: sleep 1;
 
 /* commit */
-C1: SELECT *,(select sleep(1) from db_root where coalesce(a.id, b.id, 0) is not null) FROM tb1 a RIGHT JOIN tb2 b ON a.id = b.id WHERE a.id >3 and b.id <7 ;
+C1: SELECT *,sleep(1) FROM tb1 a RIGHT JOIN tb2 b ON a.id = b.id WHERE a.id >3 and b.id <7 ;
 C2: DELETE a,b FROM tb1 a RIGHT JOIN tb2 b ON a.id = b.id WHERE b.id >= 4;
 /* expect: no transactions need to wait */
 MC: wait until C2 ready;
 /* expect: C2 - tb1 id = 4,5 is deleted, tb2 id = 4,5,6,7,8 is deleted */
 C2: select * from tb1 order by id;
 MC: wait until C2 ready;
-C1: SELECT *,(select sleep(1) from db_root where coalesce(a.id, b.id, 0) is not null) FROM tb1 a RIGHT JOIN tb2 b ON a.id = b.id WHERE a.id >3 and b.id <7 ;
+C1: SELECT *,sleep(1) FROM tb1 a RIGHT JOIN tb2 b ON a.id = b.id WHERE a.id >3 and b.id <7 ;
 C2: select * from tb2 order by id;
 C2: commit;
 MC: wait until C2 ready;
