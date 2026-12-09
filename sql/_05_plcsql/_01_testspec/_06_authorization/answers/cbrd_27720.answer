@@ -428,7 +428,7 @@ U1     U2     FUNCTION     sp3     U1     EXECUTE
 
 ===================================================
     
-Case 11: a replace in a transaction; privilege kept before it ends, v9 again after ROLLBACK, the new one after COMMIT     
+Case 11: a replace in a transaction; privilege kept before it ends, v9 again after ROLLBACK and u2 can call it, the new one after COMMIT     
 
 ===================================================
 0
@@ -469,6 +469,18 @@ DBA     U2     FUNCTION     sp1     DBA     EXECUTE
 ===================================================
 sp1()    
 v9     
+
+===================================================
+    
+null     
+
+===================================================
+dba.sp1()    
+v9     
+
+===================================================
+    
+null     
 
 ===================================================
 0

@@ -165,7 +165,7 @@ select owner.name, sp_type, arg_count from _db_stored_procedure where sp_name = 
 select grantor_name, grantee_name, object_type, object_name, owner_name, auth_type from db_auth where object_name = 'sp3' order by grantee_name;
 
 
-evaluate 'Case 11: a replace in a transaction; privilege kept before it ends, v9 again after ROLLBACK, the new one after COMMIT';
+evaluate 'Case 11: a replace in a transaction; privilege kept before it ends, v9 again after ROLLBACK and u2 can call it, the new one after COMMIT';
 -- u2 lost its privilege in Case 9, so this grant gives the case a second row of its own to keep
 grant execute on procedure sp1 to u2;
 -- CTP commits each statement by default, so the replace can be rolled back only between the two control lines below
@@ -180,6 +180,9 @@ select count(*) from _db_stored_procedure_args where sp_of.sp_name = 'sp1';
 select count(*) from _db_stored_procedure_code c, _db_stored_procedure p where p.sp_name = 'sp1' and c.name = p.target_class;
 select grantor_name, grantee_name, object_type, object_name, owner_name, auth_type from db_auth where object_name = 'sp1' order by grantee_name;
 select sp1();
+call login('u2','') on class db_user;
+select dba.sp1();
+call login('dba','') on class db_user;
 create or replace function sp1(k int) return varchar as begin return 'v11 committed ' || k; end;
 commit;
 autocommit on;
