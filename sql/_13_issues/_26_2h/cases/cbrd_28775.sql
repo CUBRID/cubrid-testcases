@@ -103,7 +103,7 @@ insert into t_28775_1 values (cast (chr (10) || lpad ('38', 4, '0') || repeat ('
 insert into t_28775_1 values (cast (' ' || lpad ('39', 4, '0') || repeat ('x', 200) as varchar(2000) collate utf8_bin));
 insert into t_28775_1 values (cast (chr (10) || lpad ('39', 4, '0') || repeat ('x', 200) as varchar(2000) collate utf8_bin));
 
--- Case 1: 80, then 40 and 40, then 80
+evaluate 'Case 1: utf8_bin - 80 rows, 40 and 40 by the index, 80 keys found';
 select count (*) from t_28775_1;
 select count (*) from (select /*+ recompile */ c from t_28775_1 use index (i_t_28775_1) where c like ' %') x;
 select count (*) from (select /*+ recompile */ c from t_28775_1 use index (i_t_28775_1) where c like chr (10) || '%') x;
@@ -194,7 +194,7 @@ insert into t_28775_2 values (cast (chr (10) || lpad ('38', 4, '0') || repeat ('
 insert into t_28775_2 values (cast (' ' || lpad ('39', 4, '0') || repeat ('x', 200) as varchar(2000) collate utf8_en_cs));
 insert into t_28775_2 values (cast (chr (10) || lpad ('39', 4, '0') || repeat ('x', 200) as varchar(2000) collate utf8_en_cs));
 
--- Case 2: 80, then 40 and 40, then 80
+evaluate 'Case 2: utf8_en_cs - 80 rows, 40 and 40 by the index, 80 keys found';
 select count (*) from t_28775_2;
 select count (*) from (select /*+ recompile */ c from t_28775_2 use index (i_t_28775_2) where c like ' %') x;
 select count (*) from (select /*+ recompile */ c from t_28775_2 use index (i_t_28775_2) where c like chr (10) || '%') x;
@@ -285,7 +285,7 @@ insert into t_28775_3 values (cast (chr (10) || lpad ('38', 4, '0') || repeat ('
 insert into t_28775_3 values (cast (' ' || lpad ('39', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
 insert into t_28775_3 values (cast (chr (10) || lpad ('39', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
 
--- Case 3: 80, then 40 and 40, then 80
+evaluate 'Case 3: iso88591_bin - 80 rows, 40 and 40 by the index, 80 keys found';
 select count (*) from t_28775_3;
 select count (*) from (select /*+ recompile */ c from t_28775_3 use index (i_t_28775_3) where c like ' %') x;
 select count (*) from (select /*+ recompile */ c from t_28775_3 use index (i_t_28775_3) where c like chr (10) || '%') x;
@@ -376,7 +376,7 @@ insert into t_28775_4 values (cast (chr (10) || lpad ('38', 4, '0') || repeat ('
 insert into t_28775_4 values (cast (' ' || lpad ('39', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_en_ci));
 insert into t_28775_4 values (cast (chr (10) || lpad ('39', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_en_ci));
 
--- Case 4: 80, then 40 and 40, then 80
+evaluate 'Case 4: iso88591_en_ci - 80 rows, 40 and 40 by the index, 80 keys found';
 select count (*) from t_28775_4;
 select count (*) from (select /*+ recompile */ c from t_28775_4 use index (i_t_28775_4) where c like ' %') x;
 select count (*) from (select /*+ recompile */ c from t_28775_4 use index (i_t_28775_4) where c like chr (10) || '%') x;
@@ -467,7 +467,7 @@ insert into t_28775_5 values (cast (chr (10) || lpad ('38', 4, '0') || repeat ('
 insert into t_28775_5 values (cast (' ' || lpad ('39', 4, '0') || repeat ('x', 200) as varchar(2000) collate utf8_bin));
 insert into t_28775_5 values (cast (chr (10) || lpad ('39', 4, '0') || repeat ('x', 200) as varchar(2000) collate utf8_bin));
 
--- Case 5: 80, then 40 and 40, then 80
+evaluate 'Case 5: utf8_bin, a descending index - 80 rows, 40 and 40 by the index, 80 keys found';
 select count (*) from t_28775_5;
 select count (*) from (select /*+ recompile */ c from t_28775_5 use index (i_t_28775_5) where c like ' %') x;
 select count (*) from (select /*+ recompile */ c from t_28775_5 use index (i_t_28775_5) where c like chr (10) || '%') x;
