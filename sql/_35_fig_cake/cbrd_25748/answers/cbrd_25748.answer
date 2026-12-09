@@ -298,11 +298,11 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.sales_tbl)
 
-  rewritten query: (select [dba.fn_string]([dba.sales_tbl].[name]), [dba.sales_tbl].sales_amount from [dba.sales_tbl] [dba.sales_tbl] order by ?)
+  rewritten query: (select [dba.fn_string]([dba.sales_tbl].[name]), [dba.sales_tbl].sales_amount from [dba.sales_tbl] [dba.sales_tbl] order by ? for orderby_num()<=?)
 
   TABLE SCAN (iv)
 
-  rewritten query: select iv.fname, iv.sales_amount from (select [dba.fn_string]([dba.sales_tbl].[name]), [dba.sales_tbl].sales_amount from [dba.sales_tbl] [dba.sales_tbl] order by ?) iv (fname, sales_amount) where (inst_num()<=?)
+  rewritten query: select iv.fname, iv.sales_amount from (select [dba.fn_string]([dba.sales_tbl].[name]), [dba.sales_tbl].sales_amount from [dba.sales_tbl] [dba.sales_tbl] order by ? for orderby_num()<=?) iv (fname, sales_amount) where (inst_num()<=?)
 
 
 Trace Statistics:
@@ -313,7 +313,7 @@ Trace Statistics:
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
         SCAN (table: dba.sales_tbl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        ORDERBY (time: ?, topnsort: true)
      
 
 ===================================================

@@ -939,16 +939,16 @@ Query Plan:
   SORT (distinct)
     TABLE SCAN (dba.px_rn)
 
-  rewritten query: (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ?)
+  rewritten query: (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ? for orderby_num()<= ?:? )
 
   TABLE SCAN (x)
 
-  rewritten query: (select /*+ NO_MERGE */ rownum, x.val, x.id from (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ?) x (val, id, pad) where (rownum<= ?:? ))
+  rewritten query: (select /*+ NO_MERGE */ rownum, x.val, x.id from (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ? for orderby_num()<= ?:? ) x (val, id, pad) where (rownum<= ?:? ))
 
   SORT (order by)
     TABLE SCAN (y)
 
-  rewritten query: select y.rn, y.val, y.id from (select /*+ NO_MERGE */ rownum as [rn], x.val, x.id from (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ?) x (val, id, pad) where (rownum<= ?:? )) y (rn, val, id) order by ?
+  rewritten query: select y.rn, y.val, y.id from (select /*+ NO_MERGE */ rownum as [rn], x.val, x.id from (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ? for orderby_num()<= ?:? ) x (val, id, pad) where (rownum<= ?:? )) y (rn, val, id) order by ?
 
 
 Trace Statistics:
