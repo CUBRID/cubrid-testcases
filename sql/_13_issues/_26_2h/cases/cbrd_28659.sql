@@ -18,6 +18,9 @@
  *    Case 2: the parameter on, k = 4000, 1 and 4000 again - the statement is planned again for each value
  *    Case 3: the default setting again, a new PREPARE, k = 1 - the table scan of Case 1, not the index scan
  *            Case 2 left
+ *    Case 4: a statement prepared with the default setting and executed after the parameter is turned on - it
+ *            is not planned again by its value (its plan cache key is the one of the default setting), and a
+ *            new PREPARE with the default setting takes the table scan
  */
 
 drop table if exists t_28659;
@@ -48,6 +51,20 @@ show trace;
 deallocate prepare s;
 
 evaluate 'Case 3: the default setting again, a new PREPARE, k = 1 - 16200 by a table scan';
+set system parameters 'plan_cache_bind_sensitivity=no';
+prepare s from 'select /*+ no_parallel_scan */ count (*) from t_28659 where k = ? and pad like ''%x%''';
+execute s using 1;
+show trace;
+deallocate prepare s;
+
+evaluate 'Case 4: a statement prepared before the parameter is turned on - k = 4000 keeps the table scan, and so does k = 1 of a new PREPARE with the default setting';
+prepare s from 'select /*+ no_parallel_scan */ count (*) from t_28659 where k = ? and pad like ''%x%''';
+execute s using 1;
+show trace;
+set system parameters 'plan_cache_bind_sensitivity=yes';
+execute s using 4000;
+show trace;
+deallocate prepare s;
 set system parameters 'plan_cache_bind_sensitivity=no';
 prepare s from 'select /*+ no_parallel_scan */ count (*) from t_28659 where k = ? and pad like ''%x%''';
 execute s using 1;
