@@ -23,6 +23,9 @@
  *    Case 10: WITH INCREMENT FOR in INSERT ... SELECT is a syntax error and changes nothing
  *    Case 11: a user with SELECT and UPDATE only on a view increments through the view, as UPDATE of the view does
  *    Case 12: INCR of a derived table column is refused on its base table
+ *    Case 13: with UPDATE on t_pref, the path expression of Case 6 and the derived table of Case 12 increment
+ *    Case 14: an INCR in the first operand of UNION ALL, through an alias named as another class, increments
+ *             the class of its own spec, and is refused on a class with only SELECT
  */
 
 --+ holdcas on;
@@ -150,6 +153,24 @@ call login('u_cc', '') on class db_user;
 select incr (x.hits) from (select * from dba.t_pref) x where x.id = 1;
 call login('dba', '') on class db_user;
 select id, hits from t_pref order by id;
+
+evaluate 'Case 13: with UPDATE on t_pref, INCR of l.pref.hits and of the derived table column x.hits; result = 100 and 101 returned, hits becomes 102';
+grant update on t_pref to u_cc;
+call login('u_cc', '') on class db_user;
+select incr (l.pref.hits) from dba.t_link l where l.id = 1;
+select incr (x.hits) from (select * from dba.t_pref) x where x.id = 1;
+call login('dba', '') on class db_user;
+select id, hits from t_pref order by id;
+
+-- u_cc has UPDATE on t_hit (Case 7) and t_pref (Case 13), and only SELECT on t_link
+evaluate 'Case 14: INCR through the alias t_pref over t_hit, then through the alias t_hit over t_link, in the first operand of UNION ALL; result = t_hit hits becomes 13 and t_pref unchanged, then refused on t_link';
+call login('u_cc', '') on class db_user;
+select incr (t_pref.hits) from dba.t_hit t_pref where t_pref.id = 1 union all select 0 from db_root;
+select incr (t_hit.id) from dba.t_link t_hit where t_hit.id = 1 union all select 0 from db_root;
+call login('dba', '') on class db_user;
+select id, hits from t_hit order by id;
+select id, hits from t_pref order by id;
+select id from t_link order by id;
 
 drop table t_hit, t_link, t_sink;
 drop view v_pref, v_vonly;
