@@ -13,17 +13,22 @@
  *      previsit table, not in the package scope (level 2).
  *      Fix: DEFAULT expressions are converted in the visit. The previsit only records whether
  *      there is a default.
+ *    - A routine in a package specification takes the DEFAULT rules of a standalone routine
+ *      (CBRD-27526), which refuse a function call in a DEFAULT, so the DEFAULTs with qualified
+ *      calls are checked in the private routines of the body.
  *  Each value is returned by a stored function t63w that calls the routine of the case.
  *
  *  Coverage:
  *    Case 1: pk63.f() in a local function                      -> calls the package member, not the local one
  *    Case 2: pk63.p in a local procedure                       -> calls the package member, not the local one
  *    Case 3: dba.fr63(0) in a local function of the SP         -> calls the SP, not the local one
- *    Case 4: DEFAULT pk63.g() in the spec and the body, call omitting it -> the default is used
+ *    Case 4: DEFAULT pk63.g() in a private body member, call omitting it -> the default is used
  *    Case 5: DEFAULT pk63.pv() calling a private body member   -> the default is used
- *    Case 6: DEFAULT pk63.later() calling a member declared later -> the default is used
+ *    Case 6: DEFAULT pk63.later() in a private body member, calling a member defined later in
+ *            the body -> the default is used
  *    Case 7: package initializer calls package routines (before the fix a Java compile error) -> runs
  *    Case 8: a local routine parameter without a default after one with a default -> s095
+ *    Case 9: DEFAULT pk63r.g() in the specification -> refused, as for a standalone routine
  */
 
 --+ server-message on
@@ -34,8 +39,6 @@ create or replace package pk63 as
 function f return varchar;
 procedure p (r out varchar);
 function g return int;
-function d1 (a int default pk63.g()) return int;
-function d3 (a int default pk63.later()) return int;
 function later return int;
 function q1 return varchar;
 function q2 return varchar;
@@ -95,7 +98,7 @@ evaluate 'Case 3: dba.fr63(0) in a local function of the SP -> top';
 create or replace function t63w return varchar as begin return fr63(1); end;
 select t63w() from dual;
 
-evaluate 'Case 4: default pk63.g() omitted -> 14';
+evaluate 'Case 4: default pk63.g() (body private) omitted -> 14';
 create or replace function t63w return varchar as begin return pk63.k1(); end;
 select t63w() from dual;
 
@@ -103,7 +106,7 @@ evaluate 'Case 5: default pk63.pv() (body private) omitted -> 15';
 create or replace function t63w return varchar as begin return pk63.k2(); end;
 select t63w() from dual;
 
-evaluate 'Case 6: default pk63.later() (declared after) omitted -> 16';
+evaluate 'Case 6: default pk63.later() (body private, defined after) omitted -> 16';
 create or replace function t63w return varchar as begin return pk63.k3(); end;
 select t63w() from dual;
 
@@ -116,8 +119,15 @@ create or replace function t63b return int as
 function l (a int default 1, b int) return int as begin return a + b; end;
 begin return l(1, 2); end;
 
+evaluate 'Case 9: default pk63r.g() in the specification -> the function can not be used in DEFAULT clause';
+create or replace package pk63r as
+function g return int;
+function d1 (a int default pk63r.g()) return int;
+end;
+
 
 drop function t63w, fr63;
 drop package pk63;
+drop package if exists pk63r;
 
 --+ server-message off

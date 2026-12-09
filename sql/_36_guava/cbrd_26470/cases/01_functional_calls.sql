@@ -3,8 +3,8 @@
  *  kept in the code catalogs (_db_stored_procedure_code / _db_package_code).
  *
  *  A PL/CSQL routine now calls another stored procedure or a package routine directly instead
- *  of going through SQL. Package routines cannot be called from SQL, so their results are seen
- *  through standalone wrapper functions.
+ *  of going through SQL. The results of package routines are seen through standalone wrapper
+ *  functions, which call them directly.
  *
  *  The compile_id of a routine lives in its code row and is reached through the code reference
  *  of the owning row. It must be set when the routine is created and must change whenever the

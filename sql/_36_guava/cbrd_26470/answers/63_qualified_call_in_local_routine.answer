@@ -51,7 +51,7 @@ top
 
 ===================================================
     
-Case 4: default pk63.g() omitted -> 14     
+Case 4: default pk63.g() (body private) omitted -> 14     
 
 
 ===================================================
@@ -77,7 +77,7 @@ t63w()
 
 ===================================================
     
-Case 6: default pk63.later() (declared after) omitted -> 16     
+Case 6: default pk63.later() (body private, defined after) omitted -> 16     
 
 
 ===================================================
@@ -109,6 +109,18 @@ Case 8: local routine parameter without a default after one with a default -> pa
 ===================================================
 Error:-1360
 Stored procedure compile error: parameter B must have a default value because its predecessor has one
+
+===================================================
+    
+Case 9: default pk63r.g() in the specification -> the function can not be used in DEFAULT clause     
+
+
+===================================================
+Error:-1432
+Package compile error: the DEFAULT of the parameter a of d1: 'pk63r.g()' function can not be used in DEFAULT clause.
+
+===================================================
+0
 
 ===================================================
 0

@@ -10,10 +10,14 @@
  *  "cannot find symbol ... Method" ("Unable to compile the source"). Now getAuthCheckedDecl ()
  *  adds the import when it emits the Method field.
  *
+ *  A routine in a package specification takes the DEFAULT rules of a standalone routine
+ *  (CBRD-27526), which refuse a function call in a DEFAULT, so the DEFAULT that calls g32 is
+ *  checked in the routines of the body and in the local routines.
+ *
  *  g32 () = 5.
  *
  *  Coverage:
- *    Case 1: public package function f (a int := g32 ()), called with all arguments f (3), the default is not evaluated
+ *    Case 1: public package function f (a int := g32 ()) is refused, as a standalone function with the default is
  *    Case 2: private package function h (a int := g32 ()), called with all arguments, the default is not evaluated
  *    Case 3: local function lf (a int := g32 ()) in a standalone function, all arguments, the default is not evaluated
  *    Case 4: local procedure lp (a int := g32 ()) in a standalone function, all arguments, the default is not evaluated
@@ -27,11 +31,9 @@ drop package if exists pk32b;
 create or replace function g32 return int as begin return 5; end;
 
 
-evaluate 'Case 1: public member in the spec with a default calling g32, called with all arguments: 3';
+evaluate 'Case 1: public member in the spec with a default calling g32 is refused, as a standalone function';
 create or replace package pk32a as function f (a int := g32 ()) return int; end;
-create or replace package body pk32a as function f (a int := g32 ()) return int as begin return a; end; end;
-create or replace function w32a return int as begin return pk32a.f (3); end;
-select w32a () from dual;
+create or replace function sf32 (a int := g32 ()) return int as begin return a; end;
 
 
 evaluate 'Case 2: private member in the body with a default calling g32, called with all arguments: 4';
@@ -55,8 +57,8 @@ evaluate 'Case 5: local function, default omitted (regression): 5';
 create or replace function ld32 return int as function lf (a int := g32 ()) return int as begin return a; end; begin return lf (); end;
 select ld32 () from dual;
 
-drop function w32a, w32b, lh32, lph32, ld32;
-drop package pk32a;
+drop function w32b, lh32, lph32, ld32;
+drop package if exists pk32a;
 drop package pk32b;
 drop function g32;
 

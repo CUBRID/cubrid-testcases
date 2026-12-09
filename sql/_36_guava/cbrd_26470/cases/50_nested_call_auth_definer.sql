@@ -22,8 +22,8 @@
  *    Case 4:  c3 granted back to u50b and revoked from u50low: u50a.a1 (2) succeeds again
  *    Case 5:  Case 1 with a package member (u50c.pkg50.pc): u50a.a1p (2) succeeds
  *    Case 6:  Case 2 with GRANT/REVOKE ON PACKAGE: EXECUTE authorization failure
- *    Case 7:  Case 3 with the package: the member is called from a function of u50low, since a
- *             package member cannot be called from SQL, and succeeds
+ *    Case 7:  Case 3 with the package: the member is called directly from a function of u50low,
+ *             and succeeds
  *    Case 8:  Case 4 with the package: u50a.a1p (2) succeeds again
  *    Case 9:  u50low: u50a.a1m () (a1m -direct-> u50b.b2m -SQL-> u50c.c3m -direct-> u50a.d1,
  *             each reads a table that only its owner can read) succeeds

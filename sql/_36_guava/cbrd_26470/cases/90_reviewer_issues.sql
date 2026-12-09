@@ -1,6 +1,6 @@
 /**
  *  This test case verifies CBRD-26470 (PR #7819): the issues reported by the reviewers
- *  (kangmin5505: K1, K3-K9, childyouth: C1-C6) on the PR. The reproductions are taken from the PR
+ *  (kangmin5505: K1-K9, childyouth: C1-C6) on the PR. The reproductions are taken from the PR
  *  comments, with object names suffixed by 90.
  *
  *  Coverage:
@@ -28,6 +28,7 @@
  *    Case 13: K3  as u90 with EXECUTE on dba.peek90: SQL call and direct call give the same value
  *                 (the direct call runs with the rights of the callee)
  *    Case 14: C2  joined identifier longer than 255 bytes -> an error, no crash
+ *    Case 15: K2  SQL statement in a package procedure called by CALL -> one row inserted
  */
 
 --+ server-message on
@@ -38,6 +39,8 @@ drop package if exists badini90;
 drop package if exists pk90_in;
 drop package body if exists pk90_in;
 drop package if exists pk90_sc;
+drop package if exists pg90;
+drop table if exists t90_7819;
 drop table if exists t90_sec;
 drop table if exists t90_row;
 drop serial if exists s90_f4;
@@ -191,6 +194,16 @@ BEGIN
 END;
 
 
+evaluate 'Case 15: K2 SQL statement in a package procedure called by CALL; result = 1';
+CREATE TABLE t90_7819(a INT);
+CREATE OR REPLACE PACKAGE pg90 AS PROCEDURE q; END;
+CREATE OR REPLACE PACKAGE BODY pg90 AS
+  PROCEDURE q IS BEGIN INSERT INTO t90_7819 VALUES (1); END;
+END;
+CALL pg90.q();
+SELECT COUNT(*) FROM t90_7819;
+
+
 call login('dba', '') on class db_user;
 drop function u90.wrap90;
 drop function a90, a90_7, alone90_bad, b90, ca90, call90_badini, ef90, ef90_direct, explicit90_date, getcfg90, omit90_date, peek90, rd90, realf90, tf90, tf90_direct;
@@ -201,6 +214,8 @@ drop package if exists badini90;
 drop package if exists pk90_in;
 drop package body if exists pk90_in;
 drop package if exists pk90_sc;
+drop package if exists pg90;
+drop table if exists t90_7819;
 drop table if exists t90_sec;
 drop table if exists t90_row;
 drop serial if exists s90_f4;
