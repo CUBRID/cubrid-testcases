@@ -76,8 +76,8 @@ banana     80     2
 cherry     40     5     
 
 ===================================================
-min(s collate utf8_en_ci)    max(s collate utf8_en_ci)    count(s collate utf8_en_ci)    
-APPLE     Cherry     200     
+lower(min(s collate utf8_en_ci))    lower(max(s collate utf8_en_ci))    count(s collate utf8_en_ci)    
+apple     cherry     200     
 
 ===================================================
     
@@ -135,6 +135,36 @@ cd         80
 ===================================================
 count(*)    
 40     
+
+===================================================
+    
+Case 11: a COLLATE cast over a CAST, where the borrowed string is the result of the node below     
+
+===================================================
+count(*)    
+80     
+
+===================================================
+lower(( cast(s as char(8))) collate utf8_en_ci)    count(*)    
+null     40     
+apple        80     
+banana       80     
+cherry       40     
+
+===================================================
+id    ( cast(id as varchar(10))) collate utf8_en_ci    
+1     1     
+10     10     
+11     11     
+12     12     
+2     2     
+3     3     
+4     4     
+5     5     
+6     6     
+7     7     
+8     8     
+9     9     
 
 ===================================================
 0

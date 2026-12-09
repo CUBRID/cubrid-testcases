@@ -18,6 +18,7 @@
  *    Case 8:  a COLLATE cast as a join key and in a correlated subquery
  *    Case 9:  a COLLATE cast of strings long enough to be stored compressed
  *    Case 10: a COLLATE cast of CHAR and of NULL
+ *    Case 11: a COLLATE cast over a CAST, where the borrowed string is the result of the node below
  */
 drop table if exists t_28754, u_28754;
 
@@ -51,7 +52,7 @@ select id, s collate utf8_en_ci from t_28754 where id <= 12 order by s collate u
 
 evaluate 'Case 6: a COLLATE cast as a group key, with MIN and MAX of a COLLATE cast';
 select lower (s collate utf8_en_ci), count (*), min (id) from t_28754 group by s collate utf8_en_ci order by 1;
-select min (s collate utf8_en_ci), max (s collate utf8_en_ci), count (s collate utf8_en_ci) from t_28754;
+select lower (min (s collate utf8_en_ci)), lower (max (s collate utf8_en_ci)), count (s collate utf8_en_ci) from t_28754;
 
 evaluate 'Case 7: DISTINCT of a COLLATE cast';
 select count (*) from (select distinct s collate utf8_en_ci from t_28754) d;
@@ -68,5 +69,10 @@ select lower (substr (l collate utf8_en_ci, 895, 7)), count (*) from t_28754 gro
 evaluate 'Case 10: a COLLATE cast of CHAR and of NULL';
 select lower (c collate utf8_en_ci), count (*) from t_28754 group by c collate utf8_en_ci order by 1;
 select count (*) from t_28754 where s collate utf8_en_ci is null;
+
+evaluate 'Case 11: a COLLATE cast over a CAST, where the borrowed string is the result of the node below';
+select count (*) from t_28754 where cast (mod (id, 3) as varchar (10)) collate utf8_en_ci = '1';
+select lower (cast (s as char (8)) collate utf8_en_ci), count (*) from t_28754 group by cast (s as char (8)) collate utf8_en_ci order by 1;
+select id, cast (id as varchar (10)) collate utf8_en_ci from t_28754 where id <= 12 order by cast (id as varchar (10)) collate utf8_en_ci, id;
 
 drop table t_28754, u_28754;
