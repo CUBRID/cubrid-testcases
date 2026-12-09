@@ -1,12 +1,12 @@
 /**
  *  This test case verifies CBRD-28740: when the HAVING predicate of a GROUP BY ... WITH ROLLUP group failed, the sort
- *  of the group by went on and loaded the next group's partial hash aggregate over the ROLLUP accumulators that still
- *  held the failed group's values, so the string of a MIN or MAX accumulator was lost
+ *  of the group by went on and loaded the partial hash aggregate of the next group over the ROLLUP accumulators that still
+ *  held the values of the failed group, so the string of a MIN or MAX accumulator was lost
  *
  *  A debug server stopped at the end of the request on the resource tracker (one string copy of mr_setval_string ()
  *  left), and a release server leaked that string. The statement itself fails with the error of the HAVING predicate
  *  before and after the fix; with the fix the server stays up and the statements that follow run.
- *  The join makes every group hold more than one row, so the groups come from the hash aggregation's partial list.
+ *  The join makes every group hold more than one row, so the groups come from the partial list of the hash aggregation.
  *
  *  Coverage:
  *    Case 1: MIN of a string under ROLLUP, HAVING fails with an overflow
