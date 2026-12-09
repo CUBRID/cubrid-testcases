@@ -19,10 +19,10 @@ id    bit_length(b)
 
 ===================================================
     
-Case 2: a table one byte over the limit is rejected; result = -1428 and no table     
+Case 2: a table one byte over the limit is rejected; result = -1433 and no table     
 
 ===================================================
-Error:-1428
+Error:-1433
 ===================================================
 count(*)    
 0     
@@ -43,24 +43,24 @@ id    v
 
 ===================================================
     
-Case 4: a table with a variable column one byte over the limit is rejected; result = -1428 and no table     
+Case 4: a table with a variable column one byte over the limit is rejected; result = -1433 and no table     
 
 ===================================================
-Error:-1428
+Error:-1433
 ===================================================
 count(*)    
 0     
 
 ===================================================
     
-Case 5: ADD COLUMN over the limit on a table with a row is rejected and the schema and the row stay unchanged and updatable; result = -1428     
+Case 5: ADD COLUMN over the limit on a table with a row is rejected and the schema and the row stay unchanged and updatable; result = -1433     
 
 ===================================================
 0
 ===================================================
 1
 ===================================================
-Error:-1428
+Error:-1433
 ===================================================
 TABLE    CREATE TABLE    
 dba.t_photo     CREATE TABLE [t_photo] ([id] INTEGER, [view_count] INTEGER, [image] BIT(120000)) REUSE_OID, COLLATE utf8_bin     
@@ -85,14 +85,14 @@ id    view_count    thumbnail
 
 ===================================================
     
-Case 7: MODIFY and CHANGE over the limit on an empty table are rejected and the schema does not change; result = -1428 twice     
+Case 7: MODIFY and CHANGE over the limit on an empty table are rejected and the schema does not change; result = -1433 twice     
 
 ===================================================
 0
 ===================================================
-Error:-1428
+Error:-1433
 ===================================================
-Error:-1428
+Error:-1433
 ===================================================
 TABLE    CREATE TABLE    
 dba.t_m     CREATE TABLE [t_m] ([id] INTEGER, [b] BIT(8)) REUSE_OID, COLLATE utf8_bin     
@@ -111,26 +111,26 @@ id
 
 ===================================================
     
-Case 9: CREATE UNDER whose subclass would be over the limit is rejected; result = -1428 and no table     
+Case 9: CREATE UNDER whose subclass would be over the limit is rejected; result = -1433 and no table     
 
 ===================================================
 0
 ===================================================
-Error:-1428
+Error:-1433
 ===================================================
 count(*)    
 0     
 
 ===================================================
     
-Case 10: ADD COLUMN on a superclass that pushes only its subclass over the limit is rejected for both; result = -1428     
+Case 10: ADD COLUMN on a superclass that pushes only its subclass over the limit is rejected for both; result = -1433     
 
 ===================================================
 0
 ===================================================
 0
 ===================================================
-Error:-1428
+Error:-1433
 ===================================================
 TABLE    CREATE TABLE    
 dba.t_p2     CREATE TABLE [t_p2] ([a] BIT(80000)) REUSE_OID, COLLATE utf8_bin     
@@ -153,10 +153,10 @@ id
 
 ===================================================
     
-Case 12: CREATE AS SELECT over the limit is rejected; result = -1428 and no table     
+Case 12: CREATE AS SELECT over the limit is rejected; result = -1433 and no table     
 
 ===================================================
-Error:-1428
+Error:-1433
 ===================================================
 count(*)    
 0     
