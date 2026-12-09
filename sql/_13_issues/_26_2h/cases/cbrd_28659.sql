@@ -30,13 +30,13 @@ update statistics on t_28659 with fullscan;
 
 set trace on;
 
--- Case 1: 16200, a table scan
+evaluate 'Case 1: the default setting, k = 1 - 16200 by a table scan';
 prepare s from 'select /*+ no_parallel_scan */ count (*) from t_28659 where k = ? and pad like ''%x%''';
 execute s using 1;
 show trace;
 deallocate prepare s;
 
--- Case 2: 0 by the index, 16200 by a table scan, 0 by the index
+evaluate 'Case 2: the parameter on, k = 4000, 1 and 4000 - 0 by the index, 16200 by a table scan, 0 by the index';
 set system parameters 'plan_cache_bind_sensitivity=yes';
 prepare s from 'select /*+ no_parallel_scan */ count (*) from t_28659 where k = ? and pad like ''%x%''';
 execute s using 4000;
@@ -47,7 +47,7 @@ execute s using 4000;
 show trace;
 deallocate prepare s;
 
--- Case 3: 16200, a table scan
+evaluate 'Case 3: the default setting again, a new PREPARE, k = 1 - 16200 by a table scan';
 set system parameters 'plan_cache_bind_sensitivity=no';
 prepare s from 'select /*+ no_parallel_scan */ count (*) from t_28659 where k = ? and pad like ''%x%''';
 execute s using 1;
