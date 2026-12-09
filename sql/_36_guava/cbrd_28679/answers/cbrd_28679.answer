@@ -1,0 +1,177 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+class_name    s    t is not null    
+t28679_f     FULLSCAN     1     
+t28679_n     null     0     
+t28679_s     SAMPLING     1     
+
+===================================================
+class_name    class_name    e1.t=e2.t    
+t28679_f     t28679_n     null     
+t28679_f     t28679_s     0     
+t28679_n     t28679_s     null     
+
+===================================================
+    
+Case 1: a scan of db_class and a scan of information_schema.tables show the strategy and the time of each class     
+
+===================================================
+class_name    statistics_strategy    d.checked_time<=>e.t    
+t28679_f     FULLSCAN     1     
+t28679_n     null     1     
+t28679_s     SAMPLING     1     
+
+===================================================
+table_name    statistics_strategy    t.last_analyzed<=>e.t    
+t28679_f     FULLSCAN     1     
+t28679_n     null     1     
+t28679_s     SAMPLING     1     
+
+===================================================
+    
+Case 2: a 3-way join of db_class shows on each row the strategy and the time of each class     
+
+===================================================
+class_name    class_name    class_name    statistics_strategy    statistics_strategy    statistics_strategy    a.checked_time<=>ea.t    b.checked_time<=>eb.t    c.checked_time<=>ec.t    
+t28679_f     t28679_f     t28679_f     FULLSCAN     FULLSCAN     FULLSCAN     1     1     1     
+t28679_f     t28679_f     t28679_n     FULLSCAN     FULLSCAN     null     1     1     1     
+t28679_f     t28679_f     t28679_s     FULLSCAN     FULLSCAN     SAMPLING     1     1     1     
+t28679_f     t28679_n     t28679_f     FULLSCAN     null     FULLSCAN     1     1     1     
+t28679_f     t28679_n     t28679_n     FULLSCAN     null     null     1     1     1     
+t28679_f     t28679_n     t28679_s     FULLSCAN     null     SAMPLING     1     1     1     
+t28679_f     t28679_s     t28679_f     FULLSCAN     SAMPLING     FULLSCAN     1     1     1     
+t28679_f     t28679_s     t28679_n     FULLSCAN     SAMPLING     null     1     1     1     
+t28679_f     t28679_s     t28679_s     FULLSCAN     SAMPLING     SAMPLING     1     1     1     
+t28679_n     t28679_f     t28679_f     null     FULLSCAN     FULLSCAN     1     1     1     
+t28679_n     t28679_f     t28679_n     null     FULLSCAN     null     1     1     1     
+t28679_n     t28679_f     t28679_s     null     FULLSCAN     SAMPLING     1     1     1     
+t28679_n     t28679_n     t28679_f     null     null     FULLSCAN     1     1     1     
+t28679_n     t28679_n     t28679_n     null     null     null     1     1     1     
+t28679_n     t28679_n     t28679_s     null     null     SAMPLING     1     1     1     
+t28679_n     t28679_s     t28679_f     null     SAMPLING     FULLSCAN     1     1     1     
+t28679_n     t28679_s     t28679_n     null     SAMPLING     null     1     1     1     
+t28679_n     t28679_s     t28679_s     null     SAMPLING     SAMPLING     1     1     1     
+t28679_s     t28679_f     t28679_f     SAMPLING     FULLSCAN     FULLSCAN     1     1     1     
+t28679_s     t28679_f     t28679_n     SAMPLING     FULLSCAN     null     1     1     1     
+t28679_s     t28679_f     t28679_s     SAMPLING     FULLSCAN     SAMPLING     1     1     1     
+t28679_s     t28679_n     t28679_f     SAMPLING     null     FULLSCAN     1     1     1     
+t28679_s     t28679_n     t28679_n     SAMPLING     null     null     1     1     1     
+t28679_s     t28679_n     t28679_s     SAMPLING     null     SAMPLING     1     1     1     
+t28679_s     t28679_s     t28679_f     SAMPLING     SAMPLING     FULLSCAN     1     1     1     
+t28679_s     t28679_s     t28679_n     SAMPLING     SAMPLING     null     1     1     1     
+t28679_s     t28679_s     t28679_s     SAMPLING     SAMPLING     SAMPLING     1     1     1     
+
+===================================================
+    
+Case 3: a correlated subquery on db_class shows the values of information_schema.tables     
+
+===================================================
+table_name    statistics_strategy    (select d.statistics_strategy from db_class d where d.class_name=t.table_name)    (select d.checked_time from db_class d where d.class_name=t.table_name)<=>t.last_analyzed    t.last_analyzed<=>e.t    
+t28679_f     FULLSCAN     FULLSCAN     1     1     
+t28679_n     null     null     1     1     
+t28679_s     SAMPLING     SAMPLING     1     1     
+
+===================================================
+    
+Case 4: a join of db_attribute and db_class shows the values of the class on each of its attributes     
+
+===================================================
+class_name    attr_name    statistics_strategy    d.checked_time<=>e.t    
+t28679_f     a     FULLSCAN     1     
+t28679_f     b     FULLSCAN     1     
+t28679_n     a     null     1     
+t28679_n     b     null     1     
+t28679_s     a     SAMPLING     1     
+t28679_s     b     SAMPLING     1     
+
+===================================================
+    
+Case 5: an INSERT ... SELECT from a join of db_class stores the strategy and the time of each class     
+
+===================================================
+0
+===================================================
+9
+===================================================
+a_name    b_name    a_s    b_s    x.a_t<=>ea.t    x.b_t<=>eb.t    
+t28679_f     t28679_f     FULLSCAN     FULLSCAN     1     1     
+t28679_f     t28679_n     FULLSCAN     null     1     1     
+t28679_f     t28679_s     FULLSCAN     SAMPLING     1     1     
+t28679_n     t28679_f     null     FULLSCAN     1     1     
+t28679_n     t28679_n     null     null     1     1     
+t28679_n     t28679_s     null     SAMPLING     1     1     
+t28679_s     t28679_f     SAMPLING     FULLSCAN     1     1     
+t28679_s     t28679_n     SAMPLING     null     1     1     
+t28679_s     t28679_s     SAMPLING     SAMPLING     1     1     
+
+===================================================
+0
+===================================================
+    
+Case 6: the two functions cannot make a function-based index, and a normal expression can; result = two errors, then one index     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+0
+===================================================
+index_name    
+i_t28679_fa     
+
+===================================================
+    
+Case 7: the two functions cannot make the filter of an index, and a normal predicate can; result = two errors, then one more index     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+0
+===================================================
+index_name    
+i_t28679_fa     
+i_t28679_wa     
+
+===================================================
+    
+Case 8: the two functions cannot make a partition key, and a column can, by hash and by range; result = two errors, then two tables     
+
+===================================================
+Error:-494
+===================================================
+0
+===================================================
+Error:-494
+===================================================
+0
+===================================================
+class_name    
+t28679_pa     
+t28679_pd     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
