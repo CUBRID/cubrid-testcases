@@ -4,8 +4,9 @@
  *  Before the fix, CREATE OR REPLACE dropped the existing stored procedure and created a new one, so the
  *  rows of _db_auth on it were deleted. After the fix, the row of _db_stored_procedure is overwritten in place.
  *  Its argument rows and its PL/CSQL code row are deleted and created again, and its created_time is kept.
- *  The cases replace the function sp1 of dba, on which u1 has EXECUTE, and check the privilege,
- *  the catalog rows, and a call by u1 after each replace.
+ *  Case 1 to Case 7 replace the function sp1 of dba, on which u1 has EXECUTE, and check the privilege,
+ *  the catalog rows, and a call by u1 after each replace. Case 8 to Case 12 do the same for a procedure,
+ *  for more grantees, for a function of another owner, inside a transaction, and for a Java function.
  *
  *  Coverage:
  *    Case 1:  more arguments and another return type - privilege kept, new argument rows, u1 runs the new body
@@ -100,7 +101,8 @@ evaluate 'Case 7: created_time is kept; result = 1 1';
 select p.created_time = t.created_time, p.updated_time >= p.created_time from _db_stored_procedure p, t_sp1 t where p.sp_name = t.sp_name;
 
 
--- Case 8 to Case 12 also use u2, and u3, which is a member of u2 and has no privilege of its own
+--+ server-message off
+-- Case 9 to Case 11 also use u2, and Case 9 uses u3, which is a member of u2 and has no privilege of its own
 -- sp1 is still the function of Case 4 that returns v4, and u1 still has EXECUTE on it
 create user u2;
 create user u3 groups u2;
@@ -116,7 +118,9 @@ select index_of, arg_name, data_type, mode, default_value, is_optional from _db_
 select grantor_name, grantee_name, object_type, object_name, owner_name, auth_type, is_grantable from db_auth where grantee_name = 'U1' order by object_name;
 call login('u1','') on class db_user;
 -- the first definition has no default for its first argument, so this call works only with the argument row of the second one
+--+ server-message on
 call dba.sp2();
+--+ server-message off
 call login('dba','') on class db_user;
 
 
@@ -162,6 +166,8 @@ select grantor_name, grantee_name, object_type, object_name, owner_name, auth_ty
 
 
 evaluate 'Case 11: a replace in a transaction; privilege kept before it ends, v9 again after ROLLBACK, the new one after COMMIT';
+-- u2 lost its privilege in Case 9, so this grant gives the case a second row of its own to keep
+grant execute on procedure sp1 to u2;
 -- CTP commits each statement by default, so the replace can be rolled back only between the two control lines below
 autocommit off;
 create or replace function sp1(k int) return varchar as begin return 'v11 rolled back ' || k; end;
@@ -199,6 +205,8 @@ call login('dba','') on class db_user;
 drop procedure sp2;
 drop function u1.sp3;
 drop function sp4;
+-- the statements below are the cleanup of Case 1 to Case 7, which ran with the server messages shown
+--+ server-message on
 drop table t_sp1, t_code;
 drop function sp1;
 select grantor.name, grantee.name, object_type, auth_type, is_grantable from _db_auth where grantee.name = 'U1';
