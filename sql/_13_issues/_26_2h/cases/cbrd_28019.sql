@@ -5,9 +5,10 @@
  *  A statement that is not prepared is typed again at each execution with the values of its host variables
  *  and auto-parameterized literals. When those values made the WHERE of every operand false, the set
  *  operation was folded into a value that the executor does not run. The statements of Case 1 to Case 5,
- *  Case 20 and Case 31 take that path while the folded arms of their CASE print 256 characters or more
- *  (CBRD-28637). Their subquery reads the numeric column, so a statement that is prepared, which computes
- *  the subquery before its rows, returns no row as well.
+ *  Case 20 and Case 31 take that path: the second arm of their CASE is a string of 256 bytes, so the CASE
+ *  folds into a long string, which a key print leaves out and the statement is not prepared (CBRD-28637).
+ *  Their subquery reads the numeric column, so a statement that is prepared, which computes the subquery
+ *  before its rows, returns no row as well.
  *  The same change fixes defects of folding a set operation to the operand that is left - a UNION or an
  *  EXCEPT without ALL returned the duplicate rows of that operand, and a set operation whose operands both
  *  have a WITH clause asserted in a debug build when one operand was empty. Such a set operation now folds
@@ -84,26 +85,26 @@ insert into t values ('', 1), ('a', 2), ('3', 3);
 create table t_dup (a int);
 insert into t_dup values (1), (1), (2), (3), (3);
 
--- the CASE with one string and two columns makes the printed text ambiguous in type, so the statement is
--- typed again at each execution, and c0 = '' put into c0 != c0 turns the WHERE false only with the values
+-- the CASE folds into a string of 256 bytes, which the key print leaves out, so the statement is not prepared
+-- and is typed again at each execution, and c0 = '' put into c0 != c0 turns the WHERE false only with the values
 evaluate 'Case 1: the issue query - both operands turn empty at execution - returns no row';
 select t.c1 from t
- where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> ''))
 union all
 select t.c1 from t
- where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> ''));
 
 evaluate 'Case 2: one operand of the issue query alone returns no row';
 select t.c1 from t
- where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> ''));
 
 -- the right operand returns each c1 three times
 evaluate 'Case 3: UNION of an operand that turns empty at execution and an operand with duplicates removes them; result = 1, 2, 3';
 select t.c1 from t
- where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> ''))
 union
 select t.c1 from t, t t2
@@ -111,7 +112,7 @@ order by 1;
 
 evaluate 'Case 4: the same with UNION ALL keeps the duplicates; result = 9 rows';
 select t.c1 from t
- where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> ''))
 union all
 select t.c1 from t, t t2
@@ -121,7 +122,7 @@ evaluate 'Case 5: the same with EXCEPT removes the duplicates; result = 1, 2, 3'
 select t.c1 from t, t t2
 except
 select t.c1 from t
- where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> ''))
 order by 1;
 
@@ -242,10 +243,10 @@ evaluate 'Case 20: INTERSECT with one operand and EXCEPT with the left operand t
 select t.c1 from t
 intersect
 select t.c1 from t
- where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> ''));
 select t.c1 from t
- where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> ''))
 except
 select t.c1 from t;
@@ -357,19 +358,19 @@ select count (*) from t_dup o where o.a + 1 in (select i.a from t_dup i where i.
 -- empty operand, not into a value
 evaluate 'Case 31: the values at execution empty every operand of a nested set operation - returns no row';
 (select t.c1 from t
- where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> ''))
 union all
 select t.c1 from t
- where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> '')))
 union
 (select t.c1 from t
- where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> ''))
 union all
 select t.c1 from t
- where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy' when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c1 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> '')));
 
 -- CREATE TABLE ... AS WITH ... checks its query apart, and the check folds the set operation into another node
