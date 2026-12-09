@@ -20,10 +20,10 @@
  *  changes it even when the row set is the same. Tie columns are never
  *  multiplied by rownum.
  *
- *  Index pinning: using index i_x(+) is forced on the merge inputs. On tables
- *  this small the cost model prefers a seq scan and an in-memory sort over a
- *  full index scan, so without the pin the sort-skip path would not be taken.
- *  The NL twin is pinned to no index.
+ *  Index pinning: using index i_x(+) is forced on the merge inputs. The pin
+ *  keeps the input plans fixed across builds, so that a change of the cost
+ *  model does not move a case off the path it checks. Case 21 checks the
+ *  choice of the cost model without a pin. The NL twin is pinned to no index.
  *
  *  Data: ta 1500 rows with 150 keys (10 rows per key, 15 NULL keys), tb 1200
  *  rows with 240 keys (5 rows per key, 13 NULL keys). Key groups of several
@@ -82,6 +82,9 @@
  *    Case 34: GROUP BY WITH ROLLUP over an index scan, parameter off - the scan stays parallel
  *    Case 35: outer join ON condition compares an outer index key to a constant - final sort kept
  *    Case 36: index key order (b, a) differs from the join term order - the merge compares in key order
+ *    Case 37: PARALLEL(4) over an index-ordered input past the parallel scan threshold - the input scan stays serial
+ *    Case 38: the same query with the parameter off - the input scan runs in parallel and its rows are sorted
+ *    Case 39: CHAR join column against a VARCHAR index - not used as a sorted input, VARCHAR against VARCHAR is used
  *
  *    Cases 23 to 33 (merge output order, tables tf, tg and th): the merge returns
  *    its rows in outer order and the outer is sorted by the merge columns, by an
@@ -101,11 +104,24 @@
  *    Case 36 (tu and tv indexed on (b, a)): a has fewer distinct values, so its
  *    term sorts first, but the merge compares in the key order (b, a) of the
  *    sorted input.
+ *
+ *    Cases 37 and 38 (tr of Case 34 and tk): the inputs of Cases 13 and 33 are
+ *    under the page threshold of a parallel scan, so their scans are serial with
+ *    or without the fix. The index i_tr_g is past it. A parallel scan returns its
+ *    rows out of key order, so when the merge skips the sort of an input, the
+ *    scan of that input must stay serial. With the parameter off the input is
+ *    sorted after the scan, and the same scan runs in parallel.
+ *
+ *    Case 39 (tw, ty and tz): the merge reads an input in index order only when
+ *    both sides of the join term have the same domain or are both numeric. A
+ *    VARCHAR = INT term is rewritten with a cast and never reaches this check,
+ *    so the case joins CHAR(3) to VARCHAR(10). The two types sort the same
+ *    keys in the same order, so only the plan shows the refusal.
  */
 
 set system parameters 'optimizer_enable_merge_join=yes';
 
-drop table if exists ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv;
+drop table if exists ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz;
 
 create table ta (a int, b int, p char(100));
 insert into ta
@@ -779,6 +795,68 @@ from (select a, b, d, e, rownum rn
       from (select /*+ USE_NL */ tu.a a, tu.b b, tu.d d, tv.e e from tu, tv where tu.a = tv.a and tu.b = tv.b
             using index none order by tu.b, tu.a) x) y;
 
+evaluate 'Case 37: PARALLEL(4) over an index-ordered input past the parallel scan threshold - the input scan stays serial; result = plan shows outer(sorted) and inner(sorted), trace shows no parallel workers line under the index scan of tr, merge row equals nl row';
+-- tr has 100,000 rows with 100 keys (Case 34). Its index i_tr_g of about 300 pages is past the
+-- parallel scan page threshold of 32 pages under CTP, so that a scan of i_tr_g can run in parallel.
+-- tk holds one row for each key 0 to 99.
+-- tr.g >= 0 gives the scan of tr a key range. Without it the scan of tr is a TABLE SCAN when the
+-- parameter is off, and Case 38 would not show the parallel index scan.
+create table tk (g int);
+insert into tk select rownum - 1 from db_class x1, db_class x2 limit 100;
+create index i_tk_g on tk(g);
+update statistics on tk;
+
+set trace on;
+select /*+ PARALLEL(4) USE_MERGE */ count(*), sum(tr.g) from tr, tk where tr.g = tk.g and tr.g >= 0
+using index i_tr_g(+), i_tk_g(+);
+show trace;
+set trace off;
+--@queryplan
+select /*+ PARALLEL(4) USE_MERGE */ 'merge' q, count(*) cnt, sum(tr.g) sg from tr, tk where tr.g = tk.g and tr.g >= 0
+using index i_tr_g(+), i_tk_g(+);
+select /*+ NO_PARALLEL_SCAN USE_NL */ 'nl' q, count(*) cnt, sum(tr.g) sg from tr, tk where tr.g = tk.g and tr.g >= 0
+using index none;
+
+evaluate 'Case 38: the same query with the parameter off - the input scan runs in parallel and its rows are sorted; result = plan shows no sorted input, trace shows the parallel workers line under the index scan of tr, merge row equals the nl row of Case 37';
+-- the queries carry an extra 'off' column, so that the plan cache cannot return the plan made while
+-- the parameter was on
+set system parameters 'optimizer_enable_merge_join=no';
+set trace on;
+select /*+ PARALLEL(4) USE_MERGE */ count(*), sum(tr.g), 'off' from tr, tk where tr.g = tk.g and tr.g >= 0
+using index i_tr_g(+), i_tk_g(+);
+show trace;
+set trace off;
+--@queryplan
+select /*+ PARALLEL(4) USE_MERGE */ 'merge' q, count(*) cnt, sum(tr.g) sg, 'off' from tr, tk where tr.g = tk.g and tr.g >= 0
+using index i_tr_g(+), i_tk_g(+);
+set system parameters 'optimizer_enable_merge_join=yes';
+
+evaluate 'Case 39: CHAR join column against a VARCHAR index - not used as a sorted input, VARCHAR against VARCHAR is used; result = plan of tw = ty shows no sorted input, plan of tw = tz shows outer(sorted) and inner(sorted), each merge row equals its nl row';
+-- keys of three characters, so that the CHAR(3) values have no pad and equal the VARCHAR values
+create table tw (s varchar(10), v int);
+insert into tw select lpad(cast(mod(rownum, 20) as varchar), 3, '0'), rownum from db_class x1, db_class x2 limit 200;
+create index i_tw_s on tw(s);
+create table ty (s char(3), w int);
+insert into ty select lpad(cast(mod(rownum, 20) as varchar), 3, '0'), rownum from db_class x1, db_class x2 limit 100;
+create index i_ty_s on ty(s);
+create table tz (s varchar(10), w int);
+insert into tz select lpad(cast(mod(rownum, 20) as varchar), 3, '0'), rownum from db_class x1, db_class x2 limit 100;
+create index i_tz_s on tz(s);
+update statistics on tw, ty, tz;
+
+-- CHAR(3) = VARCHAR(10): the domains differ
+--@queryplan
+select /*+ USE_MERGE */ 'merge' q, count(*) cnt, sum(v) sv, sum(w) sw from tw, ty where tw.s = ty.s
+using index i_tw_s(+), i_ty_s(+);
+select /*+ USE_NL */ 'nl' q, count(*) cnt, sum(v) sv, sum(w) sw from tw, ty where tw.s = ty.s
+using index none;
+-- VARCHAR(10) = VARCHAR(10): the same domain
+--@queryplan
+select /*+ USE_MERGE */ 'merge' q, count(*) cnt, sum(v) sv, sum(w) sw from tw, tz where tw.s = tz.s
+using index i_tw_s(+), i_tz_s(+);
+select /*+ USE_NL */ 'nl' q, count(*) cnt, sum(v) sv, sum(w) sw from tw, tz where tw.s = tz.s
+using index none;
+
 set system parameters 'optimizer_enable_merge_join=default';
 
-drop table ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv;
+drop table ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz;
