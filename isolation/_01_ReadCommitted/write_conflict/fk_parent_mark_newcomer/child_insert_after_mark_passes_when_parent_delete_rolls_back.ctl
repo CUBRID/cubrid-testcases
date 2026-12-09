@@ -6,7 +6,7 @@ Author: hgryoo
 
 Test Point:
 A parent DELETE (ON DELETE CASCADE) waits for a transaction that inserted a child, and a second transaction inserts a child of the same parent after the DELETE marked the parent key. The deleting transaction rolls back.
-The late INSERT then passes, and the parent keeps every child.
+The late INSERT then passes, and the parent keeps every child. The end state also counts the children of parent 7 through the foreign key index, then deletes parent 7 and counts them in the heap, so a late child without its index entry shows as a child left behind. Builds before #8198 give the same end state: these checks look at the end state more closely and do not tell the builds apart.
 
 NUM_CLIENTS = 3
 C3: INSERT INTO t27463_child VALUES (3, 7, 0);

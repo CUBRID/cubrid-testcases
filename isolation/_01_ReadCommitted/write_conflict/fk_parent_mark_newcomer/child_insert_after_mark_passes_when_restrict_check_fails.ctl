@@ -6,7 +6,7 @@ Author: hgryoo
 
 Test Point:
 A parent DELETE waits for a row being inserted into a child table with a RESTRICT foreign key, and another transaction inserts into a child table with an ON DELETE CASCADE one after the DELETE marked the parent key. The RESTRICT row commits, so the DELETE fails on the foreign key while its transaction stays open.
-The late INSERT waits until that transaction ends and then passes.
+The late INSERT waits until that transaction ends and then passes. The end state also counts the children of parent 7 through the foreign key index, deletes the RESTRICT row, then deletes parent 7 and counts them in the heap, so a late child without its index entry shows as a child left behind. Builds before #8198 give the same end state: these checks look at the end state more closely and do not tell the builds apart.
 
 NUM_CLIENTS = 3
 C3: INSERT INTO t27463_child2 VALUES (3, 7);
