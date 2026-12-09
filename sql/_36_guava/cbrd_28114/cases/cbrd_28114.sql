@@ -8,7 +8,8 @@
  *  FOR ORDERBY_NUM () term or not, and each query that gets the term is followed by its
  *  NO_PUSH_PRED twin, which skips the rewrite and must return the same row.
  *  A derived table that numbers its own rows with ROWNUM gets no bound, since the bound may change
- *  the order it reads them in.
+ *  the order it reads them in, and so does a query with an analytic function, since the function
+ *  reads all the rows before ROWNUM is evaluated.
  *
  *  Coverage:
  *    Case 1:  the view of the issue with MAX and ROWNUM = 1 gets the bound
@@ -19,6 +20,7 @@
  *    Case 6:  a UNION ALL derived table gets the bound
  *    Case 7:  a DISTINCT UNION, INTERSECT or EXCEPT gets no bound when its ORDER BY asks for the order its result already has
  *    Case 8:  no bound for a derived table with its own LIMIT, another WHERE term, another table in FROM, an OR of ROWNUM terms, a lower bound only, a session variable, or a ROWNUM of its own
+ *    Case 9:  no bound for a query with an analytic function, which reads all the rows of the derived table
  */
 
 drop view if exists v_ord;
@@ -105,6 +107,13 @@ drop variable @n;
 select count(*), count(v.r), sum(v.x) from (select rownum r, x from t_ord order by x) v where rownum <= 3;
 select count(*) from (select id, x from t_ord where rownum <= 100 order by x) v where rownum <= 3;
 select count(*) from ((select x from t_ord where id <= 1000 and rownum <= 500) union all (select x from t_ord where id > 1000) order by 1 desc) u (x) where rownum <= 3;
+
+evaluate 'Case 9: no bound for a query with an analytic function, which reads all the rows of the derived table';
+-- the analytic functions read all 2000 rows before ROWNUM keeps 2 of them
+select v.x, count(*) over () c, sum(v.x) over () s from (select x from t_ord order by x) v where rownum <= 2;
+select /*+ no_push_pred */ v.x, count(*) over () c, sum(v.x) over () s from (select x from t_ord order by x) v where rownum <= 2;
+select v.x, lead(v.x) over (order by v.x) nx from (select x from t_ord order by x) v where rownum <= 2;
+select /*+ no_push_pred */ v.x, lead(v.x) over (order by v.x) nx from (select x from t_ord order by x) v where rownum <= 2;
 
 drop view v_ord;
 drop table t_ord, t_set_l, t_set_r;

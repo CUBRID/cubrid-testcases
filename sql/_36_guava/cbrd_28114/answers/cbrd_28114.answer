@@ -920,6 +920,108 @@ sscan
 Query stmt:
 select count(*) from ((select t_ord.x from t_ord t_ord where (t_ord.id<= ?:? ) and (rownum<= ?:? ) union all select t_ord.x from t_ord t_ord where (t_ord.id> ?:? )) order by ? desc ) u (x) where (rownum<= ?:? )
 ===================================================
+    
+Case 9: no bound for a query with an analytic function, which reads all the rows of the derived table     
+
+===================================================
+x    c    s    
+1     2000     2001018     
+2     2000     2001018     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key ()
+           func[?]: sum partition by () order by ()
+           func[?]: count partition by () order by ()
+Query stmt:
+select v.x, count(*) over (), sum(v.x) over () from (select t_ord.x from t_ord t_ord order by ?) v (x) where (rownum<= ?:? )
+===================================================
+x    c    s    
+1     2000     2001018     
+2     2000     2001018     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key ()
+           func[?]: sum partition by () order by ()
+           func[?]: count partition by () order by ()
+Query stmt:
+select /*+ NO_PUSH_PRED */ v.x, count(*) over (), sum(v.x) over () from (select t_ord.x from t_ord t_ord order by ?) v (x) where (rownum<= ?:? )
+===================================================
+x    nx    
+1     2     
+2     3     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? asc nulls first)
+           func[?]: lead partition by () order by (? asc nulls first)
+Query stmt:
+select v.x, lead(v.x, ?, null) over (order by ?) from (select t_ord.x from t_ord t_ord order by ?) v (x) where (rownum<= ?:? )
+===================================================
+x    nx    
+1     2     
+2     3     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? asc nulls first)
+           func[?]: lead partition by () order by (? asc nulls first)
+Query stmt:
+select /*+ NO_PUSH_PRED */ v.x, lead(v.x, ?, null) over (order by ?) from (select t_ord.x from t_ord t_ord order by ?) v (x) where (rownum<= ?:? )
+===================================================
 0
 ===================================================
 0
