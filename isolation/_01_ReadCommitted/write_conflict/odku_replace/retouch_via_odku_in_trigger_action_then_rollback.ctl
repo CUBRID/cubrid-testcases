@@ -6,12 +6,16 @@ Author: sionyun
 
 Test Point:
 As in retouch_via_odku_in_trigger_action, a trigger action runs INSERT ... ON DUPLICATE KEY UPDATE on a row that its transaction updated in an earlier statement, while another transaction waits for that row; then the first transaction rolls back: no deadlock, both of its updates of the row are undone, and the waiting UPDATE is kept.
-The INSERT in the trigger action passes the row of its own transaction instead of locking it. The rollback must still undo the change that the trigger action made on that row and release the waiter. Without the fix the trigger action waits behind the waiting transaction: a deadlock, before the rollback.
+The INSERT in the trigger action passes the row of its own transaction instead of locking it. The rollback must still undo the change that the trigger action made on that row and release the waiter.
+The read before the rollback shows that the trigger action changed the row. The rollback undoes the whole row with
+the first UPDATE, so the end state cannot tell whether the change of the trigger action alone is undone;
+retouch_via_odku_in_trigger_action_then_rollback_to_savepoint checks that. Without the fix the trigger action waits behind the waiting transaction: a deadlock, before the rollback.
 
 NUM_CLIENTS = 2
 C1: UPDATE t27752_t SET v=v+1 WHERE id=1;
 C2: UPDATE t27752_t SET v=v+10 WHERE id=1; -- blocks
 C1: INSERT INTO t27752_s VALUES (1); -- its trigger action: INSERT INTO t27752_t VALUES (obj.id, 0) ON DUPLICATE KEY UPDATE v=v+100
+C1: SELECT id, v FROM t27752_t WHERE id=1; -- (1, 101): the trigger action changed the row
 C1: ROLLBACK;
 C2: (released)
 C2: COMMIT;
@@ -42,6 +46,9 @@ MC: wait until C1 ready;
 C2: UPDATE t27752_t SET v=v+10 WHERE id=1;
 MC: wait until C2 blocked;
 C1: INSERT INTO t27752_s VALUES (1);
+MC: wait until C1 ready;
+/* expect (1, 101): the trigger action changed the row before the rollback */
+C1: SELECT id, v FROM t27752_t WHERE id=1;
 MC: wait until C1 ready;
 C1: ROLLBACK;
 MC: wait until C1 ready;
