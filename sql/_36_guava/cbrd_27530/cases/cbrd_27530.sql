@@ -85,6 +85,8 @@
  *    Case 37: PARALLEL(4) over an index-ordered input past the parallel scan threshold - the input scan stays serial
  *    Case 38: the same query with the parameter off - the input scan runs in parallel and its rows are sorted
  *    Case 39: CHAR join column against a VARCHAR index - not used as a sorted input, VARCHAR against VARCHAR is used
+ *    Case 40: ORDER BY a non-key column with LIMIT over an index scan that declares its key order - SORT-LIMIT kept
+ *    Case 41: the same query with the parameter off - SORT-LIMIT as before the fix
  *
  *    Cases 23 to 33 (merge output order, tables tf, tg and th): the merge returns
  *    its rows in outer order and the outer is sorted by the merge columns, by an
@@ -117,11 +119,18 @@
  *    VARCHAR = INT term is rewritten with a cast and never reaches this check,
  *    so the case joins CHAR(3) to VARCHAR(10). The two types sort the same
  *    keys in the same order, so only the plan shows the refusal.
+ *
+ *    Cases 40 and 41 (tpk and tfk, a PK-FK pair as in cbrd_26599): with the
+ *    parameter on, an index scan declares the order of its leading key, and no
+ *    SORT-LIMIT plan is built over an ordered plan. The fix keeps building it
+ *    over an index scan, so the top 10 rows of tfk by k are still picked before
+ *    the join. With the parameter off the scan declares no order. The hint
+ *    NO_ELIMINATE_JOIN keeps the join to tpk, which would be removed otherwise.
  */
 
 set system parameters 'optimizer_enable_merge_join=yes';
 
-drop table if exists ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz;
+drop table if exists ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz, tfk, tpk;
 
 create table ta (a int, b int, p char(100));
 insert into ta
@@ -857,6 +866,25 @@ using index i_tw_s(+), i_tz_s(+);
 select /*+ USE_NL */ 'nl' q, count(*) cnt, sum(v) sv, sum(w) sw from tw, tz where tw.s = tz.s
 using index none;
 
+evaluate 'Case 40: ORDER BY a non-key column with LIMIT over an index scan that declares its key order - SORT-LIMIT kept; result = plan shows temp(sort limit) over the iscan of fk_tfk_tpk, rows are k = 1 to 10';
+create table tpk (i int primary key, j int);
+create table tfk (i int primary key, j int not null, k int, foreign key fk_tfk_tpk (j) references tpk (i));
+insert into tpk select rownum, rownum from db_class x1, db_class x2 limit 1500;
+insert into tfk select rownum, mod(rownum, 1500) + 1, rownum from db_class x1, db_class x2, db_class x3 limit 2000;
+update statistics on tpk, tfk;
+
+--@queryplan
+select /*+ NO_ELIMINATE_JOIN USE_NL */ tfk.k from tfk, tpk where tfk.j = tpk.i and tfk.j > 0
+using index fk_tfk_tpk(+) order by tfk.k limit 10;
+
+evaluate 'Case 41: the same query with the parameter off - SORT-LIMIT as before the fix; result = plan shows temp(sort limit) over the iscan of fk_tfk_tpk, rows are k = 1 to 10';
+-- the query carries an extra 'off' column, so that the plan cache cannot return the plan made while
+-- the parameter was on
+set system parameters 'optimizer_enable_merge_join=no';
+--@queryplan
+select /*+ NO_ELIMINATE_JOIN USE_NL */ tfk.k, 'off' from tfk, tpk where tfk.j = tpk.i and tfk.j > 0
+using index fk_tfk_tpk(+) order by tfk.k limit 10;
+
 set system parameters 'optimizer_enable_merge_join=default';
 
-drop table ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz;
+drop table ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz, tfk, tpk;

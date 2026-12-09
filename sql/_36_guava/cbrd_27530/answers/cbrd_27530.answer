@@ -2242,6 +2242,88 @@ q    cnt    sv    sw
 nl     1000     100500     50500     
 
 ===================================================
+    
+Case 40: ORDER BY a non-key column with LIMIT over an index scan that declares its key order - SORT-LIMIT kept; result = plan shows temp(sort limit) over the iscan of fk_tfk_tpk, rows are k = 1 to 10     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1500
+===================================================
+2000
+===================================================
+0
+===================================================
+k    
+1     
+2     
+3     
+4     
+5     
+6     
+7     
+8     
+9     
+10     
+
+Query plan:
+temp(order by)
+    subplan: idx-join (inner join)
+                 outer: temp(sort limit)
+                            subplan: iscan
+                                         class: tfk node[?]
+                                         index: fk_tfk_tpk term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: iscan
+                            class: tpk node[?]
+                            index: pk_tpk_i term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL NO_ELIMINATE_JOIN */ tfk.k from tfk tfk, tpk tpk where tfk.j=tpk.i and (tfk.j> ?:? ) using index tfk.fk_tfk_tpk(+) order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 41: the same query with the parameter off - SORT-LIMIT as before the fix; result = plan shows temp(sort limit) over the iscan of fk_tfk_tpk, rows are k = 1 to 10     
+
+===================================================
+0
+===================================================
+k    'off'    
+1     off     
+2     off     
+3     off     
+4     off     
+5     off     
+6     off     
+7     off     
+8     off     
+9     off     
+10     off     
+
+Query plan:
+temp(order by)
+    subplan: idx-join (inner join)
+                 outer: temp(sort limit)
+                            subplan: iscan
+                                         class: tfk node[?]
+                                         index: fk_tfk_tpk term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: iscan
+                            class: tpk node[?]
+                            index: pk_tpk_i term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL NO_ELIMINATE_JOIN */ tfk.k, 'off' from tfk tfk, tpk tpk where tfk.j=tpk.i and (tfk.j> ?:? ) using index tfk.fk_tfk_tpk(+) order by ? for orderby_num()<= ?:? 
+===================================================
 0
 ===================================================
 0
