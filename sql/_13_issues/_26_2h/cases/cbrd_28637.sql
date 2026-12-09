@@ -1,0 +1,54 @@
+/**
+ *  This test case verifies CBRD-28637: whether a statement was prepared depended on how long the expressions folded
+ *  in it printed, so the same query returned no row or failed with -181 by the number of arms of a simple CASE
+ *
+ *  The text of a statement is printed as the key of its cached plan, and a string value of 256 characters or more is
+ *  left out of that print, which keeps the statement from being prepared: it is then typed again at each execution
+ *  with its values. A value folded from an expression keeps the text of that expression, and that text was measured
+ *  as if it were the string: a simple CASE whose comparisons fold printed its arms as written, so with three arms it
+ *  passed 256 characters and with one or two it did not. The two paths run the uncorrelated subquery at different
+ *  times - the prepared plan computes it before the rows, the statement typed again folds the WHERE to false first -
+ *  so the result followed the length of the printed CASE. The fix judges a value by its string only, and all three
+ *  statements below take the same path and end the same way.
+ *
+ *  The subquery fails on 'a' (cast(t.c0 as bigint)) when it runs. Which of the two outcomes is returned is left to
+ *  the executor, by when it computes the subquery. What this case checks is that the three shapes agree.
+ *
+ *  Coverage:
+ *    Case 1: three arms (the folded CASE prints 256 characters or more)
+ *    Case 2: two arms
+ *    Case 3: one arm
+ */
+
+drop table if exists t;
+create table t (c0 varchar, c1 double);
+insert into t values ('', 1), ('a', 2), ('3', 3);
+
+evaluate 'Case 1: three arms';
+select t.c1 from t
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c0 as bigint)))
+   and (t.c0 != t.c0 and not (t.c0 <> ''))
+union all
+select t.c1 from t
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c0 as bigint)))
+   and (t.c0 != t.c0 and not (t.c0 <> ''));
+
+evaluate 'Case 2: two arms';
+select t.c1 from t
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c0 as bigint)))
+   and (t.c0 != t.c0 and not (t.c0 <> ''))
+union all
+select t.c1 from t
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c0 as bigint)))
+   and (t.c0 != t.c0 and not (t.c0 <> ''));
+
+evaluate 'Case 3: one arm';
+select t.c1 from t
+ where ((case t.c0 when 'x' then t.c0 end) >= some (select t.c0 from t where t.c1 = cast(t.c0 as bigint)))
+   and (t.c0 != t.c0 and not (t.c0 <> ''))
+union all
+select t.c1 from t
+ where ((case t.c0 when 'x' then t.c0 end) >= some (select t.c0 from t where t.c1 = cast(t.c0 as bigint)))
+   and (t.c0 != t.c0 and not (t.c0 <> ''));
+
+drop table t;
