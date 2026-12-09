@@ -6,14 +6,16 @@
  *  expression that must be evaluated at each call is stored as its text with its compiled
  *  tree, and each call evaluates it - in a query the server evaluates it with the statement
  *  clock, in a CALL statement the client does. An expression without parentheses that does
- *  not fold stands for its value when the routine is created, as before. A parenthesized
+ *  not fold stands for its value when the routine is created, as before; a legacy DEFAULT
+ *  function such as SYS_DATETIME or USER inside it is refused. A parenthesized
  *  expression takes only the functions a column DEFAULT takes. The value of a DEFAULT is
  *  passed to the routine as an argument, so its type must be one an argument can have.
  *
  *  Coverage:
  *    Case 1:  a literal and an expression that folds are stored as values
  *    Case 2:  an expression evaluated at each call is stored as its text with a tree
- *    Case 3:  an expression without parentheses that does not fold is the value at creation
+ *    Case 3:  an expression without parentheses that does not fold is the value at creation,
+ *             and one with a legacy DEFAULT function inside is refused
  *    Case 4:  a parenthesized expression takes only the functions a column DEFAULT takes
  *    Case 5:  other refused parameter DEFAULTs
  *    Case 6:  a query evaluates the DEFAULT on each call with the statement clock
@@ -42,9 +44,13 @@ select count(*) from _db_stored_procedure_args a where a.sp_of.sp_name = 'f_sp_r
 
 
 evaluate 'Case 3: an expression without parentheses that does not fold is the value at creation';
-create function f_sp_bare (a datetime default sys_datetime + 1, b double default rand(), c int default (random() + 5) / 10, d varchar default tz_offset('+09:00'), e varchar default upper(user), f varchar default to_char(random())) return int as begin return c; end;
+create function f_sp_bare (b double default rand(), c int default (random() + 5) / 10, d varchar default tz_offset('+09:00'), f varchar default to_char(random())) return int as begin return c; end;
 select count(*) from _db_stored_procedure_args a where a.sp_of.sp_name = 'f_sp_bare' and default_expr is not null;
-select arg_name, default_value from db_stored_procedure_args where sp_name = 'f_sp_bare' and arg_name in ('d', 'e') order by index_of;
+select arg_name, default_value from db_stored_procedure_args where sp_name = 'f_sp_bare' and arg_name = 'd' order by index_of;
+-- a legacy DEFAULT function is evaluated at each call on its own, so it is refused inside such an expression
+create function f_sp_bare_clk (a datetime default sys_datetime + 1) return int as begin return 1; end;
+create function f_sp_bare_usr (e varchar default upper(user)) return int as begin return 1; end;
+select count(*) from db_stored_procedure where sp_name in ('f_sp_bare_clk', 'f_sp_bare_usr');
 -- two statements call the routine: the value stored at creation is the same in both
 insert into t_sp_val select 1, f_sp_bare() from db_root;
 insert into t_sp_val select 2, f_sp_bare() from db_root;

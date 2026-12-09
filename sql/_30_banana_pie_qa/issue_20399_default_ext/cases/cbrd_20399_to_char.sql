@@ -140,7 +140,7 @@ drop table if exists t7;
 create table t7(s1 time default TO_TIME(systime, 'HH24:MI:SS'));
 
 -- success
-create table t7(s1 time default TIME'12:23:23');
+create table t7(s1 time default TO_TIME('12:23:23', 'HH24:MI:SS'));
 
 insert into t7 values default;
 

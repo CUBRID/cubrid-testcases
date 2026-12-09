@@ -19,7 +19,7 @@ c1    c2    c3
 
 ===================================================
 TABLE    CREATE TABLE    
-dba.t1     CREATE TABLE [t1] ([c1] INTEGER, [c2] SET OF CHARACTER VARYING(10), [c3] CHARACTER VARYING(100) DEFAULT (to_char(time '02:11:12', 'HH24:MI:SS'))) REUSE_OID, COLLATE utf8_bin     
+dba.t1     CREATE TABLE [t1] ([c1] INTEGER, [c2] SET OF CHARACTER VARYING(10), [c3] CHARACTER VARYING(100) DEFAULT '02:11:12') REUSE_OID, COLLATE utf8_bin     
 
 ===================================================
 0
@@ -35,7 +35,7 @@ c1    c2    c3
 
 ===================================================
 TABLE    CREATE TABLE    
-dba.t1     CREATE TABLE [t1] ([c1] INTEGER, [c2] SET OF CHARACTER VARYING(10), [c3] CHARACTER VARYING(100) DEFAULT (to_char(datetimetz '2001-10-11 02:03:04 AM Europe/Bucharest EEST', 'MM/DD/YYYY HH24:MI TZR TZD TZH TZM'))) REUSE_OID, COLLATE utf8_bin     
+dba.t1     CREATE TABLE [t1] ([c1] INTEGER, [c2] SET OF CHARACTER VARYING(10), [c3] CHARACTER VARYING(100) DEFAULT '10/11/2001 02:03 Europe/Bucharest EEST +03 00') REUSE_OID, COLLATE utf8_bin     
 
 ===================================================
 0
@@ -184,13 +184,13 @@ c10     (to_char( SYS_DATETIME , 'HH24:MI:SS DD/MM/YYYY TZR'))
 ===================================================
 0
 ===================================================
-Error:-494
+0
 ===================================================
 TABLE    CREATE TABLE    
-dba.t1     CREATE TABLE [t1] ([c1] INTEGER, [c2] SET OF CHARACTER VARYING(10)) REUSE_OID, COLLATE utf8_bin     
+dba.t1     CREATE TABLE [t1] ([c1] INTEGER, [c2] SET OF CHARACTER VARYING(10), [c5] CHARACTER VARYING(10)) REUSE_OID, COLLATE utf8_bin     
 
 ===================================================
-Error:-494
+0
 ===================================================
 0
 ===================================================
@@ -205,7 +205,7 @@ c1    c2    c3
 
 ===================================================
 TABLE    CREATE TABLE    
-dba.t1     CREATE TABLE [t1] ([c1] INTEGER, [c2] SET OF CHARACTER VARYING(10), [c3] CHARACTER VARYING(100) DEFAULT (to_char(19820918, _iso88591'S099999'))) REUSE_OID, COLLATE utf8_bin     
+dba.t1     CREATE TABLE [t1] ([c1] INTEGER, [c2] SET OF CHARACTER VARYING(10), [c3] CHARACTER VARYING(100) DEFAULT '#######') REUSE_OID, COLLATE utf8_bin     
 
 ===================================================
 0
@@ -220,7 +220,7 @@ c1    c2    c3
 
 ===================================================
 TABLE    CREATE TABLE    
-dba.t1     CREATE TABLE [t1] ([c1] INTEGER, [c2] SET OF CHARACTER VARYING(10), [c3] CHARACTER VARYING(100) DEFAULT (to_char(19820918, _iso88591'S099999', 'en_US'))) REUSE_OID, COLLATE utf8_bin     
+dba.t1     CREATE TABLE [t1] ([c1] INTEGER, [c2] SET OF CHARACTER VARYING(10), [c3] CHARACTER VARYING(100) DEFAULT '#######') REUSE_OID, COLLATE utf8_bin     
 
 ===================================================
 0
