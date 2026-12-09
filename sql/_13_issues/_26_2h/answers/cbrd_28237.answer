@@ -1,0 +1,157 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+60000
+===================================================
+60000
+===================================================
+50100
+===================================================
+30000
+===================================================
+30000
+===================================================
+0
+===================================================
+    
+Case 1: EXISTS over a join, hash partitions, count; result = no_parallel_scan     
+
+===================================================
+0
+===================================================
+count(*)    
+501     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (s)
+    TABLE SCAN (r)
+
+  rewritten query: (select s.k from [dba.t_sub] s, [dba.t_sub_ref] r where s.v=r.id and (r.v> ?:? ))
+
+  NESTED LOOPS (semi join)
+    TABLE SCAN (t)
+    TABLE SCAN (av?)
+
+  rewritten query: select /*+ USE_NL */ count(*) from [dba.t_hash] t semi join (select s.k from [dba.t_sub] s, [dba.t_sub_ref] r where s.v=r.id and (r.v> ?:? )) av? (av_?) on av?.av_?=t.k where (t.v< ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_hash), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+           PARTITION (table: dba.t_hash__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_hash__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_hash__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_sub), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                          (parallel workers: ?)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+              SCAN (table: dba.t_sub_ref), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+count(*)    
+501     
+
+===================================================
+    
+Case 2: NOT EXISTS over a join; result = no_parallel_scan     
+
+===================================================
+count(*)    
+14499     
+
+===================================================
+count(*)    
+14499     
+
+===================================================
+    
+Case 3: IN subquery over a join; result = no_parallel_scan     
+
+===================================================
+count(*)    
+501     
+
+===================================================
+count(*)    
+501     
+
+===================================================
+    
+Case 4: list partitions, sum and count; result = no_parallel_scan     
+
+===================================================
+sum(t.v)    count(*)    
+5010     501     
+
+===================================================
+sum(t.v)    count(*)    
+5010     501     
+
+===================================================
+    
+Case 5: rows grouped by the joined column; result = no_parallel_scan     
+
+===================================================
+k    count(*)    
+k1017     33     
+k1143     33     
+k117     34     
+
+===================================================
+k    count(*)    
+k1017     33     
+k1143     33     
+k117     34     
+
+===================================================
+    
+Case 6: a join that follows the semi join; result = no_parallel_scan     
+
+===================================================
+count(*)    
+252     
+
+===================================================
+count(*)    
+252     
+
+===================================================
+    
+Case 7: only the middle partition is scanned in parallel; result = no_parallel_scan     
+
+===================================================
+count(*)    
+420     
+
+===================================================
+count(*)    
+420     
+
+===================================================
+0
