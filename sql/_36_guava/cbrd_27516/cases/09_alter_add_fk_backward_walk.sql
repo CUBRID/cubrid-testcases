@@ -53,6 +53,9 @@ CREATE TABLE fk27516_p (a INT, PRIMARY KEY (a));
 CREATE TABLE fk27516_c (id INT PRIMARY KEY, fa INT);
 -- 20,000 rows in each table, as in Cases 1 to 4: the foreign key index of fk27516_c has 21 leaf pages under a
 -- root page (measured on 11.5.0.3208), so that the backward walk of the check crosses 20 leaf boundaries
+-- every index build in this file takes the serial load path: the heap of fk27516_c has 33 to 181 pages, below
+-- parallel_index_build_page_threshold (2,048, which test_mode does not lower), so the parallel path, where
+-- vpid_last_leaf comes from the last shard, is not covered here
 INSERT INTO fk27516_p SELECT LEVEL*2 FROM db_root CONNECT BY LEVEL <= 20000;
 INSERT INTO fk27516_c SELECT LEVEL, LEVEL*2 FROM db_root CONNECT BY LEVEL <= 20000;
 INSERT INTO fk27516_c VALUES (99999, 39301);
