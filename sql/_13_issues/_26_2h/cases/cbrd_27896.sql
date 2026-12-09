@@ -11,9 +11,12 @@
  *  NEXT_VALUE column is not removed. A NEXT_VALUE in a derived table is evaluated once per row of it.
  *  A NEXT_VALUE compared with an indexed column was a key of an index scan, evaluated once for the scan when the
  *  derived table was merged and once per row when it was not; it is no longer a key, so it is evaluated once per row.
+ *  The same holds for a NEXT_VALUE or a session variable assignment inside the condition of IF, CASE or DECODE, or
+ *  in an element of an IN list after the first one, which the check for a key did not look at.
  *
  *  Each query is followed by its twin with NO_MERGE and NO_PUSH_PRED hints, which take neither path, after the
- *  serial is created again: the two must print the same rows and leave the serial at the same value.
+ *  serial is created again: the two must print the same rows and leave the serial at the same value. In Case 17
+ *  to Case 22 the twin runs the same query on t_src, which has the values of t_idx and no index.
  *
  *  Coverage:
  *    Case 1:  a generated key put into two columns of a row keeps one value
@@ -32,6 +35,12 @@
  *    Case 14: a term on another column of a derived table with NEXT_VALUE does not stop the serial for the rows it removes
  *    Case 15: a term on another column of a derived table with a session variable assignment does not stop the assignment
  *    Case 16: a term with NEXT_VALUE on an indexed column is evaluated once per row, whether the derived table is merged
+ *    Case 17: a NEXT_VALUE in the condition of IF compared with an indexed column is evaluated once per row
+ *    Case 18: a NEXT_VALUE in the condition of a searched CASE compared with an indexed column is evaluated once per row
+ *    Case 19: a NEXT_VALUE in the condition of a simple CASE compared with an indexed column is evaluated once per row
+ *    Case 20: a NEXT_VALUE in the condition of DECODE compared with an indexed column is evaluated once per row
+ *    Case 21: a NEXT_VALUE in the second element of an IN list on an indexed column is evaluated once per row
+ *    Case 22: a session variable assignment in the condition of IF compared with an indexed column is evaluated once per row
  */
 
 drop view if exists v_gen;
@@ -239,5 +248,64 @@ create serial s_gen start with 1 nocache;
 select /*+ NO_PUSH_PRED */ count (*) from (select /*+ NO_MERGE */ c from t_idx) x where x.c >= s_gen.next_value - 10;
 select s_gen.current_value from db_root;
 drop serial s_gen;
+
+evaluate 'Case 17: a NEXT_VALUE in the condition of IF compared with an indexed column is evaluated once per row; result = 2 and serial 3';
+create serial s_gen start with 1 nocache;
+select count (*) from t_idx where c <= if (s_gen.next_value <= 2, 10, 0);
+select s_gen.current_value from db_root;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+select count (*) from t_src where c <= if (s_gen.next_value <= 2, 10, 0);
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+evaluate 'Case 18: a NEXT_VALUE in the condition of a searched CASE compared with an indexed column is evaluated once per row; result = 2 and serial 3';
+create serial s_gen start with 1 nocache;
+select count (*) from t_idx where c <= case when s_gen.next_value <= 2 then 10 else 0 end;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+select count (*) from t_src where c <= case when s_gen.next_value <= 2 then 10 else 0 end;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+evaluate 'Case 19: a NEXT_VALUE in the condition of a simple CASE compared with an indexed column is evaluated once per row; result = 2 and serial 3';
+create serial s_gen start with 1 nocache;
+select count (*) from t_idx where c <= case s_gen.next_value when 3 then 0 else 10 end;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+select count (*) from t_src where c <= case s_gen.next_value when 3 then 0 else 10 end;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+evaluate 'Case 20: a NEXT_VALUE in the condition of DECODE compared with an indexed column is evaluated once per row; result = 2 and serial 3';
+create serial s_gen start with 1 nocache;
+select count (*) from t_idx where c <= decode (s_gen.next_value, 3, 0, 10);
+select s_gen.current_value from db_root;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+select count (*) from t_src where c <= decode (s_gen.next_value, 3, 0, 10);
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+evaluate 'Case 21: a NEXT_VALUE in the second element of an IN list on an indexed column is evaluated once per row; result = 3 and serial 3';
+create serial s_gen start with 1 nocache;
+select count (*) from t_idx where c in (0, s_gen.next_value);
+select s_gen.current_value from db_root;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+select count (*) from t_src where c in (0, s_gen.next_value);
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+evaluate 'Case 22: a session variable assignment in the condition of IF compared with an indexed column is evaluated once per row; result = 2 and @v 3';
+set @v = 0;
+select count (*) from t_idx where c <= if ((@v := @v + 1) <= 2, 10, 0);
+select @v from db_root;
+set @v = 0;
+select count (*) from t_src where c <= if ((@v := @v + 1) <= 2, 10, 0);
+select @v from db_root;
+drop variable @v;
 
 drop table t_src, t_orders, t_keys, t_left, t_right, t_n1, t_n2, t_staging, t_dup, t_idx;
