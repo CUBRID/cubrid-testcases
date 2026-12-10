@@ -17,9 +17,14 @@
  *    Case 5:  FORMAT of a NUMERIC wider than DOUBLE - SQL PREPARE / EXECUTE
  *    Case 6:  FORMAT, one statement executed again with values of other types (string, integer, double, NULL)
  *    Case 7:  FORMAT, values bound by the driver (the test tool binds a NUMERIC as DOUBLE: Case 5 and 6 bind one)
+ *    Case 8:  FORMAT of strings with a sign or an exponent - SQL PREPARE / EXECUTE and the driver
+ *    Case 9:  FORMAT, the decimals executed again with values of other types (the decimals stay a BIGINT)
+ *    Case 10: FORMAT of an expression over a host variable (ABS (?), ? + 1)
+ *    Case 11: FIELD with a column of another collation as the search value or a candidate
  */
 
 drop table if exists t_field_hv;
+drop table if exists t_field_hv_ci;
 
 evaluate 'Case 1: FIELD, string search value and numeric candidates - SQL PREPARE / EXECUTE';
 prepare st from 'select field(''123'', 1, 12, 123.0, 1234, 12345) as lit, field(?, ?, ?, ?, ?, ?) as hv';
@@ -93,4 +98,48 @@ select format('12345.6789', 2) as lit, format(?, ?) as hv;
 $int,$1234567,$varchar,$3
 select format(1234567, '3') as lit, format(?, ?) as hv;
 
+evaluate 'Case 8: FORMAT of strings with a sign or an exponent';
+prepare st from 'select format(?, 2) as hv';
+execute st using '-12345.6789';
+select format('-12345.6789', 2) as lit;
+execute st using '+5';
+select format('+5', 2) as lit;
+execute st using '1e3';
+select format('1e3', 2) as lit;
+execute st using ' -0.125 ';
+select format(' -0.125 ', 2) as lit;
+deallocate prepare st;
+$varchar,$-12345.6789
+select format('-12345.6789', 2) as lit, format(?, 2) as hv;
+$varchar,$-1.5e3
+select format('-1.5e3', 2) as lit, format(?, 2) as hv;
+
+evaluate 'Case 9: FORMAT, the decimals executed again with values of other types';
+prepare st from 'select format(?, ?) as hv';
+execute st using 12.345, 1;
+execute st using 12.345, '1';
+execute st using 12.345, 1;
+select format(12.345, 1) as lit1, format(12.345, '1') as lit2;
+deallocate prepare st;
+
+evaluate 'Case 10: FORMAT of an expression over a host variable';
+prepare st from 'select format(abs(-876543210987654321.09876543210987654321), 4) as lit, format(abs(?), 4) as hv';
+execute st using -876543210987654321.09876543210987654321;
+deallocate prepare st;
+prepare st from 'select format(abs(''-12345.6789''), 2) as lit1, format(abs(?), 2) as hv1, format(''-12345.6789'' + 1, 2) as lit2, format(? + 1, 2) as hv2';
+execute st using '-12345.6789', '-12345.6789';
+deallocate prepare st;
+$varchar,$-12345.6789,$varchar,$-12345.6789
+select format(abs('-12345.6789'), 2) as lit1, format(abs(?), 2) as hv1, format('-12345.6789' + 1, 2) as lit2, format(? + 1, 2) as hv2;
+
+evaluate 'Case 11: FIELD with a column of another collation';
+create table t_field_hv_ci (c varchar(10) collate utf8_en_ci);
+insert into t_field_hv_ci values ('B'), ('x');
+prepare st from 'select c, field(''b'', c, ''x'') as lit1, field(?, c, ''x'') as hv1, field(c, ''b'', ''x'') as lit2, field(c, ?, ''x'') as hv2 from t_field_hv_ci order by c';
+execute st using 'b', 'b';
+deallocate prepare st;
+$varchar,$b,$varchar,$b
+select c, field('b', c, 'x') as lit1, field(?, c, 'x') as hv1, field(c, 'b', 'x') as lit2, field(c, ?, 'x') as hv2 from t_field_hv_ci order by c;
+
+drop table t_field_hv_ci;
 drop table t_field_hv;
