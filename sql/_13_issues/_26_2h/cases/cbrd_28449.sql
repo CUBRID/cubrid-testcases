@@ -21,6 +21,16 @@
  *  it is, so a foreign key join is still eliminated, and a condition that the replacement leaves with
  *  constants alone is still folded when the statement is compiled.
  *
+ *  CBRD-28443 has the same cause for strings. A column of a collation that finds different strings equal,
+ *  such as utf8_en_ci, is not fixed to one value by an equality with a constant, as sci = abc is true for
+ *  abc, ABC and Abc, but the rewriter replaced the column by the constant in the other terms, so a term that
+ *  reads the bytes of the column, such as hex (sci) = hex (ABC), compared the constant and returned no row.
+ *  The fix leaves the column in the other terms, while the ORDER BY on the column is still dropped, an
+ *  equality with a column of the same type still takes the constant, and a column of a binary or
+ *  case-sensitive collation is still replaced. Cases 20 to 26 print the rows, each query followed by its twin
+ *  on sci || empty string, which is not replaced, and the trace or the plan of the queries that check the
+ *  dropped ORDER BY or the replacement.
+ *
  *  Each case prints the rows and the trace, whose rewritten query shows whether the ORDER BY is still there.
  *  A query whose ORDER BY is dropped selects only values that are equal on every result row, so its rows do
  *  not depend on the output order. Cases 11 to 19 print the rows, and the plan of some queries, whose
@@ -52,6 +62,16 @@
  *             dummy term
  *    Case 19: INT or FLOAT column = bind of another type or cast to DOUBLE still drops the ORDER BY, INT column = cast
  *             to FLOAT keeps it
+ *    Case 20: utf8_en_ci column = literal is not replaced by the literal in a term on its bytes, Jira Q1
+ *    Case 21: the same with md5, ascii, an IN list and a substring cast to utf8_bin
+ *    Case 22: the same for an ENUM column of utf8_en_ci, an iso88591_en_ci column and a bind
+ *    Case 23: the same through a view, a correlated subquery and an ON condition
+ *    Case 24: UPDATE does not replace the utf8_en_ci column by the literal
+ *    Case 25: utf8_en_ci column = literal still drops the ORDER BY on the column
+ *    Case 26: an equality with a utf8_en_ci column of the same type still takes the literal, and utf8_bin and
+ *             utf8_en_cs columns are still replaced by the literal
+ *    Case 27: CHAR column of utf8_en_ci = bind keeps the column in a term on its bytes and in an equality with a
+ *             CHAR column of another length
  */
 
 drop view if exists vx;
@@ -244,6 +264,91 @@ prepare st5 from 'select i, id from tr where i = cast (? as float) order by 1 de
 execute st5 using 5;
 deallocate prepare st5;
 
+drop view if exists v_ci;
+drop table if exists t_ci;
+drop table if exists t_cj;
+drop table if exists t_ce;
+drop table if exists t_ch;
+create table t_ci (id int primary key, sci varchar(20) collate utf8_en_ci, sb varchar(20) collate utf8_bin, scs varchar(20) collate utf8_en_cs, sis varchar(20) collate iso88591_en_ci);
+insert into t_ci values (1, 'abc', 'abc', 'abc', 'abc'), (2, 'ABC', 'ABC', 'ABC', 'ABC'), (3, 'Abc', 'Abc', 'Abc', 'Abc');
+create table t_cj (id int primary key, s varchar(20) collate utf8_en_ci);
+insert into t_cj values (1, 'ABC'), (2, 'abc'), (3, 'xyz');
+create table t_ce (id int primary key, e enum ('abc', 'xyz') collate utf8_en_ci);
+insert into t_ce values (1, 'abc'), (2, 'xyz');
+create table t_ch (id int primary key, c4 char(4) collate utf8_en_ci, c8 char(8) collate utf8_en_ci);
+insert into t_ch values (1, 'abc', 'abc'), (2, 'ABC', 'ABC'), (3, 'abc', 'abcd'), (4, 'Abc', 'xyz');
+create view v_ci as select id, sci from t_ci;
+
+evaluate 'Case 20: utf8_en_ci column = literal is not replaced in a term on its bytes, Jira Q1; result = row 2';
+select sci, id from t_ci where sci = 'abc' and hex (sci) = hex ('ABC') order by id;
+select sci, id from t_ci where sci || '' = 'abc' and hex (sci) = hex ('ABC') order by id;
+select sci, id, hex (sci) from t_ci where sci = 'abc' order by id;
+
+evaluate 'Case 21: md5, ascii, IN list and substring cast to utf8_bin; result = row 3, rows 2 and 3, rows 2 and 3, rows 2 and 3';
+select sci, id from t_ci where sci = 'abc' and md5 (sci) = md5 ('Abc') order by id;
+select sci, id from t_ci where sci || '' = 'abc' and md5 (sci) = md5 ('Abc') order by id;
+select sci, id from t_ci where sci = 'abc' and ascii (sci) = 65 order by id;
+select sci, id from t_ci where sci || '' = 'abc' and ascii (sci) = 65 order by id;
+select sci, id from t_ci where sci = 'abc' and hex (sci) in ('414243', '416263') order by id;
+select sci, id from t_ci where sci || '' = 'abc' and hex (sci) in ('414243', '416263') order by id;
+select sci, id from t_ci where sci = 'abc' and left (sci, 1) collate utf8_bin = 'A' order by id;
+select sci, id from t_ci where sci || '' = 'abc' and left (sci, 1) collate utf8_bin = 'A' order by id;
+
+evaluate 'Case 22: ENUM column of utf8_en_ci, iso88591_en_ci column and a bind; result = row 1, row 2, row 2';
+select e, id, hex (e) from t_ce where e = 'ABC' and hex (e) = hex ('abc') order by id;
+select e, id, hex (e) from t_ce where e || '' = 'ABC' and hex (e) = hex ('abc') order by id;
+select sis, id from t_ci where sis = 'abc' and hex (sis) = hex ('ABC') order by id;
+select sis, id from t_ci where sis || '' = 'abc' and hex (sis) = hex ('ABC') order by id;
+prepare st6 from 'select sci, id from t_ci where sci = ? and hex (sci) = hex (''ABC'') order by id';
+execute st6 using 'abc';
+deallocate prepare st6;
+
+evaluate 'Case 23: view, correlated subquery and ON condition; result = row 2 in each';
+select sci, id from v_ci where sci = 'abc' and hex (sci) = hex ('ABC') order by id;
+select sci, id from v_ci where sci || '' = 'abc' and hex (sci) = hex ('ABC') order by id;
+select sci, id from t_ci where sci = 'abc' and exists (select 1 from db_root where hex (t_ci.sci) = hex ('ABC')) order by id;
+select sci, id from t_ci where sci || '' = 'abc' and exists (select 1 from db_root where hex (t_ci.sci) = hex ('ABC')) order by id;
+select a.id, b.id from t_ci a join t_ci b on a.sci = 'abc' and hex (a.sci) = hex ('ABC') and b.id = a.id order by a.id;
+select a.id, b.id from t_ci a join t_ci b on a.sci || '' = 'abc' and hex (a.sci) = hex ('ABC') and b.id = a.id order by a.id;
+
+evaluate 'Case 24: UPDATE does not replace the utf8_en_ci column by the literal; result = row 2 updated';
+update t_ci set sb = 'u' where sci = 'abc' and hex (sci) = hex ('ABC');
+select id, sb from t_ci order by id;
+update t_ci set sb = sci;
+
+evaluate 'Case 25: utf8_en_ci column = literal still drops the ORDER BY on the column';
+set trace on;
+select sci, id from t_ci where sci = 'abc' order by sci, id desc;
+show trace;
+select sci, id from t_ci where sci = 'abc' and hex (sci) <> hex ('abc') order by sci, id desc;
+show trace;
+set trace off;
+
+evaluate 'Case 26: same-type utf8_en_ci column still takes the literal, utf8_bin and utf8_en_cs columns are still replaced';
+--@queryplan
+select a.id, b.id from t_ci a, t_cj b where a.sci = 'abc' and a.sci = b.s order by a.id, b.id;
+--@queryplan
+select sb, id from t_ci where sb = 'abc' and hex (sb) = '616263' order by id;
+--@queryplan
+select scs, id from t_ci where scs = 'abc' and hex (scs) = '616263' order by id;
+--@queryplan
+select sci, id from t_ci where sci = 'abc' and hex (sci) = '414243' order by id;
+
+evaluate 'Case 27: CHAR column of utf8_en_ci = bind; result = rows 1 and 2 in each';
+prepare st7 from 'select id, c4, c8 from t_ch where c4 = ? and c8 = c4 order by id';
+execute st7 using 'abc';
+execute st7 using 'ABC';
+deallocate prepare st7;
+prepare st8 from 'select id, hex (c4), hex (c8) from t_ch where c4 = ? and hex (c8) = hex (c4) order by id';
+execute st8 using 'abc';
+deallocate prepare st8;
+select id, hex (c4), hex (c8) from t_ch where c4 || '' = 'abc ' and hex (c8) = hex (c4) order by id;
+
+drop view v_ci;
+drop table t_ci;
+drop table t_cj;
+drop table t_ce;
+drop table t_ch;
 drop view vx;
 drop table tx;
 drop table tn;
