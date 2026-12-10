@@ -5,7 +5,8 @@
  *  The deletion of a LOB file waits for the commit. Before the fix, a partial rollback kept that pending deletion,
  *  so the commit deleted the file of the restored row and reading its BLOB failed with -1020 (an external file was not found).
  *  Each case ends with a commit and then reads every row of t with blob_to_bit, which reads the file.
- *  The file runs with autocommit off, and each case starts from a new t with committed rows.
+ *  The whole file is one session that commits by hand. It makes t once with the committed rows 1 and 2, and
+ *  Case 2 and Case 6 put those rows back after their check, so each case starts from rows 1 and 2.
  *
  *  Coverage:
  *    Case 1: a committed row deleted after a savepoint and restored by the rollback to it keeps its BLOB
