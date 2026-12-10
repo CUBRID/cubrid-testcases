@@ -14,7 +14,7 @@
  *    Case 4: a NUMERIC constant and a BIGINT constant
  */
 
-drop table if exists t_num;
+drop table if exists t_num, t_empty;
 create table t_num (c0 numeric(20, 9));
 insert into t_num values (611.889), (204.0), (-934.7071), (2145034427), (-2145034427), (null);
 
@@ -37,5 +37,5 @@ evaluate 'Case 4: a NUMERIC constant and a BIGINT constant';
 select c0 from t_num where (- c0) <> -204.0 order by 1;
 select c0 from t_num where (- c0) < 9000000000 order by 1;
 
-drop table t_num;
+drop table t_num, t_empty;
 drop table t_empty;
