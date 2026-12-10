@@ -16,16 +16,21 @@
  *  as a CTE (CBRD-27351), which would take the parallel subquery jobs off this statement,
  *  so each reference reads a different view.
  *
- *  Cases 2 to 4 read t_ra and t_rb, whose rows pass the CTE filter, so the CTE is not empty
+ *  Cases 2 to 4 read t_ra and t_rb, whose data gives the CTE rows, so the CTE is not empty
  *  and each value of the result is a product of how many rows each CTE reference returns. A
  *  CTE result that a later execution of the cached plan left stale, filled twice or read
  *  before it was built prints other counts. v_rb to v_rb4 have one body for the same reason
- *  as v_pb2 and v_pb3.
+ *  as v_pb2 and v_pb3. The no_parallel_subquery twin of Case 2 is traced to show that the
+ *  hint takes the parallel workers off the plan.
+ *
+ *  Case 3 guards the path of the fix rather than the crash itself. Before the fix a statement
+ *  whose subquery reads a CTE ran serial, so it never reached the crash. Now its two CTEs run
+ *  one after the other before the jobs of the top block, each with an executor of its own.
  *
  *  Coverage:
  *    Case 1:  the issue query, three executions of one cached plan
  *    Case 2:  the issue query over a CTE that returns rows, three executions of one cached plan
- *    Case 3:  two CTEs that each hold a parallel subquery executor, the second reads the first
+ *    Case 3:  two CTEs with executors of their own run one after the other, the second reads the first
  *    Case 4:  the issue query prepared once and executed with three bind values
  */
 
@@ -82,6 +87,11 @@ with c as (select t4.x1 x0 from (select t3.c2 x0 from t_ra, t_ra t3) d1 left joi
 show trace;
 set trace off;
 with c as (select t4.x1 x0 from (select t3.c2 x0 from t_ra, t_ra t3) d1 left join v_rb t4 on d1.x0 = t4.x1 where 1 < t4.x0) select /*+ no_parallel_subquery */ t8.x0, t8.x1, count(*) from c w5 join v_rb2 t6 on w5.x0 = t6.x1 join c w7 on t6.x1 = w7.x0, v_rb3 t8 where w7.x0 = t8.x1 group by t8.x0, t8.x1 order by 1, 2;
+-- the twin runs again on its cached plan to be traced: a trace of a new plan would also print its rewritten query
+set trace on;
+with c as (select t4.x1 x0 from (select t3.c2 x0 from t_ra, t_ra t3) d1 left join v_rb t4 on d1.x0 = t4.x1 where 1 < t4.x0) select /*+ no_parallel_subquery */ t8.x0, t8.x1, count(*) from c w5 join v_rb2 t6 on w5.x0 = t6.x1 join c w7 on t6.x1 = w7.x0, v_rb3 t8 where w7.x0 = t8.x1 group by t8.x0, t8.x1 order by 1, 2;
+show trace;
+set trace off;
 
 
 evaluate 'Case 3: two CTEs with executors of their own, ce reads cd, three times on one cached plan; result = no_parallel_subquery';
