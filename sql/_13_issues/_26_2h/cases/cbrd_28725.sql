@@ -1,0 +1,98 @@
+/**
+ *  This test case verifies CBRD-28725: a LOB file that a row loses after a savepoint is no longer deleted at commit
+ *  when a rollback to that savepoint, or the rollback of a failed statement, restores the row
+ *
+ *  The deletion of a LOB file waits for the commit. Before the fix, a partial rollback kept that pending deletion,
+ *  so the commit deleted the file of the restored row and reading its BLOB failed with -1020 (an external file was not found).
+ *  Each case ends with a commit and then reads every row of t with blob_to_bit, which reads the file.
+ *  The whole file is one session that commits by hand. It makes t once with the committed rows 1 and 2, and
+ *  Case 2 and Case 6 put those rows back after their check, so each case starts from rows 1 and 2.
+ *
+ *  Coverage:
+ *    Case 1: a committed row deleted after a savepoint and restored by the rollback to it keeps its BLOB
+ *    Case 2: a row inserted in the same transaction, deleted after a savepoint and restored, keeps its BLOB
+ *    Case 3: a BLOB updated after a savepoint and restored by the rollback keeps its old value
+ *    Case 4: an UPDATE of two rows that fails on the unique key is rolled back, and both rows keep their BLOB
+ *    Case 5: nested savepoints - the rollback to the outer one restores both rows
+ *    Case 6: nested savepoints - the rollback to the inner one restores only the second row
+ *    Case 7: two rollbacks to the same savepoint restore both rows
+ *    Case 8: a row deleted again after the rollback is gone after the commit, and the other row keeps its BLOB
+ */
+
+autocommit off;
+
+drop table if exists t;
+create table t (id int primary key, b blob);
+insert into t values (1, bit_to_blob (X'4141')), (2, bit_to_blob (X'4242'));
+commit;
+
+evaluate 'Case 1: a committed row deleted after a savepoint and restored keeps its BLOB';
+savepoint s1;
+delete from t where id = 1;
+rollback to savepoint s1;
+commit;
+select id, blob_to_bit (b) from t order by id;
+
+evaluate 'Case 2: a row inserted in the same transaction, deleted after a savepoint and restored, keeps its BLOB';
+insert into t values (3, bit_to_blob (X'4343'));
+savepoint s1;
+delete from t where id = 3;
+rollback to savepoint s1;
+commit;
+select id, blob_to_bit (b) from t order by id;
+delete from t where id = 3;
+commit;
+
+evaluate 'Case 3: a BLOB updated after a savepoint and restored keeps its old value';
+savepoint s1;
+update t set b = bit_to_blob (X'5A5A') where id = 1;
+rollback to savepoint s1;
+commit;
+select id, blob_to_bit (b) from t order by id;
+
+evaluate 'Case 4: an UPDATE of two rows that fails on the unique key is rolled back and both rows keep their BLOB';
+update t set b = bit_to_blob (X'5A5A'), id = 1;
+commit;
+select id, blob_to_bit (b) from t order by id;
+
+evaluate 'Case 5: nested savepoints - the rollback to the outer one restores both rows';
+savepoint s1;
+delete from t where id = 1;
+savepoint s2;
+delete from t where id = 2;
+rollback to savepoint s1;
+commit;
+select id, blob_to_bit (b) from t order by id;
+
+evaluate 'Case 6: nested savepoints - the rollback to the inner one restores only the second row';
+savepoint s1;
+delete from t where id = 1;
+savepoint s2;
+delete from t where id = 2;
+rollback to savepoint s2;
+commit;
+select id, blob_to_bit (b) from t order by id;
+insert into t values (1, bit_to_blob (X'4141'));
+commit;
+
+evaluate 'Case 7: two rollbacks to the same savepoint restore both rows';
+savepoint s1;
+delete from t where id = 1;
+rollback to savepoint s1;
+delete from t where id = 2;
+rollback to savepoint s1;
+commit;
+select id, blob_to_bit (b) from t order by id;
+
+evaluate 'Case 8: a row deleted again after the rollback is gone and the other row keeps its BLOB';
+savepoint s1;
+delete from t where id = 1;
+rollback to savepoint s1;
+delete from t where id = 1;
+commit;
+select id, blob_to_bit (b) from t order by id;
+
+drop table t;
+commit;
+
+autocommit on;
