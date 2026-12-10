@@ -4,12 +4,12 @@
  *
  *  A legacy function that earlier versions took - the date and time pseudo-columns,
  *  UNIX_TIMESTAMP(), USER, CURRENT_USER, UUID(), SYS_GUID() and TO_CHAR over one of those date
- *  and time functions with a literal format - is taken without parentheses, stored and shown
- *  in the parenthesized form and evaluated as that form. Any other expression without
- *  parentheses is folded or evaluated once when the DDL runs and stored as that value without
- *  its text, as earlier versions stored it, whatever functions it holds; a function in it that
- *  a legacy DEFAULT evaluates at each INSERT would be fixed there, so it is refused. ON UPDATE
- *  and SHARED keep their legacy rules.
+ *  and time functions with a format that folds to a literal - is taken without parentheses,
+ *  stored and shown in the parenthesized form and evaluated as that form. Any other
+ *  expression without parentheses is folded or evaluated once when the DDL runs and stored as
+ *  that value without its text, as earlier versions stored it, whatever functions it holds; a
+ *  function in it that a legacy DEFAULT evaluates at each INSERT would be fixed there, so it is
+ *  refused. ON UPDATE and SHARED keep their legacy rules.
  *
  *  Coverage:
  *    Case 1:  an expression without parentheses is stored as its value at DDL time, and one
@@ -88,6 +88,8 @@ create table t_bl_fn (
   -- TO_CHAR over a literal is an expression without parentheses: its value
   c19 varchar(40) default to_char(123),
   c20 varchar(40) default to_char(-5),
+  -- a format that folds is folded to a literal first, as earlier versions took it
+  c22 varchar(40) default to_char(sysdate, 'YY' || 'YY'),
   c21 varchar(10) default 'abc'
 );
 select attr_name, default_value from db_attribute where class_name = 't_bl_fn' and attr_name <> 'id' order by def_order;

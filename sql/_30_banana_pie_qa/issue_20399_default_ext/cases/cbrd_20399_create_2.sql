@@ -85,7 +85,7 @@ create table t2_2(i1 int,s1 varchar default to_char(sysdate,repeat('MM-DD-YYYY',
 -- bug CBRD-21271
 create table t2_2(i1 int,s1 varchar default to_char(sysdate,repeat('MM-DD-YYYY',100)));
 
-create table t2_2(s1 varchar default to_char(systimestamp,'MM-DD-YYYYHH:MM:SS'),s2 varchar);
+create table t2_2(s1 varchar default to_char(systimestamp,concat('MM-DD-YYYY','HH:MM:SS')),s2 varchar);
 
 insert into t2_2(s2) values(to_char(systimestamp,concat('MM-DD-YYYY','HH:MM:SS')));
 

@@ -9,7 +9,7 @@ create table t1(s1 string default to_char(SUBDATE(SYSDATE,INTERVAL 24 HOUR),'HH:
 create table t1(s1 datetime default cast(TO_CHAR(SYS_DATETIME, 'HH:MI:SS.FF AM MM/DD/YYYY') as datetime));
 
 -- success
-create table t1(s1 varchar default TO_CHAR(SYS_DATETIME, 'HH:MI:SS.FF AM MM/DD/YYYYMM/DD/YYYY'));
+create table t1(s1 varchar default TO_CHAR(SYS_DATETIME, 'HH:MI:SS.FF AM MM/DD/YYYY'||'MM/DD/YYYY'));
 
 drop t1;
 
