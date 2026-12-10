@@ -35,7 +35,7 @@
  *    Case 19: UPDATE with an expression key merge join updates every matching row of the inner side
  *    Case 20: DELETE with an expression key merge join deletes every matching row of the inner side
  */
-drop table if exists ta, tu, ts, mu, tf, tw, tn, tm_merge, tm_nl;
+drop table if exists ta, tu, ts, mu, tf, tw, tn, tk, tm_merge, tm_nl;
 
 -- 53 and 71 share no factor with 1000, so kb and kn are unique in ta, and k = c.id keeps 91 of the 300 rows
 create table ta (id int, k int, kb int, kn int);
@@ -67,6 +67,11 @@ insert into tw (id, k, kb, kn) select id, k, kb, kn from ta;
 -- tn holds the rows of ta with a NULL kb in every third row
 create table tn (id int, k int, kb int, kn int);
 insert into tn select id, k, case when mod(id, 3) = 0 then null else kb end, kn from ta;
+-- tk holds the rows of ta with kb of the next row in every third row and kn of the next row in every second row,
+-- so that in Cases 12 and 13 each key alone matches rows that all the keys together do not
+create table tk (id int, k int, kb int, kn int);
+insert into tk select id, k, case when mod(id, 3) = 0 then mod((id+1)*53, 1000) else kb end,
+                       case when mod(id, 2) = 0 then mod((id+1)*71, 1000) else kn end from ta;
 -- Case 19 updates and Case 20 deletes the rows of tm_merge through a merge join, and of tm_nl through a nested loop join
 create table tm_merge (id int, k int, kb int, kn int, flag int);
 insert into tm_merge select id, k, kb, kn, 0 from ta;
@@ -79,6 +84,7 @@ update statistics on mu with fullscan;
 update statistics on tf with fullscan;
 update statistics on tw with fullscan;
 update statistics on tn with fullscan;
+update statistics on tk with fullscan;
 update statistics on tm_merge with fullscan;
 update statistics on tm_nl with fullscan;
 
@@ -165,17 +171,17 @@ select /*+ USE_NL */ count(*) from mu t0, mu t1, mu t2, mu t3 where t1.kb+1 = t2
 
 evaluate 'Case 12: two expression keys on one merge join';
 select /*+ USE_MERGE ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id)
-from ta a, ta c, ta b where a.kb+1 = b.kb+1 and a.kn-1 = b.kn-1 and a.k = c.id;
+from ta a, ta c, tk b where a.kb+1 = b.kb+1 and a.kn-1 = b.kn-1 and a.k = c.id;
 show trace;
 select /*+ USE_NL ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id)
-from ta a, ta c, ta b where a.kb+1 = b.kb+1 and a.kn-1 = b.kn-1 and a.k = c.id;
+from ta a, ta c, tk b where a.kb+1 = b.kb+1 and a.kn-1 = b.kn-1 and a.k = c.id;
 
 evaluate 'Case 13: a column key and an expression key on one merge join';
 select /*+ USE_MERGE ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id)
-from ta a, ta c, ta b where a.id = b.id and a.kb+1 = b.kb+1 and a.k = c.id;
+from ta a, ta c, tk b where a.id = b.id and a.kb+1 = b.kb+1 and a.k = c.id;
 show trace;
 select /*+ USE_NL ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id)
-from ta a, ta c, ta b where a.id = b.id and a.kb+1 = b.kb+1 and a.k = c.id;
+from ta a, ta c, tk b where a.id = b.id and a.kb+1 = b.kb+1 and a.k = c.id;
 
 evaluate 'Case 14: the expression key matches the function index i_tf_abs_kb';
 select /*+ USE_MERGE ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id)
@@ -226,4 +232,4 @@ select count(*), sum(id), min(id), max(id), sum(flag) from tm_nl;
 
 set trace off;
 
-drop table ta, tu, ts, mu, tf, tw, tn, tm_merge, tm_nl;
+drop table ta, tu, ts, mu, tf, tw, tn, tk, tm_merge, tm_nl;

@@ -41,6 +41,12 @@
 ===================================================
 0
 ===================================================
+300
+===================================================
+0
+===================================================
+0
+===================================================
 0
 ===================================================
 0
@@ -632,7 +638,7 @@ Case 12: two expression keys on one merge join
 
 ===================================================
 count(*)    count(distinct b.id)    sum(a.id)    sum(b.id)    
-91     91     13173     13173     
+50     50     7264     7248     
 
 ===================================================
 trace    
@@ -649,7 +655,7 @@ Query Plan:
       SORT (temp)
         TABLE SCAN (b)
 
-  rewritten query: select /*+ ORDERED USE_MERGE */ count(*), count(distinct b.id), sum(a.id), sum(b.id) from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.kn-?=b.kn-? and a.k=c.id
+  rewritten query: select /*+ ORDERED USE_MERGE */ count(*), count(distinct b.id), sum(a.id), sum(b.id) from [dba.ta] a, [dba.ta] c, [dba.tk] b where a.kb+?=b.kb+? and a.kn-?=b.kn-? and a.k=c.id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -666,13 +672,13 @@ Trace Statistics:
                 SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
                 ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.tk), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
 count(*)    count(distinct b.id)    sum(a.id)    sum(b.id)    
-91     91     13173     13173     
+50     50     7264     7248     
 
 ===================================================
     
@@ -680,7 +686,7 @@ Case 13: a column key and an expression key on one merge join
 
 ===================================================
 count(*)    count(distinct b.id)    sum(a.id)    sum(b.id)    
-91     91     13173     13173     
+68     68     9804     9804     
 
 ===================================================
 trace    
@@ -697,7 +703,7 @@ Query Plan:
       SORT (temp)
         TABLE SCAN (b)
 
-  rewritten query: select /*+ ORDERED USE_MERGE */ count(*), count(distinct b.id), sum(a.id), sum(b.id) from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.id=b.id and a.kb+?=b.kb+? and a.k=c.id
+  rewritten query: select /*+ ORDERED USE_MERGE */ count(*), count(distinct b.id), sum(a.id), sum(b.id) from [dba.ta] a, [dba.ta] c, [dba.tk] b where a.id=b.id and a.kb+?=b.kb+? and a.k=c.id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -714,13 +720,13 @@ Trace Statistics:
                 SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
                 ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.tk), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
 count(*)    count(distinct b.id)    sum(a.id)    sum(b.id)    
-91     91     13173     13173     
+68     68     9804     9804     
 
 ===================================================
     
