@@ -3,7 +3,7 @@
  * Scenario: CREATE, ALTER ... ADD/MODIFY/CHANGE, CREATE ... UNDER, CREATE ... LIKE and CREATE ... AS SELECT whose
  *           fixed-length columns make every record larger than the maximum record size (16236 bytes, 16K page).
  * Description: A fixed-length column takes its full size even when NULL and cannot move to out-of-row storage (OOS),
- *              so such a table could store no row. The DDL fails with ER_SM_FIXED_PART_EXCEEDS_MAX_RECORD_SIZE (-1433)
+ *              so such a table could store no row. The DDL fails with ER_SM_FIXED_PART_EXCEEDS_MAX_RECORD_SIZE (-1434)
  *              and the schema does not change. The smallest record is
  *              32 (MVCC header) + bound bits + variable offset table + sum of the fixed column sizes.
  *
@@ -36,7 +36,7 @@ insert into t_ok values (1, B'1');
 insert into t_ok (id) values (2);
 select id, bit_length (b) from t_ok order by id;
 
-evaluate 'Case 2: a table one byte over the limit is rejected; result = -1433 and no table';
+evaluate 'Case 2: a table one byte over the limit is rejected; result = -1434 and no table';
 -- 32 + 4 + 4 (int) + 16197 (bit(129576)) = 16237 bytes
 create table t_over (id int, b bit(129576));
 select count (*) from db_class where class_name = 't_over';
@@ -49,12 +49,12 @@ insert into t_ok_var (id) values (1);
 insert into t_ok_var (id, v) values (2, 'a');
 select id, v from t_ok_var;
 
-evaluate 'Case 4: a table with a variable column one byte over the limit is rejected; result = -1433 and no table';
+evaluate 'Case 4: a table with a variable column one byte over the limit is rejected; result = -1434 and no table';
 -- 32 + 4 + 4 + 4 + 16193 (bit(129544)) = 16237 bytes
 create table t_over_var (id int, b bit(129544), v varchar(10));
 select count (*) from db_class where class_name = 't_over_var';
 
-evaluate 'Case 5: ADD COLUMN over the limit on a table with a row is rejected and the schema and the row stay unchanged and updatable; result = -1433';
+evaluate 'Case 5: ADD COLUMN over the limit on a table with a row is rejected and the schema and the row stay unchanged and updatable; result = -1434';
 create table t_photo (id int, view_count int, image bit(120000));
 insert into t_photo values (1, 0, B'1');
 alter table t_photo add column thumbnail bit(16000);
@@ -67,7 +67,7 @@ alter table t_photo add column thumbnail bit(9000);
 update t_photo set view_count = view_count + 1 where id = 1;
 select id, view_count, thumbnail from t_photo;
 
-evaluate 'Case 7: MODIFY and CHANGE over the limit on an empty table are rejected and the schema does not change; result = -1433 twice';
+evaluate 'Case 7: MODIFY and CHANGE over the limit on an empty table are rejected and the schema does not change; result = -1434 twice';
 create table t_m (id int, b bit(8));
 alter table t_m modify b bit(136000);
 alter table t_m change b b2 bit(136000);
@@ -78,13 +78,13 @@ alter table t_m modify b bit(129568);
 insert into t_m values (1, B'1');
 select id from t_m;
 
-evaluate 'Case 9: CREATE UNDER whose subclass would be over the limit is rejected; result = -1433 and no table';
+evaluate 'Case 9: CREATE UNDER whose subclass would be over the limit is rejected; result = -1434 and no table';
 -- t_c1: 32 + 4 + 10000 + 7500 = 17536 bytes
 create table t_p1 (a bit(80000));
 create table t_c1 under t_p1 (c bit(60000));
 select count (*) from db_class where class_name = 't_c1';
 
-evaluate 'Case 10: ADD COLUMN on a superclass that pushes only its subclass over the limit is rejected for both; result = -1433';
+evaluate 'Case 10: ADD COLUMN on a superclass that pushes only its subclass over the limit is rejected for both; result = -1434';
 create table t_p2 (a bit(80000));
 create table t_c2 under t_p2 (c bit(40000));
 alter table t_p2 add column d bit(16000);
@@ -96,7 +96,7 @@ create table t_like like t_ok;
 insert into t_like values (1, B'1');
 select id from t_like;
 
-evaluate 'Case 12: CREATE AS SELECT over the limit is rejected; result = -1433 and no table';
+evaluate 'Case 12: CREATE AS SELECT over the limit is rejected; result = -1434 and no table';
 create table t_ctas as select 1 as id, cast (B'1' as bit(136000)) as b;
 select count (*) from db_class where class_name = 't_ctas';
 

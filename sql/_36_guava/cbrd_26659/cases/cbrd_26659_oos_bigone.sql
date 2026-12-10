@@ -10,7 +10,7 @@
  *  BIT(129408) keeps 16176 bytes and BIT(100000) keeps 12500 bytes.
  *  Since CBRD-28051 a table whose fixed-length part alone is larger than the maximum record size,
  *  such as the BIT(140000) table, is rejected at CREATE with ER_SM_FIXED_PART_EXCEEDS_MAX_RECORD_SIZE
- *  (-1433), so no row of it can be written. The -1397 of a row without an OOS value, whose
+ *  (-1434), so no row of it can be written. The -1397 of a row without an OOS value, whose
  *  fixed-length part fits but which a small inline variable value makes too large, is checked
  *  by Case 3 of sql/_36_guava/cbrd_28051/cases/cbrd_28051_fixed_part_ddl.sql.
  *  Cases 2 to 5 print the length and the MD5 of each BIT and BIT VARYING value, taken over its hex
@@ -19,7 +19,7 @@
  *  Cases 2 to 4 also print the row count.
  *
  *  Coverage:
- *    Case 1:  the CREATE of a table with a BIT(140000) column, whose fixed-length part alone is larger than the maximum record size, is rejected with -1433 and no table is created
+ *    Case 1:  the CREATE of a table with a BIT(140000) column, whose fixed-length part alone is larger than the maximum record size, is rejected with -1434 and no table is created
  *    Case 2:  an INSERT of a 16224-byte row with a NULL payload into the BIT(129408) table is accepted, with no OOS value
  *    Case 3:  an UPDATE that gives that row a 1000-byte payload, whose 24-byte OOS stub makes the record 16248 bytes, is rejected with an error and changes nothing
  *    Case 4:  an INSERT and an UPDATE that keep the records of the BIT(129408) table under the limit succeed after the rejection
@@ -38,7 +38,7 @@ create table t_oos_big_resid (id int primary key, fixed_payload bit(100000), pay
 
 -- the fixed-length columns of t_oos_big_over (int, BIT(140000) and int) take 17508 bytes, more than the maximum
 -- record size of 16236 bytes before any value goes out of row
-evaluate 'Case 1: the CREATE of a table with a BIT(140000) column whose fixed-length part exceeds the maximum record size is rejected; result = -1433, no table';
+evaluate 'Case 1: the CREATE of a table with a BIT(140000) column whose fixed-length part exceeds the maximum record size is rejected; result = -1434, no table';
 create table t_oos_big_over (id int primary key, fixed_payload bit(140000), payload bit varying, marker int);
 select count(*) as over_tables from db_class where class_name = 't_oos_big_over';
 
