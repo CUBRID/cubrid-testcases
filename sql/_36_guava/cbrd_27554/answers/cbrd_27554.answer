@@ -1,0 +1,280 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+    
+Case 1: u_ins with INSERT, UPDATE, DELETE and ALTER sees only t_pub, granted to PUBLIC, and the sequence s_vis of u_own     
+
+===================================================
+'tables'    table_name    
+columns     t_pub.a     
+sequences     s_vis     
+tables     t_pub     
+
+===================================================
+    
+null     
+
+===================================================
+    
+Case 2: u_sel with SELECT sees every table, view, partition, index, constraint and trigger of u_own, but not its foreign server     
+
+===================================================
+'tables'    table_name    
+columns     t_child.pid     
+columns     t_part.a     
+columns     t_part__p__p_one.a     
+columns     t_part__p__p_two.a     
+columns     t_pub.a     
+columns     t_vis.id     
+columns     t_vis.v     
+columns     v_vis.id     
+key_column_usage     fk_child     
+key_column_usage     pk_vis     
+partitions     p_one     
+partitions     p_two     
+referential_constraints     fk_child     
+sequences     s_vis     
+statistics     fk_child.pid     
+statistics     i_vis_v.v     
+statistics     pk_vis.id     
+table_constraints     fk_child     
+table_constraints     pk_vis     
+tables     t_child     
+tables     t_part     
+tables     t_part__p__p_one     
+tables     t_part__p__p_two     
+tables     t_pub     
+tables     t_vis     
+tables     v_vis     
+triggers     tr_vis     
+views     v_vis     
+
+===================================================
+    
+null     
+
+===================================================
+    
+Case 3: u_grp sees t_vis through its group g_sel and t_pub through PUBLIC     
+
+===================================================
+'tables'    table_name    
+columns     t_pub.a     
+columns     t_vis.id     
+columns     t_vis.v     
+key_column_usage     pk_vis     
+sequences     s_vis     
+statistics     i_vis_v.v     
+statistics     pk_vis.id     
+table_constraints     pk_vis     
+tables     t_pub     
+tables     t_vis     
+triggers     tr_vis     
+
+===================================================
+    
+null     
+
+===================================================
+    
+Case 4: schemata shows u_ins only its own schema and PUBLIC, and u_grp also the schema of its group g_sel     
+
+===================================================
+schema_name    
+PUBLIC     
+U_INS     
+
+===================================================
+    
+null     
+
+===================================================
+schema_name    
+G_SEL     
+PUBLIC     
+U_GRP     
+
+===================================================
+    
+null     
+
+===================================================
+    
+Case 5: the owner u_own sees the foreign server and the table privilege that u_sel granted to u_regrantee     
+
+===================================================
+foreign_server_name    
+srv_vis     
+
+===================================================
+grantor    grantee    table_name    privilege_type    
+U_OWN     G_SEL     t_vis     SELECT     
+U_OWN     PUBLIC     t_pub     SELECT     
+U_OWN     U_INS     t_child     ALTER     
+U_OWN     U_INS     t_child     DELETE     
+U_OWN     U_INS     t_child     INSERT     
+U_OWN     U_INS     t_child     UPDATE     
+U_OWN     U_INS     t_part     ALTER     
+U_OWN     U_INS     t_part     DELETE     
+U_OWN     U_INS     t_part     INSERT     
+U_OWN     U_INS     t_part     UPDATE     
+U_OWN     U_INS     t_part__p__p_one     ALTER     
+U_OWN     U_INS     t_part__p__p_one     DELETE     
+U_OWN     U_INS     t_part__p__p_one     INSERT     
+U_OWN     U_INS     t_part__p__p_one     UPDATE     
+U_OWN     U_INS     t_part__p__p_two     ALTER     
+U_OWN     U_INS     t_part__p__p_two     DELETE     
+U_OWN     U_INS     t_part__p__p_two     INSERT     
+U_OWN     U_INS     t_part__p__p_two     UPDATE     
+U_OWN     U_INS     t_vis     ALTER     
+U_OWN     U_INS     t_vis     DELETE     
+U_OWN     U_INS     t_vis     INSERT     
+U_OWN     U_INS     t_vis     UPDATE     
+U_OWN     U_INS     v_vis     ALTER     
+U_OWN     U_INS     v_vis     DELETE     
+U_OWN     U_INS     v_vis     INSERT     
+U_OWN     U_INS     v_vis     UPDATE     
+U_OWN     U_SEL     t_child     SELECT     
+U_OWN     U_SEL     t_part     SELECT     
+U_OWN     U_SEL     t_part__p__p_one     SELECT     
+U_OWN     U_SEL     t_part__p__p_two     SELECT     
+U_OWN     U_SEL     t_vis     SELECT     
+U_OWN     U_SEL     v_vis     SELECT     
+U_SEL     U_REGRANTEE     t_child     SELECT     
+
+===================================================
+    
+null     
+
+===================================================
+    
+Case 6: u_ins sees only the privileges granted to it or to PUBLIC     
+
+===================================================
+grantor    grantee    table_name    privilege_type    
+U_OWN     PUBLIC     t_pub     SELECT     
+U_OWN     U_INS     t_child     ALTER     
+U_OWN     U_INS     t_child     DELETE     
+U_OWN     U_INS     t_child     INSERT     
+U_OWN     U_INS     t_child     UPDATE     
+U_OWN     U_INS     t_part     ALTER     
+U_OWN     U_INS     t_part     DELETE     
+U_OWN     U_INS     t_part     INSERT     
+U_OWN     U_INS     t_part     UPDATE     
+U_OWN     U_INS     t_part__p__p_one     ALTER     
+U_OWN     U_INS     t_part__p__p_one     DELETE     
+U_OWN     U_INS     t_part__p__p_one     INSERT     
+U_OWN     U_INS     t_part__p__p_one     UPDATE     
+U_OWN     U_INS     t_part__p__p_two     ALTER     
+U_OWN     U_INS     t_part__p__p_two     DELETE     
+U_OWN     U_INS     t_part__p__p_two     INSERT     
+U_OWN     U_INS     t_part__p__p_two     UPDATE     
+U_OWN     U_INS     t_vis     ALTER     
+U_OWN     U_INS     t_vis     DELETE     
+U_OWN     U_INS     t_vis     INSERT     
+U_OWN     U_INS     t_vis     UPDATE     
+U_OWN     U_INS     v_vis     ALTER     
+U_OWN     U_INS     v_vis     DELETE     
+U_OWN     U_INS     v_vis     INSERT     
+U_OWN     U_INS     v_vis     UPDATE     
+
+===================================================
+    
+null     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
