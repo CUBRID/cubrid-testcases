@@ -10,6 +10,8 @@
  *  200 bytes long, so that its leaf page splits between the two groups. Before the fix the server went down
  *  during the inserts of Case 1.
  *
+ *  The reads through the index print their plans, so the answer shows that the index was searched.
+ *
  *  Coverage:
  *    Case 1: utf8_bin - the rows, the keys of each group read through the index, and every key found by the
  *            index
@@ -17,6 +19,8 @@
  *    Case 3: iso88591_bin
  *    Case 4: iso88591_en_ci
  *    Case 5: utf8_bin, a descending index
+ *    Case 6: a NUL against a space - index_prefix () of the two keys in both directions sorts between them
+ *            (iso88591_bin, iso88591_en_cs), and 80 keys that begin with a space or a NUL (iso88591_bin)
  */
 
 drop table if exists t_28775_1;
@@ -105,8 +109,10 @@ insert into t_28775_1 values (cast (chr (10) || lpad ('39', 4, '0') || repeat ('
 
 evaluate 'Case 1: utf8_bin - 80 rows, 40 and 40 by the index, 80 keys found';
 select count (*) from t_28775_1;
+--@queryplan
 select count (*) from (select /*+ recompile */ c from t_28775_1 use index (i_t_28775_1) where c like ' %') x;
 select count (*) from (select /*+ recompile */ c from t_28775_1 use index (i_t_28775_1) where c like chr (10) || '%') x;
+--@queryplan
 select sum (case when exists (select 1 from t_28775_1 b use index (i_t_28775_1) where b.c = a.c) then 1 else 0 end) from t_28775_1 a ignore index (i_t_28775_1);
 drop table t_28775_1;
 
@@ -196,8 +202,10 @@ insert into t_28775_2 values (cast (chr (10) || lpad ('39', 4, '0') || repeat ('
 
 evaluate 'Case 2: utf8_en_cs - 80 rows, 40 and 40 by the index, 80 keys found';
 select count (*) from t_28775_2;
+--@queryplan
 select count (*) from (select /*+ recompile */ c from t_28775_2 use index (i_t_28775_2) where c like ' %') x;
 select count (*) from (select /*+ recompile */ c from t_28775_2 use index (i_t_28775_2) where c like chr (10) || '%') x;
+--@queryplan
 select sum (case when exists (select 1 from t_28775_2 b use index (i_t_28775_2) where b.c = a.c) then 1 else 0 end) from t_28775_2 a ignore index (i_t_28775_2);
 drop table t_28775_2;
 
@@ -287,8 +295,10 @@ insert into t_28775_3 values (cast (chr (10) || lpad ('39', 4, '0') || repeat ('
 
 evaluate 'Case 3: iso88591_bin - 80 rows, 40 and 40 by the index, 80 keys found';
 select count (*) from t_28775_3;
+--@queryplan
 select count (*) from (select /*+ recompile */ c from t_28775_3 use index (i_t_28775_3) where c like ' %') x;
 select count (*) from (select /*+ recompile */ c from t_28775_3 use index (i_t_28775_3) where c like chr (10) || '%') x;
+--@queryplan
 select sum (case when exists (select 1 from t_28775_3 b use index (i_t_28775_3) where b.c = a.c) then 1 else 0 end) from t_28775_3 a ignore index (i_t_28775_3);
 drop table t_28775_3;
 
@@ -378,8 +388,10 @@ insert into t_28775_4 values (cast (chr (10) || lpad ('39', 4, '0') || repeat ('
 
 evaluate 'Case 4: iso88591_en_ci - 80 rows, 40 and 40 by the index, 80 keys found';
 select count (*) from t_28775_4;
+--@queryplan
 select count (*) from (select /*+ recompile */ c from t_28775_4 use index (i_t_28775_4) where c like ' %') x;
 select count (*) from (select /*+ recompile */ c from t_28775_4 use index (i_t_28775_4) where c like chr (10) || '%') x;
+--@queryplan
 select sum (case when exists (select 1 from t_28775_4 b use index (i_t_28775_4) where b.c = a.c) then 1 else 0 end) from t_28775_4 a ignore index (i_t_28775_4);
 drop table t_28775_4;
 
@@ -469,8 +481,103 @@ insert into t_28775_5 values (cast (chr (10) || lpad ('39', 4, '0') || repeat ('
 
 evaluate 'Case 5: utf8_bin, a descending index - 80 rows, 40 and 40 by the index, 80 keys found';
 select count (*) from t_28775_5;
+--@queryplan
 select count (*) from (select /*+ recompile */ c from t_28775_5 use index (i_t_28775_5) where c like ' %') x;
 select count (*) from (select /*+ recompile */ c from t_28775_5 use index (i_t_28775_5) where c like chr (10) || '%') x;
+--@queryplan
 select sum (case when exists (select 1 from t_28775_5 b use index (i_t_28775_5) where b.c = a.c) then 1 else 0 end) from t_28775_5 a ignore index (i_t_28775_5);
 drop table t_28775_5;
 
+-- a NUL and a space both weigh zero in the comparison, so the order of the two keys is decided by the next character
+evaluate 'Case 6: a NUL against a space - the prefix sorts between the two keys, iso88591_bin and iso88591_en_cs';
+select hex (p), cast (chr (0) || 'ba' as varchar(10) collate iso88591_bin) < p, p <= cast (' bb' as varchar(10) collate iso88591_bin) from (select index_prefix (cast (chr (0) || 'ba' as varchar(10) collate iso88591_bin), cast (' bb' as varchar(10) collate iso88591_bin), 'a') p) x;
+select hex (p), cast (chr (0) || 'ba' as varchar(10) collate iso88591_bin) <= p, p < cast (' bb' as varchar(10) collate iso88591_bin) from (select index_prefix (cast (' bb' as varchar(10) collate iso88591_bin), cast (chr (0) || 'ba' as varchar(10) collate iso88591_bin), 'd') p) x;
+select hex (p), cast (chr (0) || 'ba' as varchar(10) collate iso88591_en_cs) < p, p <= cast (' bb' as varchar(10) collate iso88591_en_cs) from (select index_prefix (cast (chr (0) || 'ba' as varchar(10) collate iso88591_en_cs), cast (' bb' as varchar(10) collate iso88591_en_cs), 'a') p) x;
+select hex (p), cast (chr (0) || 'ba' as varchar(10) collate iso88591_en_cs) <= p, p < cast (' bb' as varchar(10) collate iso88591_en_cs) from (select index_prefix (cast (' bb' as varchar(10) collate iso88591_en_cs), cast (chr (0) || 'ba' as varchar(10) collate iso88591_en_cs), 'd') p) x;
+drop table if exists t_28775_6;
+create table t_28775_6 (c varchar(2000) collate iso88591_bin);
+create index i_t_28775_6 on t_28775_6 (c);
+insert into t_28775_6 values (cast (' ' || lpad ('0', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('0', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('1', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('1', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('2', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('2', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('3', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('3', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('4', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('4', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('5', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('5', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('6', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('6', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('7', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('7', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('8', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('8', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('9', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('9', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('10', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('10', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('11', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('11', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('12', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('12', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('13', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('13', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('14', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('14', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('15', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('15', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('16', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('16', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('17', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('17', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('18', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('18', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('19', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('19', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('20', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('20', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('21', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('21', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('22', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('22', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('23', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('23', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('24', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('24', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('25', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('25', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('26', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('26', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('27', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('27', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('28', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('28', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('29', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('29', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('30', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('30', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('31', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('31', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('32', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('32', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('33', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('33', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('34', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('34', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('35', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('35', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('36', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('36', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('37', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('37', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('38', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('38', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (' ' || lpad ('39', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+insert into t_28775_6 values (cast (chr (0) || lpad ('39', 4, '0') || repeat ('x', 200) as varchar(2000) collate iso88591_bin));
+select count (*) from t_28775_6;
+--@queryplan
+select sum (case when exists (select 1 from t_28775_6 b use index (i_t_28775_6) where b.c = a.c) then 1 else 0 end) from t_28775_6 a ignore index (i_t_28775_6);
+drop table t_28775_6;
