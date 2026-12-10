@@ -7,6 +7,8 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
     
 Case 1: _db_attribute has the index on (class_of, attr_name, attr_type) and none on (class_of, attr_id)     
 
@@ -94,8 +96,10 @@ t_rtb_27359.a     DBA     t_rtb2_27359     a
 
 ===================================================
     
-Case 4: in one transaction, DROP COLUMN after RENAME TABLE or OWNER TO removes the label of the column, DROP ON ALL COLUMNS IN TABLE after RENAME TABLE removes the labels of the table, and ROLLBACK brings the labels back with their attr_of OID     
+Case 4: in one transaction, DROP COLUMN after RENAME TABLE or OWNER TO removes the label of the column, DROP ON ALL COLUMNS IN TABLE after RENAME TABLE removes the labels of the table, DROP TABLE after RENAME TABLE removes the label of the table, and ROLLBACK brings the labels back with their attr_of OID     
 
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -105,7 +109,7 @@ Case 4: in one transaction, DROP COLUMN after RENAME TABLE or OWNER TO removes t
 ===================================================
 9
 ===================================================
-4
+5
 ===================================================
 0
 ===================================================
@@ -114,6 +118,14 @@ Case 4: in one transaction, DROP COLUMN after RENAME TABLE or OWNER TO removes t
 0
 ===================================================
 0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+0     
+
 ===================================================
 owner_name    class_name    attr_name    
 DBA     t_txr_27359     a     
@@ -131,12 +143,35 @@ U_OWN_27359     t_txo_27359     a
 labeled_column    attr_of.class_of.owner.name    attr_of.class_of.class_name    attr_of.attr_name    
 t_tx_27359.a     DBA     t_tx_27359     a     
 t_tx_27359.b     DBA     t_tx_27359     b     
+t_txd_27359.a     DBA     t_txd_27359     a     
 t_txo_27359.a     DBA     t_txo_27359     a     
 t_txo_27359.b     DBA     t_txo_27359     b     
 
 ===================================================
     
-Case 5: the labels of this test are gone after cleanup     
+Case 5: RENAME COLUMN of a superclass keeps the attr_of OID of a label on the column of its subclass, and DROP COLUMN of the superclass removes the label on the column of its subclass     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+2
+===================================================
+0
+===================================================
+0
+===================================================
+labeled_column    attr_of.class_of.class_name    attr_of.attr_name    
+t_sub_27359.a     t_sub_27359     c     
+
+===================================================
+    
+Case 6: the labels of this test are gone after cleanup     
 
 ===================================================
 0
