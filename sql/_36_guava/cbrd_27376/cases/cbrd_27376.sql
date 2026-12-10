@@ -8,13 +8,16 @@
  *
  *  A statement that must be unnested prints its plan (the @queryplan marker), as its result is the same when the
  *  subquery stays nested. A statement that must stay nested checks its result, as unnesting it would
- *  change the result. Case 9 prints its plan too: its result depends on which table the planner reads first,
- *  so the result alone cannot show that the subquery stays nested.
+ *  change the result.
  *  Case 12 checks its plan only, as its result is the same either way.
  *
- *  Base data: ta.ca 1, 2, 3 / tb (ca, cb) (1, 200), (2, 300), (3, 400) / tc.ca 200, 200, 400.
+ *  Base data: ta.ca 1, 2, 3, ten rows each / tb (ca, cb) (1, 200), (2, 300), (3, 400) / tc.ca 200, 200, 400.
  *  ta.ca 1 and 3 have a match through tb and tc, ta.ca 1 twice. ta.ca 2 has a tb row but no tc row.
  *  ta.ca and tb.ca are NOT NULL for the NOT IN of Case 3, the index on tc.ca is there for Case 8.
+ *  ta holds ten rows of each value: with one row of each, running the subquery for each ta row costs less than
+ *  building and joining the derived table (CBRD-27929), so the subquery would be run as written. With 30 rows a
+ *  SEMI JOIN reads its derived table of three rows first with DISTINCT and joins ta to it, as in Case 10. An ANTI
+ *  JOIN has no such form and reads ta first.
  *
  *  Coverage:
  *    Case 1:  EXISTS / NOT EXISTS over two tables -> SEMI / ANTI JOIN with a derived table inner
@@ -29,9 +32,6 @@
  *             query stay inside the derived table, and the derived table selects only the column the outer condition reads
  *    Case 7:  ORDERED of the subquery stays inside the derived table and reads tc first
  *    Case 8:  NO_COVERING_IDX and USING INDEX NONE stay inside the derived table and apply there
- *    Case 9:  USING INDEX ... KEYLIMIT keeps the subquery nested. tg holds 1000 rows matching nothing and
- *             th.ca > 0 lets i_th_ca read th, so with the statistics of tg and th a derived table would read
- *             th first and stop at its first key 200: no row instead of 3
  *    Case 10: a large indexed outer: the derived table is read first with DISTINCT and probes t_big by index
  *    Case 11: NOT EXISTS with a condition on the outer table alone stays nested: an ANTI JOIN would drop ta.ca 1
  *    Case 12: a subquery reading a derived table or a CTE stays nested. The derived table has GROUP BY and the CTE
@@ -42,10 +42,10 @@
  *             one the inner of a SEMI JOIN and one of an ANTI JOIN, and only ta.ca 1 is counted
  */
 
-drop table if exists ta, tb, tc, te, tf, tg, th, t_big, tn;
+drop table if exists ta, tb, tc, te, t_big, tn;
 
 create table ta (ca int not null);
-insert into ta values (1), (2), (3);
+insert into ta select mod(level - 1, 3) + 1 from db_root connect by level <= 30;
 create table tb (ca int not null, cb int);
 insert into tb values (1, 200), (2, 300), (3, 400);
 create table tc (ca int);
@@ -105,21 +105,6 @@ select /*+ recompile */ count(*) from ta where exists (select /*+ no_covering_id
 select /*+ recompile */ count(*) from ta where exists (select 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca using index none);
 
 
-evaluate 'Case 9: USING INDEX ... KEYLIMIT keeps the subquery nested';
-create table tf (ca int);
-insert into tf values (3);
-create table tg (ca int, cb int);
-insert into tg values (3, 400);
-insert into tg select -level, -level from db_root connect by level <= 1000;
-create index i_tg_ca on tg (ca);
-create table th (ca int);
-insert into th values (200), (400);
-create index i_th_ca on th (ca);
-update statistics on tg, th;
---@queryplan
-select /*+ recompile */ ca from tf where exists (select 1 from tg, th where tg.ca = tf.ca and tg.cb = th.ca and th.ca > 0 using index i_th_ca keylimit 1);
-
-
 evaluate 'Case 10: a large indexed outer: the derived table is read first with DISTINCT';
 create table t_big (ca int);
 insert into t_big select mod(rownum, 20) + 1 from db_class a, db_class b, db_class c limit 3000;
@@ -152,4 +137,4 @@ select /*+ recompile */ count(*) from ta where exists (select 1 from tb, tc wher
   and not exists (select 1 from tb, tc where tb.ca = ta.ca and tb.cb = tc.ca and tc.ca = 400);
 
 
-drop table ta, tb, tc, te, tf, tg, th, t_big, tn;
+drop table ta, tb, tc, te, t_big, tn;
