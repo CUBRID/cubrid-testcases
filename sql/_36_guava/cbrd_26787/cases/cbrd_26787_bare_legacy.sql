@@ -20,13 +20,14 @@
  *    Case 5:  a legacy function with an argument it does not take is an expression without
  *             parentheses: refused when it or a function inside is one a legacy DEFAULT
  *             evaluates at each INSERT, stored as its value otherwise
- *    Case 6:  a column DEFAULT may wrap a classified expression in TO_CHAR
+ *    Case 6:  a column DEFAULT may wrap a classified expression in TO_CHAR; without
+ *             parentheses, TO_CHAR over an argument that does not fold is refused
  *    Case 7:  ON UPDATE takes only a legacy function without parentheses
  *    Case 8:  a SHARED value keeps its legacy form and is stored as its value at DDL time
  */
 
 drop table if exists t_bl_r1, t_bl_r2, t_bl_v, t_bl_ok, t_bl_fn, t_bl_eval;
-drop table if exists t_bl_a1, t_bl_a2, t_bl_a3, t_bl_a4, t_bl_a5, t_bl_a6, t_bl_arg, t_bl_tc, t_bl_ou1, t_bl_ou2, t_bl_ou, t_bl_sh;
+drop table if exists t_bl_a1, t_bl_a2, t_bl_a3, t_bl_a4, t_bl_a5, t_bl_a6, t_bl_arg, t_bl_tc, t_bl_tc2, t_bl_ou1, t_bl_ou2, t_bl_ou, t_bl_sh;
 
 
 evaluate 'Case 1: an expression without parentheses is stored as its value at DDL time';
@@ -144,6 +145,9 @@ create table t_bl_tc (
 insert into t_bl_tc (id) values (1), (2), (3);
 select count(*), count(distinct a), count(distinct b) from t_bl_tc;
 select attr_name, default_value from db_attribute where class_name = 't_bl_tc' and attr_name <> 'id' order by def_order;
+-- without parentheses, TO_CHAR over an argument that does not fold is refused, as earlier versions did
+create table t_bl_tc2 (a varchar(40) default to_char(random()));
+select count(*) from db_class where class_name = 't_bl_tc2';
 
 
 evaluate 'Case 7: ON UPDATE takes only a legacy function without parentheses';
@@ -175,4 +179,4 @@ select attr_name, default_value like '(%' as is_text, length(default_value) > 0 
 
 drop table t_bl_v, t_bl_ok, t_bl_fn, t_bl_eval, t_bl_a2, t_bl_a6, t_bl_arg, t_bl_tc, t_bl_ou, t_bl_sh;
 -- the tables of the refused CREATE statements, in case a change lets one of them through
-drop table if exists t_bl_r1, t_bl_r2, t_bl_a1, t_bl_a3, t_bl_a4, t_bl_a5, t_bl_ou1, t_bl_ou2;
+drop table if exists t_bl_r1, t_bl_r2, t_bl_a1, t_bl_a3, t_bl_a4, t_bl_a5, t_bl_tc2, t_bl_ou1, t_bl_ou2;
