@@ -3,11 +3,13 @@
  *
  *  LIMIT m, n turns into the row number predicate num > m and num <= m + n, on ORDERBY_NUM after ORDER BY, on
  *  INST_NUM without ORDER BY and on GROUPBY_NUM after GROUP BY. The executor now reads the lower bound num > v or
- *  num >= v of such a predicate once per execution, when v is a literal or a host variable, and returns false for
- *  the rows up to it without evaluating the predicate. The result rows do not change; only a term that raises an
- *  error is no longer evaluated for those rows (Case 13). The cases print the rows that tell the rows apart at the
- *  bounds 0, 1, the row count and past it, with literals and host variables, and compare a query with its twin,
- *  whose lower bound sits inside an OR so that no lower bound is read.
+ *  num >= v of such a predicate once per execution and returns false for the rows up to it without evaluating the
+ *  predicate, when every term of the predicate compares the row number with a number or NULL: a literal, a host
+ *  variable, or the sum that LIMIT m, n builds over them. A predicate with any other term (a division, a session
+ *  variable assignment, a column, an expression of the row number, an OR) evaluates every row as before, so the
+ *  rows, the errors and the side effects do not change (Cases 13 and 18). The cases print the rows that tell the
+ *  rows apart at the bounds 0, 1, the row count and past it, with literals and host variables, and compare a
+ *  query with its twin, whose lower bound sits inside an OR so that no lower bound is read.
  *
  *  Coverage:
  *    Case 1:  ORDER BY with LIMIT at the offsets 0, 1, the row count and past it
@@ -22,17 +24,22 @@
  *    Case 10: a string bound, as a literal and as a host variable, keeps the evaluation of each row
  *    Case 11: a correlated subquery with LIMIT runs again for each outer row and starts its counter again
  *    Case 12: LIMIT in each branch of UNION ALL counts the rows of its own branch
- *    Case 13: the rows up to the lower bound do not evaluate the other terms of the predicate, so a term that
- *             divides by zero raises no error when no row passes the bound, in either order of the terms; it
- *             raises the error once a row passes the bound. Without the fix, which order raises the error
- *             depends on the row number
+ *    Case 13: a term that divides by zero or assigns a session variable keeps the evaluation of every row, so the
+ *             lower bound is not used: the error is raised in either order of the terms, and the variable adds up
+ *             the row numbers of all rows. INST_NUM with such a term behaves the same in an analytic function, a
+ *             hash join and CONNECT BY, which read the lower bound too
  *    Case 14: GROUP BY over an index that the scan reads in group order (skip GROUP BY)
  *    Case 15: BIGINT bounds and bounds out of the BIGINT range
  *    Case 16: a HAVING term that only some groups pass (sum(a) > 40) next to GROUPBY_NUM () > v - the counter
  *             counts the groups that pass the term, so the bound skips the first of them, not the first groups
+ *    Case 17: a FLOAT host variable above 2^24 compares with a row number rounded to FLOAT
+ *    Case 18: the forms of the bound the executor reads - LIMIT with host variables, ROWNUM, INST_NUM,
+ *             ORDERBY_NUM and GROUPBY_NUM with a range, BETWEEN and a cast - and the forms it does not read -
+ *             an offset expression, an OR, a NOT, an expression of the row number, a column - give the rows the
+ *             predicate selects
  */
 
-drop table if exists t_row, t_grp, t_gs;
+drop table if exists t_row, t_grp, t_gs, t_hier;
 
 create table t_row (a int primary key, b int, g int);
 insert into t_row select rownum, mod (rownum * 7, 20), mod (rownum, 5) from db_class x, db_class y limit 20;
@@ -124,6 +131,7 @@ deallocate prepare q_grp;
 prepare q_ge from 'select a from t_row where a > 0 and inst_num () >= ? using index pk_t_row_a';
 execute q_ge using 19;
 execute q_ge using 2;
+execute q_ge using 18.4;
 deallocate prepare q_ge;
 
 evaluate 'Case 9: analytic functions and a hash join with LIMIT and their twins';
@@ -154,7 +162,7 @@ evaluate 'Case 12: LIMIT in each branch of UNION ALL counts the rows of its own 
 select a from ((select a from t_row order by a limit 18, 5) union all (select a from t_row order by a desc limit 18, 5)) u order by a;
 select g from ((select g from t_row group by g limit 3, 5) union all (select g from t_row group by g limit 4, 5)) u order by g;
 
-evaluate 'Case 13: the rows up to the lower bound do not evaluate the other terms of the predicate';
+evaluate 'Case 13: a term that raises an error or has a side effect keeps the evaluation of every row';
 select a, b from t_row order by b, a for orderby_num () > 25 and orderby_num () / 0 > 1;
 select a, b from t_row order by b, a for orderby_num () / 0 > 1 and orderby_num () > 25;
 select a, b from t_row order by b, a for orderby_num () > 15 and orderby_num () / 0 > 1;
@@ -173,6 +181,18 @@ select a, b from t_row order by b, a for orderby_num () > 25 and orderby_num () 
 prepare q_div from 'select a from t_row where a > 0 and inst_num () / 0 > 1 and inst_num () > ? using index pk_t_row_a';
 execute q_div using 25;
 deallocate prepare q_div;
+-- a term with a side effect is evaluated for every row: the variable adds up the row numbers of all 20 rows (210)
+set @c = cast (0 as bigint);
+select a, b from t_row order by b, a for orderby_num () > 18 and (@c := @c + orderby_num ()) > 0;
+select @c;
+-- the callers other than the scan loop read the lower bound too: an analytic function, a hash join and CONNECT BY
+select a, sum (b) over () s from t_row where a > 0 and inst_num () / 0 > 1 and inst_num () > 25 using index pk_t_row_a;
+--@queryplan
+select /*+ use_hash */ r.a from t_row r, t_grp p where r.g = p.g and inst_num () / 0 > 1 and inst_num () > 40;
+create table t_hier (id int primary key, pid int);
+insert into t_hier select rownum, case when rownum <= 3 then null else (rownum - 1) / 3 end from db_class x, db_class y limit 30;
+select id from t_hier where inst_num () / 0 > 1 and inst_num () > 40 start with pid is null connect by prior id = pid;
+drop table t_hier;
 
 evaluate 'Case 14: GROUP BY over an index that the scan reads in group order (skip GROUP BY)';
 create table t_gs (g int, a int);
@@ -216,5 +236,52 @@ execute q_big_gt using @f_gt;
 deallocate prepare q_big_ge;
 deallocate prepare q_big_gt;
 drop table t_big;
+
+evaluate 'Case 18: the forms of the bound the executor reads, and the forms it does not read';
+-- LIMIT with a literal offset, with host variables and with the OFFSET keyword
+select a, b from t_row order by b, a limit 3 offset 5;
+prepare q_lim from 'select a, b from t_row order by b, a limit ?, ?';
+execute q_lim using 5, 3;
+execute q_lim using null, 3;
+execute q_lim using 9223372036854775807, 10;
+execute q_lim using 5.5, 3;
+deallocate prepare q_lim;
+prepare q_lim_n from 'select a, b from t_row order by b, a limit ?, 3';
+execute q_lim_n using 5;
+deallocate prepare q_lim_n;
+prepare q_lim_m from 'select a, b from t_row order by b, a limit 5, ?';
+execute q_lim_m using 3;
+deallocate prepare q_lim_m;
+prepare q_lim_off from 'select a, b from t_row order by b, a limit 3 offset ?';
+execute q_lim_off using 5;
+deallocate prepare q_lim_off;
+prepare q_lim_inst from 'select a from t_row where a > 0 using index pk_t_row_a limit ?, ?';
+execute q_lim_inst using 5, 3;
+deallocate prepare q_lim_inst;
+prepare q_lim_grp from 'select g, count(*) from t_row group by g limit ?, ?';
+execute q_lim_grp using 2, 2;
+deallocate prepare q_lim_grp;
+-- a range, BETWEEN and a sum of host variables on each row number
+select a from t_row where rownum > 5 and rownum <= 8;
+select a from t_row where rownum between 6 and 8;
+select a, b from t_row order by b, a for orderby_num () > 5 and orderby_num () <= 8;
+select a, b from t_row order by b, a for orderby_num () between 6 and 8;
+select g, count(*) from t_row group by g having groupby_num () > 1 and groupby_num () <= 3;
+select g, count(*) from t_row group by g having groupby_num () between 2 and 3;
+prepare q_sum from 'select a, b from t_row order by b, a for orderby_num () > ? and orderby_num () <= ? + 3';
+execute q_sum using 5, 5;
+deallocate prepare q_sum;
+-- a cast of a literal around the bound
+select a, b from t_row order by b, a for orderby_num () > cast (5.5 as float);
+select a, b from t_row order by b, a for orderby_num () > cast ('5' as int);
+select g, count(*) from t_row group by g having groupby_num () > cast (1.5 as double);
+-- the forms it does not read: an offset expression, a NOT, a <> term, an expression of the row number, a column
+prepare q_page from 'select a, b from t_row order by b, a limit ? * 3, 3';
+execute q_page using 2;
+deallocate prepare q_page;
+select a, b from t_row order by b, a for not (orderby_num () <= 5) and orderby_num () <= 8;
+select a, b from t_row order by b, a for orderby_num () > 5 and orderby_num () <> 7;
+select a, b from t_row order by b, a for orderby_num () > 5 and orderby_num () * 1 <= 8;
+select a, b from t_row order by b, a for orderby_num () > 5 and a > 3;
 
 drop table t_row, t_grp;
