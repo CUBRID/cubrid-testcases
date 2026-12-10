@@ -6,7 +6,7 @@ Author: hgryoo
 
 Test Point:
 A parent DELETE (ON DELETE CASCADE) waits for a transaction that inserted a child, and a second transaction inserts a child of the same parent after the DELETE marked the parent key. The deleting transaction rolls back.
-The late INSERT then passes, and the parent keeps every child.
+The late INSERT then passes, and the parent keeps every child. The end state also counts the children of parent 7 through the foreign key index, then deletes parent 7 and counts them in the heap, so a late child without its index entry shows as a child left behind. Builds before #8198 give the same end state: these checks look at the end state more closely and do not tell the builds apart.
 
 NUM_CLIENTS = 3
 C3: INSERT INTO t27463_child VALUES (3, 7, 0);
@@ -66,6 +66,14 @@ C1: SELECT id, pid, x FROM t27463_child ORDER BY id;
 MC: wait until C1 ready;
 /* expect 0 */
 C1: SELECT COUNT(*) FROM t27463_child c WHERE c.pid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM t27463_parent p WHERE p.id = c.pid);
+MC: wait until C1 ready;
+/* expect 4: every child of parent 7, the late one too, has its entry in the foreign key index */
+C1: SELECT /*+ recompile */ COUNT(*) FROM t27463_child WHERE pid = 7 USING INDEX fk_t27463_child(+);
+MC: wait until C1 ready;
+/* a parent DELETE finds the children through those entries: expect 0 children of parent 7 left in the heap, rolled back below */
+C1: DELETE FROM t27463_parent WHERE id = 7;
+MC: wait until C1 ready;
+C1: SELECT COUNT(*) FROM t27463_child WHERE pid = 7 USING INDEX NONE;
 MC: wait until C1 ready;
 /* clean up */
 C1: rollback work;

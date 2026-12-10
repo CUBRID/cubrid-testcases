@@ -6,12 +6,13 @@ Author: hgryoo
 
 Test Point:
 Under REPEATABLE READ, another transaction inserts a parent and commits after the snapshot of the inserting transaction.
-The foreign key check finds the committed parent, so the child INSERT succeeds.
+The snapshot does not see the parent, but the foreign key check finds the committed parent, so the child INSERT succeeds.
 
 NUM_CLIENTS = 2
 C1: SELECT COUNT(*) FROM t27463_parent;
 C2: INSERT INTO t27463_parent VALUES (9, 0);
 C2: commit work;
+C1: SELECT COUNT(*) FROM t27463_parent WHERE id = 9;
 C1: INSERT INTO t27463_child VALUES (21, 9, 0);
 C1: commit work;
 */
@@ -42,6 +43,9 @@ C2: INSERT INTO t27463_parent VALUES (9, 0);
 MC: wait until C2 ready;
 C2: commit work;
 MC: wait until C2 ready;
+/* expect 0: the snapshot of C1 does not see parent 9 */
+C1: SELECT COUNT(*) FROM t27463_parent WHERE id = 9;
+MC: wait until C1 ready;
 C1: INSERT INTO t27463_child VALUES (21, 9, 0);
 MC: wait until C1 ready;
 C1: commit work;
