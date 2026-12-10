@@ -1,0 +1,144 @@
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+5000
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+k    count(*)    
+1     500     
+2     500     
+
+===================================================
+k    count(*)    
+3     500     
+4     500     
+
+===================================================
+k    count(*)    
+1     500     
+2     500     
+
+===================================================
+    
+Case 1: with histograms t_lft joins t_mid first and t_rgt comes last     
+
+===================================================
+count(*)    sum(r.v)    
+0     null     
+
+Query plan:
+idx-join (inner join)
+    outer: hash-join (inner join)
+               edge:  term[?]
+               outer: sscan
+                          class: l node[?]
+                          cost:  ? card ?
+               inner: sscan
+                          class: m node[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: r node[?]
+               index: pk_t_rgt_id term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(r.v) from t_lft l, t_mid m, t_rgt r where l.k=m.k and m.id=r.id
+===================================================
+    
+Case 2: without histograms 1/max(NDV) stays - t_rgt joins t_mid_nh before t_lft_nh     
+
+===================================================
+count(*)    sum(r.v)    
+0     null     
+
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: idx-join (inner join)
+               outer: sscan
+                          class: m node[?]
+                          cost:  ? card ?
+               inner: iscan
+                          class: r node[?]
+                          index: pk_t_rgt_id term[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: l node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_GROUP_BY */ count(*), sum(r.v) from t_lft_nh l, t_mid_nh m, t_rgt r where l.k=m.k and m.id=r.id
+===================================================
+    
+Case 3: with histograms and overlapping values the matched frequencies count - t_rgt joins t_mid_ov before t_lft     
+
+===================================================
+count(*)    sum(r.v)    
+500000     250250000     
+
+Query plan:
+temp(group by)
+    subplan: idx-join (inner join)
+                 outer: sscan
+                            class: m node[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: r node[?]
+                            index: pk_t_rgt_id term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select m.k, sum( cast(r.v as bigint)), count(*) from t_mid_ov m, t_rgt r where m.id=r.id group by m.k)
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: gbp_? node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: l node[?]
+               index: ix_lft_k term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select  cast(nvl(sum(nvl(gbp_?.gbp_a_?, ?)), ?) as bigint),  cast(sum(gbp_?.gbp_a_?) as integer) from t_lft l, (select m.k, sum( cast(r.v as bigint)), count(*) from t_mid_ov m, t_rgt r where m.id=r.id group by m.k) gbp_? (gbp_a_?, gbp_a_?, gbp_a_?) where l.k=gbp_?.gbp_a_?
+===================================================
+0
