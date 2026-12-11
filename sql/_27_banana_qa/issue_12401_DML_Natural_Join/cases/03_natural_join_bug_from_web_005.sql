@@ -13,7 +13,7 @@ CREATE TABLE `a` (
 ) ;
 INSERT INTO `a` (`ida`,`value`) VALUES (1,1),(2,2),(3,3),(4,4),(5,5);
 
-select * from a natural join c order by 1,2,3,4;
+select * from a natural join c order by 1,2,3;
 drop table if exists a,c;
 
 
