@@ -1,19 +1,55 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
     
-case 1: Check if the is_grantable value in the db_auth catalog changes     
+Case 1: a second GRANT SELECT on dba.vtbl to u1 leaves one row with is_grantable NO     
 
 ===================================================
 0
 ===================================================
-Error:-493
-===================================================
-    
-u1 grant to dba.vtbl     
+grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
+DBA     INFORMATION_SCHEMA     CLASS     _db_attribute     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_auth     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_authorization     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_charset     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_class     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_collation     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_data_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_domain     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_info     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_index     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_index_key     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_serial     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure_args     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure_code     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_synonym     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_trigger     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_user     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     db_root     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
+DBA     U1     VCLASS     vtbl     DBA     SELECT     NO     
 
 ===================================================
-Error:-494
+0
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
 DBA     INFORMATION_SCHEMA     CLASS     _db_attribute     DBA     SELECT     NO     
@@ -31,6 +67,7 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
@@ -47,57 +84,18 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_trigger     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_user     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     db_root     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
-
-===================================================
-    
-u1 re-grant to dba.vtbl     
-
-===================================================
-Error:-494
-===================================================
-grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
-DBA     INFORMATION_SCHEMA     CLASS     _db_attribute     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_auth     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_authorization     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_charset     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_class     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_collation     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_data_type     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_domain     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_info     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_index     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_index_key     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_serial     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure_args     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure_code     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_synonym     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_trigger     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     _db_user     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     db_root     DBA     SELECT     NO     
-DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
+DBA     U1     VCLASS     vtbl     DBA     SELECT     NO     
 
 ===================================================
 owner    grants    
-U1          
+U1     null     
 
 ===================================================
     
-u1 grant to dba.vtbl (with grant option)     
+Case 2: GRANT SELECT WITH GRANT OPTION sets is_grantable YES, and a later plain GRANT keeps it YES     
 
 ===================================================
-Error:-494
+0
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
 DBA     INFORMATION_SCHEMA     CLASS     _db_attribute     DBA     SELECT     NO     
@@ -115,6 +113,7 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
@@ -131,17 +130,14 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_trigger     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_user     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     db_root     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
+DBA     U1     VCLASS     vtbl     DBA     SELECT     YES     
 
 ===================================================
 owner    grants    
-U1          
+U1     null     
 
 ===================================================
-    
-u1 re-grant to dba.vtbl     
-
-===================================================
-Error:-494
+0
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
 DBA     INFORMATION_SCHEMA     CLASS     _db_attribute     DBA     SELECT     NO     
@@ -159,6 +155,7 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
@@ -175,29 +172,22 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_trigger     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_user     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     db_root     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
+DBA     U1     VCLASS     vtbl     DBA     SELECT     YES     
 
 ===================================================
 owner    grants    
-U1          
-
-===================================================
-    
-test done and init     
-
-===================================================
-Error:-494
-===================================================
-Error:-494
-===================================================
-    
-case 2: If two or more permissions are granted, Check whether the is_grantable value in the db_auth catalog has changed     
+U1     null     
 
 ===================================================
 0
 ===================================================
+0
+===================================================
     
-u1 grant to dba.vtbl (with grant option)     
+Case 3: with SELECT WITH GRANT OPTION and INSERT, a plain GRANT SELECT, INSERT keeps is_grantable of SELECT YES     
 
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -219,6 +209,7 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
@@ -243,10 +234,6 @@ owner    grants
 U1     null     
 
 ===================================================
-    
-u1 re-grant to dba.vtbl     
-
-===================================================
 0
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
@@ -265,6 +252,7 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
@@ -287,10 +275,6 @@ DBA     U1     CLASS     vtbl     DBA     SELECT     YES
 ===================================================
 owner    grants    
 U1     null     
-
-===================================================
-    
-test done and init     
 
 ===================================================
 0
