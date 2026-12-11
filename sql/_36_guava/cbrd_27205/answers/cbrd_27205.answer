@@ -164,13 +164,13 @@ trace
 Query Plan:
   INDEX SCAN (i.ix_i?_k) (key range: i.k=o.k)
 
-  rewritten query: (select ( cast(i.v as numeric)+serial_next_value([dba.s?], ?)) from [dba.i?] i where i.k=o.k)
+  rewritten query: (select  cast(i.v as numeric)+serial_next_value([dba.s?], ?) from [dba.i?] i where i.k=o.k)
 
   NESTED LOOPS (inner join)
     INDEX SCAN (o.ix_o?) (key range: (o.k<= ?:? ), covered: true)
     TABLE SCAN (d)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(d.nv) from [dba.o?] o, (select ( cast(i.v as numeric)+serial_next_value([dba.s?], ?)) from [dba.i?] i where i.k=o.k) d (nv) where (o.k<= ?:? ) using index o.ix_o?(+)
+  rewritten query: select /*+ PARALLEL(?) */ count(d.nv) from [dba.o?] o, (select  cast(i.v as numeric)+serial_next_value([dba.s?], ?) from [dba.i?] i where i.k=o.k) d (nv) where (o.k<= ?:? ) using index o.ix_o?(+)
 
 
 Trace Statistics:
