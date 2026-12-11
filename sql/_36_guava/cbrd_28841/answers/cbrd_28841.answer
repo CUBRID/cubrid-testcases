@@ -1,0 +1,926 @@
+===================================================
+0
+===================================================
+0
+===================================================
+300
+===================================================
+0
+===================================================
+40
+===================================================
+0
+===================================================
+90
+===================================================
+13
+===================================================
+0
+===================================================
+120
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: LEFT JOIN, OR of two equalities with values from two tables; result = USING INDEX NONE     
+
+===================================================
+id    count(*)    count(c.id)    count(u.id)    sum(u.id)    
+1     3     3     3     114     
+2     6     6     6     657     
+3     5     5     5     730     
+4     5     5     5     647     
+5     3     3     1     3     
+6     6     6     6     1137     
+7     3     3     0     null     
+8     6     6     6     1377     
+9     4     4     4     317     
+10     3     3     3     504     
+11     5     5     5     666     
+12     5     5     5     673     
+13     3     3     3     546     
+14     3     3     3     540     
+15     3     3     2     166     
+16     6     6     6     1437     
+17     4     4     4     129     
+18     5     5     5     295     
+19     3     3     3     312     
+20     3     3     3     594     
+21     3     3     1     251     
+22     6     6     6     957     
+23     4     4     4     903     
+24     6     6     6     1197     
+25     3     3     0     null     
+26     5     5     5     321     
+27     5     5     5     538     
+28     3     3     3     366     
+29     4     4     4     597     
+30     3     3     3     384     
+31     1     0     1     248     
+32     1     0     1     285     
+33     1     0     1     22     
+34     1     0     1     59     
+35     1     0     0     null     
+36     1     0     1     133     
+37     1     0     1     170     
+38     1     0     1     207     
+39     1     0     1     244     
+40     1     0     0     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (left outer join)
+      NESTED LOOPS (left outer join)
+        TABLE SCAN (p)
+        TABLE SCAN (c)
+      INDEX SCAN (u.pk_mk_user_id) (key range: ((u.id=p.[owner]) or (u.id=c.writer)), covered: true)
+
+  rewritten query: select p.id, count(*), count(c.id), count(u.id), sum(u.id) from [dba.mk_post] p left outer join [dba.mk_comment] c on c.post_id=p.id left outer join [dba.mk_user] u on ((u.id=p.[owner]) or (u.id=c.writer)) group by p.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.mk_post), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (table: dba.mk_comment), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (index: dba.mk_user.pk_mk_user_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+id    count(*)    count(c.id)    count(u.id)    sum(u.id)    
+1     3     3     3     114     
+2     6     6     6     657     
+3     5     5     5     730     
+4     5     5     5     647     
+5     3     3     1     3     
+6     6     6     6     1137     
+7     3     3     0     null     
+8     6     6     6     1377     
+9     4     4     4     317     
+10     3     3     3     504     
+11     5     5     5     666     
+12     5     5     5     673     
+13     3     3     3     546     
+14     3     3     3     540     
+15     3     3     2     166     
+16     6     6     6     1437     
+17     4     4     4     129     
+18     5     5     5     295     
+19     3     3     3     312     
+20     3     3     3     594     
+21     3     3     1     251     
+22     6     6     6     957     
+23     4     4     4     903     
+24     6     6     6     1197     
+25     3     3     0     null     
+26     5     5     5     321     
+27     5     5     5     538     
+28     3     3     3     366     
+29     4     4     4     597     
+30     3     3     3     384     
+31     1     0     1     248     
+32     1     0     1     285     
+33     1     0     1     22     
+34     1     0     1     59     
+35     1     0     0     null     
+36     1     0     1     133     
+37     1     0     1     170     
+38     1     0     1     207     
+39     1     0     1     244     
+40     1     0     0     null     
+
+===================================================
+    
+Case 2: INNER JOIN, the same OR; result = USING INDEX NONE     
+
+===================================================
+id    count(*)    sum(u.id)    
+1     3     114     
+2     6     657     
+3     5     730     
+4     5     647     
+5     1     3     
+6     6     1137     
+8     6     1377     
+9     4     317     
+10     3     504     
+11     5     666     
+12     5     673     
+13     3     546     
+14     3     540     
+15     2     166     
+16     6     1437     
+17     4     129     
+18     5     295     
+19     3     312     
+20     3     594     
+21     1     251     
+22     6     957     
+23     4     903     
+24     6     1197     
+26     5     321     
+27     5     538     
+28     3     366     
+29     4     597     
+30     3     384     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (c)
+        INDEX SCAN (p.pk_mk_post_id) (key range: c.post_id=p.id)
+      INDEX SCAN (u.pk_mk_user_id) (key range: ((u.id=p.[owner]) or (u.id=c.writer)), covered: true)
+
+  rewritten query: select p.id, count(*), sum(u.id) from [dba.mk_post] p, [dba.mk_comment] c, [dba.mk_user] u where c.post_id=p.id and ((u.id=p.[owner]) or (u.id=c.writer)) group by p.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.mk_comment), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.mk_user.pk_mk_user_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+id    count(*)    sum(u.id)    
+1     3     114     
+2     6     657     
+3     5     730     
+4     5     647     
+5     1     3     
+6     6     1137     
+8     6     1377     
+9     4     317     
+10     3     504     
+11     5     666     
+12     5     673     
+13     3     546     
+14     3     540     
+15     2     166     
+16     6     1437     
+17     4     129     
+18     5     295     
+19     3     312     
+20     3     594     
+21     1     251     
+22     6     957     
+23     4     903     
+24     6     1197     
+26     5     321     
+27     5     538     
+28     3     366     
+29     4     597     
+30     3     384     
+
+===================================================
+    
+Case 3: the same OR in a WHERE clause over a comma join; result = USING INDEX NONE     
+
+===================================================
+id    count(*)    sum(u.id)    
+1     3     114     
+2     6     657     
+3     5     730     
+4     5     647     
+5     1     3     
+6     6     1137     
+8     6     1377     
+9     4     317     
+10     3     504     
+11     5     666     
+12     5     673     
+13     3     546     
+14     3     540     
+15     2     166     
+16     6     1437     
+17     4     129     
+18     5     295     
+19     3     312     
+20     3     594     
+21     1     251     
+22     6     957     
+23     4     903     
+24     6     1197     
+26     5     321     
+27     5     538     
+28     3     366     
+29     4     597     
+30     3     384     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (c)
+        INDEX SCAN (p.pk_mk_post_id) (key range: c.post_id=p.id)
+      INDEX SCAN (u.pk_mk_user_id) (key range: ((u.id=p.[owner]) or (u.id=c.writer)), covered: true)
+
+  rewritten query: select p.id, count(*), sum(u.id) from [dba.mk_post] p, [dba.mk_comment] c, [dba.mk_user] u where c.post_id=p.id and ((u.id=p.[owner]) or (u.id=c.writer)) group by p.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.mk_comment), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.mk_user.pk_mk_user_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+id    count(*)    sum(u.id)    
+1     3     114     
+2     6     657     
+3     5     730     
+4     5     647     
+5     1     3     
+6     6     1137     
+8     6     1377     
+9     4     317     
+10     3     504     
+11     5     666     
+12     5     673     
+13     3     546     
+14     3     540     
+15     2     166     
+16     6     1437     
+17     4     129     
+18     5     295     
+19     3     312     
+20     3     594     
+21     1     251     
+22     6     957     
+23     4     903     
+24     6     1197     
+26     5     321     
+27     5     538     
+28     3     366     
+29     4     597     
+30     3     384     
+
+===================================================
+    
+Case 4: INNER JOIN, IN of two values from two tables; result = USING INDEX NONE     
+
+===================================================
+id    count(*)    sum(u.id)    
+1     3     114     
+2     6     657     
+3     5     730     
+4     5     647     
+5     1     3     
+6     6     1137     
+8     6     1377     
+9     4     317     
+10     3     504     
+11     5     666     
+12     5     673     
+13     3     546     
+14     3     540     
+15     2     166     
+16     6     1437     
+17     4     129     
+18     5     295     
+19     3     312     
+20     3     594     
+21     1     251     
+22     6     957     
+23     4     903     
+24     6     1197     
+26     5     321     
+27     5     538     
+28     3     366     
+29     4     597     
+30     3     384     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (c)
+        INDEX SCAN (p.pk_mk_post_id) (key range: c.post_id=p.id)
+      INDEX SCAN (u.pk_mk_user_id) (key range: ((u.id=p.[owner]) or (u.id=c.writer)), covered: true)
+
+  rewritten query: select p.id, count(*), sum(u.id) from [dba.mk_post] p, [dba.mk_comment] c, [dba.mk_user] u where c.post_id=p.id and ((u.id=p.[owner]) or (u.id=c.writer)) group by p.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.mk_comment), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.mk_user.pk_mk_user_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+id    count(*)    sum(u.id)    
+1     3     114     
+2     6     657     
+3     5     730     
+4     5     647     
+5     1     3     
+6     6     1137     
+8     6     1377     
+9     4     317     
+10     3     504     
+11     5     666     
+12     5     673     
+13     3     546     
+14     3     540     
+15     2     166     
+16     6     1437     
+17     4     129     
+18     5     295     
+19     3     312     
+20     3     594     
+21     1     251     
+22     6     957     
+23     4     903     
+24     6     1197     
+26     5     321     
+27     5     538     
+28     3     366     
+29     4     597     
+30     3     384     
+
+===================================================
+    
+Case 5: LEFT JOIN, an equality with a sum of two values from two tables; result = USING INDEX NONE     
+
+===================================================
+id    count(*)    count(u.id)    sum(u.id)    
+1     3     0     null     
+2     3     2     348     
+3     3     2     443     
+4     3     1     189     
+5     3     0     null     
+6     3     1     279     
+7     3     0     null     
+8     3     0     null     
+9     3     3     385     
+10     3     0     null     
+11     3     2     435     
+12     3     1     219     
+13     3     0     null     
+14     3     0     null     
+15     3     0     null     
+16     3     0     null     
+17     3     3     189     
+18     3     2     228     
+19     3     0     null     
+20     3     0     null     
+21     3     0     null     
+22     3     1     219     
+23     3     0     null     
+24     3     0     null     
+25     3     0     null     
+26     3     2     258     
+27     3     3     638     
+28     3     0     null     
+29     3     1     249     
+30     3     0     null     
+31     1     0     null     
+32     1     0     null     
+33     1     0     null     
+34     1     0     null     
+35     1     0     null     
+36     1     0     null     
+37     1     0     null     
+38     1     0     null     
+39     1     0     null     
+40     1     0     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (left outer join)
+      NESTED LOOPS (left outer join)
+        TABLE SCAN (p)
+        TABLE SCAN (c)
+      INDEX SCAN (u.pk_mk_user_id) (key range: u.id=p.[owner]+c.writer, covered: true)
+
+  rewritten query: select p.id, count(*), count(u.id), sum(u.id) from [dba.mk_post] p left outer join [dba.mk_comment] c on c.post_id=p.id left outer join [dba.mk_user] u on u.id=p.[owner]+c.writer group by p.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.mk_post), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (table: dba.mk_comment), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (index: dba.mk_user.pk_mk_user_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+id    count(*)    count(u.id)    sum(u.id)    
+1     3     0     null     
+2     3     2     348     
+3     3     2     443     
+4     3     1     189     
+5     3     0     null     
+6     3     1     279     
+7     3     0     null     
+8     3     0     null     
+9     3     3     385     
+10     3     0     null     
+11     3     2     435     
+12     3     1     219     
+13     3     0     null     
+14     3     0     null     
+15     3     0     null     
+16     3     0     null     
+17     3     3     189     
+18     3     2     228     
+19     3     0     null     
+20     3     0     null     
+21     3     0     null     
+22     3     1     219     
+23     3     0     null     
+24     3     0     null     
+25     3     0     null     
+26     3     2     258     
+27     3     3     638     
+28     3     0     null     
+29     3     1     249     
+30     3     0     null     
+31     1     0     null     
+32     1     0     null     
+33     1     0     null     
+34     1     0     null     
+35     1     0     null     
+36     1     0     null     
+37     1     0     null     
+38     1     0     null     
+39     1     0     null     
+40     1     0     null     
+
+===================================================
+    
+Case 6: INNER JOIN, BETWEEN with bounds from two tables; result = USING INDEX NONE     
+
+===================================================
+id    count(*)    sum(u.id)    
+2     230     32385     
+3     177     35224     
+4     164     35978     
+6     44     10758     
+9     184     22727     
+11     129     21564     
+12     176     37800     
+17     12     405     
+18     260     45006     
+23     50     13776     
+26     302     49245     
+27     81     11260     
+29     128     30273     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (c)
+        INDEX SCAN (p.pk_mk_post_id) (key range: c.post_id=p.id)
+      INDEX SCAN (u.pk_mk_user_id) (key range: (u.id>=p.[owner] and u.id<=c.writer), covered: true)
+
+  rewritten query: select p.id, count(*), sum(u.id) from [dba.mk_post] p, [dba.mk_comment] c, [dba.mk_user] u where c.post_id=p.id and (u.id>=p.[owner] and u.id<=c.writer) group by p.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.mk_comment), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.mk_user.pk_mk_user_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+id    count(*)    sum(u.id)    
+2     230     32385     
+3     177     35224     
+4     164     35978     
+6     44     10758     
+9     184     22727     
+11     129     21564     
+12     176     37800     
+17     12     405     
+18     260     45006     
+23     50     13776     
+26     302     49245     
+27     81     11260     
+29     128     30273     
+
+===================================================
+    
+Case 7: INNER JOIN, OR of three equalities with values from three tables; result = USING INDEX NONE     
+
+===================================================
+id    count(*)    sum(u.id)    
+1     8     740     
+2     12     1400     
+3     10     1202     
+4     10     1572     
+5     5     460     
+6     12     2104     
+7     4     684     
+8     11     2141     
+9     10     1162     
+10     8     1604     
+11     9     1410     
+12     10     1352     
+13     7     1148     
+14     8     1076     
+15     6     938     
+16     11     2587     
+17     10     762     
+18     12     1136     
+19     7     898     
+20     8     1204     
+21     6     1210     
+22     11     1809     
+23     8     1628     
+24     11     1833     
+25     4     532     
+26     10     1152     
+27     9     1206     
+28     8     1068     
+29     10     1522     
+30     7     811     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        NESTED LOOPS (inner join)
+          TABLE SCAN (g)
+          INDEX SCAN (c.pk_mk_comment_id) (key range: g.comment_id=c.id)
+        INDEX SCAN (p.pk_mk_post_id) (key range: c.post_id=p.id)
+      INDEX SCAN (u.pk_mk_user_id) (key range: ((u.id=p.[owner]) or (u.id=c.writer) or (u.id=g.tagger)), covered: true)
+
+  rewritten query: select p.id, count(*), sum(u.id) from [dba.mk_post] p, [dba.mk_comment] c, [dba.mk_tag] g, [dba.mk_user] u where c.post_id=p.id and g.comment_id=c.id and ((u.id=p.[owner]) or (u.id=c.writer) or (u.id=g.tagger)) group by p.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.mk_tag), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.mk_comment.pk_mk_comment_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+          SCAN (index: dba.mk_user.pk_mk_user_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+id    count(*)    sum(u.id)    
+1     8     740     
+2     12     1400     
+3     10     1202     
+4     10     1572     
+5     5     460     
+6     12     2104     
+7     4     684     
+8     11     2141     
+9     10     1162     
+10     8     1604     
+11     9     1410     
+12     10     1352     
+13     7     1148     
+14     8     1076     
+15     6     938     
+16     11     2587     
+17     10     762     
+18     12     1136     
+19     7     898     
+20     8     1204     
+21     6     1210     
+22     11     1809     
+23     8     1628     
+24     11     1833     
+25     4     532     
+26     10     1152     
+27     9     1206     
+28     8     1068     
+29     10     1522     
+30     7     811     
+
+===================================================
+    
+Case 8: a condition no index can use stays a scan of mk_user; result = USING INDEX NONE     
+
+===================================================
+id    count(*)    sum(u.id)    
+1     3     114     
+2     6     657     
+3     5     730     
+4     5     647     
+5     1     3     
+6     6     1137     
+8     6     1377     
+9     4     317     
+10     3     504     
+11     5     666     
+12     5     673     
+13     3     546     
+14     3     540     
+15     2     166     
+16     6     1437     
+17     4     129     
+18     5     295     
+19     3     312     
+20     3     594     
+21     1     251     
+22     6     957     
+23     4     903     
+24     6     1197     
+26     5     321     
+27     5     538     
+28     3     366     
+29     4     597     
+30     3     384     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (cross join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (c)
+        INDEX SCAN (p.pk_mk_post_id) (key range: c.post_id=p.id)
+      TABLE SCAN (u)
+
+  rewritten query: select p.id, count(*), sum(u.id) from [dba.mk_post] p, [dba.mk_comment] c, [dba.mk_user] u where c.post_id=p.id and ((p.[owner]=u.id+?) or (c.writer=u.id+?)) group by p.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.mk_comment), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (table: dba.mk_user), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+id    count(*)    sum(u.id)    
+1     3     114     
+2     6     657     
+3     5     730     
+4     5     647     
+5     1     3     
+6     6     1137     
+8     6     1377     
+9     4     317     
+10     3     504     
+11     5     666     
+12     5     673     
+13     3     546     
+14     3     540     
+15     2     166     
+16     6     1437     
+17     4     129     
+18     5     295     
+19     3     312     
+20     3     594     
+21     1     251     
+22     6     957     
+23     4     903     
+24     6     1197     
+26     5     321     
+27     5     538     
+28     3     366     
+29     4     597     
+30     3     384     
+
+===================================================
+    
+Case 9: the two earlier tables share no condition, mk_user stays a scan; result = USING INDEX NONE     
+
+===================================================
+id    id    count(*)    sum(u.id)    
+1     1     2     92     
+1     2     2     145     
+1     3     2     198     
+1     4     1     38     
+2     1     2     129     
+2     2     2     182     
+2     3     2     235     
+2     4     1     75     
+3     1     2     166     
+3     2     2     219     
+3     3     2     272     
+3     4     1     112     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    NESTED LOOPS (cross join)
+      NESTED LOOPS (cross join)
+        INDEX SCAN (p.pk_mk_post_id) (key range: (p.id< ?:? ))
+        INDEX SCAN (c.pk_mk_comment_id) (key range: (c.id< ?:? ))
+      TABLE SCAN (u)
+
+  rewritten query: select p.id, c.id, count(*), sum(u.id) from [dba.mk_post] p, [dba.mk_comment] c, [dba.mk_user] u where ((u.id=p.[owner]) or (u.id=c.writer)) and (p.id< ?:? ) and (c.id< ?:? ) group by p.id, c.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      SCAN (index: dba.mk_comment.pk_mk_comment_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (table: dba.mk_user), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+id    id    count(*)    sum(u.id)    
+1     1     2     92     
+1     2     2     145     
+1     3     2     198     
+1     4     1     38     
+2     1     2     129     
+2     2     2     182     
+2     3     2     235     
+2     4     1     75     
+3     1     2     166     
+3     2     2     219     
+3     3     2     272     
+3     4     1     112     
+
+===================================================
+    
+Case 10: the other tables already fill one partition to the size limit, mk_user stays a scan; result = USING INDEX NONE     
+
+===================================================
+count(*)    sum(u.id)    
+28     4318     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (cross join)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        NESTED LOOPS (inner join)
+          NESTED LOOPS (inner join)
+            NESTED LOOPS (inner join)
+              NESTED LOOPS (inner join)
+                NESTED LOOPS (inner join)
+                  NESTED LOOPS (inner join)
+                    NESTED LOOPS (inner join)
+                      NESTED LOOPS (inner join)
+                        NESTED LOOPS (inner join)
+                          NESTED LOOPS (inner join)
+                            NESTED LOOPS (inner join)
+                              NESTED LOOPS (inner join)
+                                NESTED LOOPS (inner join)
+                                  NESTED LOOPS (inner join)
+                                    NESTED LOOPS (inner join)
+                                      NESTED LOOPS (inner join)
+                                        NESTED LOOPS (inner join)
+                                          NESTED LOOPS (inner join)
+                                            NESTED LOOPS (inner join)
+                                              NESTED LOOPS (inner join)
+                                                NESTED LOOPS (inner join)
+                                                  NESTED LOOPS (inner join)
+                                                    NESTED LOOPS (inner join)
+                                                      NESTED LOOPS (inner join)
+                                                        TABLE SCAN (paa)
+                                                        INDEX SCAN (pab.pk_mk_post_id) (key range: paa.id=pab.id)
+                                                      INDEX SCAN (pac.pk_mk_post_id) (key range: pab.id=pac.id, covered: true)
+                                                    INDEX SCAN (pad.pk_mk_post_id) (key range: pac.id=pad.id, covered: true)
+                                                  INDEX SCAN (pae.pk_mk_post_id) (key range: pad.id=pae.id, covered: true)
+                                                INDEX SCAN (paf.pk_mk_post_id) (key range: pae.id=paf.id, covered: true)
+                                              INDEX SCAN (pag.pk_mk_post_id) (key range: paf.id=pag.id, covered: true)
+                                            INDEX SCAN (pah.pk_mk_post_id) (key range: pag.id=pah.id, covered: true)
+                                          INDEX SCAN (pai.pk_mk_post_id) (key range: pah.id=pai.id, covered: true)
+                                        INDEX SCAN (paj.pk_mk_post_id) (key range: pai.id=paj.id, covered: true)
+                                      INDEX SCAN (pak.pk_mk_post_id) (key range: paj.id=pak.id, covered: true)
+                                    INDEX SCAN (pal.pk_mk_post_id) (key range: pak.id=pal.id, covered: true)
+                                  INDEX SCAN (pam.pk_mk_post_id) (key range: pal.id=pam.id, covered: true)
+                                INDEX SCAN (pan.pk_mk_post_id) (key range: pam.id=pan.id, covered: true)
+                              INDEX SCAN (pao.pk_mk_post_id) (key range: pan.id=pao.id, covered: true)
+                            INDEX SCAN (pap.pk_mk_post_id) (key range: pao.id=pap.id, covered: true)
+                          INDEX SCAN (paq.pk_mk_post_id) (key range: pap.id=paq.id, covered: true)
+                        INDEX SCAN (par.pk_mk_post_id) (key range: paq.id=par.id, covered: true)
+                      INDEX SCAN (pas.pk_mk_post_id) (key range: par.id=pas.id, covered: true)
+                    INDEX SCAN (pat.pk_mk_post_id) (key range: pas.id=pat.id, covered: true)
+                  INDEX SCAN (pau.pk_mk_post_id) (key range: pat.id=pau.id, covered: true)
+                INDEX SCAN (pav.pk_mk_post_id) (key range: pau.id=pav.id, covered: true)
+              INDEX SCAN (paw.pk_mk_post_id) (key range: pav.id=paw.id, covered: true)
+            INDEX SCAN (pax.pk_mk_post_id) (key range: paw.id=pax.id, covered: true)
+          INDEX SCAN (pay.pk_mk_post_id) (key range: pax.id=pay.id, covered: true)
+        INDEX SCAN (paz.pk_mk_post_id) (key range: pay.id=paz.id, covered: true)
+      INDEX SCAN (pba.pk_mk_post_id) (key range: paz.id=pba.id, covered: true)
+    TABLE SCAN (u)
+
+  rewritten query: select count(*), sum(u.id) from [dba.mk_post] paa, [dba.mk_post] pab, [dba.mk_post] pac, [dba.mk_post] pad, [dba.mk_post] pae, [dba.mk_post] paf, [dba.mk_post] pag, [dba.mk_post] pah, [dba.mk_post] pai, [dba.mk_post] paj, [dba.mk_post] pak, [dba.mk_post] pal, [dba.mk_post] pam, [dba.mk_post] pan, [dba.mk_post] pao, [dba.mk_post] pap, [dba.mk_post] paq, [dba.mk_post] par, [dba.mk_post] pas, [dba.mk_post] pat, [dba.mk_post] pau, [dba.mk_post] pav, [dba.mk_post] paw, [dba.mk_post] pax, [dba.mk_post] pay, [dba.mk_post] paz, [dba.mk_post] pba, [dba.mk_user] u where paa.id=pab.id and pab.id=pac.id and pac.id=pad.id and pad.id=pae.id and pae.id=paf.id and paf.id=pag.id and pag.id=pah.id and pah.id=pai.id and pai.id=paj.id and paj.id=pak.id and pak.id=pal.id and pal.id=pam.id and pam.id=pan.id and pan.id=pao.id and pao.id=pap.id and pap.id=paq.id and paq.id=par.id and par.id=pas.id and pas.id=pat.id and pat.id=pau.id and pau.id=pav.id and pav.id=paw.id and paw.id=pax.id and pax.id=pay.id and pay.id=paz.id and paz.id=pba.id and ((u.id=paa.[owner]) or (u.id=pab.[owner]))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.mk_post), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+            SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+              SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                  SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                    SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                      SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                        SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                          SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                            SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                              SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                  SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                    SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                      SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                        SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                          SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                            SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                              SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                                SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                                  SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                                    SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                                      SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                                        SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                                                          SCAN (table: dba.mk_user), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                                                          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(u.id)    
+28     4318     
+
+===================================================
+0
