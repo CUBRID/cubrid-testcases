@@ -38,4 +38,3 @@ select c0 from t_num where (- c0) <> -204.0 order by 1;
 select c0 from t_num where (- c0) < 9000000000 order by 1;
 
 drop table t_num, t_empty;
-drop table t_empty;
