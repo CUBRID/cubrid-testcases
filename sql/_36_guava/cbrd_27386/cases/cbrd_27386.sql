@@ -15,7 +15,7 @@
  *  sq_child 20,000 rows, one per sq_big row (i_sq_child_big, covering for count(*)). sq_small 100 rows
  *  whose a_id hits sq_big.id.
  *  Before the fix, Cases 2, 5 to 9 and 12 took an iscan on i_sq_big_flag, Case 11 drove the join
- *  from sq_small with an iscan on i_sq_big_cat, and Case 14 drove the join from sq_child. The plans
+ *  from sq_small with an iscan on i_sq_big_cat, and Cases 14 and 16 drove the join from sq_child. The plans
  *  print through the queryplan directive, the plan of the EXECUTE of Case 8 through its trace, and the
  *  costs, which CTP masks, are not checked.
  *  No case uses a recompile hint: no two statements whose plans a case checks have the same text, and
@@ -39,6 +39,9 @@
  *    Case 13: control join with an OR of two flag = 1 conjuncts and no subquery - sq_big drives the
  *             join to sq_child
  *    Case 14: the join of Case 13 plus a correlated subquery on sq_big keeps the plan of Case 13
+ *    Case 15: control join with the txt terms inside the OR and no subquery - the restriction
+ *             derived from the OR is the only selective one on sq_big, and sq_big drives the join
+ *    Case 16: the join of Case 15 plus a correlated subquery on sq_big keeps the plan of Case 15
  */
 drop table if exists sq_small, sq_child, sq_big, sq_d;
 
@@ -114,8 +117,10 @@ select b.id, b.cat from sq_big b
 where b.flag = 1 and b.txt = 'txt_12345'
   and b.cat = (select max (c.v) + 41 from sq_child c where c.big_id = b.id);
 
--- the cost of the second subquery, charged only for the rows that pass the first one, is checked by the shell
--- TC cbrd_26403, and this case checks only that the scan stays sscan with two subqueries
+-- the subquery terms are evaluated in the order of qo_term_is_evaluated_before (), not the written order:
+-- the sq_small term (= 0) is estimated as more selective and comes first, so the sq_child subquery is charged only for
+-- the rows that pass it. That cost is checked by the shell TC cbrd_26403, and this case checks only that
+-- the scan stays sscan with two subqueries
 evaluate 'Case 6: two correlated subqueries with the predicate of Case 1: still sscan sq_big';
 --@queryplan
 select b.id from sq_big b
@@ -198,6 +203,27 @@ select b.id, j.v from sq_big b, sq_child j
 where j.big_id = b.id
   and ((b.flag = 1 and j.v = 2) or (b.flag = 1 and j.v = 3))
   and b.txt like 'txt_1234%'
+  and (select count(*) from sq_small s where s.a_id = b.id) = 0
+order by b.id;
+
+-- the txt terms sit inside the OR, so the only selective restriction on sq_big is the one derived from the OR
+-- (b.txt = 'txt_12343' or b.txt = 'txt_12344', see Query stmt)
+evaluate 'Case 15: control join with txt inside the OR, no subquery: sq_big drives, sq_child inner';
+--@queryplan
+select b.id, j.v from sq_big b, sq_child j
+where j.big_id = b.id
+  and ((b.txt = 'txt_12343' and j.v = 2) or (b.txt = 'txt_12344' and j.v = 3))
+  and b.flag = 1
+order by b.id;
+
+-- the fix multiplies the subquery cost by the selectivity of the restriction derived from the OR, and a_id of
+-- sq_small is a multiple of 100, so the subquery keeps the rows of Case 15
+evaluate 'Case 16: the join of Case 15 plus a correlated subquery on sq_big: same plan and rows as Case 15';
+--@queryplan
+select b.id, j.v from sq_big b, sq_child j
+where j.big_id = b.id
+  and ((b.txt = 'txt_12343' and j.v = 2) or (b.txt = 'txt_12344' and j.v = 3))
+  and b.flag = 1
   and (select count(*) from sq_small s where s.a_id = b.id) = 0
 order by b.id;
 

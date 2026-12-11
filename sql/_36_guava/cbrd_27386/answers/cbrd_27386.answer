@@ -426,4 +426,66 @@ temp(order by)
 Query stmt:
 select b.id, j.v from sq_big b, sq_child j where j.big_id=b.id and ((j.v= ?:? ) or (j.v= ?:? )) and b.txt like  ?:?  and (b.txt>= ?:?  and b.txt< ?:? ) and (select count(*) from sq_small s where s.a_id=b.id)=? and b.flag= ?:?  order by ?
 ===================================================
+    
+Case 15: control join with txt inside the OR, no subquery: sq_big drives, sq_child inner     
+
+===================================================
+id    v    
+12343     2     
+12344     3     
+
+Query plan:
+temp(order by)
+    subplan: idx-join (inner join)
+                 outer: sscan
+                            class: b node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: j node[?]
+                            index: i_sq_child_big term[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 sargs: term[?] AND term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select b.id, j.v from sq_big b, sq_child j where j.big_id=b.id and ((b.txt= ?:?  and j.v= ?:? ) or (b.txt= ?:?  and j.v= ?:? )) and b.flag= ?:?  and ((b.txt= ?:? ) or (b.txt= ?:? )) and ((j.v= ?:? ) or (j.v= ?:? )) and b.txt= ?:?  and j.v= ?:?  or b.txt= ?:?  and j.v= ?:?  and b.txt= ?:?  and j.v= ?:?  or b.txt= ?:?  and j.v= ?:?  order by ?
+===================================================
+    
+Case 16: the join of Case 15 plus a correlated subquery on sq_big: same plan and rows as Case 15     
+
+===================================================
+id    v    
+12343     2     
+12344     3     
+
+Query plan:
+sscan
+    class: s node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from sq_small s where s.a_id=b.id)
+Query plan:
+temp(order by)
+    subplan: idx-join (inner join)
+                 outer: sscan
+                            class: b node[?]
+                            sargs: term[?] AND term[?] AND term[?]
+                            subqs: ?
+                            cost:  ? card ?
+                 inner: iscan
+                            class: j node[?]
+                            index: i_sq_child_big term[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 sargs: term[?] AND term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select b.id, j.v from sq_big b, sq_child j where j.big_id=b.id and ((b.txt= ?:?  and j.v= ?:? ) or (b.txt= ?:?  and j.v= ?:? )) and (select count(*) from sq_small s where s.a_id=b.id)=? and b.flag= ?:?  and ((b.txt= ?:? ) or (b.txt= ?:? )) and ((j.v= ?:? ) or (j.v= ?:? )) and b.txt= ?:?  and j.v= ?:?  or b.txt= ?:?  and j.v= ?:?  and b.txt= ?:?  and j.v= ?:?  or b.txt= ?:?  and j.v= ?:?  order by ?
+===================================================
 0
