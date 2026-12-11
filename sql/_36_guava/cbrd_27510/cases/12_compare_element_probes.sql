@@ -8,8 +8,9 @@
  *  decides and converts each element of a constant set once per execution. A collection the row computes uses a
  *  table of its element keys - the operands of a set function, the element domains of a set attribute, every key otherwise.
  *
- *  Every answer here is the develop answer, except the second EXECUTE of Case 2 (the string x in an IN list over an INT
- *  column), which is -494 where develop raised -181.
+ *  Every answer here is the develop answer, except two. The second EXECUTE of Case 2 (the string x in an IN list over
+ *  an INT column) is -494 where develop raised -181. The set {1, 2} over a VARCHAR column in Case 1 returns row 1 where
+ *  develop raised -181, because CBRD-28465 compares each element after converting it to the column type, as = does.
  *
  *  Coverage:
  *    Case 1: a constant set, each element decided and converted once
