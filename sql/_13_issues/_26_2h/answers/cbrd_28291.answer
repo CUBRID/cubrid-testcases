@@ -114,4 +114,21 @@ sscan
 Query stmt:
 select t_top.k from t_top t_top where  exists (select ? from t_mid t_mid semi join t_far t_far on t_far.k=t_top.k and t_far.k=t_mid.k where (t_mid.k=t_top.k) and inst_num()<= ?:? )
 ===================================================
+    
+Case 5: a condition that joins the ON is the only place where the subquery in between reads the query two levels out     
+
+===================================================
+k    
+1     
+
+===================================================
+k    k    
+1     1     
+2     2     
+
+===================================================
+k    x    
+1     1     
+
+===================================================
 0
