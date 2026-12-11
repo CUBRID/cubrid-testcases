@@ -115,8 +115,9 @@ CREATE TABLE t1 (id INT, col1 NUMERIC);
 INSERT INTO t1 VALUES (1, 1), (2, 1.0), (3, 1.00), (4, 2.5), (5, 2.50);
 -- each row keeps its own scale on display
 SELECT * FROM t1 ORDER BY id;
--- DISTINCT collapses equal values to one row each
-SELECT DISTINCT col1 FROM t1 ORDER BY col1;
--- GROUP BY groups equal values together
-SELECT col1, COUNT(*) FROM t1 GROUP BY col1 ORDER BY col1;
+-- DISTINCT collapses equal values to one row each. Which of the equal rows (1, 1.0, 1.00) is
+-- kept depends on the scan or sort, so the kept value is printed through a fixed scale
+SELECT CAST(col1 AS NUMERIC(10,2)) AS v FROM (SELECT DISTINCT col1 FROM t1) d ORDER BY 1;
+-- GROUP BY groups equal values together; the key is printed through a fixed scale for the same reason
+SELECT CAST(col1 AS NUMERIC(10,2)) AS v, COUNT(*) FROM t1 GROUP BY col1 ORDER BY col1;
 DROP TABLE IF EXISTS t1;
