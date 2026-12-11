@@ -35,7 +35,7 @@
  *    Case 17: a FLOAT host variable above 2^24 compares with a row number rounded to FLOAT
  *    Case 18: the forms of the bound the executor reads - LIMIT with host variables, ROWNUM, INST_NUM,
  *             ORDERBY_NUM and GROUPBY_NUM with a range, BETWEEN and a cast - and the forms it does not read -
- *             an offset expression, an OR, a NOT, an expression of the row number, a column - give the rows the
+ *             an offset expression, an OR, an expression of the row number, a column - give the rows the
  *             predicate selects
  */
 
@@ -275,7 +275,7 @@ deallocate prepare q_sum;
 select a, b from t_row order by b, a for orderby_num () > cast (5.5 as float);
 select a, b from t_row order by b, a for orderby_num () > cast ('5' as int);
 select g, count(*) from t_row group by g having groupby_num () > cast (1.5 as double);
--- the forms it does not read: an offset expression, a NOT, a <> term, an expression of the row number, a column
+-- the forms it does not read: an offset expression, an expression of the row number, a column (the NOT becomes > 5 and the <> compares with a number, so those two read the bound)
 prepare q_page from 'select a, b from t_row order by b, a limit ? * 3, 3';
 execute q_page using 2;
 deallocate prepare q_page;
