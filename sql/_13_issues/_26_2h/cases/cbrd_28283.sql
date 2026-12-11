@@ -19,9 +19,10 @@
  *  drop, and use an index whose two columns are descending. A query with MIN alone reads its key ranges from the first
  *  in one pass, which the fix must not change. The trace of Case 18 shows no min_max_only, since its scan finds no row.
  *  The second traced query of Case 17 differs from the first only in constants, so it carries the recompile hint to
- *  print a Query Plan of its own, and the query after its twin repeats it without the hint from a cached plan. Case 20
- *  binds the bounds of its ranges through PREPARE and EXECUTE, so the optimizer cannot merge the ranges and the scan
- *  merges them at run time.
+ *  print a Query Plan of its own, and the query after its twin repeats it without the hint from a cached plan. The
+ *  trace of that repeat has no Query Plan, only the Trace Statistics of the run, which show the min_max_only scan.
+ *  Case 20 binds the bounds of its ranges through PREPARE and EXECUTE, so the optimizer cannot merge the ranges and the
+ *  scan merges them at run time.
  *
  *  Coverage:
  *    Case 1:  MIN and MAX over an IN list, covering
@@ -200,6 +201,7 @@ select /*+ recompile */ min (cb), max (cb) from ta where cb in (-1, 5, 9) and cc
 show trace;
 select min (cb), max (cb) from ta ignore index (i_ta_cb_cc) where cb in (-1, 5, 9) and cc > 0;
 select min (cb), max (cb) from ta where cb in (-1, 5, 9) and cc > 0;
+show trace;
 select min (cb), max (cb) from ta where cb in (1, null, 9) and cc > 0;
 show trace;
 select min (cb), max (cb) from ta ignore index (i_ta_cb_cc) where cb in (1, null, 9) and cc > 0;
