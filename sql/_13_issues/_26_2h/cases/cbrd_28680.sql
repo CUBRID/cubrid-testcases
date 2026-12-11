@@ -99,7 +99,7 @@ select /*+ use_nl */ e.name, s.id, s.salary from nj_emp e natural join nj_sal s 
 
 evaluate 'Case 10: NUMERIC(10) keys, select star, hash join, the shape of the reported query';
 --@queryplan
-select /*+ use_hash */ * from nj_dept natural join nj_budget order by 1, 3;
-select /*+ use_nl */ * from nj_dept natural join nj_budget order by 1, 3;
+select /*+ use_hash */ * from nj_dept natural join nj_budget order by 1, 4;
+select /*+ use_nl */ * from nj_dept natural join nj_budget order by 1, 4;
 
 drop table nj_emp, nj_sal, nj_salw, nj_dept, nj_budget, nj_ci_l, nj_ci_r, nj_bin_r, nj_ko_r;

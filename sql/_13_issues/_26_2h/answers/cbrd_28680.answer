@@ -310,10 +310,10 @@ usagi     3.50     6.75
 Case 10: NUMERIC(10) keys, select star, hash join, the shape of the reported query     
 
 ===================================================
-id    dname    budget    
-1     sales     100     
-2     dev     200     
-2     dev     250     
+id    dname    id    budget    
+1     sales     1     100     
+2     dev     2     200     
+2     dev     2     250     
 
 Query plan:
 temp(order by)
@@ -329,12 +329,12 @@ temp(order by)
     sort:  ? asc, ? asc
     cost:  ? card ?
 Query stmt:
-select /*+ USE_HASH */ nj_dept.id, nj_dept.dname, nj_budget.budget from nj_dept nj_dept, nj_budget nj_budget where nj_dept.id=nj_budget.id order by ?, ?
+select /*+ USE_HASH */ nj_dept.id, nj_dept.dname, nj_budget.id, nj_budget.budget from nj_dept nj_dept, nj_budget nj_budget where nj_dept.id=nj_budget.id order by ?, ?
 ===================================================
-id    dname    budget    
-1     sales     100     
-2     dev     200     
-2     dev     250     
+id    dname    id    budget    
+1     sales     1     100     
+2     dev     2     200     
+2     dev     2     250     
 
 ===================================================
 0
