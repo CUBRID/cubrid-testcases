@@ -36,8 +36,11 @@
  *    Case 15: a NULL GROUP BY key and a group with only NULL values - the group with the NULL key
  *             counts in its subtotal and the grand total, and a subtotal whose last group has no
  *             value still counts the values of its other groups
- *    Case 16: BIT_AND, BIT_OR, BIT_XOR and COUNT with DISTINCT over one GROUP BY column (the query of
- *             an issue comment) - the grand total combines the distinct values of every group
+ *    Case 16: BIT_AND, BIT_OR, BIT_XOR and COUNT with DISTINCT over one GROUP BY column (the form of
+ *             the query of an issue comment, over t_roll) - the grand total combines the distinct
+ *             values of every group
+ *    Case 17: SUM and AVG with DISTINCT - each subtotal and the grand total add the distinct values
+ *             of all their groups
  */
 
 drop table if exists t_roll;
@@ -119,6 +122,10 @@ select ka, kb, count(distinct v) as cnt_d, median(v) as med, group_concat(v orde
 
 evaluate 'Case 16: BIT_AND, BIT_OR, BIT_XOR and COUNT with DISTINCT over one GROUP BY column, the grand total combines the distinct values of every group';
 select ka, bit_and(distinct v) as ba, bit_or(distinct v) as bo, bit_xor(distinct v) as bx, count(distinct v) as cnt_d from t_roll ignore index (i_roll) where ka > 0 group by ka with rollup order by ka;
+
+
+evaluate 'Case 17: SUM and AVG with DISTINCT, each subtotal and the grand total add the distinct values of all their groups';
+select ka, kb, sum(distinct v) as sm_d, avg(distinct v) as av_d from t_roll ignore index (i_roll) where ka > 0 group by ka, kb with rollup order by ka, kb;
 
 drop table t_roll;
 drop table t_lvl, t_nul;
