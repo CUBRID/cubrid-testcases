@@ -24,8 +24,8 @@ create table char_conversion(
 	col19 multiset,
 	col20 list,
 	col21 sequence,
-	col22 blob,
-	col23 clob
+	col22 bfile,
+	col23 cfile
 );
 
 
@@ -88,12 +88,12 @@ insert into char_conversion(col19) values (cast('11/08/2010 16:10:22.123' as cha
 insert into char_conversion(col20) values (cast('11/08/2010 16:10:22.123' as char(30)));
 --[er]sequence
 insert into char_conversion(col21) values (cast('11/08/2010 16:10:22.123' as char(30)));
---[ok]blob
+--[ok]bfile
 insert into char_conversion(col22) values (cast('11/08/2010 16:10:22.123' as char(30)));
-select blob_to_bit(col22) from char_conversion order by 1;
---[ok]clob
+select bfile_to_bit(col22) from char_conversion order by 1;
+--[ok]cfile
 insert into char_conversion(col23) values (cast('11/08/2010 16:10:22.123' as char(30)));
-select clob_to_char(col23) from char_conversion order by 1;
+select cfile_to_char(col23) from char_conversion order by 1;
 
 
 

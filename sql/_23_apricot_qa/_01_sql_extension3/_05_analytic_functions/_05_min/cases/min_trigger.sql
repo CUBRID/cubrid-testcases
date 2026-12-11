@@ -4,8 +4,8 @@
 create table min_trigger(
 	col1 bit(20),
 	col2 bit varying, 
-	col3 blob,
-	col4 clob,
+	col3 bfile,
+	col4 cfile,
 	col5 short
 );
 
@@ -48,14 +48,14 @@ insert into min_trigger values(B'1111', X'abc', X'19', 'mysql', 234);
 --TEST: bit(n) 
 select col1, col2, min(col5) over() from min_trigger order by 1, 2;
 --TEST: bit varying, with alias+all
-select col2, blob_to_bit(col3), min(all col1) over() minimum from min_trigger order by 1, blob_to_bit(col3);
---TEST: blob, with where clause
-select blob_to_bit(col3), clob_to_char(col4), min(col2) over() minimum from min_trigger where col1 > B'1011' order by blob_to_bit(col3), clob_to_char(col4);
---TEST: clob, distinct
-select clob_to_char(col4), col1, min(distinct clob_to_char(col4)) over() minimum from min_trigger order by clob_to_char(col4), 2;
+select col2, bfile_to_bit(col3), min(all col1) over() minimum from min_trigger order by 1, bfile_to_bit(col3);
+--TEST: bfile, with where clause
+select bfile_to_bit(col3), cfile_to_char(col4), min(col2) over() minimum from min_trigger where col1 > B'1011' order by bfile_to_bit(col3), cfile_to_char(col4);
+--TEST: cfile, distinct
+select cfile_to_char(col4), col1, min(distinct cfile_to_char(col4)) over() minimum from min_trigger order by cfile_to_char(col4), 2;
 --TEST: syntax error
-select col1, blob_to_bit(col3), clob_to_char(distinct col5), min(*) over minimum from min_trigger;
-select col1, blob_to_bit(col3), col2, min(col5) over(1) minimum from min_trigger;
+select col1, bfile_to_bit(col3), cfile_to_char(distinct col5), min(*) over minimum from min_trigger;
+select col1, bfile_to_bit(col3), col2, min(col5) over(1) minimum from min_trigger;
 --TEST: trigger action table
 select id, str, min(str) over() minimum from min_action order by id;
 
@@ -63,13 +63,13 @@ select id, str, min(str) over() minimum from min_action order by id;
 
 --TEST: OVER(PARTITION BY) clause
 --TEST: partition by bit(n)
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), min(unique blob_to_bit(col3)) over(partition by col1) minimum from min_trigger order by 1, 2, blob_to_bit(col3), clob_to_char(col4);
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), min(unique bfile_to_bit(col3)) over(partition by col1) minimum from min_trigger order by 1, 2, bfile_to_bit(col3), cfile_to_char(col4);
 --TEST: partition by bit varying
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), min(distinct col5) over(partition by col2) minimum from min_trigger order by 2, 1, blob_to_bit(col3), clob_to_char(col4);
---TEST: partition by blob
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), min(distinctrow col1) over(partition by 3) minimum from min_trigger order by blob_to_bit(col3), 1, 2, clob_to_char(col4);
---TEST: partition by clob
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), min(all col2) over(partition by 4) minimum from min_trigger order by clob_to_char(col4), 1, 2, blob_to_bit(col3), 5;
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), min(distinct col5) over(partition by col2) minimum from min_trigger order by 2, 1, bfile_to_bit(col3), cfile_to_char(col4);
+--TEST: partition by bfile
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), min(distinctrow col1) over(partition by 3) minimum from min_trigger order by bfile_to_bit(col3), 1, 2, cfile_to_char(col4);
+--TEST: partition by cfile
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), min(all col2) over(partition by 4) minimum from min_trigger order by cfile_to_char(col4), 1, 2, bfile_to_bit(col3), 5;
 --TEST: trigger action table, partition by int
 select id, str, min(str) over(partition by id) minimum from min_action order by id;
 --TEST: trigger action table, partition by string
@@ -79,26 +79,26 @@ select id, str, min(id) over(partition by str) minimum from min_action order by 
 
 --TEST: OVER(ORDER BY) clause
 --TEST: order by 1 column name
-select col1, min(clob_to_char(col4)) over(order by col1) minimum from min_trigger;
+select col1, min(cfile_to_char(col4)) over(order by col1) minimum from min_trigger;
 --TEST: order by 2 column names
-select col2, blob_to_bit(col3), min(all blob_to_bit(col3)) over(order by col2, blob_to_bit(col3) asc) minimum from min_trigger;
+select col2, bfile_to_bit(col3), min(all bfile_to_bit(col3)) over(order by col2, bfile_to_bit(col3) asc) minimum from min_trigger;
 --TEST: order by more than 2 column names
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), min(unique col5) over(order by col1, col2 desc, blob_to_bit(col3), clob_to_char(col4) asc) minimum from min_trigger;
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), min(unique col5) over(order by col1, col2 desc, bfile_to_bit(col3), cfile_to_char(col4) asc) minimum from min_trigger;
 --TEST: order by columns not selected
-select blob_to_bit(col3), min(distinct col1) over(order by clob_to_char(col4) desc, col2, col1 asc) minimum from min_trigger order by 1, 2;
+select bfile_to_bit(col3), min(distinct col1) over(order by cfile_to_char(col4) desc, col2, col1 asc) minimum from min_trigger order by 1, 2;
 --TEST: order by 1 position
-select clob_to_char(col4), min(all col2) over(order by 1) minimum from min_trigger;
+select cfile_to_char(col4), min(all col2) over(order by 1) minimum from min_trigger;
 --TEST: order by 3 positions
-select blob_to_bit(col3), col2, min(col5) over(order by blob_to_bit(col3), 2 desc, 3 asc) minimum from min_trigger;
+select bfile_to_bit(col3), col2, min(col5) over(order by bfile_to_bit(col3), 2 desc, 3 asc) minimum from min_trigger;
 --TEST: order by more than 3 positions
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), min(col5) over(order by blob_to_bit(col3), 2 asc, 1 desc, clob_to_char(col4)) minimum from min_trigger;
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), min(col5) over(order by bfile_to_bit(col3), 2 asc, 1 desc, cfile_to_char(col4)) minimum from min_trigger;
 --TEST: order by positions not existed
 select col2, min(distinct col5) over(order by 2) minimum from min_trigger;
-select col1, min(all col5) over(order by 3, 4, 1 desc) minimum, col2, clob_to_char(col4) from min_trigger;
-select blob_to_bit(col3), clob_to_char(col4), min(col5) over(order by 5) minimum from min_trigger;
-select blob_to_bit(col3), col1, min(col5) over(order by 100) minimum from min_trigger;
+select col1, min(all col5) over(order by 3, 4, 1 desc) minimum, col2, cfile_to_char(col4) from min_trigger;
+select bfile_to_bit(col3), cfile_to_char(col4), min(col5) over(order by 5) minimum from min_trigger;
+select bfile_to_bit(col3), col1, min(col5) over(order by 100) minimum from min_trigger;
 --TEST: order by column names and positions
-select col1, col2, blob_to_bit(col3), clob_to_char(col4), min(col5) over(order by 1, col2 desc, 3, clob_to_char(col4) asc) minimum from min_trigger;
+select col1, col2, bfile_to_bit(col3), cfile_to_char(col4), min(col5) over(order by 1, col2 desc, 3, cfile_to_char(col4) asc) minimum from min_trigger;
 --TEST: trigger action table
 select id, str, min(id) over(order by id) minimum from min_action order by 1;
 
@@ -106,15 +106,15 @@ select id, str, min(id) over(order by id) minimum from min_action order by 1;
 
 --TEST: OVER(PARTITION BY ORDER BY) clause
 --TEST: partition by bit(n)
-select col1, col2, blob_to_bit(col3), min(distinct col1) over(partition by col1 order by 1, 2, blob_to_bit(col3)) from min_trigger;
+select col1, col2, bfile_to_bit(col3), min(distinct col1) over(partition by col1 order by 1, 2, bfile_to_bit(col3)) from min_trigger;
 --TEST: partition by bit varying
-select col2, clob_to_char(col4), col1, min(col2) over(partition by col2 order by col2, clob_to_char(col4), col1 desc) from min_trigger;
---TEST: partition by blob
-select blob_to_bit(col3), min(all col5) over(partition by 1 order by blob_to_bit(col3), clob_to_char(col4), 3) minimum, col2 from min_trigger;
---TEST: partition by clob
-select clob_to_char(col4), col1, min(unique clob_to_char(col4)) over(partition by 1 order by clob_to_char(col4), 2 desc) minimum from min_trigger;
+select col2, cfile_to_char(col4), col1, min(col2) over(partition by col2 order by col2, cfile_to_char(col4), col1 desc) from min_trigger;
+--TEST: partition by bfile
+select bfile_to_bit(col3), min(all col5) over(partition by 1 order by bfile_to_bit(col3), cfile_to_char(col4), 3) minimum, col2 from min_trigger;
+--TEST: partition by cfile
+select cfile_to_char(col4), col1, min(unique cfile_to_char(col4)) over(partition by 1 order by cfile_to_char(col4), 2 desc) minimum from min_trigger;
 --TEST: syntax error
-select col1, col2, min(distinct blob_to_bit(col3)) over(order by col1, col2 partition by col2) from min_trigger;
+select col1, col2, min(distinct bfile_to_bit(col3)) over(order by col1, col2 partition by col2) from min_trigger;
 --TEST: trigger action table, partition by int
 select str, min(id) over(partition by id order by id), id from min_action order by 3;
 --TEST: trigger action table, partition by str

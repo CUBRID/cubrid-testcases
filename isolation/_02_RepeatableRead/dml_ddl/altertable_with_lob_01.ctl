@@ -30,7 +30,7 @@ C2: set transaction isolation level repeatable read;
 
 /* preparation */
 C1: DROP TABLE IF EXISTS t1;
-C1: CREATE TABLE t1 (doc_id VARCHAR(64) PRIMARY KEY, content CLOB);
+C1: CREATE TABLE t1 (doc_id VARCHAR(64) PRIMARY KEY, content CFILE);
 C1: COMMIT WORK;
 MC: wait until C1 ready;
 

@@ -12,7 +12,7 @@ create table min_collection(
 
 --create subclasses
 create table min_sub1 under min_collection(col7 int, col6 char(10));
-create table min_sub2 under min_collection(col6 bigint, col8 float, col10 blob);
+create table min_sub2 under min_collection(col6 bigint, col8 float, col10 bfile);
 create table min_sub3 under min_collection(col8 double, col6 varchar, col7 list(timestamp));
 
 

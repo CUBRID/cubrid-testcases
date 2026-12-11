@@ -5,7 +5,7 @@
 ===================================================
 0
 ===================================================
-a    blob_to_bit(b)    c    
+a    bfile_to_bit(b)    c    
 1     010010     hello     
 
 ===================================================
@@ -19,7 +19,7 @@ a    blob_to_bit(b)    c
 ===================================================
 0
 ===================================================
-a    clob_to_char(b)    c    
+a    cfile_to_char(b)    c    
 2     test.....     what are you doing     
 
 ===================================================
@@ -33,7 +33,7 @@ a    clob_to_char(b)    c
 ===================================================
 0
 ===================================================
-blob_to_bit(b)    clob_to_char(c)    
+bfile_to_bit(b)    cfile_to_char(c)    
 010010     hello     
 
 ===================================================
@@ -64,11 +64,11 @@ Error:-65
 attr_name    class_name    owner_name    attr_type    def_order    from_class_name    from_owner_name    from_attr_name    data_type    prec    scale    charset    collation    domain_class_name    domain_owner_name    default_value    is_nullable    comment    
 a     acd_t     DBA     INSTANCE     0     null     null     null     INTEGER     10     0     Not applicable     Not applicable     null     null     null     NO     null     
 b     acd_t     DBA     INSTANCE     1     null     null     null     FLOAT     7     0     Not applicable     Not applicable     null     null     null     YES     null     
-image     acd_t     DBA     INSTANCE     2     null     null     null     BLOB     0     0     Not applicable     Not applicable     null     null     null     YES     null     
-text     acd_t     DBA     INSTANCE     3     null     null     null     CLOB     0     0     Not applicable     Not applicable     null     null     null     YES     null     
+image     acd_t     DBA     INSTANCE     2     null     null     null     BFILE     0     0     Not applicable     Not applicable     null     null     null     YES     null     
+text     acd_t     DBA     INSTANCE     3     null     null     null     CFILE     0     0     Not applicable     Not applicable     null     null     null     YES     null     
 
 ===================================================
-a    b    blob_to_bit(image)    clob_to_char(text)    
+a    b    bfile_to_bit(image)    cfile_to_char(text)    
 1     2.0001     null     null     
 2     3.333     50     alter and insert     
 
@@ -84,11 +84,11 @@ Error:-245
 attr_name    class_name    owner_name    attr_type    def_order    from_class_name    from_owner_name    from_attr_name    data_type    prec    scale    charset    collation    domain_class_name    domain_owner_name    default_value    is_nullable    comment    
 a     acd_t     DBA     INSTANCE     0     null     null     null     INTEGER     10     0     Not applicable     Not applicable     null     null     null     NO     null     
 b     acd_t     DBA     INSTANCE     1     null     null     null     FLOAT     7     0     Not applicable     Not applicable     null     null     null     YES     null     
-doc     acd_t     DBA     INSTANCE     3     null     null     null     CLOB     0     0     Not applicable     Not applicable     null     null     null     YES     null     
-photo     acd_t     DBA     INSTANCE     2     null     null     null     BLOB     0     0     Not applicable     Not applicable     null     null     null     YES     null     
+doc     acd_t     DBA     INSTANCE     3     null     null     null     CFILE     0     0     Not applicable     Not applicable     null     null     null     YES     null     
+photo     acd_t     DBA     INSTANCE     2     null     null     null     BFILE     0     0     Not applicable     Not applicable     null     null     null     YES     null     
 
 ===================================================
-blob_to_bit(photo)    clob_to_char(doc)    
+bfile_to_bit(photo)    cfile_to_char(doc)    
 null     null     
 50     alter and insert     
 
@@ -116,7 +116,7 @@ Error:-494
 ===================================================
 attr_name    class_name    owner_name    attr_type    def_order    from_class_name    from_owner_name    from_attr_name    data_type    prec    scale    charset    collation    domain_class_name    domain_owner_name    default_value    is_nullable    comment    
 a     acd_t     DBA     INSTANCE     0     null     null     null     INTEGER     10     0     Not applicable     Not applicable     null     null     null     NO     null     
-image     acd_t     DBA     INSTANCE     1     null     null     null     BLOB     0     0     Not applicable     Not applicable     null     null     null     YES     null     
+image     acd_t     DBA     INSTANCE     1     null     null     null     BFILE     0     0     Not applicable     Not applicable     null     null     null     YES     null     
 
 ===================================================
 2
@@ -139,7 +139,7 @@ Error:-1013
 ===================================================
 attr_name    class_name    owner_name    attr_type    def_order    from_class_name    from_owner_name    from_attr_name    data_type    prec    scale    charset    collation    domain_class_name    domain_owner_name    default_value    is_nullable    comment    
 a1     acd2_t     DBA     INSTANCE     0     null     null     null     INTEGER     10     0     Not applicable     Not applicable     null     null     null     YES     null     
-a2     acd2_t     DBA     INSTANCE     1     null     null     null     BLOB     0     0     Not applicable     Not applicable     null     null     null     YES     null     
+a2     acd2_t     DBA     INSTANCE     1     null     null     null     BFILE     0     0     Not applicable     Not applicable     null     null     null     YES     null     
 a3     acd2_t     DBA     INSTANCE     2     null     null     null     STRING     1073741823     0     utf8     utf8_bin     null     null     null     YES     null     
 
 ===================================================
@@ -155,7 +155,7 @@ Error:-494
 ===================================================
 attr_name    class_name    owner_name    attr_type    def_order    from_class_name    from_owner_name    from_attr_name    data_type    prec    scale    charset    collation    domain_class_name    domain_owner_name    default_value    is_nullable    comment    
 a1     acd2_t     DBA     INSTANCE     0     null     null     null     INTEGER     10     0     Not applicable     Not applicable     null     null     null     YES     null     
-a2     acd2_t     DBA     INSTANCE     1     null     null     null     BLOB     0     0     Not applicable     Not applicable     null     null     null     YES     null     
+a2     acd2_t     DBA     INSTANCE     1     null     null     null     BFILE     0     0     Not applicable     Not applicable     null     null     null     YES     null     
 a3     acd2_t     DBA     INSTANCE     2     null     null     null     STRING     1073741823     0     utf8     utf8_bin     null     null     null     YES     null     
 
 ===================================================
@@ -169,17 +169,17 @@ a3     acd2_t     DBA     INSTANCE     2     null     null     null     STRING  
 ===================================================
 attr_name    class_name    owner_name    attr_type    def_order    from_class_name    from_owner_name    from_attr_name    data_type    prec    scale    charset    collation    domain_class_name    domain_owner_name    default_value    is_nullable    comment    
 a1     acd2_t     DBA     INSTANCE     0     null     null     null     INTEGER     10     0     Not applicable     Not applicable     null     null     null     YES     null     
-a2     acd2_t     DBA     INSTANCE     1     null     null     null     BLOB     0     0     Not applicable     Not applicable     null     null     null     YES     null     
+a2     acd2_t     DBA     INSTANCE     1     null     null     null     BFILE     0     0     Not applicable     Not applicable     null     null     null     YES     null     
 a3     acd2_t     DBA     INSTANCE     2     null     null     null     STRING     1073741823     0     utf8     utf8_bin     null     null     null     YES     null     
-new1     acd2_t     DBA     INSTANCE     3     null     null     null     BLOB     0     0     Not applicable     Not applicable     null     null     null     YES     null     
-new2     acd2_t     DBA     INSTANCE     4     null     null     null     CLOB     0     0     Not applicable     Not applicable     null     null     null     YES     null     
+new1     acd2_t     DBA     INSTANCE     3     null     null     null     BFILE     0     0     Not applicable     Not applicable     null     null     null     YES     null     
+new2     acd2_t     DBA     INSTANCE     4     null     null     null     CFILE     0     0     Not applicable     Not applicable     null     null     null     YES     null     
 
 ===================================================
 0
 ===================================================
 attr_name    class_name    owner_name    attr_type    def_order    from_class_name    from_owner_name    from_attr_name    data_type    prec    scale    charset    collation    domain_class_name    domain_owner_name    default_value    is_nullable    comment    
 a1     acd2_t     DBA     INSTANCE     0     null     null     null     INTEGER     10     0     Not applicable     Not applicable     null     null     null     YES     null     
-a2     acd2_t     DBA     INSTANCE     1     null     null     null     BLOB     0     0     Not applicable     Not applicable     null     null     null     YES     null     
+a2     acd2_t     DBA     INSTANCE     1     null     null     null     BFILE     0     0     Not applicable     Not applicable     null     null     null     YES     null     
 a3     acd2_t     DBA     INSTANCE     2     null     null     null     STRING     1073741823     0     utf8     utf8_bin     null     null     null     YES     null     
 
 ===================================================

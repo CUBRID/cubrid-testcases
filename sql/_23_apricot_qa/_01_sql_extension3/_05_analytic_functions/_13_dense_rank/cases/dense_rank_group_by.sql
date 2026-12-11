@@ -9,7 +9,7 @@ create table drank_groupby(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob
+	col5 cfile
 );
 
 
@@ -58,7 +58,7 @@ select col3, dense_rank() over(partition by col3) d_rank from drank_groupby grou
 select col4, dense_rank() over(partition by col4) d_rank from drank_groupby group by col4;
 select col3, col4, dense_rank() over(partition by col4) d_rank from drank_groupby group by col4;
 select col3, col4, dense_rank() over(partition by col3) d_rank from drank_groupby group by col3, col4;
-select col3, col4, clob_to_char(col5), dense_rank() over(partition by col4) d_rank from drank_groupby group by col3, col4;
+select col3, col4, cfile_to_char(col5), dense_rank() over(partition by col4) d_rank from drank_groupby group by col3, col4;
 
 
 --TEST: over(order by) clause + group by
@@ -74,13 +74,13 @@ select col3, dense_rank() over(partition by col3 order by col3) d_rank from dran
 select col4, dense_rank() over(partition by col4 order by col4) d_rank from drank_groupby group by col4;
 select col3, col4, dense_rank() over(partition by col4 order by col3) d_rank from drank_groupby group by col4;
 select col3, col4, dense_rank() over(partition by col3 order by col4) d_rank from drank_groupby group by col3, col4;
-select col3, col4, clob_to_char(col5), dense_rank() over(partition by col4 order by col3) d_rank from drank_groupby group by col3, col4;
+select col3, col4, cfile_to_char(col5), dense_rank() over(partition by col4 order by col3) d_rank from drank_groupby group by col3, col4;
 
 
 --TEST: over(partition by.. order by ..) clause + group by ... having ...
 select col1, dense_rank() over(partition by col1 order by col1) d_rank from drank_groupby group by col1 having col1 > 500;
-select col4, dense_rank() over(partition by col4 order by col4) d_rank from drank_groupby group by col4 having right(clob_to_char(col5), 4) =  '.com';
-select col1, col2, col3, col4, clob_to_char(col5), dense_rank() over(partition by col3 order by col1) d_rank from drank_groupby group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right(clob_to_char(col5), 12) = '@domainname.com';
+select col4, dense_rank() over(partition by col4 order by col4) d_rank from drank_groupby group by col4 having right(cfile_to_char(col5), 4) =  '.com';
+select col1, col2, col3, col4, cfile_to_char(col5), dense_rank() over(partition by col3 order by col1) d_rank from drank_groupby group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right(cfile_to_char(col5), 12) = '@domainname.com';
  
 
 

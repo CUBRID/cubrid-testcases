@@ -1,6 +1,6 @@
 -- misc tests : tests with expressions , errors
 
-create table tab1 (name char varying, i1 integer ,b blob default null);
+create table tab1 (name char varying, i1 integer ,b bfile default null);
 insert into tab1 values('gigi',3, NULL);
 insert into tab1 values('gigi',5, NULL);
 insert into tab1 values('gogu',4, NULL);

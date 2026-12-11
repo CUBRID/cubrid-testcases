@@ -6,7 +6,7 @@ create table p_disc(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob
+	col5 cfile
 );
 
 
@@ -45,13 +45,13 @@ insert into p_disc(col2, col3, col4, col5) values(575, 'cubrid', '1990-10-10', '
 select percentile_disc(0.5) within group (order by col1 asc) p_disc from p_disc order by 1;
 select col2, col3, percentile_disc(0.1) within group (order by col1 desc) p_disc from p_disc group by col2, col3 order by 1, 2, 3;
 select col4, percentile_disc(0.8) within group (order by col2 desc) p_disc from p_disc group by col4 order by 1, 2;
-select clob_to_char(col5), percentile_disc(0.4) within group (order by col3 asc) p_disc from p_disc group by clob_to_char(col5) order by 1, 2;
+select cfile_to_char(col5), percentile_disc(0.4) within group (order by col3 asc) p_disc from p_disc group by cfile_to_char(col5) order by 1, 2;
 select col3, percentile_disc(0.77) within group (order by col4 desc) p_disc from p_disc group by col3 order by 1, 2;
-select col2, col3, col4, percentile_disc(0.999) within group (order by clob_to_char(col5) asc) from p_disc group by col2, col3, col4 order by 1, 2, 3, 4;
+select col2, col3, col4, percentile_disc(0.999) within group (order by cfile_to_char(col5) asc) from p_disc group by col2, col3, col4 order by 1, 2, 3, 4;
 
 --test: [er] pass 2 arguments to both the first and the second param
 select percentile_disc(0.5, 0.5) within group (order by col1, col2 desc) p_disc from p_disc;
-select percentile_disc(0.5, 0.5) within group (order by col2, clob_to_char(col4) desc) p_disc from p_disc;
+select percentile_disc(0.5, 0.5) within group (order by col2, cfile_to_char(col4) desc) p_disc from p_disc;
 
 
 drop table p_disc;

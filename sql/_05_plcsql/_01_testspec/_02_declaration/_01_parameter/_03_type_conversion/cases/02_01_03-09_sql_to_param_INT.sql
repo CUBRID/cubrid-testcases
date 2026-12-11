@@ -181,20 +181,20 @@ call t_ENUM_INT('ENUM', 'INT', 'yellow' ) ;
 drop procedure t_ENUM_INT ;
 
 
-call print_message('t_BLOB_INT. This scenario is a failure.');
-create or replace procedure t_BLOB_INT(sql_type string, procedure_type string, param INT ) as begin
+call print_message('t_BFILE_INT. This scenario is a failure.');
+create or replace procedure t_BFILE_INT(sql_type string, procedure_type string, param INT ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_INT('BLOB', 'INT', BIT_TO_BLOB(X'000010') ) ;
-drop procedure t_BLOB_INT ;
+call t_BFILE_INT('BFILE', 'INT', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_INT ;
 
 
-call print_message('t_CLOB_INT. This scenario is a failure.');
-create or replace procedure t_CLOB_INT(sql_type string, procedure_type string, param INT ) as begin
+call print_message('t_CFILE_INT. This scenario is a failure.');
+create or replace procedure t_CFILE_INT(sql_type string, procedure_type string, param INT ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_INT('CLOB', 'INT', CHAR_TO_CLOB('This is a Dog') ) ;
-drop procedure t_CLOB_INT ;
+call t_CFILE_INT('CFILE', 'INT', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_INT ;
 
 
 call print_message('t_JSON_INT. This scenario is a failure.');

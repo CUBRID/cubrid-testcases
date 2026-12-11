@@ -6,7 +6,7 @@ create table rn_expression(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob
+	col5 cfile
 );
 
 
@@ -52,7 +52,7 @@ select row_num from (select  col1, col2, col4, row_number() over(partition by ad
 
 --TEST: using multiple expressions in partition by clause
 select col3, col1, col2, row_number() over(partition by col3, col2) row_num from rn_expression order by 1, 2, 3, 4;
-select col4, col1, col2, clob_to_char(col5), row_number() over(partition by col4, clob_to_char(col5)) row_num from rn_expression order by 1, 2, 3, 4, 5;
+select col4, col1, col2, cfile_to_char(col5), row_number() over(partition by col4, cfile_to_char(col5)) row_num from rn_expression order by 1, 2, 3, 4, 5;
 select col1, col2, col3, col4, row_number() over(partition by col2, col3, col4) row_num from rn_expression order by 1, 2, 3, 4, 5;
 select row_num from (select col3, col4, col2, row_number() over(partition by SYSDATE, round(col2, 0)) row_num from rn_expression) order by 1;
 --############## CUBRID BUG ######################
@@ -64,16 +64,16 @@ select col1, row_number() over(order by col1*col2) row_num from rn_expression or
 select col2, col3, row_number() over(order by round(col2, 0), col3) row_num from rn_expression order by 1, 2, 3;
 select col1, col2, col3, row_number() over(order by upper(col3)) row_num from rn_expression order by 1, 2, 3, 4;
 select col1, col2, col4, row_number() over(order by last_day(col4)), col3 from rn_expression order by 1, 2, 3, 4;
-select col1, col2, clob_to_char(col5), row_number() over(order by char_length(clob_to_char(col5))) row_num from rn_expression order by 1, 2, 3;
+select col1, col2, cfile_to_char(col5), row_number() over(order by char_length(cfile_to_char(col5))) row_num from rn_expression order by 1, 2, 3;
 
 
 
 --TEST: using expressions in both partition by and order by clause
 select col3, col1, col2, row_number() over(partition by col3, col2 order by col1*col2) row_num from rn_expression order by 1, 2, 3, 4;
-select col4, col1, col2, clob_to_char(col5), row_number() over(partition by col4, clob_to_char(col5) order by col1, col2) row_num from rn_expression order by 1, 2, 3, 4;
+select col4, col1, col2, cfile_to_char(col5), row_number() over(partition by col4, cfile_to_char(col5) order by col1, col2) row_num from rn_expression order by 1, 2, 3, 4;
 select col3, col4, row_number() over(partition by left(col3, 2) order by subdate(col4, 12)) row_num from rn_expression order by 1, 2, 3;
-select col3, col4, row_number() over(partition by SYSDATE, round(col2, 0) order by upper(clob_to_char(col5))) row_num from rn_expression order by 1, 2, 3;
-select col3, col4, clob_to_char(col5), row_number() over(partition by col1-col2, col2-col1 order by trunc((col2/col1), 2)) row_num from rn_expression order by 1, 2, 3, 4;
+select col3, col4, row_number() over(partition by SYSDATE, round(col2, 0) order by upper(cfile_to_char(col5))) row_num from rn_expression order by 1, 2, 3;
+select col3, col4, cfile_to_char(col5), row_number() over(partition by col1-col2, col2-col1 order by trunc((col2/col1), 2)) row_num from rn_expression order by 1, 2, 3, 4;
 
 
 

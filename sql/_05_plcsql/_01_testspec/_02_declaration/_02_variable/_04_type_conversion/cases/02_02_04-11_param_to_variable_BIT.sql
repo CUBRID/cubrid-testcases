@@ -291,8 +291,8 @@ call t_ENUM_BIT('ENUM', 'BIT', 'yellow' ) ;
 drop procedure t_ENUM_BIT ;
 
 
-call print_message('t_BLOB_BIT. This scenario is a failure.');
-create or replace procedure t_BLOB_BIT(param_type string, variables_type string, param BLOB ) as 
+call print_message('t_BFILE_BIT. This scenario is a failure.');
+create or replace procedure t_BFILE_BIT(param_type string, variables_type string, param BFILE ) as 
 VAR BIT := param ;
 VAR1 BIT  ;
 begin
@@ -300,12 +300,12 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_BLOB_BIT('BLOB', 'BIT', BIT_TO_BLOB(X'000010') ) ;
-drop procedure t_BLOB_BIT ;
+call t_BFILE_BIT('BFILE', 'BIT', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_BIT ;
 
 
-call print_message('t_CLOB_BIT. This scenario is a failure.');
-create or replace procedure t_CLOB_BIT(param_type string, variables_type string, param CLOB ) as 
+call print_message('t_CFILE_BIT. This scenario is a failure.');
+create or replace procedure t_CFILE_BIT(param_type string, variables_type string, param CFILE ) as 
 VAR BIT := param ;
 VAR1 BIT  ;
 begin
@@ -313,8 +313,8 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_CLOB_BIT('CLOB', 'BIT', CHAR_TO_CLOB('This is a Dog') ) ;
-drop procedure t_CLOB_BIT ;
+call t_CFILE_BIT('CFILE', 'BIT', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_BIT ;
 
 
 call print_message('t_JSON_BIT. This scenario is a failure.');

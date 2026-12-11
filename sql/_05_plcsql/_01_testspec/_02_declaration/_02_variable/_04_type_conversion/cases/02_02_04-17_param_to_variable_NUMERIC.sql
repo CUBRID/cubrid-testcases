@@ -292,8 +292,8 @@ call t_ENUM_NUMERIC('ENUM', 'NUMERIC(38,15)', 'yellow' ) ;
 drop procedure t_ENUM_NUMERIC ;
 
 
-call print_message('t_BLOB_NUMERIC(38,15). This scenario is a failure.');
-create or replace procedure t_BLOB_NUMERIC(param_type string, variables_type string, param BLOB ) as 
+call print_message('t_BFILE_NUMERIC(38,15). This scenario is a failure.');
+create or replace procedure t_BFILE_NUMERIC(param_type string, variables_type string, param BFILE ) as 
 VAR NUMERIC(38,15) := param ;
 VAR1 NUMERIC(38,15)  ;
 begin
@@ -301,12 +301,12 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_BLOB_NUMERIC('BLOB', 'NUMERIC(38,15)', BIT_TO_BLOB(X'000010') ) ;
-drop procedure t_BLOB_NUMERIC ;
+call t_BFILE_NUMERIC('BFILE', 'NUMERIC(38,15)', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_NUMERIC ;
 
 
-call print_message('t_CLOB_NUMERIC(38,15). This scenario is a failure.');
-create or replace procedure t_CLOB_NUMERIC(param_type string, variables_type string, param CLOB ) as 
+call print_message('t_CFILE_NUMERIC(38,15). This scenario is a failure.');
+create or replace procedure t_CFILE_NUMERIC(param_type string, variables_type string, param CFILE ) as 
 VAR NUMERIC(38,15) := param ;
 VAR1 NUMERIC(38,15)  ;
 begin
@@ -314,8 +314,8 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_CLOB_NUMERIC('CLOB', 'NUMERIC(38,15)', CHAR_TO_CLOB('This is a Dog') ) ;
-drop procedure t_CLOB_NUMERIC ;
+call t_CFILE_NUMERIC('CFILE', 'NUMERIC(38,15)', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_NUMERIC ;
 
 
 call print_message('t_JSON_NUMERIC(38,15). This scenario is a failure.');
