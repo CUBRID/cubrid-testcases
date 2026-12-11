@@ -64,7 +64,8 @@ begin
   return c;
 end;
 -- dynamic SQL: static SQL is checked against the rights of r28782_u2 when the function is created, and would be refused there.
--- The function returns -1 when the read is refused, so that the answer file shows the refusal apart from other errors
+-- The function returns -1 when the read is refused and -2 on any other error: every SQL error has SQLCODE 5, so the
+-- message tells the refusal apart
 create or replace function g_peek return int as
   c int;
 begin
@@ -72,7 +73,10 @@ begin
   return c;
 exception
   when others then
-    return -1;
+    if instr (sqlerrm, 'SELECT is not authorized') > 0 then
+      return -1;
+    end if;
+    return -2;
 end;
 grant execute on procedure g to public;
 grant execute on procedure g_peek to public;
@@ -151,20 +155,26 @@ begin
   end if;
   return c;
 end;
+-- caught is the error that g_raise raises after its select; other is any other error, such as a refused select
 create or replace function f_outer_err return varchar as
   x int;
   d int;
   s varchar;
+  e varchar := 'none';
 begin
   begin
     select r28782_u2.g_raise () into x from db_root;
   exception
     when others then
-      null;
+      if instr (sqlerrm, 'g_raise after its select') > 0 then
+        e := 'caught';
+      else
+        e := 'other: ' || sqlerrm;
+      end if;
   end;
   select count(*) into d from r28782_u1.r_secret;
   select current_user into s from db_root;
-  return s || ':' || d;
+  return s || ':' || d || ':' || e;
 end;
 grant select on r_t to public;
 grant execute on procedure f to public;
@@ -206,7 +216,7 @@ select r28782_u1.f_raise () from db_root;
 evaluate 'Case 9: after that error r28782_u3 still cannot read r28782_u1.r_secret; result = an authorization error';
 select count(*) from r28782_u1.r_secret;
 
-evaluate 'Case 10: the error of a function of r28782_u2 is caught, then the owner reads its table; result = R28782_U1:7';
+evaluate 'Case 10: the error that a function of r28782_u2 raises after its select is caught, then the owner reads its table; result = R28782_U1:7:caught';
 select r28782_u1.f_outer_err () from db_root;
 
 evaluate 'Case 11: functions of two owners without SQL for every row; result = 5150 and 5250';
