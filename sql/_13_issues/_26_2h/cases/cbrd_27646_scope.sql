@@ -5,11 +5,12 @@
  *
  *  Before the fix an input longer than 65 bytes lost its last characters without an error (64
  *  zeros and ff gave 15), an euckr string ending in blank, full-width space, blank gave an error
- *  although its RTRIM gave 255, and X'' or B'' gave 0.
+ *  although its RTRIM gave 255, and an empty BIT literal gave 0.
  *
  *  Each tested query is followed by its twin, whose block must equal the tested block: the short
  *  input without the leading zeros or extra blanks, the RTRIM of the input, or the invalid string
- *  '~' in the same form for an empty BIT value. Results of non-empty BIT values are kept literally.
+ *  ~ (a tilde) in the same form for an empty BIT value. Results of non-empty BIT values are kept
+ *  literally.
  *
  *  Coverage:
  *    Case 1:  64 zeros and ff as a constant expression and as a literal, as reported

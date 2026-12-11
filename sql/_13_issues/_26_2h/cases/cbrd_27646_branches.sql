@@ -6,8 +6,8 @@
  *  evaluated it. The fix skips the copy and the trim, so the empty range is rejected like any
  *  other invalid string. Strings of one byte or more still run the loop and keep their results.
  *
- *  Each query that must fail is followed by its twin, the same shape with the invalid string '~',
- *  whose block must equal the tested block. Valid inputs are written with their results. Case 6
+ *  Each query that must fail is followed by its twin, the same shape with the invalid string ~ (a
+ *  tilde), whose block must equal the tested block. Valid inputs are written with their results. Case 6
  *  turns return_null_on_function_errors on, so the empty string and the twin both give NULL, and
  *  turns it back to the default, so the error comes back.
  *

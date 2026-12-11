@@ -8,8 +8,9 @@
  *  subquery, for every string type, charset and base. The build before the fix stops the server or
  *  the broker at the first empty string, so every later block differs there.
  *
- *  Each tested query is followed by its twin, the same query with the invalid string '~' (or a row
- *  holding it), whose block must equal the tested block. Results of other inputs are written literally.
+ *  Each tested query is followed by its twin, the same query with the invalid string ~ (a tilde) (or
+ *  a row holding it), whose block must equal the tested block. Results of other inputs are written
+ *  literally.
  *
  *  Coverage:
  *    Case 1:  VARCHAR column holding the empty string, as reported
