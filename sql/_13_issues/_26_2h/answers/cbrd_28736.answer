@@ -1,0 +1,490 @@
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: (a, c) IN with ORDER BY b sorts and returns the rows in b order     
+
+===================================================
+id    a    b    c    
+147     7     0     441     
+3     3     3     9     
+12     2     5     36     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_in node[?]
+                 index: i_ac term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) order by ?
+===================================================
+id    a    b    c    
+147     7     0     441     
+3     3     3     9     
+12     2     5     36     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_in node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) using index none order by ?
+===================================================
+    
+Case 2: the same query with LIMIT and no multiple range optimization returns the first two rows in b order     
+
+===================================================
+id    a    b    c    
+147     7     0     441     
+3     3     3     9     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_in node[?]
+                 index: i_abc term[?]
+                 filtr: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) using index t_in.i_abc(+) order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 3: the same query with LIMIT and multiple range optimization returns the same two rows     
+
+===================================================
+id    a    b    c    
+147     7     0     441     
+3     3     3     9     
+
+Query plan:
+iscan
+    class: t_in node[?]
+    index: i_abc term[?] (multi_range_opt)
+    filtr: term[?]
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) using index t_in.i_abc(+) order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 4: (a, c) IN on the index (a, c) with ORDER BY c sorts     
+
+===================================================
+id    a    b    c    
+3     3     3     9     
+12     2     5     36     
+147     7     0     441     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_in node[?]
+                 index: i_ac term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) using index t_in.i_ac(+) order by ?
+===================================================
+    
+Case 5: (a, b) IN and a range on c with ORDER BY b, c sorts     
+
+===================================================
+id    a    b    c    
+3     3     3     9     
+12     2     5     36     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_in node[?]
+                 index: i_abc term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.b}={?, ?}) or ({t_in.a, t_in.b}={?, ?})) and (t_in.c< ?:? ) using index t_in.i_abc(+) order by ?, ?
+===================================================
+    
+Case 6: a = 3 and (b, c) IN with ORDER BY c sorts     
+
+===================================================
+id    a    b    c    
+13     3     6     39     
+73     3     3     219     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_in node[?]
+                 index: i_abc term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.b, t_in.c}={?, ?}) or ({t_in.b, t_in.c}={?, ?})) and t_in.a= ?:?  using index t_in.i_abc(+) order by ?
+===================================================
+    
+Case 7: d = 1 and (a, b) IN on the index (d, a, b, c) with ORDER BY b, c sorts     
+
+===================================================
+id    d    a    b    c    
+51     1     1     2     153     
+121     1     1     2     363     
+191     1     1     2     573     
+66     1     6     3     198     
+136     1     6     3     408     
+206     1     6     3     618     
+11     1     1     4     33     
+81     1     1     4     243     
+151     1     1     4     453     
+221     1     1     4     663     
+6     1     6     6     18     
+76     1     6     6     228     
+146     1     6     6     438     
+216     1     6     6     648     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_in node[?]
+                 index: i_dabc term[?] AND term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.d, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.b}={?, ?}) or ({t_in.a, t_in.b}={?, ?}) or ({t_in.a, t_in.b}={?, ?}) or ({t_in.a, t_in.b}={?, ?})) and (t_in.c< ?:? ) and t_in.d= ?:?  using index t_in.i_dabc(+) order by ?, ?
+===================================================
+id    d    a    b    c    
+51     1     1     2     153     
+121     1     1     2     363     
+191     1     1     2     573     
+66     1     6     3     198     
+136     1     6     3     408     
+206     1     6     3     618     
+11     1     1     4     33     
+81     1     1     4     243     
+151     1     1     4     453     
+221     1     1     4     663     
+6     1     6     6     18     
+76     1     6     6     228     
+146     1     6     6     438     
+216     1     6     6     648     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_in node[?]
+                 sargs: term[?] AND term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.d, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.b}={?, ?}) or ({t_in.a, t_in.b}={?, ?}) or ({t_in.a, t_in.b}={?, ?}) or ({t_in.a, t_in.b}={?, ?})) and (t_in.c< ?:? ) and t_in.d= ?:?  using index none order by ?, ?
+===================================================
+    
+Case 8: (a, c) IN with GROUP BY b groups by a sort     
+
+===================================================
+b    count(*)    
+3     2     
+5     1     
+
+Query plan:
+temp(group by)
+    subplan: iscan
+                 class: t_in node[?]
+                 index: i_abc term[?] (covers)
+                 filtr: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.b, count(*) from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) group by t_in.b using index t_in.i_abc(+)
+===================================================
+b    count(*)    
+3     2     
+5     1     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_in node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.b, count(*) from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) group by t_in.b using index none
+===================================================
+    
+Case 9: (a, b) IN with GROUP BY b groups by a sort     
+
+===================================================
+b    count(*)    
+3     9     
+5     5     
+
+Query plan:
+temp(group by)
+    subplan: iscan
+                 class: t_in node[?]
+                 index: i_abc term[?] AND term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.b, count(*) from t_in t_in where (({t_in.a, t_in.b}={?, ?}) or ({t_in.a, t_in.b}={?, ?}) or ({t_in.a, t_in.b}={?, ?})) and (t_in.c< ?:? ) group by t_in.b using index t_in.i_abc(+)
+===================================================
+    
+Case 10: (a, c) IN with ORDER BY a, b, c skips the sort     
+
+===================================================
+id    a    b    c    
+12     2     5     36     
+3     3     3     9     
+73     3     3     219     
+77     7     0     231     
+147     7     0     441     
+
+Query plan:
+iscan
+    class: t_in node[?]
+    index: i_abc term[?]
+    filtr: term[?]
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) using index t_in.i_abc(+) order by ?, ?, ?
+/* ---> skip ORDER BY */
+===================================================
+id    a    b    c    
+12     2     5     36     
+3     3     3     9     
+73     3     3     219     
+77     7     0     231     
+147     7     0     441     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_in node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) using index none order by ?, ?, ?
+===================================================
+    
+Case 11: (a, c) IN with ORDER BY a desc, b desc, c desc skips the sort with a descending scan     
+
+===================================================
+id    a    b    c    
+147     7     0     441     
+77     7     0     231     
+73     3     3     219     
+3     3     3     9     
+12     2     5     36     
+
+Query plan:
+iscan
+    class: t_in node[?]
+    index: i_abc term[?] (desc_index)
+    filtr: term[?]
+    sort:  ? desc, ? desc, ? desc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) using index t_in.i_abc(+) order by ? desc , ? desc , ? desc 
+/* ---> skip ORDER BY */
+===================================================
+id    a    b    c    
+147     7     0     441     
+77     7     0     231     
+73     3     3     219     
+3     3     3     9     
+12     2     5     36     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_in node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? desc, ? desc, ? desc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) using index none order by ? desc , ? desc , ? desc 
+===================================================
+    
+Case 12: (a, c) IN on the index (a desc, b, c) with ORDER BY a desc, b, c skips the sort     
+
+===================================================
+id    a    b    c    
+77     7     0     231     
+147     7     0     441     
+3     3     3     9     
+73     3     3     219     
+12     2     5     36     
+
+Query plan:
+iscan
+    class: t_in_desc node[?]
+    index: i_adesc_bc term[?]
+    filtr: term[?]
+    sort:  ? desc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in_desc.id, t_in_desc.a, t_in_desc.b, t_in_desc.c from t_in_desc t_in_desc where (({t_in_desc.a, t_in_desc.c}={?, ?}) or ({t_in_desc.a, t_in_desc.c}={?, ?}) or ({t_in_desc.a, t_in_desc.c}={?, ?}) or ({t_in_desc.a, t_in_desc.c}={?, ?}) or ({t_in_desc.a, t_in_desc.c}={?, ?})) using index t_in_desc.i_adesc_bc(+) order by ? desc , ?, ?
+/* ---> skip ORDER BY */
+===================================================
+id    a    b    c    
+77     7     0     231     
+147     7     0     441     
+3     3     3     9     
+73     3     3     219     
+12     2     5     36     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_in_desc node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? desc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in_desc.id, t_in_desc.a, t_in_desc.b, t_in_desc.c from t_in_desc t_in_desc where (({t_in_desc.a, t_in_desc.c}={?, ?}) or ({t_in_desc.a, t_in_desc.c}={?, ?}) or ({t_in_desc.a, t_in_desc.c}={?, ?}) or ({t_in_desc.a, t_in_desc.c}={?, ?}) or ({t_in_desc.a, t_in_desc.c}={?, ?})) using index none order by ? desc , ?, ?
+===================================================
+    
+Case 13: a covering scan with (a, c) IN and ORDER BY a, b, c skips the sort     
+
+===================================================
+a    b    c    
+2     5     36     
+3     3     9     
+3     3     219     
+7     0     231     
+7     0     441     
+
+Query plan:
+iscan
+    class: t_in node[?]
+    index: i_abc term[?] (covers)
+    filtr: term[?]
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) using index t_in.i_abc(+) order by ?, ?, ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 14: (a, c) IN with GROUP BY a skips the sort     
+
+===================================================
+a    count(*)    min(c)    
+2     1     36     
+3     2     9     
+7     2     231     
+
+Query plan:
+iscan
+    class: t_in node[?]
+    index: i_abc term[?] (covers)
+    filtr: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.a, count(*), min(t_in.c) from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) group by t_in.a using index t_in.i_abc(+)
+/* ---> skip GROUP BY */
+===================================================
+a    count(*)    min(c)    
+2     1     36     
+3     2     9     
+7     2     231     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_in node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.a, count(*), min(t_in.c) from t_in t_in where (({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?}) or ({t_in.a, t_in.c}={?, ?})) group by t_in.a using index none
+===================================================
+    
+Case 15: host variables in the (a, c) IN list with ORDER BY a, b, c skip the sort     
+
+===================================================
+0
+===================================================
+id    a    b    c    
+12     2     5     36     
+3     3     3     9     
+73     3     3     219     
+147     7     0     441     
+
+Query plan:
+iscan
+    class: t_in node[?]
+    index: i_abc term[?]
+    filtr: term[?]
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({t_in.a, t_in.c}={ ?:? ,  ?:? }) or ({t_in.a, t_in.c}={ ?:? ,  ?:? }) or ({t_in.a, t_in.c}={ ?:? ,  ?:? }) or ({t_in.a, t_in.c}={ ?:? ,  ?:? })) using index t_in.i_abc(+) order by ?, ?, ?
+/* ---> skip ORDER BY */
+===================================================
+0
+===================================================
+    
+Case 16: a = 3 and (a, c) IN with ORDER BY b, c keeps skipping the sort     
+
+===================================================
+id    a    b    c    
+3     3     3     9     
+73     3     3     219     
+
+Query plan:
+iscan
+    class: t_in node[?]
+    index: i_abc term[?]
+    filtr: term[?]
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_in.id, t_in.a, t_in.b, t_in.c from t_in t_in where (({?, t_in.c}={?, ?}) or ({?, t_in.c}={?, ?}) or ({?, t_in.c}={?, ?})) and t_in.a= ?:?  using index t_in.i_abc(+) order by ?, ?
+/* ---> skip ORDER BY */
+===================================================
+0
