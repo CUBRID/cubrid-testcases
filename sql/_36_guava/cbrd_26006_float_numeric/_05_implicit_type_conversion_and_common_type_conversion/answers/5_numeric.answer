@@ -1,6 +1,6 @@
 ===================================================
     
-1-1. Fixed NUMERIC + Fixed NUMERIC => Float NUMERIC     
+Case 1: Fixed NUMERIC + Fixed NUMERIC => Float NUMERIC     
 
 ===================================================
 cast(2 as numeric(1,0))+ cast(1.1 as numeric(2,1))    typeof( cast(2 as numeric(1,0))+ cast(1.1 as numeric(2,1)))    
@@ -8,7 +8,7 @@ cast(2 as numeric(1,0))+ cast(1.1 as numeric(2,1))    typeof( cast(2 as numeric(
 
 ===================================================
     
-1-2. Fixed NUMERIC + Float NUMERIC => Float NUMERIC     
+Case 2: Fixed NUMERIC + Float NUMERIC => Float NUMERIC     
 
 ===================================================
 cast(2 as numeric(1,0))+ cast(1.1 as numeric)    typeof( cast(2 as numeric(1,0))+ cast(1.1 as numeric))    
@@ -16,7 +16,7 @@ cast(2 as numeric(1,0))+ cast(1.1 as numeric)    typeof( cast(2 as numeric(1,0))
 
 ===================================================
     
-1-3. Fixed NUMERIC + FLOAT => DOUBLE     
+Case 3: Fixed NUMERIC + FLOAT => DOUBLE     
 
 ===================================================
 cast(2 as numeric(1,0))+ cast(1.1 as float)    typeof( cast(2 as numeric(1,0))+ cast(1.1 as float))    
@@ -24,7 +24,7 @@ cast(2 as numeric(1,0))+ cast(1.1 as float)    typeof( cast(2 as numeric(1,0))+ 
 
 ===================================================
     
-1-4. Fixed NUMERIC + DOUBLE => DOUBLE     
+Case 4: Fixed NUMERIC + DOUBLE => DOUBLE     
 
 ===================================================
 cast(2 as numeric(1,0))+ cast(1.1 as double)    typeof( cast(2 as numeric(1,0))+ cast(1.1 as double))    
@@ -32,7 +32,7 @@ cast(2 as numeric(1,0))+ cast(1.1 as double)    typeof( cast(2 as numeric(1,0))+
 
 ===================================================
     
-2-1. Float NUMERIC + Float NUMERIC => Float NUMERIC     
+Case 5: Float NUMERIC + Float NUMERIC => Float NUMERIC     
 
 ===================================================
 cast(2 as numeric)+ cast(1.1 as numeric)    typeof( cast(2 as numeric)+ cast(1.1 as numeric))    
@@ -40,7 +40,7 @@ cast(2 as numeric)+ cast(1.1 as numeric)    typeof( cast(2 as numeric)+ cast(1.1
 
 ===================================================
     
-2-2. Float NUMERIC + FLOAT => DOUBLE     
+Case 6: Float NUMERIC + FLOAT => DOUBLE     
 
 ===================================================
 cast(2 as numeric)+ cast(1.1 as float)    typeof( cast(2 as numeric)+ cast(1.1 as float))    
@@ -48,7 +48,7 @@ cast(2 as numeric)+ cast(1.1 as float)    typeof( cast(2 as numeric)+ cast(1.1 a
 
 ===================================================
     
-2-3. Float NUMERIC + DOUBLE => DOUBLE     
+Case 7: Float NUMERIC + DOUBLE => DOUBLE     
 
 ===================================================
 cast(2 as numeric)+ cast(1.1 as double)    typeof( cast(2 as numeric)+ cast(1.1 as double))    
@@ -56,7 +56,7 @@ cast(2 as numeric)+ cast(1.1 as double)    typeof( cast(2 as numeric)+ cast(1.1 
 
 ===================================================
     
-3-1. high-precision Float NUMERIC + Float NUMERIC preserves full precision     
+Case 8: high-precision Float NUMERIC + Float NUMERIC preserves full precision     
 
 ===================================================
 cast(0.12345678901234567890123456789012345678 as numeric)+ cast(1 as numeric)    typeof( cast(0.12345678901234567890123456789012345678 as numeric)+ cast(1 as numeric))    
@@ -64,7 +64,7 @@ cast(0.12345678901234567890123456789012345678 as numeric)+ cast(1 as numeric)   
 
 ===================================================
     
-3-2. high-precision Float NUMERIC + DOUBLE collapses to DOUBLE (precision loss)     
+Case 9: high-precision Float NUMERIC + DOUBLE collapses to DOUBLE (precision loss)     
 
 ===================================================
 cast(0.12345678901234567890123456789012345678 as numeric)+ cast(1 as double)    typeof( cast(0.12345678901234567890123456789012345678 as numeric)+ cast(1 as double))    
@@ -72,7 +72,7 @@ cast(0.12345678901234567890123456789012345678 as numeric)+ cast(1 as double)    
 
 ===================================================
     
-3-3. NUMERIC with -, *, / (division is numeric, not integer)     
+Case 10: NUMERIC with -, *, / (division is numeric, not integer)     
 
 ===================================================
 cast(2 as numeric)- cast(1 as numeric)    typeof( cast(2 as numeric)- cast(1 as numeric))    
@@ -88,7 +88,7 @@ cast(1 as numeric)/ cast(3 as numeric)    typeof( cast(1 as numeric)/ cast(3 as 
 
 ===================================================
     
-3-4. NUMERIC arithmetic overflow beyond Float NUMERIC range (error)     
+Case 11: NUMERIC arithmetic overflow beyond Float NUMERIC range (error)     
 
 ===================================================
 Error:-730

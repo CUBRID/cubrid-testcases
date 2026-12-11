@@ -8,7 +8,7 @@
 0
 ===================================================
     
-1. Verify seed and increment values (error)     
+Case 1: Verify seed and increment values (error)     
 
 ===================================================
 Error:-495
@@ -32,7 +32,7 @@ Error:-493
 0
 ===================================================
     
-2. Verify AUTO_INCREMENT behavior on NUMERIC columns     
+Case 2: Verify AUTO_INCREMENT behavior on NUMERIC columns     
 
 ===================================================
 0
@@ -92,11 +92,11 @@ col1    col2
 0
 ===================================================
     
-3. Modify column type and AUTO_INCREMENT column type     
+Case 3: Modify column type and AUTO_INCREMENT column type     
 
 ===================================================
     
-3-1. CREATE: NUMERIC AUTO_INCREMENT -> NUMERIC(38,0), serial starts at 1     
+Case 4: CREATE: NUMERIC AUTO_INCREMENT -> NUMERIC(38,0), serial starts at 1     
 
 ===================================================
 0
@@ -112,7 +112,7 @@ id    name
 
 ===================================================
     
-3-2. MODIFY NUMERIC(10) AUTO_INCREMENT(1,1): serial reset -> new id=1 (duplicate)     
+Case 5: MODIFY NUMERIC(10) AUTO_INCREMENT(1,1): serial reset -> new id=1 (duplicate)     
 
 ===================================================
 0
@@ -129,7 +129,7 @@ id    name
 
 ===================================================
     
-3-3. MODIFY NUMERIC AUTO_INCREMENT(1,1): serial reset again -> new id=1     
+Case 6: MODIFY NUMERIC AUTO_INCREMENT(1,1): serial reset again -> new id=1     
 
 ===================================================
 0
@@ -147,7 +147,7 @@ id    name
 
 ===================================================
     
-3-4. DROP + ADD COLUMN: existing rows -> NULL, new INSERT gets id=1     
+Case 7: DROP + ADD COLUMN: existing rows -> NULL, new INSERT gets id=1     
 
 ===================================================
 0
@@ -168,7 +168,7 @@ null     test
 
 ===================================================
     
-3-5. MODIFY BIGINT (no seed): serial preserved -> new id=2     
+Case 8: MODIFY BIGINT (no seed): serial preserved -> new id=2     
 
 ===================================================
 0
@@ -188,7 +188,7 @@ null     test
 
 ===================================================
     
-3-6. MODIFY NUMERIC (no seed): serial preserved -> new id=3     
+Case 9: MODIFY NUMERIC (no seed): serial preserved -> new id=3     
 
 ===================================================
 0
@@ -211,11 +211,11 @@ null     test
 0
 ===================================================
     
-4. Modify AUTO_INCREMENT column type with existing index     
+Case 10: Modify AUTO_INCREMENT column type with existing index     
 
 ===================================================
     
-4-1. CREATE + index: NUMERIC AUTO_INCREMENT -> NUMERIC(38,0), serial starts at 1     
+Case 11: CREATE + index: NUMERIC AUTO_INCREMENT -> NUMERIC(38,0), serial starts at 1     
 
 ===================================================
 0
@@ -233,7 +233,7 @@ test     1
 
 ===================================================
     
-4-2. MODIFY NUMERIC(10) AUTO_INCREMENT(1,1): serial reset, index preserved -> new id=1     
+Case 12: MODIFY NUMERIC(10) AUTO_INCREMENT(1,1): serial reset, index preserved -> new id=1     
 
 ===================================================
 0
@@ -250,7 +250,7 @@ test     1
 
 ===================================================
     
-4-3. MODIFY NUMERIC AUTO_INCREMENT(1,1): serial reset again -> new id=1     
+Case 13: MODIFY NUMERIC AUTO_INCREMENT(1,1): serial reset again -> new id=1     
 
 ===================================================
 0
@@ -268,7 +268,7 @@ test     1
 
 ===================================================
     
-4-4. DROP + ADD COLUMN + recreate index: existing rows -> NULL, new id=1     
+Case 14: DROP + ADD COLUMN + recreate index: existing rows -> NULL, new id=1     
 
 ===================================================
 0
@@ -291,7 +291,7 @@ test     1
 
 ===================================================
     
-4-5. MODIFY BIGINT (no seed): serial preserved -> new id=2     
+Case 15: MODIFY BIGINT (no seed): serial preserved -> new id=2     
 
 ===================================================
 0
@@ -311,7 +311,7 @@ test     2
 
 ===================================================
     
-4-6. MODIFY NUMERIC (no seed): serial preserved -> new id=3     
+Case 16: MODIFY NUMERIC (no seed): serial preserved -> new id=3     
 
 ===================================================
 0
@@ -334,11 +334,11 @@ test     3
 0
 ===================================================
     
-5. Verify LAST_INSERT_ID, CURRENT_VALUE, and NEXT_VALUE     
+Case 17: Verify LAST_INSERT_ID, CURRENT_VALUE, and NEXT_VALUE     
 
 ===================================================
     
-5-1. CREATE serial     
+Case 18: CREATE serial     
 
 ===================================================
 0
@@ -355,6 +355,8 @@ last_insert_id()
 ===================================================
 0
 ===================================================
+0
+===================================================
 serial_current_value(s1)    
 1     
 
@@ -364,7 +366,7 @@ serial_next_value(s1, 1)
 
 ===================================================
     
-5-2. INSERT serial     
+Case 19: INSERT serial     
 
 ===================================================
 0

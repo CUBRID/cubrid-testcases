@@ -1,6 +1,6 @@
 ===================================================
     
-1. Index scan: Float NUMERIC and Fixed NUMERIC as leading/trailing key     
+Case 1: Index scan: Float NUMERIC and Fixed NUMERIC as leading/trailing key     
 
 ===================================================
 0
@@ -14,7 +14,7 @@
 0
 ===================================================
     
-1-1. int, numeric     
+Case 2: int, numeric     
 
 ===================================================
 0
@@ -47,7 +47,7 @@ Query stmt:
 select ta.cola, ta.colb from ta ta where (ta.cola> ?:? ) and (ta.colb> ?:? )
 ===================================================
     
-1-2. int, numeric(4,0)     
+Case 3: int, numeric(4,0)     
 
 ===================================================
 0
@@ -80,7 +80,7 @@ Query stmt:
 select tb.cola, tb.colb from tb tb where (tb.cola> ?:? ) and (tb.colb> ?:? )
 ===================================================
     
-1-3. numeric(4,0), int     
+Case 4: numeric(4,0), int     
 
 ===================================================
 0
@@ -113,7 +113,7 @@ Query stmt:
 select tc.cola, tc.colb from tc tc where (tc.cola> ?:? ) and (tc.colb> ?:? )
 ===================================================
     
-1-4. numeric, int     
+Case 5: numeric, int     
 
 ===================================================
 0
@@ -146,7 +146,7 @@ Query stmt:
 select td.cola, td.colb from td td where (td.cola> ?:? ) and (td.colb> ?:? )
 ===================================================
     
-1-5. numeric, numeric     
+Case 6: numeric, numeric     
 
 ===================================================
 0
@@ -189,7 +189,7 @@ select te.cola, te.colb from te te where (te.cola> ?:? ) and (te.colb> ?:? )
 0
 ===================================================
     
-2. Equality index scan and index-ordered retrieval on a NUMERIC key     
+Case 7: Equality index scan and index-ordered retrieval on a NUMERIC key     
 
 ===================================================
 0
@@ -229,7 +229,7 @@ select ta.cola, ta.colb from ta ta where (ta.cola> ?:? ) order by ?
 0
 ===================================================
     
-3. Index scan on Float NUMERIC keys at extreme magnitudes     
+Case 8: Index scan on Float NUMERIC keys at extreme magnitudes     
 
 ===================================================
 0
@@ -257,7 +257,7 @@ select tb.cola, tb.colb from tb tb where (tb.cola> ?:? ) order by ?
 0
 ===================================================
     
-4. Index probe does not round the search key to the column scale     
+Case 9: Index probe does not round the search key to the column scale     
 
 ===================================================
 0

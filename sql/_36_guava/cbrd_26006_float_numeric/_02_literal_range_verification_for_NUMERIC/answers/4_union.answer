@@ -1,6 +1,6 @@
 ===================================================
     
-1-1. Simple UNION vs UNION ALL (dedup)     
+Case 1: Simple UNION vs UNION ALL (dedup)     
 
 ===================================================
 a    
@@ -9,7 +9,7 @@ a
 
 ===================================================
     
-1-2. Simple UNION vs UNION ALL (all)     
+Case 2: Simple UNION vs UNION ALL (all)     
 
 ===================================================
 b    seq    
@@ -19,7 +19,7 @@ b    seq
 
 ===================================================
     
-2-1. UNION between 254-digit integer literal and 252-digit fractional literal     
+Case 3: UNION between 254-digit integer literal and 252-digit fractional literal     
 
 ===================================================
 c    
@@ -28,13 +28,13 @@ c
 
 ===================================================
     
-2-2. UNION whose first branch has a 255-digit integer literal (error)     
+Case 4: UNION whose first branch has a 255-digit integer literal (error)     
 
 ===================================================
 Error:-494
 ===================================================
     
-2-3. UNION between 255-digit fractional literal and 19-digit integer literal     
+Case 5: UNION between 255-digit fractional literal and 19-digit integer literal     
 
 ===================================================
 e    
@@ -43,7 +43,7 @@ e
 
 ===================================================
     
-3-1. dedup collapses trailing-zero-only differences     
+Case 6: dedup collapses trailing-zero-only differences     
 
 ===================================================
 a    
@@ -51,7 +51,7 @@ a
 
 ===================================================
     
-3-2. dedup collapses values equal after 40-significant-digit rounding     
+Case 7: dedup collapses values equal after 40-significant-digit rounding     
 
 ===================================================
 a    
@@ -59,7 +59,7 @@ a
 
 ===================================================
     
-4. UNION sorts negative, tiny, and huge magnitudes in order     
+Case 8: UNION sorts negative, tiny, and huge magnitudes in order     
 
 ===================================================
 a    
@@ -70,7 +70,7 @@ a
 
 ===================================================
     
-5-1. UNION with NULL, duplicate NULLs are dedup and NULL sorts first     
+Case 9: UNION with NULL, duplicate NULLs are dedup and NULL sorts first     
 
 ===================================================
 a    
@@ -79,7 +79,7 @@ null
 
 ===================================================
     
-5-2. UNION ALL keeps duplicate NULLs     
+Case 10: UNION ALL keeps duplicate NULLs     
 
 ===================================================
 a    seq    
@@ -89,7 +89,7 @@ null     3
 
 ===================================================
     
-6-1. INTERSECT matches equal values written differently     
+Case 11: INTERSECT matches equal values written differently     
 
 ===================================================
 a    
@@ -97,7 +97,7 @@ a
 
 ===================================================
     
-6-2. DIFFERENCE removes equal values written differently     
+Case 12: DIFFERENCE removes equal values written differently     
 
 ===================================================
 a    
@@ -105,7 +105,7 @@ a
 
 ===================================================
     
-7. prepare statement with union     
+Case 13: prepare statement with union     
 
 ===================================================
 0
@@ -119,3 +119,5 @@ f
 0.99999999999999999999999999999999999999     
 99999999999999999999999999999999999999     
 
+===================================================
+0

@@ -16,7 +16,7 @@ col1
 
 ===================================================
     
-1-1. ALTER MODIFY: NUMERIC precision     
+Case 1: ALTER MODIFY: NUMERIC precision     
 
 ===================================================
 0
@@ -33,7 +33,7 @@ col1
 
 ===================================================
     
-1-2. ALTER MODIFY: Fixed NUMERIC -> Float NUMERIC (no explicit p/s)     
+Case 2: ALTER MODIFY: Fixed NUMERIC -> Float NUMERIC (no explicit p/s)     
 
 ===================================================
 0
@@ -51,7 +51,7 @@ col1
 
 ===================================================
     
-1-3. ALTER ADD: Adding a new column FIRST inserts NULLs for existing rows.     
+Case 3: ALTER ADD: Adding a new column FIRST inserts NULLs for existing rows.     
 
 ===================================================
 0
@@ -70,7 +70,7 @@ null     1.1
 
 ===================================================
     
-1-4. ALTER CHANGE: VARCHAR -> NUMERIC     
+Case 4: ALTER CHANGE: VARCHAR -> NUMERIC     
 
 ===================================================
 0
@@ -90,7 +90,7 @@ null     1.1
 
 ===================================================
     
-1-5. ALTER CHANGE: Float NUMERIC -> Fixed NUMERIC(p,s)     
+Case 5: ALTER CHANGE: Float NUMERIC -> Fixed NUMERIC(p,s)     
 
 ===================================================
 0
@@ -111,7 +111,7 @@ null     1.10000
 
 ===================================================
     
-1-6. ALTER CHANGE: NUMERIC PRIMARY KEY - fails with NULLs, succeeds after DELETE     
+Case 6: ALTER CHANGE: NUMERIC PRIMARY KEY - fails with NULLs, succeeds after DELETE     
 
 ===================================================
 3
@@ -136,7 +136,7 @@ col1    col3
 
 ===================================================
     
-1-7. ALTER DROP: DROP NUMERIC COLUMN     
+Case 7: ALTER DROP: DROP NUMERIC COLUMN     
 
 ===================================================
 0
@@ -156,7 +156,7 @@ col1
 0
 ===================================================
     
-2-1. MODIFY narrowing precision overflows existing data (error)     
+Case 8: MODIFY narrowing precision overflows existing data (error)     
 
 ===================================================
 0
@@ -178,7 +178,7 @@ col1
 0
 ===================================================
     
-2-2. MODIFY Float -> Fixed rejects out-of-range existing data (error)     
+Case 9: MODIFY Float -> Fixed rejects out-of-range existing data (error)     
 
 ===================================================
 0
