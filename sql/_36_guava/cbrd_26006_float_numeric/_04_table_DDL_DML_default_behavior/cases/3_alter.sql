@@ -42,10 +42,18 @@ INSERT INTO t1 VALUES (1.1, 2.2);
 SELECT * FROM t1 ORDER BY 1, 2;
 
 evaluate '1-6. ALTER CHANGE: NUMERIC PRIMARY KEY - fails with NULLs, succeeds after DELETE';
+-- the non-NULL col2 values are all 1 (duplicates): replace them with two distinct keys, so
+-- that the NULL rows are the only reason for the first ALTER to fail
+DELETE FROM t1 WHERE col2 IS NOT NULL;
+INSERT INTO t1 VALUES (1, 1.1);
+INSERT INTO t1 VALUES (2, 2.2);
 -- Expect error due to existing NULLs
-ALTER TABLE t1 CHANGE col2 col1 NUMERIC PRIMARY KEY; 
-DELETE FROM t1 WHERE col2 IS NULL OR col2 = 1;
 ALTER TABLE t1 CHANGE col2 col1 NUMERIC PRIMARY KEY;
+-- delete only the NULL rows; the two distinct rows stay, so the ALTER runs on a non-empty table
+DELETE FROM t1 WHERE col2 IS NULL;
+ALTER TABLE t1 CHANGE col2 col1 NUMERIC PRIMARY KEY;
+SHOW CREATE TABLE t1;
+SELECT * FROM t1 ORDER BY 1;
 
 evaluate '1-7. ALTER DROP: DROP NUMERIC COLUMN';
 ALTER TABLE t1 DROP COLUMN col3;
