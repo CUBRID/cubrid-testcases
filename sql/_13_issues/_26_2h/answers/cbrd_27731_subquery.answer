@@ -420,17 +420,17 @@ trace
 Query Plan:
   TABLE SCAN (i)
 
-  rewritten query: (select /*+ NO_UNNEST */ max(i.code) from [dba.t_inner] i where i.ch collate utf?_bin=o.c collate utf?_bin)
+  rewritten query: (select /*+ NO_UNNEST */ max(i.code) from [dba.t_inner] i where i.code is not null  and i.ch collate utf?_bin=o.c collate utf?_bin)
 
   TABLE SCAN (o)
 
-  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST */ max(i.code) from [dba.t_inner] i where i.ch collate utf?_bin=o.c collate utf?_bin) from [dba.t_outer] o)
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST */ max(i.code) from [dba.t_inner] i where i.code is not null  and i.ch collate utf?_bin=o.c collate utf?_bin) from [dba.t_outer] o)
 
   SORT (order by)
     SORT (group by)
       TABLE SCAN (d)
 
-  rewritten query: select /*+ PARALLEL(?) */  mod(d.id, ?), count(d.val), sum(d.val) from (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST */ max(i.code) from [dba.t_inner] i where i.ch collate utf?_bin=o.c collate utf?_bin) as [val] from [dba.t_outer] o) d (id, val) group by  mod(d.id, ?) order by ?
+  rewritten query: select /*+ PARALLEL(?) */  mod(d.id, ?), count(d.val), sum(d.val) from (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST */ max(i.code) from [dba.t_inner] i where i.code is not null  and i.ch collate utf?_bin=o.c collate utf?_bin) as [val] from [dba.t_outer] o) d (id, val) group by  mod(d.id, ?) order by ?
 
 
 Trace Statistics:
@@ -458,17 +458,17 @@ trace
 Query Plan:
   TABLE SCAN (i)
 
-  rewritten query: (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ max(i.code) from [dba.t_inner] i where i.ch collate utf?_bin=o.c collate utf?_bin)
+  rewritten query: (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ max(i.code) from [dba.t_inner] i where i.code is not null  and i.ch collate utf?_bin=o.c collate utf?_bin)
 
   TABLE SCAN (o)
 
-  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ max(i.code) from [dba.t_inner] i where i.ch collate utf?_bin=o.c collate utf?_bin) from [dba.t_outer] o)
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ max(i.code) from [dba.t_inner] i where i.code is not null  and i.ch collate utf?_bin=o.c collate utf?_bin) from [dba.t_outer] o)
 
   SORT (order by)
     SORT (group by)
       TABLE SCAN (d)
 
-  rewritten query: select /*+ PARALLEL(?) */  mod(d.id, ?), count(d.val), sum(d.val) from (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ max(i.code) from [dba.t_inner] i where i.ch collate utf?_bin=o.c collate utf?_bin) as [val] from [dba.t_outer] o) d (id, val) group by  mod(d.id, ?) order by ?
+  rewritten query: select /*+ PARALLEL(?) */  mod(d.id, ?), count(d.val), sum(d.val) from (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ max(i.code) from [dba.t_inner] i where i.code is not null  and i.ch collate utf?_bin=o.c collate utf?_bin) as [val] from [dba.t_outer] o) d (id, val) group by  mod(d.id, ?) order by ?
 
 
 Trace Statistics:
@@ -582,17 +582,17 @@ trace
 Query Plan:
   TABLE SCAN (i)
 
-  rewritten query: (select /*+ NO_UNNEST */ max(i.code) from [dba.t_inner] i where i.ch=o.c)
+  rewritten query: (select /*+ NO_UNNEST */ max(i.code) from [dba.t_inner] i where i.code is not null  and i.ch=o.c)
 
   TABLE SCAN (o)
 
-  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST */ max(i.code) from [dba.t_inner] i where i.ch=o.c) from [dba.t_outer] o)
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST */ max(i.code) from [dba.t_inner] i where i.code is not null  and i.ch=o.c) from [dba.t_outer] o)
 
   SORT (order by)
     SORT (group by)
       TABLE SCAN (d)
 
-  rewritten query: select /*+ PARALLEL(?) */  mod(d.id, ?), count(d.val), sum(d.val) from (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST */ max(i.code) from [dba.t_inner] i where i.ch=o.c) as [val] from [dba.t_outer] o) d (id, val) group by  mod(d.id, ?) order by ?
+  rewritten query: select /*+ PARALLEL(?) */  mod(d.id, ?), count(d.val), sum(d.val) from (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST */ max(i.code) from [dba.t_inner] i where i.code is not null  and i.ch=o.c) as [val] from [dba.t_outer] o) d (id, val) group by  mod(d.id, ?) order by ?
 
 
 Trace Statistics:
@@ -620,17 +620,17 @@ trace
 Query Plan:
   TABLE SCAN (i)
 
-  rewritten query: (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ max(i.code) from [dba.t_inner] i where i.ch=o.c)
+  rewritten query: (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ max(i.code) from [dba.t_inner] i where i.code is not null  and i.ch=o.c)
 
   TABLE SCAN (o)
 
-  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ max(i.code) from [dba.t_inner] i where i.ch=o.c) from [dba.t_outer] o)
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ max(i.code) from [dba.t_inner] i where i.code is not null  and i.ch=o.c) from [dba.t_outer] o)
 
   SORT (order by)
     SORT (group by)
       TABLE SCAN (d)
 
-  rewritten query: select /*+ PARALLEL(?) */  mod(d.id, ?), count(d.val), sum(d.val) from (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ max(i.code) from [dba.t_inner] i where i.ch=o.c) as [val] from [dba.t_outer] o) d (id, val) group by  mod(d.id, ?) order by ?
+  rewritten query: select /*+ PARALLEL(?) */  mod(d.id, ?), count(d.val), sum(d.val) from (select /*+ NO_MERGE PARALLEL(?) */ o.id, (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ max(i.code) from [dba.t_inner] i where i.code is not null  and i.ch=o.c) as [val] from [dba.t_outer] o) d (id, val) group by  mod(d.id, ?) order by ?
 
 
 Trace Statistics:
