@@ -155,4 +155,136 @@ null     null     40
 2     2     54     
 
 ===================================================
+    
+Case 11: the form of the issue, every aggregate in one query, each subtotal and the grand total are right for every aggregate; the plan sorts for the GROUP BY     
+
+===================================================
+ka    kb    cnt_d    sm    med    pct    gc    ba    bo    bx    
+null     null     4     130     30.0     20.0     10,20,30,30,40     0     62     40     
+1     null     2     30     15.0     12.5     10,20     0     30     30     
+1     1     1     10     10.0     10.0     10     10     10     10     
+1     2     1     20     20.0     20.0     20     20     20     20     
+2     null     2     100     30.0     30.0     30,30,40     8     62     54     
+2     1     1     30     30.0     30.0     30     30     30     30     
+2     2     2     70     35.0     32.5     30,40     8     62     54     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: t_roll node[?]
+                              sargs: term[?]
+                              cost:  ? card ?
+                 sort:  ? asc, ? asc
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_roll.ka, t_roll.kb, count(distinct t_roll.v), sum(t_roll.v), median(t_roll.v), percentile_cont( cast(?.? as double)) within group (order by t_roll.v), group_concat(t_roll.v order by ?), bit_and(distinct t_roll.v), bit_or(distinct t_roll.v), bit_xor(distinct t_roll.v) from t_roll t_roll where (t_roll.ka> ?:? ) group by t_roll.ka, t_roll.kb with rollup using index t_roll.i_roll(-) order by ?, ?
+===================================================
+    
+Case 12: the query of Case 11 over the index skips the sort of the GROUP BY; result = the rows of Case 11     
+
+===================================================
+ka    kb    cnt_d    sm    med    pct    gc    ba    bo    bx    
+null     null     4     130     30.0     20.0     10,20,30,30,40     0     62     40     
+1     null     2     30     15.0     12.5     10,20     0     30     30     
+1     1     1     10     10.0     10.0     10     10     10     10     
+1     2     1     20     20.0     20.0     20     20     20     20     
+2     null     2     100     30.0     30.0     30,30,40     8     62     54     
+2     1     1     30     30.0     30.0     30     30     30     30     
+2     2     2     70     35.0     32.5     30,40     8     62     54     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_roll node[?]
+                 index: i_roll term[?] (covers)
+                 sort:  ? asc, ? asc
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_roll.ka, t_roll.kb, count(distinct t_roll.v), sum(t_roll.v), median(t_roll.v), percentile_cont( cast(?.? as double)) within group (order by t_roll.v), group_concat(t_roll.v order by ?), bit_and(distinct t_roll.v), bit_or(distinct t_roll.v), bit_xor(distinct t_roll.v) from t_roll t_roll where (t_roll.ka> ?:? ) group by t_roll.ka, t_roll.kb with rollup using index t_roll.i_roll(+) order by ?, ?
+/* ---> skip GROUP BY */
+===================================================
+    
+Case 13: control, the query of Case 11 without WITH ROLLUP; result = the group rows of Case 11     
+
+===================================================
+ka    kb    cnt_d    sm    med    pct    gc    ba    bo    bx    
+1     1     1     10     10.0     10.0     10     10     10     10     
+1     2     1     20     20.0     20.0     20     20     20     20     
+2     1     1     30     30.0     30.0     30     30     30     30     
+2     2     2     70     35.0     32.5     30,40     8     62     54     
+
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+5
+===================================================
+    
+Case 14: three GROUP BY columns, a change of ka closes the subtotals of (ka, kb) and of ka in a row, and each counts the values of all its groups     
+
+===================================================
+ka    kb    kc    cnt_d    gc    
+null     null     null     4     10,10,20,20,30,40     
+1     null     null     3     10,20,20,30     
+1     1     null     2     10,20     
+1     1     1     1     10     
+1     1     2     1     20     
+1     2     null     2     20,30     
+1     2     1     1     20     
+1     2     2     1     30     
+2     null     null     2     10,40     
+2     1     null     2     10,40     
+2     1     1     2     10,40     
+
+===================================================
+    
+Case 15: a NULL GROUP BY key and a group with only NULL values, each subtotal and the grand total count the values of all their groups     
+
+===================================================
+ka    kb    cnt_d    med    gc    
+null     null     2     5.5     5,6     
+null     null     4     8.0     5,6,10,20     
+null     1     2     5.5     5,6     
+1     null     1     10.0     10     
+1     null     2     15.0     10,20     
+1     1     1     20.0     20     
+1     2     0     null     null     
+
+===================================================
+    
+Case 16: BIT_AND, BIT_OR, BIT_XOR and COUNT with DISTINCT over one GROUP BY column, the grand total combines the distinct values of every group     
+
+===================================================
+ka    ba    bo    bx    cnt_d    
+null     0     62     40     4     
+1     0     30     30     2     
+2     8     62     54     2     
+
+===================================================
+    
+Case 17: SUM and AVG with DISTINCT, each subtotal and the grand total add the distinct values of all their groups     
+
+===================================================
+ka    kb    sm_d    av_d    
+null     null     100     25.0     
+1     null     30     15.0     
+1     1     10     10.0     
+1     2     20     20.0     
+2     null     70     35.0     
+2     1     30     30.0     
+2     2     70     35.0     
+
+===================================================
+0
+===================================================
 0
