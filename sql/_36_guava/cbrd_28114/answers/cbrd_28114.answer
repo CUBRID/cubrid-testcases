@@ -1,0 +1,1027 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+2000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+8
+===================================================
+7
+===================================================
+    
+Case 1: the view of the issue with MAX and ROWNUM = 1 gets the bound     
+
+===================================================
+max(v.x)    
+1     
+
+Query plan:
+iscan
+    class: v node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select v.x from t_ord v order by ? for orderby_num()<= ?:? )
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+select max(v.x) from (select v.x from t_ord v order by ? for orderby_num()<= ?:? ) v (x) where v.x is not null  and (rownum= ?:? )
+===================================================
+max(v.x)    
+1     
+
+Query plan:
+iscan
+    class: v node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select v.x from t_ord v order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ max(v.x) from (select v.x from t_ord v order by ?) v (x) where v.x is not null  and (rownum= ?:? )
+===================================================
+    
+Case 2: an inline derived table with ROWNUM less or equal gets the bound     
+
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+3     1     3     4293     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? )
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? ) v (x, id) where (rownum<= ?:? )
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+3     1     3     4293     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ?) v (x, id) where (rownum<= ?:? )
+===================================================
+    
+Case 3: less than, reversed, BETWEEN and equal forms copy only the upper bound     
+
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+3     2000     2002     1716     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x  (desc_index)
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ? desc  for orderby_num()<= ?:? )
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ? desc  for orderby_num()<= ?:? ) v (x, id) where (rownum< ?:? )
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+3     2000     2002     1716     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x  (desc_index)
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ? desc )
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ? desc ) v (x, id) where (rownum< ?:? )
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+3     1     3     4293     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? )
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? ) v (x, id) where ?>rownum
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+3     1     3     4293     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ?) v (x, id) where ?>rownum
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+3     2     4     3435     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? )
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? ) v (x, id) where (rownum>= ?:?  and rownum<= ?:? )
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+3     2     4     3435     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ?) v (x, id) where (rownum>= ?:?  and rownum<= ?:? )
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+1     2     2     1431     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? )
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? ) v (x, id) where (rownum= ?:? )
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+1     2     2     1431     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ?) v (x, id) where (rownum= ?:? )
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+2     2     3     2576     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? )
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? ) v (x, id) where (rownum> ?:?  and rownum<= ?:? )
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+2     2     3     2576     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ?) v (x, id) where (rownum> ?:?  and rownum<= ?:? )
+===================================================
+    
+Case 4: an ORDER BY with no index gets the bound and keeps its result     
+
+===================================================
+count(*)    count(v.y)    sum(v.y)    sum(v.id)    
+5     5     40     148     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_ord node[?]
+                 cost:  ? card ?
+    sort:  ? desc, ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.y, t_ord.id from t_ord t_ord order by ? desc , ? for orderby_num()<= ?:? )
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), count(v.y), sum(v.y), sum(v.id) from (select t_ord.y, t_ord.id from t_ord t_ord order by ? desc , ? for orderby_num()<= ?:? ) v (y, id) where (rownum<= ?:? )
+===================================================
+count(*)    count(v.y)    sum(v.y)    sum(v.id)    
+5     5     40     148     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_ord node[?]
+                 cost:  ? card ?
+    sort:  ? desc, ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.y, t_ord.id from t_ord t_ord order by ? desc , ?)
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), count(v.y), sum(v.y), sum(v.id) from (select t_ord.y, t_ord.id from t_ord t_ord order by ? desc , ?) v (y, id) where (rownum<= ?:? )
+===================================================
+    
+Case 5: the bound of a prepared statement follows the value of each EXECUTE     
+
+===================================================
+0
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+2     1     2     3148     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? )
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? ) v (x, id) where (rownum<= ?:? )
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+5     1     5     5725     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? )
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()<= ?:? ) v (x, id) where (rownum<= ?:? )
+===================================================
+0
+===================================================
+    
+Case 6: a UNION ALL derived table gets the bound     
+
+===================================================
+count(*)    min(u.x)    max(u.x)    sum(u.x)    
+3     2000     2002     6003     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: pk_t_ord_id term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select t_ord.x from t_ord t_ord where (t_ord.id<= ?:? )
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: pk_t_ord_id term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select t_ord.x from t_ord t_ord where (t_ord.id> ?:? )
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(u.x), max(u.x), sum(u.x) from ((select t_ord.x from t_ord t_ord where (t_ord.id<= ?:? ) union all select t_ord.x from t_ord t_ord where (t_ord.id> ?:? )) order by ? desc  for orderby_num()<= ?:? ) u (x) where (rownum<= ?:? )
+===================================================
+count(*)    min(u.x)    max(u.x)    sum(u.x)    
+3     2000     2002     6003     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: pk_t_ord_id term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select t_ord.x from t_ord t_ord where (t_ord.id<= ?:? )
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: pk_t_ord_id term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select t_ord.x from t_ord t_ord where (t_ord.id> ?:? )
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), min(u.x), max(u.x), sum(u.x) from ((select t_ord.x from t_ord t_ord where (t_ord.id<= ?:? ) union all select t_ord.x from t_ord t_ord where (t_ord.id> ?:? )) order by ? desc ) u (x) where (rownum<= ?:? )
+===================================================
+    
+Case 7: a DISTINCT UNION, INTERSECT or EXCEPT gets no bound when its ORDER BY asks for the order its result already has     
+
+===================================================
+count(*)    count(u.a)    sum(u.a)    
+3     2     3     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), count(u.a), sum(u.a) from ((select t_set_l.a from t_set_l t_set_l union select t_set_r.a from t_set_r t_set_r) order by ?) u (a) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    sum(u.b)    
+3     2     3     80     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a, t_set_l.b from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a, t_set_r.b from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), count(u.a), sum(u.a), sum(u.b) from ((select t_set_l.a, t_set_l.b from t_set_l t_set_l union select t_set_r.a, t_set_r.b from t_set_r t_set_r) order by ?, ?) u (a, b) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    
+2     1     2     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), count(u.a), sum(u.a) from ((select t_set_l.a from t_set_l t_set_l intersect select t_set_r.a from t_set_r t_set_r) order by ?) u (a) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    
+3     3     21     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), count(u.a), sum(u.a) from ((select t_set_l.a from t_set_l t_set_l union select t_set_r.a from t_set_r t_set_r) order by ? desc  for orderby_num()<= ?:? ) u (a) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    
+3     3     21     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), count(u.a), sum(u.a) from ((select t_set_l.a from t_set_l t_set_l union select t_set_r.a from t_set_r t_set_r) order by ? desc ) u (a) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    sum(u.b)    
+3     3     9     30     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a, t_set_l.b from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a, t_set_r.b from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), count(u.a), sum(u.a), sum(u.b) from ((select t_set_l.a, t_set_l.b from t_set_l t_set_l union select t_set_r.a, t_set_r.b from t_set_r t_set_r) order by ?, ? for orderby_num()<= ?:? ) u (a, b) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    sum(u.b)    
+3     3     9     30     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a, t_set_l.b from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a, t_set_r.b from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), count(u.a), sum(u.a), sum(u.b) from ((select t_set_l.a, t_set_l.b from t_set_l t_set_l union select t_set_r.a, t_set_r.b from t_set_r t_set_r) order by ?, ?) u (a, b) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    sum(u.b)    
+3     3     5     51     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a, t_set_l.b from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a, t_set_r.b from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), count(u.a), sum(u.a), sum(u.b) from ((select t_set_l.a, t_set_l.b from t_set_l t_set_l union select t_set_r.a, t_set_r.b from t_set_r t_set_r) order by ? nulls last , ? for orderby_num()<= ?:? ) u (a, b) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    sum(u.b)    
+3     3     5     51     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a, t_set_l.b from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a, t_set_r.b from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), count(u.a), sum(u.a), sum(u.b) from ((select t_set_l.a, t_set_l.b from t_set_l t_set_l union select t_set_r.a, t_set_r.b from t_set_r t_set_r) order by ? nulls last , ?) u (a, b) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    
+2     2     8     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), count(u.a), sum(u.a) from ((select t_set_l.a from t_set_l t_set_l except select t_set_r.a from t_set_r t_set_r) order by ? desc  for orderby_num()<= ?:? ) u (a) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    
+2     2     8     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), count(u.a), sum(u.a) from ((select t_set_l.a from t_set_l t_set_l except select t_set_r.a from t_set_r t_set_r) order by ? desc ) u (a) where (rownum<= ?:? )
+===================================================
+    
+Case 8: no bound for a derived table with its own LIMIT, another WHERE term, another table in FROM, an OR of ROWNUM terms, a lower bound only, a session variable, or a ROWNUM of its own     
+
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+2     2     3     2576     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()> ?:?  and orderby_num()<= ?:? )
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ? for orderby_num()> ?:?  and orderby_num()<= ?:? ) v (x, id) where (rownum<= ?:? )
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+3     1     3     4293     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sargs: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord where (t_ord.id> ?:? ) order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord where (t_ord.id> ?:? ) order by ?) v (x, id) where (rownum<= ?:? )
+===================================================
+count(*)    count(v.x)    sum(v.x)    
+7     6     28     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: sscan
+               class: r node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: v node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), count(v.x), sum(v.x) from t_set_r r left outer join (select t_ord.x from t_ord t_ord order by ?) v (x) on v.x=r.a where (rownum<= ?:? )
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+2     1     3     2862     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ?) v (x, id) where ((rownum= ?:? ) or (rownum= ?:? ))
+===================================================
+count(*)    min(v.x)    max(v.x)    sum(v.id)    
+3     2000     2002     1716     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x, t_ord.id from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(v.x), max(v.x), sum(v.id) from (select t_ord.x, t_ord.id from t_ord t_ord order by ?) v (x, id) where (rownum> ?:? )
+===================================================
+0
+===================================================
+count(*)    max(@n := @n+1)    
+2000     2002     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select ?, t_ord.x from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), max(@n := @n+?) from (select ?, t_ord.x from t_ord t_ord order by ?) v (?, x) where (rownum<=@n)
+===================================================
+0
+===================================================
+count(*)    count(v.r)    sum(v.x)    
+3     3     6     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select (rownum), t_ord.x from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), count(v.r), sum(v.x) from (select (rownum) as [r], t_ord.x from t_ord t_ord order by ?) v (r, x) where (rownum<= ?:? )
+===================================================
+count(*)    
+3     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x (covers)
+    sargs: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select ?, t_ord.x from t_ord t_ord where (rownum<= ?:? ) order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from (select ?, t_ord.x from t_ord t_ord where (rownum<= ?:? ) order by ?) v (?, x) where (rownum<= ?:? )
+===================================================
+count(*)    
+3     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: pk_t_ord_id term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_ord.x from t_ord t_ord where (t_ord.id<= ?:? ) and (rownum<= ?:? )
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: pk_t_ord_id term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select t_ord.x from t_ord t_ord where (t_ord.id> ?:? )
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ((select t_ord.x from t_ord t_ord where (t_ord.id<= ?:? ) and (rownum<= ?:? ) union all select t_ord.x from t_ord t_ord where (t_ord.id> ?:? )) order by ? desc ) u (x) where (rownum<= ?:? )
+===================================================
+    
+Case 9: no bound for a query with an analytic function, which reads all the rows of the derived table     
+
+===================================================
+x    c    s    
+1     2000     2001018     
+2     2000     2001018     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key ()
+           func[?]: sum partition by () order by ()
+           func[?]: count partition by () order by ()
+Query stmt:
+select v.x, count(*) over (), sum(v.x) over () from (select t_ord.x from t_ord t_ord order by ?) v (x) where (rownum<= ?:? )
+===================================================
+x    c    s    
+1     2000     2001018     
+2     2000     2001018     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key ()
+           func[?]: sum partition by () order by ()
+           func[?]: count partition by () order by ()
+Query stmt:
+select /*+ NO_PUSH_PRED */ v.x, count(*) over (), sum(v.x) over () from (select t_ord.x from t_ord t_ord order by ?) v (x) where (rownum<= ?:? )
+===================================================
+x    nx    
+1     2     
+2     3     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? asc nulls first)
+           func[?]: lead partition by () order by (? asc nulls first)
+Query stmt:
+select v.x, lead(v.x, ?, null) over (order by ?) from (select t_ord.x from t_ord t_ord order by ?) v (x) where (rownum<= ?:? )
+===================================================
+x    nx    
+1     2     
+2     3     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_x (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_ord.x from t_ord t_ord order by ?)
+/* ---> skip ORDER BY */
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? asc nulls first)
+           func[?]: lead partition by () order by (? asc nulls first)
+Query stmt:
+select /*+ NO_PUSH_PRED */ v.x, lead(v.x, ?, null) over (order by ?) from (select t_ord.x from t_ord t_ord order by ?) v (x) where (rownum<= ?:? )
+===================================================
+0
+===================================================
+0

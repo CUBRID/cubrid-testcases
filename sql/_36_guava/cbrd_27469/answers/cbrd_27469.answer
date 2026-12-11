@@ -394,11 +394,11 @@ Query Plan:
   SORT (order by)
     INDEX SCAN (dba.t?.idx_col?_col?_col?) (covered: true)
 
-  rewritten query: (select [dba.t?].col?, [dba.t?].col?, dense_rank() over (partition by ? order by ?) from [dba.t?] [dba.t?] order by ? desc )
+  rewritten query: (select [dba.t?].col?, [dba.t?].col?, dense_rank() over (partition by ? order by ?) from [dba.t?] [dba.t?] order by ? desc  for orderby_num()<= ?:? )
 
   TABLE SCAN (x)
 
-  rewritten query: select x.col?, x.col?, x.d from (select [dba.t?].col?, [dba.t?].col?, dense_rank() over (partition by ? order by ?) as [d] from [dba.t?] [dba.t?] order by ? desc ) x (col?, col?, d) where (rownum<= ?:? )
+  rewritten query: select x.col?, x.col?, x.d from (select [dba.t?].col?, [dba.t?].col?, dense_rank() over (partition by ? order by ?) as [d] from [dba.t?] [dba.t?] order by ? desc  for orderby_num()<= ?:? ) x (col?, col?, d) where (rownum<= ?:? )
 
 
 Trace Statistics:
