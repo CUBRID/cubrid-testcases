@@ -5,36 +5,18 @@
 ===================================================
 0
 ===================================================
-0
-===================================================
     
-Case 1: an INSERT of a 17548-byte row with a NULL payload into the BIT(140000) table is rejected with an error and leaves no row; result = error     
+Case 1: the CREATE of a table with a BIT(140000) column whose fixed-length part exceeds the maximum record size is rejected; result = -1434, no table     
 
 ===================================================
-Error:-1397
+Error:-1434
 ===================================================
-id    fixed_octets    fixed_md5    payload_octets    marker    
-
-===================================================
-row_count    
+over_tables    
 0     
 
 ===================================================
     
-Case 2: an INSERT into the same table with a 1000-byte payload which goes out of row is rejected with the same error and leaves no row; result = error     
-
-===================================================
-Error:-1397
-===================================================
-id    fixed_octets    fixed_md5    payload_octets    marker    
-
-===================================================
-row_count    
-0     
-
-===================================================
-    
-Case 3: an INSERT of a 16224-byte row with a NULL payload into the BIT(129408) table is accepted with no OOS value     
+Case 2: an INSERT of a 16224-byte row with a NULL payload into the BIT(129408) table is accepted with no OOS value     
 
 ===================================================
 1
@@ -48,7 +30,7 @@ row_count
 
 ===================================================
     
-Case 4: an UPDATE that gives that row a 1000-byte payload whose 24-byte OOS stub makes the record 16248 bytes is rejected with an error and changes nothing; result = error     
+Case 3: an UPDATE that gives that row a 1000-byte payload whose 24-byte OOS stub makes the record 16248 bytes is rejected with an error and changes nothing; result = error     
 
 ===================================================
 Error:-1397
@@ -62,7 +44,7 @@ row_count
 
 ===================================================
     
-Case 5: an INSERT and an UPDATE that keep the records of the BIT(129408) table under the limit succeed after the rejection     
+Case 4: an INSERT and an UPDATE that keep the records of the BIT(129408) table under the limit succeed after the rejection     
 
 ===================================================
 1
@@ -79,7 +61,7 @@ row_count
 
 ===================================================
     
-Case 6: a BIT(100000) row takes a 1000-byte payload out of row through INSERT and UPDATE above the inline target and below the maximum record size     
+Case 5: a BIT(100000) row takes a 1000-byte payload out of row through INSERT and UPDATE above the inline target and below the maximum record size     
 
 ===================================================
 1
@@ -95,7 +77,7 @@ id    fixed_octets    fixed_md5    payload_octets    payload_disk    payload_md5
 
 ===================================================
     
-Case 7: DROP TABLE removes every table of the file; result = 0 tables     
+Case 6: DROP TABLE removes every table of the file; result = 0 tables     
 
 ===================================================
 0
