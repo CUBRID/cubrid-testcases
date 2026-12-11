@@ -1,10 +1,21 @@
-/* 1. DIV Fixed NUMERIC success */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  DIV Fixed NUMERIC success
+ *
+ *  Coverage:
+ *    Case 1:  DIV Fixed NUMERIC(38,0): boundary divide, zero dividend
+ *    Case 2:  Round-trip: store the quotient into a Fixed(38,0) column (integer id 1-3 lossless, fractional id 4 truncates)
+ *    Case 3:  DIV Fixed NUMERIC(38,-84): coercion to 0, zero dividend
+ *    Case 4:  DIV Fixed NUMERIC(38,127): positive scale boundary
+ *    Case 5:  DIV Fixed NUMERIC: NULL propagation
+ */
 
 -- ===========================================================================
 -- Section 1: NUMERIC(38,0)
 -- ===========================================================================
 
-evaluate '1. DIV Fixed NUMERIC(38,0): boundary divide, zero dividend';
+evaluate 'Case 1: DIV Fixed NUMERIC(38,0): boundary divide, zero dividend';
 
 DROP TABLE IF EXISTS t_div_succ_38_0;
 DROP TABLE IF EXISTS t_div_succ_38_m84;
@@ -53,7 +64,7 @@ SELECT id, a, b, a / b AS actual, expected,
 FROM t_div_succ_38_0
 ORDER BY id;
 
-evaluate '1-rt. Round-trip: store the quotient into a Fixed(38,0) column (integer id 1-3 lossless, fractional id 4 truncates)';
+evaluate 'Case 2: Round-trip: store the quotient into a Fixed(38,0) column (integer id 1-3 lossless, fractional id 4 truncates)';
 -- Same shape as t_div_succ_38_0, but expected is Fixed NUMERIC(38,0) and is populated by
 -- storing a / b into it (Float result -> Fixed(38,0) conversion). For a fitting result the
 -- stored value equals the recomputed a / b, so PASS means the round-trip is lossless.
@@ -91,7 +102,7 @@ DROP TABLE IF EXISTS t_div_rt_38_0;
 -- Section 2: NUMERIC(38,-84)
 -- ===========================================================================
 
-evaluate '2. DIV Fixed NUMERIC(38,-84): coercion to 0, zero dividend';
+evaluate 'Case 3: DIV Fixed NUMERIC(38,-84): coercion to 0, zero dividend';
 
 CREATE TABLE t_div_succ_38_m84 (
   id INT,
@@ -130,7 +141,7 @@ SELECT CAST(99999999999999999999999999999999999999000000000000000000000000000000
 -- Section 3: NUMERIC(38,127)
 -- ===========================================================================
 
-evaluate '3. DIV Fixed NUMERIC(38,127): positive scale boundary';
+evaluate 'Case 4: DIV Fixed NUMERIC(38,127): positive scale boundary';
 
 CREATE TABLE t_div_succ_38_127 (
   id INT,
@@ -163,7 +174,7 @@ ORDER BY id;
 -- Section 4: NULL
 -- ===========================================================================
 
-evaluate '4. DIV Fixed NUMERIC: NULL propagation';
+evaluate 'Case 5: DIV Fixed NUMERIC: NULL propagation';
 
 CREATE TABLE t_div_null_succ (
   id INT,

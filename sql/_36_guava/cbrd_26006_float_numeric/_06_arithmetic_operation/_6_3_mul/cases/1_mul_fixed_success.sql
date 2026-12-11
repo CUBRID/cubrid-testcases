@@ -1,10 +1,21 @@
-/* 1. MUL Fixed NUMERIC success */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  MUL Fixed NUMERIC success
+ *
+ *  Coverage:
+ *    Case 1:  MUL Fixed NUMERIC(38,0): boundary multiply, and Float promotion when the product exceeds 38 digits
+ *    Case 2:  Round-trip: store the result into a Fixed(38,0) column with no loss (fitting rows id 1-3)
+ *    Case 3:  MUL Fixed NUMERIC(38,-84): coercion to 0 on scale overflow
+ *    Case 4:  MUL Fixed NUMERIC(38,127): positive scale boundary
+ *    Case 5:  MUL Fixed NUMERIC: NULL propagation
+ */
 
 -- ===========================================================================
 -- Section 1: NUMERIC(38,0)
 -- ===========================================================================
 
-evaluate '1. MUL Fixed NUMERIC(38,0): boundary multiply, and Float promotion when the product exceeds 38 digits';
+evaluate 'Case 1: MUL Fixed NUMERIC(38,0): boundary multiply, and Float promotion when the product exceeds 38 digits';
 
 DROP TABLE IF EXISTS t_mul_succ_38_0;
 DROP TABLE IF EXISTS t_mul_succ_38_m84;
@@ -61,7 +72,7 @@ SELECT id, a, b, a * b AS actual, expected,
 FROM t_mul_succ_38_0
 ORDER BY id;
 
-evaluate '1-rt. Round-trip: store the result into a Fixed(38,0) column with no loss (fitting rows id 1-3)';
+evaluate 'Case 2: Round-trip: store the result into a Fixed(38,0) column with no loss (fitting rows id 1-3)';
 -- Same shape as t_mul_succ_38_0, but expected is Fixed NUMERIC(38,0) and is populated by
 -- storing a * b into it (Float result -> Fixed(38,0) conversion). For a fitting result the
 -- stored value equals the recomputed a * b, so PASS means the round-trip is lossless.
@@ -88,7 +99,7 @@ DROP TABLE IF EXISTS t_mul_rt_38_0;
 -- Section 2: NUMERIC(38,-84)
 -- ===========================================================================
 
-evaluate '2. MUL Fixed NUMERIC(38,-84): coercion to 0 on scale overflow';
+evaluate 'Case 3: MUL Fixed NUMERIC(38,-84): coercion to 0 on scale overflow';
 
 DROP TABLE IF EXISTS t_mul_succ_38_m84;
 CREATE TABLE t_mul_succ_38_m84 (
@@ -149,7 +160,7 @@ select CAST(99999999999999999999999999999999999999000000000000000000000000000000
 -- Section 3: NUMERIC(38,127)
 -- ===========================================================================
 
-evaluate '3. MUL Fixed NUMERIC(38,127): positive scale boundary';
+evaluate 'Case 4: MUL Fixed NUMERIC(38,127): positive scale boundary';
 
 DROP TABLE IF EXISTS t_mul_succ_38_127;
 CREATE TABLE t_mul_succ_38_127 (
@@ -193,7 +204,7 @@ AS NUMERIC(38,127));
 -- Section 4: NULL propagation (minimal)
 -- ===========================================================================
 
-evaluate '4. MUL Fixed NUMERIC: NULL propagation';
+evaluate 'Case 5: MUL Fixed NUMERIC: NULL propagation';
 
 DROP TABLE IF EXISTS t_mul_null_succ;
 CREATE TABLE t_mul_null_succ (

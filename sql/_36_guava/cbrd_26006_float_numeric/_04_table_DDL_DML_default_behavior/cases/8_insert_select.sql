@@ -1,9 +1,20 @@
-/* 8. INSERT-SELECT Float↔Fixed */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  INSERT-SELECT Float↔Fixed
+ *
+ *  Coverage:
+ *    Case 1:  INSERT-SELECT from Float to Fixed and back: overflow check
+ *    Case 2:  INSERT INTO t1 FROM t2
+ *    Case 3:  INSERT INTO t1 FROM t2 overflow (error)
+ *    Case 4:  INSERT-SELECT with an arithmetic expression coerced into Fixed
+ *    Case 5:  INSERT-SELECT Float to Fixed overflow by rounding carry (error)
+ */
 
 -- ===========================================================================
 -- Section 1: INSERT-SELECT Float to Fixed and back
 -- ===========================================================================
-evaluate '1. INSERT-SELECT from Float to Fixed and back: overflow check';
+evaluate 'Case 1: INSERT-SELECT from Float to Fixed and back: overflow check';
 DROP TABLE IF EXISTS t1;
 DROP TABLE IF EXISTS t2;
 CREATE TABLE t1 (col1 NUMERIC(38));
@@ -21,7 +32,7 @@ SELECT * FROM t2;
 INSERT INTO t2 VALUES (12345678901234567890123456789012345678.12345678901234567890123456789012345678);
 SELECT * FROM t2 ORDER BY 1;
 
-evaluate '1-1. INSERT INTO t1 FROM t2';
+evaluate 'Case 2: INSERT INTO t1 FROM t2';
 INSERT INTO t1 SELECT * FROM t2;
 SELECT * FROM t1 ORDER BY 1;
 
@@ -29,7 +40,7 @@ SELECT * FROM t1 ORDER BY 1;
 INSERT INTO t2 VALUES (1234567890123456789012345678901234567812345678901234567890123456789012345678);
 SELECT * FROM t2 ORDER BY 1;
 
-evaluate '1-2. INSERT INTO t1 FROM t2 overflow (error)';
+evaluate 'Case 3: INSERT INTO t1 FROM t2 overflow (error)';
 INSERT INTO t1 SELECT * FROM t2;
 
 DROP TABLE IF EXISTS t1;
@@ -39,7 +50,7 @@ DROP TABLE IF EXISTS t2;
 -- ===========================================================================
 -- Section 2: INSERT-SELECT with an arithmetic expression coerced into Fixed
 -- ===========================================================================
-evaluate '2. INSERT-SELECT with an arithmetic expression coerced into Fixed';
+evaluate 'Case 4: INSERT-SELECT with an arithmetic expression coerced into Fixed';
 DROP TABLE IF EXISTS tf;
 DROP TABLE IF EXISTS tx;
 CREATE TABLE tf (col1 NUMERIC);
@@ -54,7 +65,7 @@ DROP TABLE IF EXISTS tx;
 -- ===========================================================================
 -- Section 3: INSERT-SELECT Float to Fixed overflow by rounding carry
 -- ===========================================================================
-evaluate '3. INSERT-SELECT Float to Fixed overflow by rounding carry (error)';
+evaluate 'Case 5: INSERT-SELECT Float to Fixed overflow by rounding carry (error)';
 DROP TABLE IF EXISTS tf;
 DROP TABLE IF EXISTS tx;
 CREATE TABLE tf (col1 NUMERIC);

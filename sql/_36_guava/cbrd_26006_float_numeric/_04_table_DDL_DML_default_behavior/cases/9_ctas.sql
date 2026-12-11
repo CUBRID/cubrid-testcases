@@ -1,9 +1,18 @@
-/* 9. CTAS */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  CTAS
+ *
+ *  Coverage:
+ *    Case 1:  CTAS preserves Float NUMERIC column type and all rows
+ *    Case 2:  CTAS column type inferred from an arithmetic expression
+ *    Case 3:  CTAS preserves Fixed NUMERIC(p,s) and honors CAST
+ */
 
 -- CTAS (CREATE TABLE AS SELECT) builds a new table from a query result,
 -- copying the selected columns and rows but not indexes or constraints.
 
-evaluate '1. CTAS preserves Float NUMERIC column type and all rows';
+evaluate 'Case 1: CTAS preserves Float NUMERIC column type and all rows';
 DROP TABLE IF EXISTS t1;
 DROP TABLE IF EXISTS t2;
 CREATE TABLE t1 (col1 NUMERIC);
@@ -35,7 +44,7 @@ DROP TABLE IF EXISTS t2;
 -- ===========================================================================
 -- Section 2: CTAS column type inferred from an arithmetic expression
 -- ===========================================================================
-evaluate '2. CTAS column type inferred from an arithmetic expression';
+evaluate 'Case 2: CTAS column type inferred from an arithmetic expression';
 DROP TABLE IF EXISTS t1;
 DROP TABLE IF EXISTS t2;
 CREATE TABLE t1 (col1 NUMERIC);
@@ -50,7 +59,7 @@ DROP TABLE IF EXISTS t2;
 -- ===========================================================================
 -- Section 3: CTAS preserves Fixed NUMERIC(p,s) and honors CAST
 -- ===========================================================================
-evaluate '3. CTAS preserves Fixed NUMERIC(p,s) and honors CAST';
+evaluate 'Case 3: CTAS preserves Fixed NUMERIC(p,s) and honors CAST';
 DROP TABLE IF EXISTS t1;
 DROP TABLE IF EXISTS t2;
 CREATE TABLE t1 (a NUMERIC(38,5), b NUMERIC);

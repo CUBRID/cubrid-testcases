@@ -1,4 +1,19 @@
-/* 1. Verify SERIAL values */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  Verify SERIAL values
+ *
+ *  Coverage:
+ *    Case 1:  START WITH (error)
+ *    Case 2:  INCREMENT BY (error)
+ *    Case 3:  MINVALUE (error)
+ *    Case 4:  MAXVALUE (error)
+ *    Case 5:  NEXT_VALUE crossing the 38-digit max into 39 digits (error)
+ *    Case 6:  CACHE basic (cached_num reflected in catalog)
+ *    Case 7:  CACHE reservation exceeds MAXVALUE under NOCYCLE (CREATE error)
+ *    Case 8:  cached_num out-of-range (39-digit) (error)
+ *    Case 9:  CACHE + CYCLE wrap at MAXVALUE
+ */
 
 --Basic SERIAL create and NEXT_VALUE
 DROP SERIAL IF EXISTS s1;
@@ -12,17 +27,19 @@ SELECT unique_name, current_val, increment_val, max_val, min_val, start_val, cyc
 -- ===========================================================================
 -- Section 1:START WITH / INCREMENT BY / MINVALUE / MAXVALUE range check
 -- ===========================================================================
-evaluate '1-1. START WITH (error)';
+evaluate 'Case 1: START WITH (error)';
 -- Expect error when the value is out of the supported range (±10^38)
 -- 39 digits
 ALTER SERIAL s1 START WITH 100000000000000000000000000000000000000;
 ALTER SERIAL s1 START WITH -100000000000000000000000000000000000000;
 
+-- s2 is never created: each CREATE SERIAL s2 below fails on its out-of-range value
+DROP SERIAL IF EXISTS s2;
 CREATE SERIAL s2 START WITH 100000000000000000000000000000000000000;
 CREATE SERIAL s2 START WITH -100000000000000000000000000000000000000;
 
 
-evaluate '1-2. INCREMENT BY (error)';
+evaluate 'Case 2: INCREMENT BY (error)';
 -- Expect error when the increment is out of the supported range (±10^38)
 -- 39 digits
 ALTER SERIAL s1 INCREMENT BY 100000000000000000000000000000000000000;
@@ -32,7 +49,7 @@ CREATE SERIAL s2 INCREMENT BY 100000000000000000000000000000000000000;
 CREATE SERIAL s2 INCREMENT BY -100000000000000000000000000000000000000;
 
 
-evaluate '1-3. MINVALUE (error)';
+evaluate 'Case 3: MINVALUE (error)';
 -- Expect error when MINVALUE is out of the supported range (±10^38)
 -- 39 digits
 ALTER SERIAL s1 MINVALUE 100000000000000000000000000000000000000;
@@ -42,7 +59,7 @@ CREATE SERIAL s2 MINVALUE 100000000000000000000000000000000000000;
 CREATE SERIAL s2 MINVALUE -100000000000000000000000000000000000000;
 
 
-evaluate '1-4. MAXVALUE (error)';
+evaluate 'Case 4: MAXVALUE (error)';
 -- Expect error when MAXVALUE is out of the supported range (±10^38)
 -- 39 digits
 ALTER SERIAL s1 MAXVALUE 100000000000000000000000000000000000000;
@@ -52,7 +69,7 @@ CREATE SERIAL s2 MAXVALUE 100000000000000000000000000000000000000;
 CREATE SERIAL s2 MAXVALUE -100000000000000000000000000000000000000;
 
 
-evaluate '1-5. NEXT_VALUE crossing the 38-digit max into 39 digits (error)';
+evaluate 'Case 5: NEXT_VALUE crossing the 38-digit max into 39 digits (error)';
 -- Serial climbs to the 38-digit max via NEXT_VALUE, the next value would be 10^38 (39 digits) and overflow
 DROP SERIAL IF EXISTS s_max;
 CREATE SERIAL s_max START WITH 99999999999999999999999999999999999998 INCREMENT BY 1 MAXVALUE 99999999999999999999999999999999999999;
@@ -66,7 +83,7 @@ DROP SERIAL IF EXISTS s_max;
 -- ===========================================================================
 -- Section 2: CACHE
 -- ===========================================================================
-evaluate '2-1. CACHE basic (cached_num reflected in catalog)';
+evaluate 'Case 6: CACHE basic (cached_num reflected in catalog)';
 -- Verify cached serial value in db_serial catalog
 ALTER SERIAL s1 CACHE 5;
 SELECT unique_name, cached_num FROM _db_serial WHERE unique_name = 'dba.s1';
@@ -76,7 +93,7 @@ DROP SERIAL IF EXISTS s1;
 SELECT unique_name, current_val, increment_val, max_val, min_val, start_val, cyclic, started, cached_num FROM _db_serial WHERE unique_name = 'dba.s1';
 
 
-evaluate '2-2. CACHE reservation exceeds MAXVALUE under NOCYCLE (CREATE error)';
+evaluate 'Case 7: CACHE reservation exceeds MAXVALUE under NOCYCLE (CREATE error)';
 -- With NOCYCLE the cache reservation (start + cached_num x increment) must stay within max, else CREATE fails
 DROP SERIAL IF EXISTS s_cache;
 CREATE SERIAL s_cache START WITH 99999999999999999999999999999999999995
@@ -84,7 +101,7 @@ CREATE SERIAL s_cache START WITH 99999999999999999999999999999999999995
 DROP SERIAL IF EXISTS s_cache;
 
 
-evaluate '2-3. cached_num out-of-range (39-digit) (error)';
+evaluate 'Case 8: cached_num out-of-range (39-digit) (error)';
 -- cached_num beyond the supported numeric range, expect the same validation as other parameters
 DROP SERIAL IF EXISTS s_cache4;
 CREATE SERIAL s_cache4;
@@ -92,7 +109,7 @@ ALTER SERIAL s_cache4 CACHE 100000000000000000000000000000000000000;
 DROP SERIAL IF EXISTS s_cache4;
 
 
-evaluate '2-4. CACHE + CYCLE wrap at MAXVALUE';
+evaluate 'Case 9: CACHE + CYCLE wrap at MAXVALUE';
 -- Cache batch spans the max to min cycle boundary, the value after max wraps to minvalue
 DROP SERIAL IF EXISTS s_cache5;
 CREATE SERIAL s_cache5 START WITH 99999999999999999999999999999999999998
@@ -102,3 +119,4 @@ SELECT s_cache5.NEXT_VALUE;
 -- wraps to MINVALUE (1)
 SELECT s_cache5.NEXT_VALUE;
 DROP SERIAL IF EXISTS s_cache5;
+DROP SERIAL IF EXISTS s2;

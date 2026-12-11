@@ -1,10 +1,20 @@
-/* 2. DIV Fixed NUMERIC failure (overflow / div-by-zero) */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  DIV Fixed NUMERIC failure (overflow / div-by-zero)
+ *
+ *  Coverage:
+ *    Case 1:  DIV Fixed NUMERIC: division by zero (error)
+ *    Case 2:  DIV Fixed NUMERIC(38,0): overflow when cast back to fixed domain (error)
+ *    Case 3:  DIV Fixed NUMERIC(38,-84) and (38,127): division by zero (error)
+ *    Case 4:  DIV Fixed NUMERIC(38,-84) and (38,127): overflow when cast back to fixed domain (error)
+ */
 
 -- ===========================================================================
 -- Section 1: Division by zero (various numerators)
 -- ===========================================================================
 
-evaluate '1. DIV Fixed NUMERIC: division by zero (error)';
+evaluate 'Case 1: DIV Fixed NUMERIC: division by zero (error)';
 
 -- 1 / 0 -> ERROR: Attempt to divide by zero
 SELECT CAST(1 AS NUMERIC(38,0)) / CAST(0 AS NUMERIC(38,0));
@@ -25,7 +35,7 @@ SELECT CAST(-99999999999999999999999999999999999999 AS NUMERIC(38,0))
 -- Section 2: Overflow by casting result into NUMERIC(38,0)
 -- ===========================================================================
 
-evaluate '2. DIV Fixed NUMERIC(38,0): overflow when cast back to fixed domain (error)';
+evaluate 'Case 2: DIV Fixed NUMERIC(38,0): overflow when cast back to fixed domain (error)';
 
 -- (MAX / 0.1) -> overflow when cast back to NUMERIC(38,0)
 -- The divisors are NUMERIC(38,1): NUMERIC(38,127) holds only values below 1e-89, so casting
@@ -55,7 +65,7 @@ AS NUMERIC(38,0));
 -- Section 3: Division by zero (NUMERIC(38,-84), NUMERIC(38,127))
 -- ===========================================================================
 
-evaluate '3. DIV Fixed NUMERIC(38,-84) and (38,127): division by zero (error)';
+evaluate 'Case 3: DIV Fixed NUMERIC(38,-84) and (38,127): division by zero (error)';
 
 -- 1 / 0  (38,-84) -> ERROR: Attempt to divide by zero
 SELECT CAST(1 AS NUMERIC(38,-84)) / CAST(0 AS NUMERIC(38,-84));
@@ -74,7 +84,7 @@ SELECT CAST(0.000000000000000000000000000000000000000000000000000000000000000000
 -- Section 4: Overflow by casting result into fixed domain
 -- ===========================================================================
 
-evaluate '4. DIV Fixed NUMERIC(38,-84) and (38,127): overflow when cast back to fixed domain (error)';
+evaluate 'Case 4: DIV Fixed NUMERIC(38,-84) and (38,127): overflow when cast back to fixed domain (error)';
 
 -- (38,-84) MAX / 0.5 = 2*MAX -> overflow when cast back to (38,-84)
 SELECT CAST(

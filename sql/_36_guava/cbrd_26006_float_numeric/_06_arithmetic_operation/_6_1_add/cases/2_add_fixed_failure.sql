@@ -1,10 +1,19 @@
-/* 2. ADD Fixed NUMERIC failure (overflow) */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  ADD Fixed NUMERIC failure (overflow)
+ *
+ *  Coverage:
+ *    Case 1:  ADD Fixed NUMERIC(38,0): overflow (MAX+1, MIN-1) (error)
+ *    Case 2:  ADD Fixed NUMERIC(38,-84): overflow (MAX+1, MIN-1, MAX+MAX) (error)
+ *    Case 3:  ADD Fixed NUMERIC(38,127): overflow (MAX_FRAC+1, MIN_FRAC-1, MAX_FRAC+MAX_FRAC) (error)
+ */
 
 -- ===========================================================================
 -- Section 1: NUMERIC(38,0)
 -- ===========================================================================
 
-evaluate '1. ADD Fixed NUMERIC(38,0): overflow (MAX+1, MIN-1) (error)';
+evaluate 'Case 1: ADD Fixed NUMERIC(38,0): overflow (MAX+1, MIN-1) (error)';
 
 -- MAX + 1 -> overflow
 SELECT CAST(
@@ -25,7 +34,7 @@ AS NUMERIC(38,0));
 -- Section 2: NUMERIC(38,-84)
 -- ===========================================================================
 
-evaluate '2. ADD Fixed NUMERIC(38,-84): overflow (MAX+1, MIN-1, MAX+MAX) (error)';
+evaluate 'Case 2: ADD Fixed NUMERIC(38,-84): overflow (MAX+1, MIN-1, MAX+MAX) (error)';
 
 -- MAX + (smallest unit at scale -84) -> overflow
 SELECT CAST(
@@ -60,7 +69,7 @@ AS NUMERIC(38,-84));
 -- Section 3: NUMERIC(38,127)
 -- ===========================================================================
 
-evaluate '3. ADD Fixed NUMERIC(38,127): overflow (MAX_FRAC+1, MIN_FRAC-1, MAX_FRAC+MAX_FRAC) (error)';
+evaluate 'Case 3: ADD Fixed NUMERIC(38,127): overflow (MAX_FRAC+1, MIN_FRAC-1, MAX_FRAC+MAX_FRAC) (error)';
 
 -- MAX_FRAC + (smallest unit at scale 127) -> overflow
 SELECT CAST(

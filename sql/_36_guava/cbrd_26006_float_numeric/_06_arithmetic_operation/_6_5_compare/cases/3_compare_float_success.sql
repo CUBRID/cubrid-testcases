@@ -1,4 +1,11 @@
-/* 3. COMPARE Float NUMERIC success */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  COMPARE Float NUMERIC success
+ *
+ *  Coverage:
+ *    Case 1:  COMPARE Float NUMERIC: NULL, boundary, and cross-scale comparisons
+ */
 
 -- Engine: CUBRID (Float NUMERIC)
 -- Policy:
@@ -23,7 +30,7 @@
 -- Section 1: NULL, boundary, and cross-scale comparisons
 -- ===========================================================================
 
-evaluate '1. COMPARE Float NUMERIC: NULL, boundary, and cross-scale comparisons';
+evaluate 'Case 1: COMPARE Float NUMERIC: NULL, boundary, and cross-scale comparisons';
 
 -- Expect: 1
 SELECT 99999999999999999999999999999999999999999 = 100000000000000000000000000000000000000000;

@@ -1,4 +1,19 @@
-/* 3. ALTER tests */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  ALTER tests
+ *
+ *  Coverage:
+ *    Case 1:  ALTER MODIFY: NUMERIC precision
+ *    Case 2:  ALTER MODIFY: Fixed NUMERIC -> Float NUMERIC (no explicit p/s)
+ *    Case 3:  ALTER ADD: Adding a new column FIRST inserts NULLs for existing rows.
+ *    Case 4:  ALTER CHANGE: VARCHAR -> NUMERIC
+ *    Case 5:  ALTER CHANGE: Float NUMERIC -> Fixed NUMERIC(p,s)
+ *    Case 6:  ALTER CHANGE: NUMERIC PRIMARY KEY - fails with NULLs, succeeds after DELETE
+ *    Case 7:  ALTER DROP: DROP NUMERIC COLUMN
+ *    Case 8:  MODIFY narrowing precision overflows existing data (error)
+ *    Case 9:  MODIFY Float -> Fixed rejects out-of-range existing data (error)
+ */
 
 -- ===========================================================================
 -- Section 1: sequential ALTER flow
@@ -11,37 +26,37 @@ SHOW CREATE TABLE t1;
 INSERT INTO t1 VALUES (1.1);
 SELECT * FROM t1;
 
-evaluate '1-1. ALTER MODIFY: NUMERIC precision';
+evaluate 'Case 1: ALTER MODIFY: NUMERIC precision';
 ALTER TABLE t1 MODIFY col1 NUMERIC(20);
 SHOW CREATE TABLE t1;
 INSERT INTO t1 VALUES (1.1);
 SELECT * FROM t1 ORDER BY 1;
 
-evaluate '1-2. ALTER MODIFY: Fixed NUMERIC -> Float NUMERIC (no explicit p/s)';
+evaluate 'Case 2: ALTER MODIFY: Fixed NUMERIC -> Float NUMERIC (no explicit p/s)';
 ALTER TABLE t1 MODIFY col1 NUMERIC;
 SHOW CREATE TABLE t1;
 INSERT INTO t1 VALUES (1.1);
 SELECT * FROM t1 ORDER BY 1;
 
-evaluate '1-3. ALTER ADD: Adding a new column FIRST inserts NULLs for existing rows.';
+evaluate 'Case 3: ALTER ADD: Adding a new column FIRST inserts NULLs for existing rows.';
 ALTER TABLE t1 ADD COLUMN name VARCHAR FIRST;
 SHOW CREATE TABLE t1;
 INSERT INTO t1 VALUES ('1', 1.1);
 SELECT * FROM t1 ORDER BY 1, 2;
 
-evaluate '1-4. ALTER CHANGE: VARCHAR -> NUMERIC';
+evaluate 'Case 4: ALTER CHANGE: VARCHAR -> NUMERIC';
 ALTER TABLE t1 CHANGE name col2 NUMERIC(20);
 SHOW CREATE TABLE t1;
 INSERT INTO t1 VALUES (1.1, 2.2);
 SELECT * FROM t1 ORDER BY 1, 2;
 
-evaluate '1-5. ALTER CHANGE: Float NUMERIC -> Fixed NUMERIC(p,s)';
+evaluate 'Case 5: ALTER CHANGE: Float NUMERIC -> Fixed NUMERIC(p,s)';
 ALTER TABLE t1 CHANGE col1 col3 NUMERIC(10,5);
 SHOW CREATE TABLE t1;
 INSERT INTO t1 VALUES (1.1, 2.2);
 SELECT * FROM t1 ORDER BY 1, 2;
 
-evaluate '1-6. ALTER CHANGE: NUMERIC PRIMARY KEY - fails with NULLs, succeeds after DELETE';
+evaluate 'Case 6: ALTER CHANGE: NUMERIC PRIMARY KEY - fails with NULLs, succeeds after DELETE';
 -- the non-NULL col2 values are all 1 (duplicates): replace them with two distinct keys, so
 -- that the NULL rows are the only reason for the first ALTER to fail
 DELETE FROM t1 WHERE col2 IS NOT NULL;
@@ -55,7 +70,7 @@ ALTER TABLE t1 CHANGE col2 col1 NUMERIC PRIMARY KEY;
 SHOW CREATE TABLE t1;
 SELECT * FROM t1 ORDER BY 1;
 
-evaluate '1-7. ALTER DROP: DROP NUMERIC COLUMN';
+evaluate 'Case 7: ALTER DROP: DROP NUMERIC COLUMN';
 ALTER TABLE t1 DROP COLUMN col3;
 SHOW CREATE TABLE t1;
 INSERT INTO t1 VALUES (0.00000000001);
@@ -66,7 +81,7 @@ DROP TABLE IF EXISTS t1;
 -- ===========================================================================
 -- Section 2: MODIFY narrowing validates existing data
 -- ===========================================================================
-evaluate '2-1. MODIFY narrowing precision overflows existing data (error)';
+evaluate 'Case 8: MODIFY narrowing precision overflows existing data (error)';
 DROP TABLE IF EXISTS t2;
 CREATE TABLE t2 (col1 NUMERIC(20));
 INSERT INTO t2 VALUES (123456);
@@ -77,7 +92,7 @@ SHOW CREATE TABLE t2;
 SELECT * FROM t2;
 DROP TABLE IF EXISTS t2;
 
-evaluate '2-2. MODIFY Float -> Fixed rejects out-of-range existing data (error)';
+evaluate 'Case 9: MODIFY Float -> Fixed rejects out-of-range existing data (error)';
 DROP TABLE IF EXISTS t2;
 CREATE TABLE t2 (col1 NUMERIC);
 INSERT INTO t2 VALUES (1234567890123456789012345678901234567890);

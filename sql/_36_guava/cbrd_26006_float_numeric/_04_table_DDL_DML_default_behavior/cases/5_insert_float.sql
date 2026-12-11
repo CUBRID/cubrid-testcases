@@ -1,9 +1,22 @@
-/* 5. INSERT Float NUMERIC */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  INSERT Float NUMERIC
+ *
+ *  Coverage:
+ *    Case 1:  INSERT basic Float NUMERIC values and equality check
+ *    Case 2:  Maximum negative scale range
+ *    Case 3:  Maximum positive scale range
+ *    Case 4:  Mixed integer + fractional literals
+ *    Case 5:  INSERT overflow beyond Float NUMERIC range (error)
+ *    Case 6:  INSERT NULL into Float NUMERIC
+ *    Case 7:  Scale-differing equal values collapse under DISTINCT and GROUP BY
+ */
 
 -- ===========================================================================
 -- Section 1: INSERT basic
 -- ===========================================================================
-evaluate '1. INSERT basic Float NUMERIC values and equality check';
+evaluate 'Case 1: INSERT basic Float NUMERIC values and equality check';
 DROP TABLE IF EXISTS t1;
 CREATE TABLE t1 (id INT, col1 NUMERIC);
 SHOW CREATE TABLE t1;
@@ -19,7 +32,7 @@ DROP TABLE IF EXISTS t1;
 -- ===========================================================================
 -- Section 2: Maximum negative scale range
 -- ===========================================================================
-evaluate '2. Maximum negative scale range';
+evaluate 'Case 2: Maximum negative scale range';
 CREATE TABLE t1 (col1 NUMERIC);
 SHOW CREATE TABLE t1;
 
@@ -40,7 +53,7 @@ DROP TABLE IF EXISTS t1;
 -- ===========================================================================
 -- Section 3: Maximum positive scale range
 -- ===========================================================================
-evaluate '3. Maximum positive scale range';
+evaluate 'Case 3: Maximum positive scale range';
 CREATE TABLE t1 (col1 NUMERIC);
 SHOW CREATE TABLE t1;
 
@@ -65,7 +78,7 @@ DROP TABLE IF EXISTS t1;
 -- ===========================================================================
 -- Section 4: Mixed integer + fractional literals
 -- ===========================================================================
-evaluate '4. Mixed integer + fractional literals';
+evaluate 'Case 4: Mixed integer + fractional literals';
 CREATE TABLE t1 (col1 NUMERIC);
 SHOW CREATE TABLE t1;
 
@@ -82,7 +95,7 @@ INSERT INTO t1 VALUES
 SELECT * FROM t1 ORDER BY col1;
 
 
-evaluate '4-1. INSERT overflow beyond Float NUMERIC range (error)';
+evaluate 'Case 5: INSERT overflow beyond Float NUMERIC range (error)';
 -- (41,-214)
 -- - Input length is 255 digits, so the 255th digit is truncated and the literal becomes 254 digits: (41,-213)
 -- - If precision exceeds 40 digits, rounding occurs at the 41st digit
@@ -98,7 +111,7 @@ DROP TABLE IF EXISTS t1;
 -- ===========================================================================
 -- Section 5: NULL insert
 -- ===========================================================================
-evaluate '5. INSERT NULL into Float NUMERIC';
+evaluate 'Case 6: INSERT NULL into Float NUMERIC';
 DROP TABLE IF EXISTS t1;
 CREATE TABLE t1 (col1 NUMERIC);
 INSERT INTO t1 VALUES (NULL), (1.5);
@@ -109,7 +122,7 @@ DROP TABLE IF EXISTS t1;
 -- ===========================================================================
 -- Section 6: DISTINCT and GROUP BY collapse equal values with different scales
 -- ===========================================================================
-evaluate '6. Scale-differing equal values collapse under DISTINCT and GROUP BY';
+evaluate 'Case 7: Scale-differing equal values collapse under DISTINCT and GROUP BY';
 DROP TABLE IF EXISTS t1;
 CREATE TABLE t1 (id INT, col1 NUMERIC);
 INSERT INTO t1 VALUES (1, 1), (2, 1.0), (3, 1.00), (4, 2.5), (5, 2.50);

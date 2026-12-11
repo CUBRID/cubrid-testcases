@@ -1,4 +1,11 @@
-/* 4. COMPARE Float NUMERIC failure (overflow) */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  COMPARE Float NUMERIC failure (overflow)
+ *
+ *  Coverage:
+ *    Case 1:  COMPARE Float NUMERIC: overflow during literal parsing (scale < -214) (error)
+ */
 
 -- Engine: CUBRID (Float NUMERIC)
 -- NOTE:
@@ -13,7 +20,7 @@
 -- Section 1: overflow during literal parsing (scale < -214)
 -- ===========================================================================
 
-evaluate '1. COMPARE Float NUMERIC: overflow during literal parsing (scale < -214) (error)';
+evaluate 'Case 1: COMPARE Float NUMERIC: overflow during literal parsing (scale < -214) (error)';
 
 -- 9s(40,-215) = 0
 SELECT 999999999999999999999999999999999999999900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 = 0;

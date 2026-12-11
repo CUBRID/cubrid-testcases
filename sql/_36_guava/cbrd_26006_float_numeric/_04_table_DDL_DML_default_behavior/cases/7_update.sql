@@ -1,5 +1,16 @@
-/* 7. UPDATE Float NUMERIC */
-evaluate '1. UPDATE Float NUMERIC column: equality with 1, 1.0, and long-scale literals';
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  UPDATE Float NUMERIC
+ *
+ *  Coverage:
+ *    Case 1:  UPDATE Float NUMERIC column: equality with 1, 1.0, and long-scale literals
+ *    Case 2:  UPDATE with an arithmetic expression produces a Float NUMERIC result
+ *    Case 3:  UPDATE to an out-of-range value fails and leaves the row unchanged (error)
+ *    Case 4:  UPDATE SET NULL and range-predicate WHERE
+ */
+
+evaluate 'Case 1: UPDATE Float NUMERIC column: equality with 1, 1.0, and long-scale literals';
 DROP TABLE IF EXISTS t1;
 CREATE TABLE t1 (col1 NUMERIC);
 SHOW CREATE TABLE t1;
@@ -47,7 +58,7 @@ DROP TABLE IF EXISTS t1;
 -- ===========================================================================
 -- Section 2: UPDATE with an arithmetic expression
 -- ===========================================================================
-evaluate '2. UPDATE with an arithmetic expression produces a Float NUMERIC result';
+evaluate 'Case 2: UPDATE with an arithmetic expression produces a Float NUMERIC result';
 DROP TABLE IF EXISTS t1;
 CREATE TABLE t1 (col1 NUMERIC);
 INSERT INTO t1 VALUES (1), (2), (10);
@@ -59,7 +70,7 @@ DROP TABLE IF EXISTS t1;
 -- ===========================================================================
 -- Section 3: UPDATE to an out-of-range value
 -- ===========================================================================
-evaluate '3. UPDATE to an out-of-range value fails and leaves the row unchanged (error)';
+evaluate 'Case 3: UPDATE to an out-of-range value fails and leaves the row unchanged (error)';
 DROP TABLE IF EXISTS t1;
 CREATE TABLE t1 (col1 NUMERIC);
 INSERT INTO t1 VALUES (5);
@@ -72,7 +83,7 @@ DROP TABLE IF EXISTS t1;
 -- ===========================================================================
 -- Section 4: UPDATE SET NULL and range-predicate WHERE
 -- ===========================================================================
-evaluate '4. UPDATE SET NULL and range-predicate WHERE';
+evaluate 'Case 4: UPDATE SET NULL and range-predicate WHERE';
 DROP TABLE IF EXISTS t1;
 CREATE TABLE t1 (col1 NUMERIC);
 INSERT INTO t1 VALUES (1), (50), (100), (1000);

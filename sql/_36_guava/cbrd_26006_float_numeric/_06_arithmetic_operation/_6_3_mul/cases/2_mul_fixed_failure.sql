@@ -1,10 +1,19 @@
-/* 2. MUL Fixed NUMERIC failure (overflow) */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  MUL Fixed NUMERIC failure (overflow)
+ *
+ *  Coverage:
+ *    Case 1:  MUL Fixed NUMERIC(38,0): overflow (MAX*2, MIN*2, MAX*10, MIN*10) (error)
+ *    Case 2:  MUL Fixed NUMERIC(38,-84): overflow (MAX*2, MAX*2e37) (error)
+ *    Case 3:  MUL Fixed NUMERIC(38,127): overflow (MAX_FRAC*2, MIN_FRAC*2) (error)
+ */
 
 -- ===========================================================================
 -- Section 1: NUMERIC(38,0)
 -- ===========================================================================
 
-evaluate '1. MUL Fixed NUMERIC(38,0): overflow (MAX*2, MIN*2, MAX*10, MIN*10) (error)';
+evaluate 'Case 1: MUL Fixed NUMERIC(38,0): overflow (MAX*2, MIN*2, MAX*10, MIN*10) (error)';
 
 -- MAX * 2 -> overflow 
 SELECT CAST(
@@ -39,7 +48,7 @@ AS NUMERIC(38,0));
 -- Section 2: NUMERIC(38,-84)
 -- ===========================================================================
 
-evaluate '2. MUL Fixed NUMERIC(38,-84): overflow (MAX*2, MAX*2e37) (error)';
+evaluate 'Case 2: MUL Fixed NUMERIC(38,-84): overflow (MAX*2, MAX*2e37) (error)';
 
 -- MAX * 2 -> overflow
 -- Cast to NUMERIC(38,0) since NUMERIC(38,-84) would round 2 down to 0
@@ -57,7 +66,7 @@ SELECT CAST(CAST(999999999999999999999999999999999999990000000000000000000000000
 -- Section 3: NUMERIC(38,127)
 -- ===========================================================================
 
-evaluate '3. MUL Fixed NUMERIC(38,127): overflow (MAX_FRAC*2, MIN_FRAC*2) (error)';
+evaluate 'Case 3: MUL Fixed NUMERIC(38,127): overflow (MAX_FRAC*2, MIN_FRAC*2) (error)';
 
 -- MAX_FRAC * 2 -> overflow
 -- 2 is cast to NUMERIC(38,0): NUMERIC(38,127) cannot hold 2, so that cast would fail first

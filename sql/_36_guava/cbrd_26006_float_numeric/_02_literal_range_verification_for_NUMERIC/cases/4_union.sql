@@ -1,9 +1,28 @@
-/* 4. Verify UNION / UNION ALL behavior */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  Verify UNION / UNION ALL behavior
+ *
+ *  Coverage:
+ *    Case 1:  Simple UNION vs UNION ALL (dedup)
+ *    Case 2:  Simple UNION vs UNION ALL (all)
+ *    Case 3:  UNION between 254-digit integer literal and 252-digit fractional literal
+ *    Case 4:  UNION whose first branch has a 255-digit integer literal (error)
+ *    Case 5:  UNION between 255-digit fractional literal and 19-digit integer literal
+ *    Case 6:  dedup collapses trailing-zero-only differences
+ *    Case 7:  dedup collapses values equal after 40-significant-digit rounding
+ *    Case 8:  UNION sorts negative, tiny, and huge magnitudes in order
+ *    Case 9:  UNION with NULL, duplicate NULLs are dedup and NULL sorts first
+ *    Case 10:  UNION ALL keeps duplicate NULLs
+ *    Case 11:  INTERSECT matches equal values written differently
+ *    Case 12:  DIFFERENCE removes equal values written differently
+ *    Case 13:  prepare statement with union
+ */
 
 -- ===========================================================================
 -- Section 1: Simple UNION vs UNION ALL
 -- ===========================================================================
-evaluate '1-1. Simple UNION vs UNION ALL (dedup)';
+evaluate 'Case 1: Simple UNION vs UNION ALL (dedup)';
 -- UNION removes duplicates. Which of the equal 2222 and 2222.0 is kept depends on the sort,
 -- so the kept value is printed through a fixed scale
 SELECT CAST(a AS NUMERIC(10,1)) AS a FROM (
@@ -14,7 +33,7 @@ UNION
 SELECT 222.2 AS a
 ) u ORDER BY 1;
 
-evaluate '1-2. Simple UNION vs UNION ALL (all)';
+evaluate 'Case 2: Simple UNION vs UNION ALL (all)';
 -- UNION ALL returns all rows as-is
 SELECT 2222 AS b, 1 AS seq
 UNION ALL
@@ -26,7 +45,7 @@ ORDER BY seq;
 -- ===========================================================================
 -- Section 2: UNION with large magnitude literals
 -- ===========================================================================
-evaluate '2-1. UNION between 254-digit integer literal and 252-digit fractional literal';
+evaluate 'Case 3: UNION between 254-digit integer literal and 252-digit fractional literal';
 SELECT
   10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 AS c
 UNION
@@ -34,7 +53,7 @@ SELECT
   0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 AS c
 ORDER BY 1;
 
-evaluate '2-2. UNION whose first branch has a 255-digit integer literal (error)';
+evaluate 'Case 4: UNION whose first branch has a 255-digit integer literal (error)';
 -- Expect error: the 255-digit integer literal exceeds the Float NUMERIC range, so the
 -- statement fails at the literal, before the UNION with the 19-digit integer is typed
 SELECT
@@ -42,7 +61,7 @@ SELECT
 UNION
 SELECT 1000000000000000000 AS d;
 
-evaluate '2-3. UNION between 255-digit fractional literal and 19-digit integer literal';
+evaluate 'Case 5: UNION between 255-digit fractional literal and 19-digit integer literal';
 -- Fractional literal is truncated at display limit, so UNION succeeds unlike 2-2
 SELECT
   (0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001) AS e
@@ -53,7 +72,7 @@ ORDER BY 1;
 -- ===========================================================================
 -- Section 3: dedup equivalence across Float NUMERIC representations
 -- ===========================================================================
-evaluate '3-1. dedup collapses trailing-zero-only differences';
+evaluate 'Case 6: dedup collapses trailing-zero-only differences';
 -- 1.5, 1.50, 1.500 are the same Float NUMERIC value; the kept one is printed through a fixed scale
 SELECT CAST(a AS NUMERIC(10,3)) AS a FROM (
 SELECT 1.5 AS a
@@ -63,7 +82,7 @@ UNION
 SELECT 1.500 AS a
 ) u;
 
-evaluate '3-2. dedup collapses values equal after 40-significant-digit rounding';
+evaluate 'Case 7: dedup collapses values equal after 40-significant-digit rounding';
 -- both operands have 41 significant digits and round to the same 40-digit value
 SELECT 1.0000000000000000000000000000000000000001 AS a
 UNION
@@ -72,7 +91,7 @@ SELECT 1.0000000000000000000000000000000000000002 AS a;
 -- ===========================================================================
 -- Section 4: sorting across the full signed Float NUMERIC range
 -- ===========================================================================
-evaluate '4. UNION sorts negative, tiny, and huge magnitudes in order';
+evaluate 'Case 8: UNION sorts negative, tiny, and huge magnitudes in order';
 SELECT -1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 AS a
 UNION
 SELECT 0 AS a
@@ -85,7 +104,7 @@ ORDER BY 1;
 -- ===========================================================================
 -- Section 5: NULL handling in UNION
 -- ===========================================================================
-evaluate '5-1. UNION with NULL, duplicate NULLs are dedup and NULL sorts first';
+evaluate 'Case 9: UNION with NULL, duplicate NULLs are dedup and NULL sorts first';
 SELECT 99999999999999999999999999999999999999 AS a
 UNION
 SELECT NULL AS a
@@ -93,7 +112,7 @@ UNION
 SELECT NULL AS a
 ORDER BY 1;
 
-evaluate '5-2. UNION ALL keeps duplicate NULLs';
+evaluate 'Case 10: UNION ALL keeps duplicate NULLs';
 SELECT 99999999999999999999999999999999999999 AS a, 1 AS seq
 UNION ALL
 SELECT NULL AS a, 2 AS seq
@@ -104,7 +123,7 @@ ORDER BY seq;
 -- ===========================================================================
 -- Section 6: INTERSECT and DIFFERENCE with Float NUMERIC
 -- ===========================================================================
-evaluate '6-1. INTERSECT matches equal values written differently';
+evaluate 'Case 11: INTERSECT matches equal values written differently';
 -- 2222 and 2222.0 are equal, so the intersection keeps one row of that value, printed through a
 -- fixed scale because either form can be kept
 SELECT CAST(a AS NUMERIC(10,1)) AS a FROM (
@@ -113,7 +132,7 @@ INTERSECT
 SELECT 2222.0 AS a
 ) u;
 
-evaluate '6-2. DIFFERENCE removes equal values written differently';
+evaluate 'Case 12: DIFFERENCE removes equal values written differently';
 -- 2222.0 removes 2222 from the left side, leaving 222.2
 (SELECT 2222 AS a UNION ALL SELECT 222.2 AS a)
 DIFFERENCE
@@ -122,7 +141,7 @@ SELECT 2222.0 AS a;
 -- ===========================================================================
 -- Section 7: PREPARE with UNION
 -- ===========================================================================
-evaluate '7. prepare statement with union';
+evaluate 'Case 13: prepare statement with union';
 PREPARE st FROM 'SELECT ? as f UNION SELECT ? as f ORDER BY 1';
 EXECUTE st USING 1234567890, 1234567891;
 
@@ -130,3 +149,5 @@ EXECUTE st USING 1234567890, 1234567891;
 EXECUTE st USING
   99999999999999999999999999999999999999,
   0.99999999999999999999999999999999999999;
+
+DEALLOCATE PREPARE st;

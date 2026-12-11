@@ -1,4 +1,13 @@
-/* 4. DIV Float NUMERIC failure (overflow / div-by-zero) */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  DIV Float NUMERIC failure (overflow / div-by-zero)
+ *
+ *  Coverage:
+ *    Case 1:  DIV Float NUMERIC: overflow, large value divided by a small divisor (quotient scale < -214) (error)
+ *    Case 2:  DIV Float NUMERIC: overflow, 9s(40,-213) divided by an extremely tiny divisor (error)
+ *    Case 3:  DIV Float NUMERIC: division by zero (error)
+ */
 
 -- Engine: CUBRID (Float NUMERIC)
 -- Policy:
@@ -14,7 +23,7 @@
 -- Section 1: large value / small divisor (quotient scale < -214)
 -- ===========================================================================
 
-evaluate '1. DIV Float NUMERIC: overflow, large value divided by a small divisor (quotient scale < -214) (error)';
+evaluate 'Case 1: DIV Float NUMERIC: overflow, large value divided by a small divisor (quotient scale < -214) (error)';
 -- 9s(1,-214) / 1e-40
 SELECT 90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 / 0.0000000000000000000000000000000000000001;
 -- 9s(40,-214) / 0.1
@@ -34,7 +43,7 @@ SELECT 9999999999999999999999999999999999999999000000000000000000000000000000000
 -- Section 2: 9s(40,-213) / extremely tiny divisor
 -- ===========================================================================
 
-evaluate '2. DIV Float NUMERIC: overflow, 9s(40,-213) divided by an extremely tiny divisor (error)';
+evaluate 'Case 2: DIV Float NUMERIC: overflow, 9s(40,-213) divided by an extremely tiny divisor (error)';
 -- 9s(40,-213) / 1e-100
 SELECT 9999999999999999999999999999999999999999000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 / 0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001;
 -- 9s(40,-213) / 1e-180
@@ -54,7 +63,7 @@ SELECT 9999999999999999999999999999999999999999000000000000000000000000000000000
 -- Section 3: division by zero
 -- ===========================================================================
 
-evaluate '3. DIV Float NUMERIC: division by zero (error)';
+evaluate 'Case 3: DIV Float NUMERIC: division by zero (error)';
 -- 1 / 0
 SELECT 1 / 0;
 

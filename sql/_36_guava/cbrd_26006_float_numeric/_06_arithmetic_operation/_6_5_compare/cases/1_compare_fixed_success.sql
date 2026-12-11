@@ -1,10 +1,20 @@
-/* 1. COMPARE Fixed NUMERIC success */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  COMPARE Fixed NUMERIC success
+ *
+ *  Coverage:
+ *    Case 1:  COMPARE Fixed NUMERIC(38,0): boundary comparisons
+ *    Case 2:  COMPARE Fixed NUMERIC(38,-84): negative scale boundary
+ *    Case 3:  COMPARE Fixed NUMERIC(38,127): positive scale boundary
+ *    Case 4:  COMPARE Fixed NUMERIC: NULL comparison semantics
+ */
 
 -- ===========================================================================
 -- Section 1: NUMERIC(38,0)
 -- ===========================================================================
 
-evaluate '1. COMPARE Fixed NUMERIC(38,0): boundary comparisons';
+evaluate 'Case 1: COMPARE Fixed NUMERIC(38,0): boundary comparisons';
 DROP TABLE IF EXISTS t_cmp_succ;
 DROP TABLE IF EXISTS t_cmp_null_succ;
 CREATE TABLE t_cmp_succ (
@@ -36,7 +46,7 @@ SELECT 3,
 -- Section 2: NUMERIC(38,-84)
 -- ===========================================================================
 
-evaluate '2. COMPARE Fixed NUMERIC(38,-84): negative scale boundary';
+evaluate 'Case 2: COMPARE Fixed NUMERIC(38,-84): negative scale boundary';
 
 -- MAX > 0 => TRUE
 INSERT INTO t_cmp_succ
@@ -63,7 +73,7 @@ SELECT 5,
 -- Section 3: NUMERIC(38,127)
 -- ===========================================================================
 
-evaluate '3. COMPARE Fixed NUMERIC(38,127): positive scale boundary';
+evaluate 'Case 3: COMPARE Fixed NUMERIC(38,127): positive scale boundary';
 
 -- MAX_FRAC > 0 => TRUE
 INSERT INTO t_cmp_succ
@@ -105,7 +115,7 @@ ORDER BY id;
 -- Section 4: NULL comparison semantics (minimal)
 -- ===========================================================================
 
-evaluate '4. COMPARE Fixed NUMERIC: NULL comparison semantics';
+evaluate 'Case 4: COMPARE Fixed NUMERIC: NULL comparison semantics';
 
 CREATE TABLE t_cmp_null_succ (
   id INT,
