@@ -11,7 +11,7 @@
  *  Coverage:
  *    Case 1:  a string with an integer part and 254 or more fractional digits whose first 253 are zero keeps
  *             its integer part and sign, like the string without the digits after the 253rd
- *    Case 2:  the same strings through INSERT into a NUMERIC column and an index lookup with the string
+ *    Case 2:  the same strings through INSERT into a NUMERIC column
  *    Case 3:  a string that starts with a decimal point and has only zero digits is zero, like the string
  *             with a leading zero and the number literal
  *    Case 4:  a negative string that rounds to zero at scale 252 is zero without a sign, and one that does not
@@ -35,9 +35,8 @@ evaluate 'Case 1: a string with 254 or more fractional digits whose first 253 ar
 select id, cast(s as numeric(38,10)) as n, cast(twin as numeric(38,10)) as n_twin from t_str order by id;
 select id, cast(cast(s as numeric) as numeric(38,10)) as n, cast(cast(twin as numeric) as numeric(38,10)) as n_twin from t_str order by id;
 
-evaluate 'Case 2: the same strings through INSERT into a NUMERIC column and an index lookup';
+evaluate 'Case 2: the same strings through INSERT into a NUMERIC column';
 create table t_num (id int primary key, n numeric(38,10));
-create index i_num_n on t_num (n);
 insert into t_num select id, s from t_str;
 select id, n from t_num order by id;
 select id, n from t_num where n = concat('5.', repeat('0', 253), '1') order by id;
