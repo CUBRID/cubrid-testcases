@@ -3,9 +3,9 @@
  *  on every class the view reads, and per column for UPDATE
  *
  *  u28759_own has only SELECT on dba.t28759_pt and owns the views. u28759_run has every privilege
- *  on those views. A DML through a view needs the privilege of the view owner on each class the view
- *  reads, also through a nested view, a derived table or a CTE, and an UPDATE of a join view needs it
- *  only on the classes of the assigned columns.
+ *  on those views, except v28759_ro on which it has only SELECT. A DML through a view needs the
+ *  privilege of the view owner on each class the view reads, also through a nested view, a derived
+ *  table or a CTE, and an UPDATE of a join view needs it only on the classes of the assigned columns.
  *
  *  Coverage:
  *    Case 1:  a view over the table refuses UPDATE as before
@@ -20,13 +20,16 @@
  *    Case 10: an SP in a trigger is refused UPDATE that its owner lost, after another trigger
  *             made the view cache with authorization off in the same transaction, and the same SP
  *             updates the view again once UPDATE is granted back
+ *    Case 11: a nested view over the join view allows UPDATE of a column of the owner table and
+ *             refuses UPDATE of a column of the table the owner can only read
+ *    Case 12: a multi-table UPDATE that only reads a view needs no UPDATE on the view
  */
 
 --+ holdcas on;
 call login('dba', '') on class db_user;
 
 drop view if exists t28759_vf, t28759_vin;
-drop table if exists t28759_pt, t28759_ins, t28759_m;
+drop table if exists t28759_pt, t28759_ins, t28759_m, t28759_up;
 
 create user u28759_own;
 create user u28759_run;
@@ -46,6 +49,9 @@ insert into t28759_m values (1, 5, 5), (2, 5, 5);
 create view t28759_vin as select id, hits, h2 from t28759_m;
 create view t28759_vf as select id, hits, h2 from t28759_vin where id = 2;
 grant select, update on t28759_vf to u28759_run;
+create table t28759_up (id int primary key, n int) dont_reuse_oid;
+insert into t28759_up values (1, 0), (2, 0), (3, 0);
+grant select, update on t28759_up to u28759_run;
 
 call login('u28759_own', '') on class db_user;
 create table t28759_own (id int primary key, memo varchar(10)) dont_reuse_oid;
@@ -57,6 +63,8 @@ create view v28759_cte as with c as (select id, hits from dba.t28759_pt) select 
 create view v28759_join as select a.id, a.memo, b.hits from t28759_own a, dba.t28759_pt b where a.id = b.id;
 create view v28759_join_r as select a.id, a.memo, b.hits from dba.t28759_pt b, t28759_own a where a.id = b.id;
 create view v28759_ins as select id, v from dba.t28759_ins;
+create view v28759_join_n as select id, memo, hits from v28759_join;
+create view v28759_ro as select id, hits from dba.t28759_pt;
 grant all on v28759_one to u28759_run;
 grant all on v28759_nest to u28759_run;
 grant all on v28759_der to u28759_run;
@@ -64,6 +72,8 @@ grant all on v28759_cte to u28759_run;
 grant all on v28759_join to u28759_run;
 grant all on v28759_join_r to u28759_run;
 grant all on v28759_ins to u28759_run;
+grant all on v28759_join_n to u28759_run;
+grant select on v28759_ro to u28759_run;
 grant select on t28759_own to u28759_run;
 create table t28759_tt (id int primary key, y int) dont_reuse_oid;
 insert into t28759_tt values (1, 70);
@@ -142,20 +152,30 @@ rollback;
 autocommit on;
 
 call login('u28759_run', '') on class db_user;
+evaluate 'Case 11: a nested view over the join view allows UPDATE of a column of the owner table and refuses UPDATE of a column of the table the owner can only read';
+update u28759_own.v28759_join_n set memo = 'n' where id = 1;
+update u28759_own.v28759_join_n set hits = 100 where id = 1;
+select id, hits from dba.t28759_pt order by id;
+select id, memo from u28759_own.t28759_own order by id;
+
+evaluate 'Case 12: a multi-table UPDATE that only reads a view needs no UPDATE on the view';
+update dba.t28759_up u, u28759_own.v28759_ro v set u.n = v.hits where u.id = v.id;
+select id, n from dba.t28759_up order by id;
+
 drop trigger tr28759_a;
 drop trigger tr28759_b;
 drop procedure p28759_dyn;
 drop table t28759_a, t28759_b;
 
 call login('u28759_own', '') on class db_user;
-drop view v28759_nest, v28759_one, v28759_der, v28759_cte, v28759_join, v28759_join_r, v28759_ins, v28759_tt;
+drop view v28759_nest, v28759_one, v28759_der, v28759_cte, v28759_join_n, v28759_join, v28759_join_r, v28759_ins, v28759_tt, v28759_ro;
 drop table t28759_own, t28759_tt;
 
 call login('dba', '') on class db_user;
 evaluate 'Case 7: the table under the inner view is unchanged';
 select id, hits, h2 from t28759_m order by id;
 drop view t28759_vf, t28759_vin;
-drop table t28759_pt, t28759_ins, t28759_m;
+drop table t28759_pt, t28759_ins, t28759_m, t28759_up;
 drop user u28759_own;
 drop user u28759_run;
 --+ holdcas off;
