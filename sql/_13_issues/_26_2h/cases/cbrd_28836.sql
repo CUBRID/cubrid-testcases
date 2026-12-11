@@ -5,8 +5,9 @@
  *  A range comparison casts the VARCHAR expression to the CHAR of the column, so trailing spaces are ignored, as
  *  an index range scan on the column compares its keys. The equality and the inequality kept the VARCHAR, where
  *  trailing spaces count, so for a CHAR(4) value and TRIM of it the operators lt, eq and gt were all false. The
- *  equality now casts the expression as the range comparison does. The cases check the six operators for each form
- *  of VARCHAR expression, with and without an index, next to a CHAR literal, which already followed that rule.
+ *  equality now casts the expression as the range comparison does, and so does a VARCHAR bind value. The cases
+ *  check the six operators for each form of VARCHAR expression, with and without an index, next to a CHAR
+ *  literal, which already followed that rule.
  *
  *  Coverage:
  *    Case 1: the six operators against TRIM of the column, in the select list
@@ -15,6 +16,7 @@
  *    Case 4: the same on an indexed CHAR column, through the index
  *    Case 5: a CHAR literal, unchanged
  *    Case 6: a VARCHAR column compared with a CHAR column, unchanged
+ *    Case 7: a VARCHAR bind value in an equality and a range comparison, and through the index
  */
 drop table if exists t_28836, t_28836_i;
 
@@ -54,5 +56,19 @@ select id from t_28836 where c1 > 'ab' order by id;
 
 evaluate 'Case 6: a VARCHAR column compared with a CHAR column, unchanged';
 select id, if (c1 = v1, 1, 0) eq, if (c1 > v1, 1, 0) gt from t_28836 order by id;
+
+evaluate 'Case 7: a VARCHAR bind value in an equality and a range comparison, and through the index';
+$varchar, $ab
+select id from t_28836 where c1 = ? order by id;
+$varchar, $ab
+select id from t_28836 where c1 <> ? order by id;
+$varchar, $ab
+select id from t_28836 where c1 <=> ? order by id;
+$varchar, $ab
+select id from t_28836 where c1 >= ? order by id;
+$varchar, $ab
+select id from t_28836 where c1 > ? order by id;
+$varchar, $ab
+select id from t_28836_i where c1 = ? using index i_t_28836_i order by id;
 
 drop table t_28836, t_28836_i;
