@@ -654,18 +654,18 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (a)
 
-  rewritten query: (select benchmark(?,  md?('x'))), a.l_suppkey from [dba.t_?_li] a group by a.l_suppkey)
+  rewritten query: (select (benchmark(?,  md?('x'))), a.l_suppkey from [dba.t_?_li] a group by a.l_suppkey)
 
   SORT (group by)
     TABLE SCAN (b)
 
-  rewritten query: (select benchmark(?,  md?('x'))), b.l_suppkey from [dba.t_?_li] b group by b.l_suppkey)
+  rewritten query: (select (benchmark(?,  md?('x'))), b.l_suppkey from [dba.t_?_li] b group by b.l_suppkey)
 
   NESTED LOOPS (inner join)
     TABLE SCAN (a)
     TABLE SCAN (b)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), count(a.m), count(b.m) from (select benchmark(?,  md?('x'))), a.l_suppkey from [dba.t_?_li] a group by a.l_suppkey) a (m, k), (select benchmark(?,  md?('x'))), b.l_suppkey from [dba.t_?_li] b group by b.l_suppkey) b (m, k) where a.k=b.k
+  rewritten query: select /*+ PARALLEL(?) */ count(*), count(a.m), count(b.m) from (select (benchmark(?,  md?('x'))), a.l_suppkey from [dba.t_?_li] a group by a.l_suppkey) a (m, k), (select (benchmark(?,  md?('x'))), b.l_suppkey from [dba.t_?_li] b group by b.l_suppkey) b (m, k) where a.k=b.k
 
 
 Trace Statistics:
