@@ -1,0 +1,551 @@
+===================================================
+0
+===================================================
+0
+===================================================
+6000
+===================================================
+0
+===================================================
+0
+===================================================
+12000
+===================================================
+0
+===================================================
+0
+===================================================
+500
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: inner hash join in a correlated derived table - the outer scan runs in parallel     
+
+===================================================
+count(*)    sum(d.v)    
+1200     5580600     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH */ a.v from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v=a.g+?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v) from [dba.t_drv] o, (select /*+ USE_HASH */ a.v from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v=a.g+?) d (v) where (o.k<= ?:? ) using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+count(*)    sum(d.v)    
+1200     5580600     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH */ a.v from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v=a.g+?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.v) from [dba.t_drv] o, (select /*+ USE_HASH */ a.v from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v=a.g+?) d (v) where (o.k<= ?:? ) using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+              SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 2: left outer hash join with null-padded rows in a correlated derived table - parallel     
+
+===================================================
+count(*)    sum(d.v)    count(d.bv)    sum(d.bv)    
+1200     5580600     600     299700     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (left outer join)
+    INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH */ a.v, b.v from [dba.t_ia] a left outer join [dba.t_tb] b on b.v=a.g+? where a.k?=o.k)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), count(d.bv), sum(d.bv) from [dba.t_drv] o, (select /*+ USE_HASH */ a.v, b.v from [dba.t_ia] a left outer join [dba.t_tb] b on b.v=a.g+? where a.k?=o.k) d (v, bv) where (o.k<= ?:? ) using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum(d.v)    count(d.bv)    sum(d.bv)    
+1200     5580600     600     299700     
+
+===================================================
+    
+Case 3: two hash joins in a correlated derived table - parallel     
+
+===================================================
+count(*)    sum(d.v)    
+1200     5580600     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, covered: true)
+      TABLE SCAN (b)
+    TABLE SCAN (c)
+
+  rewritten query: (select /*+ USE_HASH */ a.v from [dba.t_ia] a, [dba.t_tb] b, [dba.t_tb] c where a.k?=o.k and b.v=a.g+? and c.v=b.v+?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v) from [dba.t_drv] o, (select /*+ USE_HASH */ a.v from [dba.t_ia] a, [dba.t_tb] b, [dba.t_tb] c where a.k?=o.k and b.v=a.g+? and c.v=b.v+?) d (v) where (o.k<= ?:? ) using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+            SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+count(*)    sum(d.v)    
+1200     5580600     
+
+===================================================
+    
+Case 4: hash join with GROUP BY and ORDER BY in a correlated derived table - parallel     
+
+===================================================
+count(*)    sum(d.c)    sum(d.sv)    
+300     1200     5580600     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, covered: true)
+        TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH */ count(*), sum(a.v), b.k from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v=a.g+? group by b.k order by ?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.c), sum(d.sv) from [dba.t_drv] o, (select /*+ USE_HASH */ count(*), sum(a.v), b.k from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v=a.g+? group by b.k order by ?) d (c, sv, bk) where (o.k<= ?:? ) using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum(d.c)    sum(d.sv)    
+300     1200     5580600     
+
+===================================================
+    
+Case 5: hash join whose build spills in a correlated derived table - parallel     
+
+===================================================
+0
+===================================================
+count(*)    sum(d.v)    sum( char_length(d.s))    
+3088     23012464     617600     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (a.i_ia_k?) (key range: (a.k?>=o.k+?), covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH */ a.v, b.s from [dba.t_ia] a, [dba.t_tb] b where (a.k?>=o.k+?) and b.v=a.g+?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), sum( char_length(d.s)) from [dba.t_drv] o, (select /*+ USE_HASH */ a.v, b.s from [dba.t_ia] a, [dba.t_tb] b where (a.k?>=o.k+?) and b.v=a.g+?) d (v, s) where (o.k<= ?:? ) using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+count(*)    sum(d.v)    sum( char_length(d.s))    
+3088     23012464     617600     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (a.i_ia_k?) (key range: (a.k?>=o.k+?), covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH */ a.v, b.s from [dba.t_ia] a, [dba.t_tb] b where (a.k?>=o.k+?) and b.v=a.g+?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.v), sum( char_length(d.s)) from [dba.t_drv] o, (select /*+ USE_HASH */ a.v, b.s from [dba.t_ia] a, [dba.t_tb] b where (a.k?>=o.k+?) and b.v=a.g+?) d (v, s) where (o.k<= ?:? ) using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+               (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+              SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+    
+Case 6: hash join in a derived table of a correlated subquery in WHERE - parallel     
+
+===================================================
+count(*)    sum(o.k)    
+300     45150     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, key filter: (a.k?<= ?:? ), covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH NO_MERGE */ a.v, a.k? from [dba.t_ia] a, [dba.t_tb] b where b.v=a.g+? and (a.k?<= ?:? ) and a.k?=o.k)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select count(*) from (select /*+ USE_HASH NO_MERGE */ a.v, a.k? from [dba.t_ia] a, [dba.t_tb] b where b.v=a.g+? and (a.k?<= ?:? ) and a.k?=o.k) x (v, k?))
+
+  INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(o.k) from [dba.t_drv] o where (o.k<= ?:? ) and (select count(*) from (select /*+ USE_HASH NO_MERGE */ a.v, a.k? from [dba.t_ia] a, [dba.t_tb] b where b.v=a.g+? and (a.k?<= ?:? ) and a.k?=o.k) x (v, k?))>? using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+              SUBQUERY (uncorrelated)
+                HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                  SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+count(*)    sum(o.k)    
+300     45150     
+
+===================================================
+    
+Case 7: hash join in an uncorrelated derived table inside a correlated derived table - parallel     
+
+===================================================
+count(*)    sum(d.c)    
+300     1200     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, key filter: (a.k?<= ?:? ), covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH NO_MERGE */ a.v, a.k? from [dba.t_ia] a, [dba.t_tb] b where b.v=a.g+? and (a.k?<= ?:? ) and a.k?=o.k)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select count(*) from (select /*+ USE_HASH NO_MERGE */ a.v, a.k? from [dba.t_ia] a, [dba.t_tb] b where b.v=a.g+? and (a.k?<= ?:? ) and a.k?=o.k) x (v, k?))
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.c) from [dba.t_drv] o, (select count(*) from (select /*+ USE_HASH NO_MERGE */ a.v, a.k? from [dba.t_ia] a, [dba.t_tb] b where b.v=a.g+? and (a.k?<= ?:? ) and a.k?=o.k) x (v, k?)) d (c) where (o.k<= ?:? ) using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+              SUBQUERY (uncorrelated)
+                HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                  SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+count(*)    sum(d.c)    
+300     1200     
+
+===================================================
+    
+Case 8: session variable in the probe key of the hash join - the outer scan stays serial     
+
+===================================================
+count(*)    sum(d.v)    
+1200     5580600     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH */ a.v from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v+(@x := ?)=a.g+?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_drv_ks) (key range: (o.k<=?), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v) from [dba.t_drv] o, (select /*+ USE_HASH */ a.v from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v+(@x := ?)=a.g+?) d (v) where (o.k<=?) using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+count(*)    sum(d.v)    
+1200     5580600     
+
+===================================================
+0
+===================================================
+    
+Case 9: stored function in the ON condition of a left outer hash join - serial     
+
+===================================================
+count(*)    sum(d.v)    count(d.bv)    sum(d.bv)    
+1200     5580600     300     150000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (left outer join)
+    INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH */ a.v, b.v from [dba.t_ia] a left outer join [dba.t_tb] b on [dba.f_ident](b.k)<a.g+? and b.v=a.g+? where a.k?=o.k)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_drv_ks) (key range: (o.k<=?), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), count(d.bv), sum(d.bv) from [dba.t_drv] o, (select /*+ USE_HASH */ a.v, b.v from [dba.t_ia] a left outer join [dba.t_tb] b on [dba.f_ident](b.k)<a.g+? and b.v=a.g+? where a.k?=o.k) d (v, bv) where (o.k<=?) using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+        SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum(d.v)    count(d.bv)    sum(d.bv)    
+1200     5580600     300     150000     
+
+===================================================
+    
+Case 10: stored function in the build key of the hash join - serial     
+
+===================================================
+count(*)    sum(d.v)    
+1200     5580600     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_HASH */ a.v from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v=[dba.f_ident](a.g)+?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_drv_ks) (key range: (o.k<=?), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v) from [dba.t_drv] o, (select /*+ USE_HASH */ a.v from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v=[dba.f_ident](a.g)+?) d (v) where (o.k<=?) using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+        SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+              SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+count(*)    sum(d.v)    
+1200     5580600     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
