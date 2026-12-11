@@ -15,6 +15,7 @@ CREATE TABLE t_sub_succ_38_0 (
   a  NUMERIC(38,0),
   b  NUMERIC(38,0),
   -- expected is Float NUMERIC: the operation promotes to Float and may exceed 38 digits
+  expected NUMERIC
 );
 
 -- MAX - 1 = MAX-1

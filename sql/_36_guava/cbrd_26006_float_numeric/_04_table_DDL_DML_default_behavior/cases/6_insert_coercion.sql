@@ -164,10 +164,8 @@ DROP TABLE IF EXISTS t2;
 -- Section 4: High-precision Float NUMERIC coerced into DOUBLE and VARCHAR
 -- ===========================================================================
 evaluate '4. High-precision value coerced into DOUBLE (precision loss)';
--- The stored DOUBLE value is identical across clients, but its display precision differs.
--- JDBC prints the shortest round-trip form (0.12345678901234568),
--- while CCI prints fewer significant digits (0.123456789), so the JDBC and CCI answers differ.
--- This is a driver display difference, not a value difference (see 6_insert_coercion.answer_cci).
+-- The DOUBLE keeps about 17 significant digits and prints in the shortest round-trip form
+-- (0.12345678901234568), the same under JDBC and CCI (CUBRIDQA-1704).
 DROP TABLE IF EXISTS t1;
 CREATE TABLE t1 (col1 DOUBLE);
 INSERT INTO t1 VALUES (0.1234567890123456789012345678901234567890);
