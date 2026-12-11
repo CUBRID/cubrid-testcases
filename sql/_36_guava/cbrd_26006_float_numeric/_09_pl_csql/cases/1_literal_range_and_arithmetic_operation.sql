@@ -1,19 +1,25 @@
-/* ============================================================
- * 1) (PL/CSQL) Literal Range Validation
- * 2) (PL/CSQL) Internal Arithmetic / Comparison Validation
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
  *
- * Goals
- *  - FUNCTION RETURN NUMERIC: verify it returns float numeric (domain numeric)
- *  - PROCEDURE DBMS_OUTPUT.put_line: verify output matches server SELECT output
- *  - Ensure PL/CSQL arithmetic/comparison results match server (SQL) results
- *  - Cover scale boundary (-214 ~ 252), overflow, and literal truncation (254 digits)
- * ============================================================ */
+ *  1) (PL/CSQL) Literal Range Validation
+ *  2) (PL/CSQL) Internal Arithmetic / Comparison Validation
+ *
+ *  Goals
+ *   - FUNCTION RETURN NUMERIC: verify it returns float numeric (domain numeric)
+ *   - PROCEDURE DBMS_OUTPUT.put_line: verify output matches server SELECT output
+ *   - Ensure PL/CSQL arithmetic/comparison results match server (SQL) results
+ *   - Cover scale boundary (-214 ~ 252), overflow, and literal truncation (254 digits)
+ *
+ *  Coverage:
+ *    Case 1:  Fixed numeric declaration range validation
+ *    Case 2:  Float numeric literal / printing: server SELECT vs PL/CSQL
+ */
 
 --+ server-message on
 --;server-output on
 
 
-evaluate '1. Fixed numeric declaration range validation';
+evaluate 'Case 1: Fixed numeric declaration range validation';
 /* ============================================================
  * 1. Fixed numeric declaration range validation (in PL/CSQL)
  * ============================================================ */
@@ -58,7 +64,7 @@ BEGIN
 END;
 
 
-evaluate '2. Float numeric literal / printing: server SELECT vs PL/CSQL';
+evaluate 'Case 2: Float numeric literal / printing: server SELECT vs PL/CSQL';
 /* ============================================================
  * 2. Float numeric literal / printing: server SELECT vs PL/CSQL
  *     Compare results by inserting into table
@@ -130,7 +136,7 @@ END;
 
 CALL plpc_insert_fp_int_B1_3();
 
--- ovf err: (254,0) -> (41,-214) -> (40,-215)
+-- overflow error expected: (254,0) -> (41,-214) -> (40,-215)
 INSERT INTO t_fp_compare(test_id, server_val)
 SELECT 'B1_int_ovf1', 99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999;
 
@@ -141,7 +147,7 @@ BEGIN
   UPDATE t_fp_compare SET plcsql_val = a WHERE test_id = 'B1_int_ovf1';
 END;
 
--- ovf err: (255,0) -> (40,-215)
+-- overflow error expected: (255,0) -> (40,-215)
 INSERT INTO t_fp_compare(test_id, server_val)
 SELECT 'B1_int_ovf2', 123456789012345678901234567890123456789100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000;
 
@@ -357,8 +363,7 @@ DROP PROCEDURE literal_test;
 DROP PROCEDURE plpc_insert_fp_int_B1_1;
 DROP PROCEDURE plpc_insert_fp_int_B1_2;
 DROP PROCEDURE plpc_insert_fp_int_B1_3;
-DROP PROCEDURE plpc_insert_fp_int_B1_4;
-DROP PROCEDURE plpc_insert_fp_int_B1_5;
+-- plpc_insert_fp_int_B1_4 and _5 are not dropped: their CREATE fails on the overflowing literal
 
 DROP FUNCTION plfn_get_fp_frac_B2_1;
 DROP FUNCTION plfn_get_fp_frac_B2_2;

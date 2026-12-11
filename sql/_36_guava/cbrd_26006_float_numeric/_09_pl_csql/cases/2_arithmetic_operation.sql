@@ -1,18 +1,25 @@
-/* ============================================================
- * 1) (PL/CSQL) Literal Range Validation
- * 2) (PL/CSQL) Internal Arithmetic / Comparison Validation
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
  *
- * Goals
- *  - FUNCTION RETURN NUMERIC: verify it returns float numeric (domain numeric)
- *  - PROCEDURE DBMS_OUTPUT.put_line: verify output matches server SELECT output
- *  - Ensure PL/CSQL arithmetic/comparison results match server (SQL) results
- *  - Cover scale boundary (-214 ~ 252), overflow, and literal truncation (254 digits)
- * ============================================================ */
+ *  1) (PL/CSQL) Literal Range Validation
+ *  2) (PL/CSQL) Internal Arithmetic / Comparison Validation
+ *
+ *  Goals
+ *   - FUNCTION RETURN NUMERIC: verify it returns float numeric (domain numeric)
+ *   - PROCEDURE DBMS_OUTPUT.put_line: verify output matches server SELECT output
+ *   - Ensure PL/CSQL arithmetic/comparison results match server (SQL) results
+ *   - Cover scale boundary (-214 ~ 252), overflow, and literal truncation (254 digits)
+ *
+ *  Coverage:
+ *    Case 1:  Float numeric arithmetic (+, -, *, /): server vs PL/CSQL
+ *    Case 2:  Float numeric comparisons (=, <, >)
+ *    Case 3:  Store and compare server vs PL/CSQL function result
+ */
 
 --+ server-message on
 --;server-output on
 
-evaluate '1. Float numeric arithmetic (+, -, *, /): server vs PL/CSQL';
+evaluate 'Case 1: Float numeric arithmetic (+, -, *, /): server vs PL/CSQL';
 /* ============================================================
  * 1. Float numeric arithmetic (+ - * /): server SELECT vs PL/CSQL
  * ============================================================ */
@@ -166,7 +173,7 @@ END;
 CALL plpc_fp_div_ovf_1();
 
 
-evaluate '2. Float numeric comparisons (=, <, >)';
+evaluate 'Case 2: Float numeric comparisons (=, <, >)';
 /* ============================================================
  * 2. Float numeric comparisons (=, <, >)
  *  - Plain comparisons do not fail, they produce 0/1.
@@ -214,7 +221,7 @@ BEGIN
   DBMS_OUTPUT.put_line(CASE WHEN (a * 10) = 0 THEN 1 ELSE 0 END);
 END;
 
-evaluate '3. Store and compare server vs PL/CSQL function result';
+evaluate 'Case 3: Store and compare server vs PL/CSQL function result';
 /* ============================================================
  * 3. Store and compare server (SQL literal result) vs function (return) result
  *  - This is for SUCCESS cases (errors cannot be inserted).

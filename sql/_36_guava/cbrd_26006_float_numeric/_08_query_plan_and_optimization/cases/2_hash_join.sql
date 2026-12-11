@@ -1,4 +1,29 @@
--- 2_hash_join: HASH join query plan comparisons (numeric domain mixing & duplicates)
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  HASH join query plan comparisons (numeric domain mixing & duplicates)
+ *
+ *  Coverage:
+ *    Case 1:  HASH m1=m2 join counts (hash-join)
+ *    Case 2:  HASH m2=m3 join counts (hash-join)
+ *    Case 3:  HASH m1=m3 join counts (hash-join)
+ *    Case 4:  spot-check gid 30 detail rows (hash-join)
+ *    Case 5:  HASH+IDX m1=m2 (USE_HASH keeps hash-join with index)
+ *    Case 6:  d1=d2: numeric vs numeric(8,-36) -> 0 rows (different magnitude)
+ *    Case 7:  d1=d3: numeric vs numeric(8,-35) -> 4 rows (equal)
+ *    Case 8:  d1=d2 with index -> 0 rows
+ *    Case 9:  d1=d3 with index -> 4 rows
+ *    Case 10:  fp positive-scale ps1=ps2 join counts (hash-join)
+ *    Case 11:  fp positive-scale ps1=ps2 with index (hash-join)
+ *    Case 12:  fixed(38,127) positive-scale ps1=ps2 join counts (hash-join)
+ *    Case 13:  fixed(38,127) positive-scale ps1=ps2 with index (hash-join)
+ *    Case 14:  mixed fp<->fixed(38,127) join counts (hash-join)
+ *    Case 15:  mixed fp<->fixed(38,127) with index (hash-join)
+ *    Case 16:  numeric=varchar: no hint -> nl-join
+ *    Case 17:  numeric=varchar: USE_HASH -> hash-join
+ *    Case 18:  numeric=varchar: with index -> idx-join
+ *    Case 19:  numeric=varchar: USE_HASH with index -> hash-join
+ */
 
 -- ===========================================================================
 -- Section 1: Mixed numeric domains join (complex + duplicates) (HASH)
@@ -90,7 +115,7 @@ INSERT INTO hj_m2 VALUES (50, 12, 0.1234567890123456789012345678901234567890000)
 
 INSERT INTO hj_m3 VALUES (50, 21, 0.1234567890123456789012345678901234567890);
 
-evaluate '1-1. HASH m1=m2 join counts (hash-join)';
+evaluate 'Case 1: HASH m1=m2 join counts (hash-join)';
 -- USE_HASH, no index: aggregated join sizes (hash-join)
 SELECT /*+ USE_HASH */ 'HASH m1=m2' AS tag, a.gid, COUNT(*) AS join_rows
 FROM hj_m1 a, hj_m2 b
@@ -98,21 +123,21 @@ WHERE a.gid=b.gid AND a.v=b.v
 GROUP BY a.gid
 ORDER BY a.gid;
 
-evaluate '1-2. HASH m2=m3 join counts (hash-join)';
+evaluate 'Case 2: HASH m2=m3 join counts (hash-join)';
 SELECT /*+ USE_HASH */ 'HASH m2=m3' AS tag, a.gid, COUNT(*) AS join_rows
 FROM hj_m2 a, hj_m3 b
 WHERE a.gid=b.gid AND a.v=b.v
 GROUP BY a.gid
 ORDER BY a.gid;
 
-evaluate '1-3. HASH m1=m3 join counts (hash-join)';
+evaluate 'Case 3: HASH m1=m3 join counts (hash-join)';
 SELECT /*+ USE_HASH */ 'HASH m1=m3' AS tag, a.gid, COUNT(*) AS join_rows
 FROM hj_m1 a, hj_m3 b
 WHERE a.gid=b.gid AND a.v=b.v
 GROUP BY a.gid
 ORDER BY a.gid;
 
-evaluate '1-4. spot-check gid 30 detail rows (hash-join)';
+evaluate 'Case 4: spot-check gid 30 detail rows (hash-join)';
 -- spot check group 30
 SELECT /*+ USE_HASH */ a.gid, a.id AS a_id, b.id AS b_id, a.v, b.v
 FROM hj_m1 a, hj_m2 b
@@ -124,7 +149,7 @@ CREATE INDEX idx_hj_m1_gv ON hj_m1(gid, v);
 CREATE INDEX idx_hj_m2_gv ON hj_m2(gid, v);
 CREATE INDEX idx_hj_m3_gv ON hj_m3(gid, v);
 
-evaluate '1-5. HASH+IDX m1=m2 (USE_HASH keeps hash-join with index)';
+evaluate 'Case 5: HASH+IDX m1=m2 (USE_HASH keeps hash-join with index)';
 SELECT /*+ USE_HASH */ 'HASH+IDX m1=m2' AS tag, a.gid, COUNT(*) AS join_rows
 FROM hj_m1 a, hj_m2 b
 WHERE a.gid=b.gid AND a.v=b.v
@@ -148,12 +173,12 @@ INSERT INTO hj_d2 VALUES (1, 22222221000000000000000000000000000000000000);
 INSERT INTO hj_d3 VALUES (1, 2222222200000000000000000000000000000000000);
 INSERT INTO hj_d3 VALUES (1, 2222222200000000000000000000000000000000000);
 
-evaluate '2-1. d1=d2: numeric vs numeric(8,-36) -> 0 rows (different magnitude)';
+evaluate 'Case 6: d1=d2: numeric vs numeric(8,-36) -> 0 rows (different magnitude)';
 SELECT /*+ USE_HASH */ 'HASH d1=d2' AS tag, COUNT(*) AS join_rows
 FROM hj_d1 a, hj_d2 b
 WHERE a.k=b.k AND a.col1=b.col2;
 
-evaluate '2-2. d1=d3: numeric vs numeric(8,-35) -> 4 rows (equal)';
+evaluate 'Case 7: d1=d3: numeric vs numeric(8,-35) -> 4 rows (equal)';
 SELECT /*+ USE_HASH */ 'HASH d1=d3' AS tag, COUNT(*) AS join_rows
 FROM hj_d1 a, hj_d3 b
 WHERE a.k=b.k AND a.col1=b.col3;
@@ -162,14 +187,14 @@ CREATE INDEX idx_hj_d1_col1 ON hj_d1(col1);
 CREATE INDEX idx_hj_d2_col2 ON hj_d2(col2);
 CREATE INDEX idx_hj_d3_col3 ON hj_d3(col3);
 
-evaluate '2-3. d1=d2 with index -> 0 rows';
+evaluate 'Case 8: d1=d2 with index -> 0 rows';
 SELECT /*+ USE_HASH */ 'HASH d1=d2 index' AS tag, COUNT(*) AS join_rows
 FROM hj_d1 a, hj_d2 b
 WHERE a.k=b.k AND a.col1=b.col2
 GROUP BY a.k
 ORDER BY a.k;
 
-evaluate '2-4. d1=d3 with index -> 4 rows';
+evaluate 'Case 9: d1=d3 with index -> 4 rows';
 SELECT /*+ USE_HASH */ 'HASH d1=d3 index' AS tag, COUNT(*) AS join_rows
 FROM hj_d1 a, hj_d3 b
 WHERE a.k=b.k AND a.col1=b.col3
@@ -215,7 +240,7 @@ INSERT INTO hj_fp_ps2 VALUES (61, 13,
   0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012345678901234567890123456789012345678905
 );
 
-evaluate '3-1. fp positive-scale ps1=ps2 join counts (hash-join)';
+evaluate 'Case 10: fp positive-scale ps1=ps2 join counts (hash-join)';
 SELECT /*+ USE_HASH */ 'HASH fp(pos) ps1=ps2' AS tag, a.gid, COUNT(*) AS join_rows
 FROM hj_fp_ps1 a, hj_fp_ps2 b
 WHERE a.gid=b.gid AND a.v=b.v
@@ -225,7 +250,7 @@ ORDER BY a.gid;
 CREATE INDEX idx_hj_fp_ps1_v ON hj_fp_ps1(v);
 CREATE INDEX idx_hj_fp_ps2_v ON hj_fp_ps2(v);
 
-evaluate '3-2. fp positive-scale ps1=ps2 with index (hash-join)';
+evaluate 'Case 11: fp positive-scale ps1=ps2 with index (hash-join)';
 SELECT /*+ USE_HASH */ 'HASH fp(pos) index ps1=ps2' AS tag, a.gid, COUNT(*) AS join_rows
 FROM hj_fp_ps1 a, hj_fp_ps2 b
 WHERE a.gid=b.gid AND a.v=b.v
@@ -257,7 +282,7 @@ INSERT INTO hj_fx_ps2 VALUES (70, 13,
   0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012345678901234567890123456789012345679
 );
 
-evaluate '4-1. fixed(38,127) positive-scale ps1=ps2 join counts (hash-join)';
+evaluate 'Case 12: fixed(38,127) positive-scale ps1=ps2 join counts (hash-join)';
 SELECT /*+ USE_HASH */ 'HASH fixed(pos) ps1=ps2' AS tag, a.gid, COUNT(*) AS join_rows
 FROM hj_fx_ps1 a, hj_fx_ps2 b
 WHERE a.gid=b.gid AND a.v=b.v
@@ -267,7 +292,7 @@ ORDER BY a.gid;
 CREATE INDEX idx_hj_fx_ps1_v ON hj_fx_ps1(gid, id, v);
 CREATE INDEX idx_hj_fx_ps2_v ON hj_fx_ps2(gid, id, v);
 
-evaluate '4-2. fixed(38,127) positive-scale ps1=ps2 with index (hash-join)';
+evaluate 'Case 13: fixed(38,127) positive-scale ps1=ps2 with index (hash-join)';
 SELECT /*+ USE_HASH */ 'HASH fixed(pos) index ps1=ps2' AS tag, a.gid, COUNT(*) AS join_rows
 FROM hj_fx_ps1 a, hj_fx_ps2 b
 WHERE a.gid=b.gid AND a.v=b.v
@@ -319,7 +344,7 @@ INSERT INTO hj_mix_fx VALUES (83, 11,
  -0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012345678901234567890123456789012345678
 );
 
-evaluate '5-1. mixed fp<->fixed(38,127) join counts (hash-join)';
+evaluate 'Case 14: mixed fp<->fixed(38,127) join counts (hash-join)';
 SELECT /*+ USE_HASH */ 'HASH mix fp=fixed' AS tag, a.gid, COUNT(*) AS join_rows
 FROM hj_mix_fp a, hj_mix_fx b
 WHERE a.gid=b.gid AND a.v=b.v
@@ -329,7 +354,7 @@ ORDER BY a.gid;
 CREATE INDEX idx_hj_mix_fp_v ON hj_mix_fp(v, gid);
 CREATE INDEX idx_hj_mix_fx_v ON hj_mix_fx(v, gid);
 
-evaluate '5-2. mixed fp<->fixed(38,127) with index (hash-join)';
+evaluate 'Case 15: mixed fp<->fixed(38,127) with index (hash-join)';
 SELECT /*+ USE_HASH */ 'HASH mix fp=fixed index' AS tag, a.gid, COUNT(*) AS join_rows
 FROM hj_mix_fp a, hj_mix_fx b
 WHERE a.gid=b.gid AND a.v=b.v
@@ -347,7 +372,7 @@ insert into aa values ('100000000000000291');
 create table bb (col1 numeric);
 insert into bb values (100000000000000291);
 
-evaluate '6-1. numeric=varchar: no hint -> nl-join';
+evaluate 'Case 16: numeric=varchar: no hint -> nl-join';
 select /*+ recompile */
   count(*)
 from
@@ -356,7 +381,7 @@ from
 where 
   a.col1 = b.col1;
 
-evaluate '6-2. numeric=varchar: USE_HASH -> hash-join';
+evaluate 'Case 17: numeric=varchar: USE_HASH -> hash-join';
 select /*+ recompile USE_HASH */
   count(*)
 from
@@ -369,7 +394,7 @@ create index idx_aa on aa (col1);
 create index idx_bb on bb (col1);
 UPDATE STATISTICS ON ALL CLASSES WITH FULLSCAN;
 
-evaluate '6-3. numeric=varchar: with index -> idx-join';
+evaluate 'Case 18: numeric=varchar: with index -> idx-join';
 select /*+ recompile */
   count(*)
 from
@@ -378,7 +403,7 @@ from
 where 
   a.col1 = b.col1;
 
-evaluate '6-4. numeric=varchar: USE_HASH with index -> hash-join';
+evaluate 'Case 19: numeric=varchar: USE_HASH with index -> hash-join';
 select /*+ recompile USE_HASH */
   count(*)
 from

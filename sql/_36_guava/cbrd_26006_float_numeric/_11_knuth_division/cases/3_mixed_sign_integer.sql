@@ -1,21 +1,27 @@
-/*
- * Knuth division battery: mixed-sign integer operands.
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
  *
- * Contents -- 150 scenarios of the form: SELECT n AS scenario, a / b
- *   Operands : mixed-sign integers, 1 to 38 significant digits each.
- *   Notes    : no zero divisors, and one exact remainder-0 pair.
- *   Path     : 39 use integer division (both operands within BIGINT range, truncating), 111 use numeric division to 40 significant digits.
- *   Related deterministic edge cases are in 8_division_edge_cases.sql
+ *  Knuth division battery: mixed-sign integer operands.
  *
- * Expected values -- captured from the engine and cross-checked against an independent
- *   Python decimal recomputation that mirrors the engine: an operand with more than 40
- *   significant digits is first normalized to 40 (the Float NUMERIC max precision) before
- *   the division, then the quotient is rounded to 40 significant digits (half-up).
- *   All 150 values match. (Dividing the un-normalized operands instead shows a few
- *   last-digit differences, which come from this operand normalization -- confirmed with
- *   the dev team, not an engine bug.)
+ *  Contents - 150 scenarios of the form: SELECT n AS scenario, a / b
+ *    Operands : mixed-sign integers, 1 to 38 significant digits each.
+ *    Notes    : no zero divisors, and one exact remainder-0 pair.
+ *    Path     : 39 use integer division (both operands within BIGINT range, truncating), 111 use numeric division to 40 significant digits.
+ *    Related deterministic edge cases are in 8_division_edge_cases.sql
+ *
+ *  Expected values - captured from the engine and cross-checked against an independent
+ *    Python decimal recomputation that mirrors the engine: an operand with more than 40
+ *    significant digits is first normalized to 40 (the Float NUMERIC max precision) before
+ *    the division, then the quotient is rounded to 40 significant digits (half-up).
+ *    All 150 values match. (Dividing the un-normalized operands instead shows a few
+ *    last-digit differences, which come from this operand normalization - confirmed with
+ *    the dev team, not an engine bug.)
+ *
+ *  Coverage:
+ *    Case 1:  Knuth division: mixed sign integer operands
  */
-evaluate '3. Knuth division: mixed sign integer operands';
+
+evaluate 'Case 1: Knuth division: mixed sign integer operands';
 SELECT 1 AS scenario, 2604166720811160770616197975999494 / 917667706918963645928918874229;
 SELECT 2 AS scenario, -2638528936864276936803263 / 84639581717753024620386652;
 SELECT 3 AS scenario, -629460414675804730469923558 / -781672107104224;

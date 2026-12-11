@@ -1,4 +1,42 @@
--- 1_nl_join: NL join query plan comparisons (equality/rounding/scale mismatch)
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  NL join query plan comparisons (equality/rounding/scale mismatch)
+ *
+ *  Coverage:
+ *    Case 1:  NL, no index: expect nl-join (1 row)
+ *    Case 2:  NL, no index: expect nl-join (1 row)
+ *    Case 3:  NL, no index: expect nl-join (1 row)
+ *    Case 4:  NL with index: expect idx-join (1 row each)
+ *    Case 5:  NL with index: expect idx-join (1 row each)
+ *    Case 6:  USE_HASH with index: expect hash-join (1 row each)
+ *    Case 7:  USE_HASH with index: expect hash-join (1 row each)
+ *    Case 8:  USE_HASH, no index: expect hash-join (1 row each)
+ *    Case 9:  USE_HASH, no index: expect hash-join (1 row each)
+ *    Case 10:  sanity: should be 1 (true)
+ *    Case 11:  NL, no index: expect nl-join (1 row)
+ *    Case 12:  USE_HASH, no index: expect hash-join (1 row)
+ *    Case 13:  NL with index: expect idx-join (1 row)
+ *    Case 14:  USE_HASH with index: expect hash-join (1 row)
+ *    Case 15:  USE_HASH (hash-join): t_ps1 vs t_ps2 -> 0 rows (different magnitudes)
+ *    Case 16:  USE_HASH (hash-join): t_ps2 vs t_ps3 -> 1 row (equal)
+ *    Case 17:  NL (no hint, nl-join): t_ps1 vs t_ps2 -> 0 rows
+ *    Case 18:  NL (no hint, nl-join): t_ps2 vs t_ps3 -> 1 row
+ *    Case 19:  USE_HASH (hash-join): ns1 vs ns2 -> 0 rows (different magnitudes)
+ *    Case 20:  USE_HASH (hash-join): ns2 vs ns3 -> 1 row (equal)
+ *    Case 21:  NL with index: expect idx-join
+ *    Case 22:  NL, no index: expect nl-join (1 row)
+ *    Case 23:  USE_HASH, no index: expect hash-join (1 row)
+ *    Case 24:  NL with index: expect idx-join (1 row)
+ *    Case 25:  fp(pos) ps1=ps2 join counts: gid 60->4, gid 61->2 (nl-join)
+ *    Case 26:  show gid 61 matches (id 13 excluded: 41st digit=5 rounds up)
+ *    Case 27:  fp(pos) ps1=ps2 with index (idx-join)
+ *    Case 28:  fixed(38,127) ps1=ps2 join counts (nl-join)
+ *    Case 29:  fixed(38,127) ps1=ps2 with index (idx-join)
+ *    Case 30:  mixed fp<->fixed join counts: gid 80->4, 81->1, 82->1, 83->2 (nl-join)
+ *    Case 31:  show gid 82 (both fp and fx are 0 -> 1 match)
+ *    Case 32:  mixed fp<->fixed with index (idx-join)
+ */
 
 -- ===========================================================================
 -- Section 1: Equality join: 2 vs 2.0 vs 2.00000 (fixed numeric mix)
@@ -33,17 +71,17 @@ INSERT INTO t_eq1 VALUES (1, 2);
 INSERT INTO t_eq2 VALUES (1, 2.0);
 INSERT INTO t_eq3 VALUES (1, 2.00000);
 
-evaluate '1-1. NL, no index: expect nl-join (1 row)';
+evaluate 'Case 1: NL, no index: expect nl-join (1 row)';
 SELECT *
 FROM t_eq1 a, t_eq2 b
 WHERE a.col1 = b.col2;
 
-evaluate '1-2. NL, no index: expect nl-join (1 row)';
+evaluate 'Case 2: NL, no index: expect nl-join (1 row)';
 SELECT *
 FROM t_eq2 a, t_eq3 b
 WHERE a.col2 = b.col3;
 
-evaluate '1-3. NL, no index: expect nl-join (1 row)';
+evaluate 'Case 3: NL, no index: expect nl-join (1 row)';
 SELECT *
 FROM t_eq1 a, t_eq3 b
 WHERE a.col1 = b.col3;
@@ -52,22 +90,22 @@ WHERE a.col1 = b.col3;
 CREATE INDEX idx_eq2_col2 ON t_eq2(col2);
 CREATE INDEX idx_eq3_col3 ON t_eq3(col3);
 
-evaluate '1-4. NL with index: expect idx-join (1 row each)';
+evaluate 'Case 4: NL with index: expect idx-join (1 row each)';
 SELECT *
 FROM t_eq1 a, t_eq2 b
 WHERE a.col1 = b.col2;
 
-evaluate '1-5. NL with index: expect idx-join (1 row each)';
+evaluate 'Case 5: NL with index: expect idx-join (1 row each)';
 SELECT *
 FROM t_eq2 a, t_eq3 b
 WHERE a.col2 = b.col3;
 
-evaluate '1-6. USE_HASH with index: expect hash-join (1 row each)';
+evaluate 'Case 6: USE_HASH with index: expect hash-join (1 row each)';
 SELECT /*+ USE_HASH */ *
 FROM t_eq1 a, t_eq2 b
 WHERE a.col1 = b.col2;
 
-evaluate '1-7. USE_HASH with index: expect hash-join (1 row each)';
+evaluate 'Case 7: USE_HASH with index: expect hash-join (1 row each)';
 SELECT /*+ USE_HASH */ *
 FROM t_eq2 a, t_eq3 b
 WHERE a.col2 = b.col3;
@@ -76,12 +114,12 @@ WHERE a.col2 = b.col3;
 DROP INDEX idx_eq2_col2 ON t_eq2;
 DROP INDEX idx_eq3_col3 ON t_eq3;
 
-evaluate '1-8. USE_HASH, no index: expect hash-join (1 row each)';
+evaluate 'Case 8: USE_HASH, no index: expect hash-join (1 row each)';
 SELECT /*+ USE_HASH */ *
 FROM t_eq1 a, t_eq2 b
 WHERE a.col1 = b.col2;
 
-evaluate '1-9. USE_HASH, no index: expect hash-join (1 row each)';
+evaluate 'Case 9: USE_HASH, no index: expect hash-join (1 row each)';
 SELECT /*+ USE_HASH */ *
 FROM t_eq1 a, t_eq3 b
 WHERE a.col1 = b.col3;
@@ -97,17 +135,17 @@ CREATE TABLE t_rnd2 (k INT, v NUMERIC);
 INSERT INTO t_rnd1 VALUES (1, 99999999999999999999999999999999999999999);
 INSERT INTO t_rnd2 VALUES (1, 100000000000000000000000000000000000000000);
 
-evaluate '2-1. sanity: should be 1 (true)';
+evaluate 'Case 10: sanity: should be 1 (true)';
 SELECT a.v = b.v
 FROM t_rnd1 a, t_rnd2 b
 WHERE a.k = b.k;
 
-evaluate '2-2. NL, no index: expect nl-join (1 row)';
+evaluate 'Case 11: NL, no index: expect nl-join (1 row)';
 SELECT *
 FROM t_rnd1 a, t_rnd2 b
 WHERE a.v = b.v;
 
-evaluate '2-3. USE_HASH, no index: expect hash-join (1 row)';
+evaluate 'Case 12: USE_HASH, no index: expect hash-join (1 row)';
 SELECT /*+ USE_HASH */ *
 FROM t_rnd1 a, t_rnd2 b
 WHERE a.v = b.v;
@@ -116,12 +154,12 @@ WHERE a.v = b.v;
 CREATE INDEX idx_rnd1_v ON t_rnd1(v);
 CREATE INDEX idx_rnd2_v ON t_rnd2(v);
 
-evaluate '2-4. NL with index: expect idx-join (1 row)';
+evaluate 'Case 13: NL with index: expect idx-join (1 row)';
 SELECT *
 FROM t_rnd1 a, t_rnd2 b
 WHERE a.v = b.v;
 
-evaluate '2-5. USE_HASH with index: expect hash-join (1 row)';
+evaluate 'Case 14: USE_HASH with index: expect hash-join (1 row)';
 SELECT /*+ USE_HASH */ *
 FROM t_rnd1 a, t_rnd2 b
 WHERE a.v = b.v;
@@ -151,22 +189,22 @@ INSERT INTO t_ps3 VALUES (
   0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001234567890123456789012345678901234567890123
 );
 
-evaluate '3-1. USE_HASH (hash-join): t_ps1 vs t_ps2 -> 0 rows (different magnitudes)';
+evaluate 'Case 15: USE_HASH (hash-join): t_ps1 vs t_ps2 -> 0 rows (different magnitudes)';
 SELECT /*+ USE_HASH */ *
 FROM t_ps1 a, t_ps2 b
 WHERE a.col1 = b.col2;
 
-evaluate '3-2. USE_HASH (hash-join): t_ps2 vs t_ps3 -> 1 row (equal)';
+evaluate 'Case 16: USE_HASH (hash-join): t_ps2 vs t_ps3 -> 1 row (equal)';
 SELECT /*+ USE_HASH */ *
 FROM t_ps2 a, t_ps3 b
 WHERE a.col2 = b.col3;
 
-evaluate '3-3. NL (no hint, nl-join): t_ps1 vs t_ps2 -> 0 rows';
+evaluate 'Case 17: NL (no hint, nl-join): t_ps1 vs t_ps2 -> 0 rows';
 SELECT *
 FROM t_ps1 a, t_ps2 b
 WHERE a.col1 = b.col2;
 
-evaluate '3-4. NL (no hint, nl-join): t_ps2 vs t_ps3 -> 1 row';
+evaluate 'Case 18: NL (no hint, nl-join): t_ps2 vs t_ps3 -> 1 row';
 SELECT *
 FROM t_ps2 a, t_ps3 b
 WHERE a.col2 = b.col3;
@@ -192,12 +230,12 @@ INSERT INTO t_ns3 VALUES (
   10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 );
 
-evaluate '4-1. USE_HASH (hash-join): ns1 vs ns2 -> 0 rows (different magnitudes)';
+evaluate 'Case 19: USE_HASH (hash-join): ns1 vs ns2 -> 0 rows (different magnitudes)';
 SELECT /*+ USE_HASH */ *
 FROM t_ns1 a, t_ns2 b
 WHERE a.col1 = b.col2;
 
-evaluate '4-2. USE_HASH (hash-join): ns2 vs ns3 -> 1 row (equal)';
+evaluate 'Case 20: USE_HASH (hash-join): ns2 vs ns3 -> 1 row (equal)';
 SELECT /*+ USE_HASH */ *
 FROM t_ns2 a, t_ns3 b
 WHERE a.col2 = b.col3;
@@ -206,7 +244,7 @@ WHERE a.col2 = b.col3;
 CREATE INDEX idx_ns2_col2 ON t_ns2(col2);
 CREATE INDEX idx_ns3_col3 ON t_ns3(col3);
 
-evaluate '4-3. NL with index: expect idx-join';
+evaluate 'Case 21: NL with index: expect idx-join';
 SELECT *
 FROM t_ns2 a, t_ns3 b
 WHERE a.col2 = b.col3;
@@ -221,12 +259,12 @@ CREATE TABLE t_ct2 (col2 NUMERIC(4,-3));
 INSERT INTO t_ct1 VALUES (2222000);
 INSERT INTO t_ct2 VALUES (2222000);
 
-evaluate '5-1. NL, no index: expect nl-join (1 row)';
+evaluate 'Case 22: NL, no index: expect nl-join (1 row)';
 SELECT *
 FROM t_ct1 a, t_ct2 b
 WHERE a.col1 = b.col2;
 
-evaluate '5-2. USE_HASH, no index: expect hash-join (1 row)';
+evaluate 'Case 23: USE_HASH, no index: expect hash-join (1 row)';
 SELECT /*+ USE_HASH */ *
 FROM t_ct1 a, t_ct2 b
 WHERE a.col1 = b.col2;
@@ -234,7 +272,7 @@ WHERE a.col1 = b.col2;
 -- index on fixed numeric side
 CREATE INDEX idx_ct2_col2 ON t_ct2(col2);
 
-evaluate '5-3. NL with index: expect idx-join (1 row)';
+evaluate 'Case 24: NL with index: expect idx-join (1 row)';
 SELECT *
 FROM t_ct1 a, t_ct2 b
 WHERE a.col1 = b.col2;
@@ -292,14 +330,14 @@ INSERT INTO nl_fp_ps2 VALUES (61, 13,
   0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012345678901234567890123456789012345678905
 );
 
-evaluate '6-1. fp(pos) ps1=ps2 join counts: gid 60->4, gid 61->2 (nl-join)';
+evaluate 'Case 25: fp(pos) ps1=ps2 join counts: gid 60->4, gid 61->2 (nl-join)';
 SELECT 'NL fp(pos) ps1=ps2' AS tag, a.gid, COUNT(*) AS join_rows
 FROM nl_fp_ps1 a, nl_fp_ps2 b
 WHERE a.gid=b.gid AND a.v=b.v
 GROUP BY a.gid
 ORDER BY a.gid;
 
-evaluate '6-2. show gid 61 matches (id 13 excluded: 41st digit=5 rounds up)';
+evaluate 'Case 26: show gid 61 matches (id 13 excluded: 41st digit=5 rounds up)';
 SELECT a.gid, a.id AS a_id, b.id AS b_id, a.v, b.v
 FROM nl_fp_ps1 a, nl_fp_ps2 b
 WHERE a.gid=61 AND b.gid=61 AND a.v=b.v
@@ -308,7 +346,7 @@ ORDER BY a.id, b.id;
 CREATE INDEX idx_nl_fp_ps1_gv ON nl_fp_ps1(gid, v);
 CREATE INDEX idx_nl_fp_ps2_gv ON nl_fp_ps2(gid, v);
 
-evaluate '6-3. fp(pos) ps1=ps2 with index (idx-join)';
+evaluate 'Case 27: fp(pos) ps1=ps2 with index (idx-join)';
 SELECT 'NL+IDX fp(pos) ps1=ps2' AS tag, a.gid, COUNT(*) AS join_rows
 FROM nl_fp_ps1 a, nl_fp_ps2 b
 WHERE a.gid=b.gid AND a.v=b.v
@@ -376,7 +414,7 @@ INSERT INTO nl_fx_ps2 VALUES (70, 13,
 
 -- Expected 7-1/7-2 output (GROUP BY gid,id): (38, 89, 1), (38, 93, 1), (70, 89, 2), (70, 93, 1)
 
-evaluate '7-1. fixed(38,127) ps1=ps2 join counts (nl-join)';
+evaluate 'Case 28: fixed(38,127) ps1=ps2 join counts (nl-join)';
 SELECT 'NL fixed(pos) ps1=ps2' AS tag, a.gid, a.id, COUNT(*) AS join_rows
 FROM nl_fx_ps1 a, nl_fx_ps2 b
 WHERE a.gid=b.gid AND a.v=b.v
@@ -386,7 +424,7 @@ ORDER BY a.gid, a.id;
 CREATE INDEX idx_nl_fx_ps1_gv ON nl_fx_ps1(gid, v);
 CREATE INDEX idx_nl_fx_ps2_gv ON nl_fx_ps2(gid, v);
 
-evaluate '7-2. fixed(38,127) ps1=ps2 with index (idx-join)';
+evaluate 'Case 29: fixed(38,127) ps1=ps2 with index (idx-join)';
 SELECT 'NL+IDX fixed(pos) ps1=ps2' AS tag, a.gid, a.id, COUNT(*) AS join_rows
 FROM nl_fx_ps1 a, nl_fx_ps2 b
 WHERE a.gid=b.gid AND a.v=b.v
@@ -445,14 +483,14 @@ INSERT INTO nl_mix_fx VALUES (83, 11,
  -0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012345678901234567890123456789012345678
 );
 
-evaluate '8-1. mixed fp<->fixed join counts: gid 80->4, 81->1, 82->1, 83->2 (nl-join)';
+evaluate 'Case 30: mixed fp<->fixed join counts: gid 80->4, 81->1, 82->1, 83->2 (nl-join)';
 SELECT 'NL mix fp=fixed' AS tag, a.gid, COUNT(*) AS join_rows
 FROM nl_mix_fp a, nl_mix_fx b
 WHERE a.gid=b.gid AND a.v=b.v
 GROUP BY a.gid
 ORDER BY a.gid;
 
-evaluate '8-2. show gid 82 (both fp and fx are 0 -> 1 match)';
+evaluate 'Case 31: show gid 82 (both fp and fx are 0 -> 1 match)';
 SELECT a.gid, a.id AS fp_id, b.id AS fx_id, a.v, b.v
 FROM nl_mix_fp a, nl_mix_fx b
 WHERE a.gid=82 AND b.gid=82 AND a.v=b.v;
@@ -460,7 +498,7 @@ WHERE a.gid=82 AND b.gid=82 AND a.v=b.v;
 CREATE INDEX idx_nl_mix_fp_gv ON nl_mix_fp(gid, v);
 CREATE INDEX idx_nl_mix_fx_gv ON nl_mix_fx(gid, v);
 
-evaluate '8-3. mixed fp<->fixed with index (idx-join)';
+evaluate 'Case 32: mixed fp<->fixed with index (idx-join)';
 SELECT 'NL+IDX mix fp=fixed' AS tag, a.gid, COUNT(*) AS join_rows
 FROM nl_mix_fp a, nl_mix_fx b
 WHERE a.gid=b.gid AND a.v=b.v

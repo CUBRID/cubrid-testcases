@@ -1,19 +1,25 @@
-/* ============================================================
- * 1) (PL/CSQL) Literal Range Validation
- * 2) (PL/CSQL) Internal Arithmetic / Comparison Validation
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
  *
- * Goals
- *  - FUNCTION RETURN NUMERIC: verify it returns float numeric (domain numeric)
- *  - PROCEDURE DBMS_OUTPUT.put_line: verify output matches server SELECT output
- *  - Ensure PL/CSQL arithmetic/comparison results match server (SQL) results
- *  - Cover scale boundary (-214 ~ 252), overflow, and literal truncation (254 digits)
- * ============================================================ */
+ *  1) (PL/CSQL) Literal Range Validation
+ *  2) (PL/CSQL) Internal Arithmetic / Comparison Validation
+ *
+ *  Goals
+ *   - FUNCTION RETURN NUMERIC: verify it returns float numeric (domain numeric)
+ *   - PROCEDURE DBMS_OUTPUT.put_line: verify output matches server SELECT output
+ *   - Ensure PL/CSQL arithmetic/comparison results match server (SQL) results
+ *   - Cover scale boundary (-214 ~ 252), overflow, and literal truncation (254 digits)
+ *
+ *  Coverage:
+ *    Case 1:  Table-based %TYPE param + equality + literal truncation check
+ *    Case 2:  %TYPE from a Fixed NUMERIC(p,s) column
+ */
 
 --+ server-message on
 --;server-output on
 
 
-evaluate '1. Table-based %TYPE param + equality + literal truncation check';
+evaluate 'Case 1: Table-based %TYPE param + equality + literal truncation check';
 /* ============================================================
  * 1. Table-based %TYPE param + equality + literal truncation check
  * ============================================================ */
@@ -66,7 +72,7 @@ SELECT plfn_get_t1_col1_1(
 DROP TABLE IF EXISTS t_pl_t1;
 
 
-evaluate '2. %TYPE from a Fixed NUMERIC(p,s) column';
+evaluate 'Case 2: %TYPE from a Fixed NUMERIC(p,s) column';
 /* ============================================================
  * 2. %TYPE inherits the Fixed NUMERIC(p,s) type of the column
  * ============================================================ */

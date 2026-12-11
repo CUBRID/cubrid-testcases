@@ -1,6 +1,6 @@
 ===================================================
     
-1. Numeric key limit optimization: rownum with huge NUMERIC values     
+Case 1: Numeric key limit optimization: rownum with huge NUMERIC values     
 
 ===================================================
 0
@@ -12,7 +12,7 @@
 0
 ===================================================
     
-1-1. rownum > -HUGE (one-sided, negative-huge lower; key limit dropped -> return all rows)     
+Case 2: rownum > -HUGE (one-sided, negative-huge lower; key limit dropped -> return all rows)     
 
 ===================================================
 id    a    
@@ -39,7 +39,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum> ?:? ) order by ?
 /* ---> skip ORDER BY */
 ===================================================
     
-1-2. rownum >= -HUGE (one-sided, negative-huge lower; key limit dropped -> return all rows)     
+Case 3: rownum >= -HUGE (one-sided, negative-huge lower; key limit dropped -> return all rows)     
 
 ===================================================
 id    a    
@@ -66,7 +66,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum>= ?:? ) order by ?
 /* ---> skip ORDER BY */
 ===================================================
     
-1-3. rownum < -HUGE (one-sided, negative-huge upper -> key_limit_upper = 0 -> 0 rows)     
+Case 4: rownum < -HUGE (one-sided, negative-huge upper -> key_limit_upper = 0 -> 0 rows)     
 
 ===================================================
 id    a    
@@ -83,7 +83,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum< ?:? ) order by ?
 /* ---> skip ORDER BY */
 ===================================================
     
-1-4. rownum <= -HUGE (one-sided, negative-huge upper -> key_limit_upper = 0 -> 0 rows)     
+Case 5: rownum <= -HUGE (one-sided, negative-huge upper -> key_limit_upper = 0 -> 0 rows)     
 
 ===================================================
 id    a    
@@ -100,7 +100,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum<= ?:? ) order by ?
 /* ---> skip ORDER BY */
 ===================================================
     
-1-5. rownum > +HUGE (one-sided, positive-huge lower; key limit dropped -> rownum predicate false -> 0 rows)     
+Case 6: rownum > +HUGE (one-sided, positive-huge lower; key limit dropped -> rownum predicate false -> 0 rows)     
 
 ===================================================
 id    a    
@@ -117,7 +117,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum> ?:? ) order by ?
 /* ---> skip ORDER BY */
 ===================================================
     
-1-6. rownum >= +HUGE (one-sided, positive-huge lower; key limit dropped -> rownum predicate false -> 0 rows)     
+Case 7: rownum >= +HUGE (one-sided, positive-huge lower; key limit dropped -> rownum predicate false -> 0 rows)     
 
 ===================================================
 id    a    
@@ -134,7 +134,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum>= ?:? ) order by ?
 /* ---> skip ORDER BY */
 ===================================================
     
-1-7. rownum < +HUGE (one-sided, positive-huge upper -> key_limit_upper = -1 -> return all rows)     
+Case 8: rownum < +HUGE (one-sided, positive-huge upper -> key_limit_upper = -1 -> return all rows)     
 
 ===================================================
 id    a    
@@ -161,7 +161,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum< ?:? ) order by ?
 /* ---> skip ORDER BY */
 ===================================================
     
-1-8. rownum <= +HUGE (one-sided, positive-huge upper -> key_limit_upper = -1 -> return all rows)     
+Case 9: rownum <= +HUGE (one-sided, positive-huge upper -> key_limit_upper = -1 -> return all rows)     
 
 ===================================================
 id    a    
@@ -188,7 +188,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum<= ?:? ) order by ?
 /* ---> skip ORDER BY */
 ===================================================
     
-1-9. 5 < rownum AND rownum < +HUGE (two-sided, upper overflow -> no upper bound -> all rows after rownum > 5)     
+Case 10: 5 < rownum AND rownum < +HUGE (two-sided, upper overflow -> no upper bound -> all rows after rownum > 5)     
 
 ===================================================
 id    a    
@@ -210,7 +210,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and ?<rownum and (rownum< ?:? ) ord
 /* ---> skip ORDER BY */
 ===================================================
     
-1-10. -HUGE <= rownum AND rownum <= 5 (two-sided, lower overflow -> key_limit_lower = 0 -> 5 rows)     
+Case 11: -HUGE <= rownum AND rownum <= 5 (two-sided, lower overflow -> key_limit_lower = 0 -> 5 rows)     
 
 ===================================================
 id    a    
@@ -232,7 +232,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and -?<=rownum and (rownum<= ?:? ) 
 /* ---> skip ORDER BY */
 ===================================================
     
-1-11. 5 <= rownum AND rownum <= +HUGE (two-sided, upper overflow -> no upper bound -> all rows from rownum >= 5)     
+Case 12: 5 <= rownum AND rownum <= +HUGE (two-sided, upper overflow -> no upper bound -> all rows from rownum >= 5)     
 
 ===================================================
 id    a    
@@ -255,7 +255,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and ?<=rownum and (rownum<= ?:? ) o
 /* ---> skip ORDER BY */
 ===================================================
     
-1-12. rownum = +HUGE (lower = BIGINT_MAX / upper = -1 -> 0 rows)     
+Case 13: rownum = +HUGE (lower = BIGINT_MAX / upper = -1 -> 0 rows)     
 
 ===================================================
 id    a    
@@ -272,7 +272,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum= ?:? ) order by ?
 /* ---> skip ORDER BY */
 ===================================================
     
-1-13. rownum = -HUGE (both lower and upper = 0 -> 0 rows)     
+Case 14: rownum = -HUGE (both lower and upper = 0 -> 0 rows)     
 
 ===================================================
 id    a    
@@ -289,7 +289,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum= ?:? ) order by ?
 /* ---> skip ORDER BY */
 ===================================================
     
-1-14. -HUGE < rownum AND rownum < 5 (case1: left=INARITH fetch succeeds -> 4 rows)     
+Case 15: -HUGE < rownum AND rownum < 5 (case1: left=INARITH fetch succeeds -> 4 rows)     
 
 ===================================================
 id    a    
@@ -328,7 +328,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum>= ?:?  and rownum<= cas
 /* ---> skip ORDER BY */
 ===================================================
     
-1-15. rownum BETWEEN -HUGE AND 5 (case2: left=POS_VALUE[int] fetch succeeds -> 5 rows)     
+Case 16: rownum BETWEEN -HUGE AND 5 (case2: left=POS_VALUE[int] fetch succeeds -> 5 rows)     
 
 ===================================================
 id    a    
@@ -350,7 +350,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum>= ?:?  and rownum<= ?:?
 /* ---> skip ORDER BY */
 ===================================================
     
-1-16. (BIGINT or -HUGE) < rownum AND rownum < HUGE (case3: two-sided overflow, positive sign -> 0 rows)     
+Case 17: (BIGINT or -HUGE) < rownum AND rownum < HUGE (case3: two-sided overflow, positive sign -> 0 rows)     
 
 ===================================================
 id    a    
@@ -390,7 +390,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and -?<rownum and (rownum< ?:? ) or
 /* ---> skip ORDER BY */
 ===================================================
     
-1-17. rownum BETWEEN (BIGINT or -HUGE) AND HUGE (case4: lower overflow -> 0, upper overflow -> -1 -> return all rows)     
+Case 18: rownum BETWEEN (BIGINT or -HUGE) AND HUGE (case4: lower overflow -> 0, upper overflow -> -1 -> return all rows)     
 
 ===================================================
 id    a    
@@ -430,7 +430,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum>= ?:?  and rownum<= ?:?
 /* ---> skip ORDER BY */
 ===================================================
     
-1-18. rownum predicate within BIGINT range (existing behavior preserved)     
+Case 19: rownum predicate within BIGINT range (existing behavior preserved)     
 
 ===================================================
 id    a    
@@ -451,13 +451,13 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum> ?:?  and rownum<= ?:? 
 /* ---> skip ORDER BY */
 ===================================================
     
-1-19. LIMIT clause: negative result preserves error handling     
+Case 20: LIMIT clause: negative result preserves error handling     
 
 ===================================================
 Error:-493
 ===================================================
     
-1-20. LIMIT clause with NUMERIC values exceeding BIGINT range     
+Case 21: LIMIT clause with NUMERIC values exceeding BIGINT range     
 
 ===================================================
 id    a    
@@ -528,7 +528,7 @@ select t.id, t.a from t t where (t.id> ?:? ) order by ? for orderby_num()> ?:?  
 /* ---> skip ORDER BY */
 ===================================================
     
-1-21. Host variable bound to NUMERIC exceeding BIGINT range (handled identically)     
+Case 22: Host variable bound to NUMERIC exceeding BIGINT range (handled identically)     
 
 ===================================================
 0
@@ -555,5 +555,7 @@ iscan
 Query stmt:
 select t.id, t.a from t t where (t.id> ?:? ) and (rownum< ?:? ) order by ?
 /* ---> skip ORDER BY */
+===================================================
+0
 ===================================================
 0

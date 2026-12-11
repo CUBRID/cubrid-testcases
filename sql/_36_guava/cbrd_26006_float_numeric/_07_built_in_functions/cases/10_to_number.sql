@@ -1,11 +1,21 @@
-/* 10. Verify TO_NUMBER behavior */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  Verify TO_NUMBER behavior
+ *
+ *  Coverage:
+ *    Case 1:  valid conversions
+ *    Case 2:  format mismatch / overflow (error)
+ *    Case 3:  class-based tests
+ *    Case 4:  Default format NUMERIC(38,0): fractional string is a format mismatch
+ */
 
 -- Verify scale/format parsing boundary and overflow behavior.
 
 -- ===========================================================================
 -- Section 1: Valid conversions
 -- ===========================================================================
-evaluate '1. valid conversions';
+evaluate 'Case 1: valid conversions';
 drop table if exists foo;
 SELECT TO_NUMBER('99999999999999999999999999999999999999');
 
@@ -26,7 +36,7 @@ SELECT TO_NUMBER('0.000000000000001','9.999999999999999');
 -- ===========================================================================
 -- Section 2: Format mismatch / overflow
 -- ===========================================================================
-evaluate '2. format mismatch / overflow (error)';
+evaluate 'Case 2: format mismatch / overflow (error)';
 -- Expect format mismatch error
 SELECT TO_NUMBER('999999999999999999999999999999999999999');
 
@@ -37,7 +47,7 @@ SELECT TO_NUMBER('0.0000000000000001','9.9999999999999999');
 -- ===========================================================================
 -- Section 3: Class-based tests
 -- ===========================================================================
-evaluate '3. class-based tests';
+evaluate 'Case 3: class-based tests';
 create class foo(f varchar(10));
 insert into foo values('1');
 insert into foo values('2');
@@ -71,7 +81,7 @@ drop table if exists foo;
 -- ===========================================================================
 -- Section 4: default format NUMERIC(38,0) validates the source (no coercion)
 -- ===========================================================================
-evaluate '4. Default format NUMERIC(38,0): fractional string is a format mismatch';
+evaluate 'Case 4: Default format NUMERIC(38,0): fractional string is a format mismatch';
 -- With no format, TO_NUMBER validates the source string against the default format NUMERIC(38,0).
 -- It validates against the mask, it does not round the value to fit. A fractional string does not
 -- match the (38,0) mask (which has no fractional part), so it raises a format mismatch error (-494),

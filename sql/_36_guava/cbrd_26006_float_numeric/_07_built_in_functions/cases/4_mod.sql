@@ -1,6 +1,22 @@
-/* 4. Verify MOD behavior */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  Verify MOD behavior
+ *
+ *  Coverage:
+ *    Case 1:  >=20-digit integers
+ *    Case 2:  40-digit mantissa
+ *    Case 3:  41 significant digits (rounded to 40)
+ *    Case 4:  positive-scale boundary
+ *    Case 5:  mixed huge A with fractional divisor
+ *    Case 6:  near-boundary negative-scale creation
+ *    Case 7:  divisor = 0 returns dividend (not an error)
+ *    Case 8:  NULL diversity
+ *    Case 9:  potential overflow (observation)
+ *    Case 10:  Result sign follows the dividend, independent of divisor sign
+ */
 
-evaluate '1. >=20-digit integers';
+evaluate 'Case 1: >=20-digit integers';
 -- ------------------------------------------------------------
 -- >=20-digit integers (avoid int/bigint path)
 -- ------------------------------------------------------------
@@ -13,7 +29,7 @@ SELECT MOD(-100000000000000000000, 999999);
 -- divisor > dividend with >=20-digit dividend (still pass)
 SELECT MOD(12345678901234567890, 999999999999999999999999); -- should be dividend itself
 
-evaluate '2. 40-digit mantissa';
+evaluate 'Case 2: 40-digit mantissa';
 -- ------------------------------------------------------------
 -- 40-digit mantissa style (exactly 40 significant digits)
 -- ------------------------------------------------------------
@@ -32,7 +48,7 @@ SELECT MOD(
   999999
 );
 
-evaluate '3. 41 significant digits (rounded to 40)';
+evaluate 'Case 3: 41 significant digits (rounded to 40)';
 -- ------------------------------------------------------------
 -- 41 significant digits -> rounded to 40
 -- (These intentionally start with 41 sig digits, engine rounds to 40 and pushes remainder into scale)
@@ -62,7 +78,7 @@ SELECT MOD(
 -- -> 4803709891017787611124171078542269062590
 select mod(99999991239999999999999.990000099234999, 7349900.9900099915123112300234129999963900999999);
 
-evaluate '4. positive-scale boundary';
+evaluate 'Case 4: positive-scale boundary';
 -- ------------------------------------------------------------
 -- positive-scale boundary-ish (close to +252 region)
 -- ------------------------------------------------------------
@@ -89,7 +105,7 @@ SELECT MOD(
   1.000000000000000000000000000000000000001
 );
 
-evaluate '5. mixed huge A with fractional divisor';
+evaluate 'Case 5: mixed huge A with fractional divisor';
 -- ------------------------------------------------------------
 -- mixed huge A with fractional divisor / fractional A with huge divisor
 -- ------------------------------------------------------------
@@ -103,7 +119,7 @@ SELECT MOD(
   99999999999999999999999999999999999999990000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 );
 
-evaluate '6. near-boundary negative-scale creation';
+evaluate 'Case 6: near-boundary negative-scale creation';
 -- ------------------------------------------------------------
 -- near-boundary negative-scale creation using /0.1 style magnification inside expression
 -- (Still MOD itself, but A is computed, if you want pure literal-only, skip this block)
@@ -113,7 +129,7 @@ SELECT MOD(
   999999
 );
 
-evaluate '7. divisor = 0 returns dividend (not an error)';
+evaluate 'Case 7: divisor = 0 returns dividend (not an error)';
 -- ------------------------------------------------------------
 -- divisor = 0 returns the dividend unchanged (per manual: MOD returns m when n is 0)
 -- ------------------------------------------------------------
@@ -121,7 +137,7 @@ SELECT MOD(123456789012345678901234567890, 0);
 SELECT MOD(0.00000000000000000000000000000000000000000000001, 0);
 SELECT MOD(COALESCE(NULL, 12345678901234567890), 0);
 
-evaluate '8. NULL diversity';
+evaluate 'Case 8: NULL diversity';
 -- ------------------------------------------------------------
 -- NULL diversity (COALESCE + NULLIF patterns)
 -- ------------------------------------------------------------
@@ -147,7 +163,7 @@ SELECT MOD(COALESCE(NULL, 9999999999999999999999999999999999999999), 999999);
 SELECT MOD(COALESCE(NULL, 1e-252), 999999);
 SELECT MOD(COALESCE(NULL, -1e-252), 999999);
 
-evaluate '9. potential overflow (observation)';
+evaluate 'Case 9: potential overflow (observation)';
 -- ------------------------------------------------------------
 -- potential overflow via extreme tiny divisor-like behavior
 -- (MOD itself may or may not throw, keep as observation tests for scale<-214 paths)
@@ -167,7 +183,7 @@ SELECT MOD(
 SELECT MOD(1, 0);
 SELECT MOD(0.123, 0);
 
-evaluate '10. Result sign follows the dividend, independent of divisor sign';
+evaluate 'Case 10: Result sign follows the dividend, independent of divisor sign';
 -- CUBRID MOD result takes the sign of the dividend, the divisor sign does not matter
 SELECT MOD(10.5, 3);
 SELECT MOD(-10.5, 3);

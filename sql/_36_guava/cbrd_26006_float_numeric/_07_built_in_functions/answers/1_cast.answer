@@ -1,6 +1,6 @@
 ===================================================
     
-1. Large magnitude     
+Case 1: Large magnitude     
 
 ===================================================
 9999999999999999999999999999999999999999e+213    cast(9999999999999999999999999999999999999999e+213 as numeric)    
@@ -20,7 +20,7 @@
 
 ===================================================
     
-2. Small magnitude     
+Case 2: Small magnitude     
 
 ===================================================
 cast(1e-40 as numeric)    
@@ -48,7 +48,7 @@ cast(1e-40 as numeric)
 
 ===================================================
     
-3. Underflow-to-zero at NUMERIC cast     
+Case 3: Underflow-to-zero at NUMERIC cast     
 
 ===================================================
 1e-253    cast(1e-253 as numeric)    
@@ -72,7 +72,7 @@ cast(1e-40 as numeric)
 
 ===================================================
     
-4. cast-in-cast     
+Case 4: cast-in-cast     
 
 ===================================================
 cast( cast(1677.217 as float) as numeric)    
@@ -84,7 +84,7 @@ cast( cast(1677.2171111 as double) as numeric)
 
 ===================================================
     
-5. mixed arithmetic + typeof     
+Case 5: mixed arithmetic + typeof     
 
 ===================================================
 999999.999999+ cast(0.00000001 as double)    typeof(999999.999999+ cast(0.00000001 as double))    
@@ -104,7 +104,7 @@ cast( cast(1677.2171111 as double) as numeric)
 
 ===================================================
     
-6. float/double precision loss demonstration     
+Case 6: float/double precision loss demonstration     
 
 ===================================================
 cast( cast(0.00000001 as float) as numeric)    
@@ -169,7 +169,7 @@ cast( cast(0.090909090909 as double) as numeric)
 Error:-427
 ===================================================
     
-7. Overflow (error)     
+Case 7: Overflow (error)     
 
 ===================================================
 Error:-427
@@ -177,13 +177,13 @@ Error:-427
 Error:-427
 ===================================================
     
-8. DOUBLE literal out-of-range (error)     
+Case 8: DOUBLE literal out-of-range (error)     
 
 ===================================================
 Error:-493
 ===================================================
     
-9. Bare decimal preserves 40 digits, e-notation does not     
+Case 9: Bare decimal preserves 40 digits, e-notation does not     
 
 ===================================================
 cast(0.1234567890123456789012345678901234567890 as numeric)    
@@ -195,7 +195,7 @@ cast(1234567890123456789012345678901234567890e-40 as numeric)
 
 ===================================================
     
-10. CAST string to NUMERIC (precision on the string path)     
+Case 10: CAST string to NUMERIC (precision on the string path)     
 
 ===================================================
 cast('0.1234567890123456789012345678901234567890' as numeric)    
