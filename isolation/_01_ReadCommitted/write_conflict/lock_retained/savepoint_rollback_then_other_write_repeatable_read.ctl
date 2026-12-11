@@ -1,18 +1,19 @@
 /*
 Test Case: lock_retained/savepoint_rollback_then_other_write_repeatable_read
 Priority: 1
-Reference case: CBRD-27654 (CUBRID/cubrid#8619)
+Reference case: CBRD-28025 (CUBRID/cubrid#8652), CBRD-27654 (CUBRID/cubrid#8619)
 Author: sionyun
 
 Test Point:
 The schedule of savepoint_rollback_then_other_write with both clients in REPEATABLE READ: the row locks of a statement
-under a savepoint are given back at the statement end and the wake of the waiter is deferred the same way, because
-the release no longer depends on the isolation level (CBRD-28025, CUBRID/cubrid#8652).
+under a savepoint are given back at the statement end and the wake of the waiter is deferred the same way.
+CBRD-28025 (CUBRID/cubrid#8652) removed the isolation-level condition of the release, and CBRD-27654 the savepoint
+condition.
 C2 waits for a row that C1 updated under a savepoint. C1 rolls back to the savepoint and updates another row: C2
 goes on before C1 commits, and applies its update on the original value. C2 is still waiting right after the
 rollback: the rollback itself does not wake it, the next write of C1 does.
 Before CBRD-27654 C2 waited until C1 ended. When C1 writes nothing after the rollback, C2 still waits until C1 ends:
-savepoint_rollback.
+savepoint_rollback (READ COMMITTED).
 
 NUM_CLIENTS = 2
 C1: SAVEPOINT sp1;
