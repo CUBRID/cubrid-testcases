@@ -1,0 +1,340 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+3
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+2
+===================================================
+2
+===================================================
+0
+===================================================
+2
+===================================================
+    
+Case 1: NUMERIC(10,2) and NUMERIC(12,4) keys, hash join, the same rows as the nested loop join     
+
+===================================================
+name    salary    
+kane     13.25     
+tony     10.50     
+usagi     5.75     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: e node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: s node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ e.[name], s.salary from nj_emp e, nj_salw s where e.id=s.id order by ?, ?
+===================================================
+name    salary    
+kane     13.25     
+tony     10.50     
+usagi     5.75     
+
+===================================================
+    
+Case 2: the same keys, NATURAL LEFT OUTER JOIN under a hash join, no NULL for a matched row     
+
+===================================================
+name    salary    
+kane     13.25     
+solo     null     
+tony     10.50     
+usagi     5.75     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (left outer join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: e node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: s node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ e.[name], s.salary from nj_emp e left outer join nj_salw s on e.id=s.id order by ?, ?
+===================================================
+name    salary    
+kane     13.25     
+solo     null     
+tony     10.50     
+usagi     5.75     
+
+===================================================
+    
+Case 3: the same keys from derived tables, hash join, the same rows as the nested loop join     
+
+===================================================
+name    salary    
+kane     13.25     
+tony     10.50     
+usagi     5.75     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: e node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: s node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ e.[name], s.salary from nj_emp e, nj_salw s where e.id=s.id order by ?, ?
+===================================================
+name    salary    
+kane     13.25     
+tony     10.50     
+usagi     5.75     
+
+===================================================
+    
+Case 4: the same keys from CTEs, hash join, the same rows as the nested loop join     
+
+===================================================
+name    salary    
+kane     13.25     
+tony     10.50     
+usagi     5.75     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: e node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: s node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ e.[name], s.salary from nj_emp e, nj_salw s where e.id=s.id order by ?, ?
+===================================================
+name    salary    
+kane     13.25     
+tony     10.50     
+usagi     5.75     
+
+===================================================
+    
+Case 5: the explicit join written as Case 1 is rewritten returns the same rows after Case 1     
+
+===================================================
+name    salary    
+kane     13.25     
+tony     10.50     
+usagi     5.75     
+
+===================================================
+    
+Case 6: two utf8_en_ci keys, hash and merge join, the same rows as the nested loop join     
+
+===================================================
+a    b    
+1     10     
+2     20     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: l node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: r node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ l.a, r.b from nj_ci_l l, nj_ci_r r where l.k=r.k order by ?, ?
+===================================================
+a    b    
+1     10     
+2     20     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: UNORDERED
+                 subplan: m-join (inner join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: k[?]
+                                         subplan: sscan
+                                                      class: l node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: k[?]
+                                         subplan: sscan
+                                                      class: r node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ l.a, r.b from nj_ci_l l, nj_ci_r r where l.k=r.k order by ?, ?
+===================================================
+a    b    
+1     10     
+2     20     
+
+===================================================
+    
+Case 7: a utf8_en_ci key and a utf8_bin key, the same rows as the explicit ON join     
+
+===================================================
+a    b    
+1     10     
+1     30     
+
+===================================================
+a    b    
+1     10     
+1     30     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: l node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: r node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ l.a, r.b from nj_ci_l l, nj_bin_r r where l.k= cast(r.k as varchar(?) collate utf?_en_ci) order by ?, ?
+===================================================
+a    b    
+1     10     
+1     30     
+
+===================================================
+    
+Case 8: a utf8_en_ci key and a utf8_ko_cs key fail with the error of the explicit ON join     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+    
+Case 9: NUMERIC(10,2) keys, hash join, the build-side key in the select list keeps its values     
+
+===================================================
+name    id    salary    
+kane     2.25     12.25     
+tony     1.50     11.50     
+usagi     3.50     6.75     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: e node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: s node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ e.[name], s.id, s.salary from nj_emp e, nj_sal s where e.id=s.id order by ?, ?
+===================================================
+name    id    salary    
+kane     2.25     12.25     
+tony     1.50     11.50     
+usagi     3.50     6.75     
+
+===================================================
+    
+Case 10: NUMERIC(10) keys, select star, hash join, the shape of the reported query     
+
+===================================================
+id    dname    id    budget    
+1     sales     1     100     
+2     dev     2     200     
+2     dev     2     250     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: nj_dept node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: nj_budget node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ nj_dept.id, nj_dept.dname, nj_budget.id, nj_budget.budget from nj_dept nj_dept, nj_budget nj_budget where nj_dept.id=nj_budget.id order by ?, ?
+===================================================
+id    dname    id    budget    
+1     sales     1     100     
+2     dev     2     200     
+2     dev     2     250     
+
+===================================================
+0
