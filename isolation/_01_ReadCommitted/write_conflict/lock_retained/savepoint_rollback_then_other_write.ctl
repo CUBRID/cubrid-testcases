@@ -6,7 +6,8 @@ Author: hgryoo
 
 Test Point:
 C2 waits for a row that C1 updated under a savepoint. C1 rolls back to the savepoint and updates another row: C2
-goes on before C1 commits, and applies its update on the original value.
+goes on before C1 commits, and applies its update on the original value. C2 is still waiting right after the
+rollback: the rollback itself does not wake it, the next write of C1 does.
 Before CBRD-27654 C2 waited until C1 ended. When C1 writes nothing after the rollback, C2 still waits until C1 ends:
 savepoint_rollback.
 
@@ -15,6 +16,7 @@ C1: SAVEPOINT sp1;
 C1: UPDATE t27654_t SET v = v + 1 WHERE id = 1;
 C2: UPDATE t27654_t SET v = v + 10 WHERE id = 1; -- waits on C1
 C1: ROLLBACK TO SAVEPOINT sp1;
+C2: (still waits)
 C1: UPDATE t27654_t SET v = v + 1 WHERE id = 3;
 C2: (goes on)
 C2: COMMIT;
@@ -46,6 +48,7 @@ C2: UPDATE t27654_t SET v = v + 10 WHERE id = 1;
 MC: wait until C2 blocked;
 C1: ROLLBACK TO SAVEPOINT sp1;
 MC: wait until C1 ready;
+MC: wait until C2 blocked;
 C1: UPDATE t27654_t SET v = v + 1 WHERE id = 3;
 MC: wait until C1 ready;
 MC: wait until C2 ready;

@@ -6,9 +6,11 @@ Author: hgryoo
 
 Test Point:
 C3 holds child 2 with SELECT ... FOR UPDATE when C1 deletes the parent (ON DELETE CASCADE), so C1 waits for C3. C2
-then updates child 5 and waits for child 2 behind C1. C1 does not hold the children it locked while it waits: C2
-updates child 5 at once. When C3 commits, C2 goes on and commits first, and then C1 deletes the parent and both
-children, with no deadlock.
+then updates child 5, which the DELETE has not reached, so that UPDATE does not wait in any build, and then waits for
+child 2 behind C1. When C3 commits, C2 goes on and commits first, and then C1 deletes the parent and both children,
+with no deadlock. That a waiting cascade holds none of the children it kept from earlier batches is checked with
+more children in cascade_child_held_many_batches, and none of the children it locked in the current batch in
+set_null_later_child_held_for_update.
 Before CBRD-27654 C1 waited for C2 while it held child 2, and C2 waited for C1 on child 2: a deadlock.
 
 NUM_CLIENTS = 3
