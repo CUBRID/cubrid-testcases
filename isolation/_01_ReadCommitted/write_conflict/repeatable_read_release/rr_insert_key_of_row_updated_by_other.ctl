@@ -1,23 +1,24 @@
 /*
-Test Case: repeatable_read_release/rr_savepoint_keeps_lock
+Test Case: repeatable_read_release/rr_insert_key_of_row_updated_by_other
 Priority: 1
-Reference case: CBRD-28025 (CUBRID/cubrid#8652), CBRD-27654 (CUBRID/cubrid#8619)
-Author: hgryoo
+Reference case: CBRD-28025 (CUBRID/cubrid#8652)
+Author: sionyun
 
 Test Point:
-Under REPEATABLE READ an UPDATE under a user savepoint gives its row lock back at the end of the statement too: a
-rollback to the savepoint sends the writers waiting on the stamp back to read.  Another transaction with a lock
-timeout of 1 second waits on the MVCCID lock of the first transaction and times out naming it.
-CBRD-28025 wrote this case as a control when an UPDATE under a savepoint kept its row lock to commit, so the
-timeout named the row.  Since CBRD-27654 the savepoint does not keep it.  The name keeps "keeps_lock".
+Under REPEATABLE READ a transaction updates a non-key column of a committed row, and another REPEATABLE READ
+transaction inserts the key of that row.  The UPDATE gives its row lock back when the statement ends and leaves the
+key as it was, so the unique key check of the INSERT does not wait for the first transaction and fails at once, as
+under READ COMMITTED.  Before CBRD-28025 the check waits on the row lock to the commit of the first transaction and,
+with a lock timeout of 1 second, times out.
+retouch_insert_same_key_as_own_row_rr checks the INSERT by the owner of the row itself.
 
 NUM_CLIENTS = 2
-C1: SAVEPOINT sp1;
 C1: UPDATE t28025_t SET v=v+1 WHERE id=1;
 C2: set transaction lock timeout 1;
-C2: UPDATE t28025_t SET v=v+100 WHERE id=1; -- C2 times out on the MVCCID lock of C1
-C2: ROLLBACK;
+C2: INSERT INTO t28025_t VALUES (1, 0); -- unique key violation at once
+C1: UPDATE t28025_t SET v=v+1 WHERE id=1;
 C1: COMMIT;
+C2: COMMIT;
 */
 
 MC: setup NUM_CLIENTS = 2;
@@ -37,22 +38,22 @@ C1: commit work;
 MC: wait until C1 ready;
 
 /* test case */
-C1: SAVEPOINT sp1;
-MC: wait until C1 ready;
 C1: UPDATE t28025_t SET v=v+1 WHERE id=1;
 MC: wait until C1 ready;
 C2: set transaction lock timeout 1;
 MC: wait until C2 ready;
-/* C2 times out on the MVCCID lock of C1 */
-C2: UPDATE t28025_t SET v=v+100 WHERE id=1;
+/* unique key violation at once */
+C2: INSERT INTO t28025_t VALUES (1, 0);
 MC: wait until C2 ready;
-C2: ROLLBACK;
-MC: wait until C2 ready;
+C1: UPDATE t28025_t SET v=v+1 WHERE id=1;
+MC: wait until C1 ready;
 C1: COMMIT;
 MC: wait until C1 ready;
+C2: COMMIT;
+MC: wait until C2 ready;
 
 /* expected end state */
-/* expect 1 1, 2 0, 3 0 */
+/* expect 1 2, 2 0, 3 0 */
 C1: SELECT id, v FROM t28025_t ORDER BY id;
 MC: wait until C1 ready;
 
