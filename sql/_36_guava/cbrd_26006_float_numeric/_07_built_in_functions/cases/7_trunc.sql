@@ -46,9 +46,8 @@ SELECT TRUNC(9999999999999999999999999999999999999999.99999999999999999999, 0);
 SELECT TRUNC(-9999999999999999999999999999999999999999.99999999999999999999, 0);
 
 evaluate '6. tiny values';
--- CCI note: these operands are e-notation literals (DOUBLE), and TRUNC keeps DOUBLE (no numeric cast),
--- so the tiny DOUBLE result prints in scientific notation (1.0E-40) under JDBC but as 0.0 under CCI
--- (driver display difference, see 7_trunc.answer_cci)
+-- These operands are e-notation literals (DOUBLE), and TRUNC keeps DOUBLE (no numeric cast),
+-- so the tiny DOUBLE result prints in scientific notation (1.0E-40)
 SELECT TRUNC(1e-40, 50);
 SELECT TRUNC(1e-252, 252);
 SELECT TRUNC(-1e-252, 252);

@@ -89,9 +89,8 @@ evaluate '6. tiny values';
 -- ------------------------------------------------------------
 -- tiny values (positive scale region) near underflow/printing behavior
 -- ------------------------------------------------------------
--- CCI note: the first column echoes the raw 1e-XX literal which is a DOUBLE. JDBC prints it in
--- scientific notation (1.0E-40) but CCI prints it as 0.0 (driver display difference, see 6_round.answer_cci).
--- The ROUND(cast(... AS NUMERIC), n) result in the second column is NUMERIC and prints the same in both.
+-- The first column echoes the raw 1e-XX literal, which is a DOUBLE and prints in scientific
+-- notation (1.0E-40). The ROUND(cast(... AS NUMERIC), n) result in the second column is NUMERIC.
 SELECT 1e-40, ROUND(cast(1e-40 as numeric), 50);
 SELECT 1e-252, ROUND(cast(1e-252 as numeric), 252);
 SELECT -1e-252, ROUND(cast(-1e-252 as numeric), 252);

@@ -207,9 +207,12 @@ DROP TABLE IF EXISTS t1;
 
 evaluate '6. Trailing zero: GROUP BY key and aggregate output form';
 /* ------------------------------------------------------------
- * 6. GROUP BY treats 1, 1.0, 1.000 as one group. Verify the printed
- *    group-key form and the MIN/MAX/SUM/COUNT output (SUM = 3).
- *    One group -> ORDER BY col1 is trivially deterministic.
+ * 6. GROUP BY treats 1, 1.0, 1.000 as one group. Verify the group and
+ *    the MIN/MAX/SUM/COUNT output (SUM = 3).
+ *    The group key and MIN/MAX are one of the equal rows, and which of
+ *    1, 1.0, 1.000 is printed depends on the row the scan or sort meets
+ *    first, so they are checked by value (1 = true). SUM keeps the
+ *    largest scale (3.000).
  * ------------------------------------------------------------ */
 DROP TABLE IF EXISTS t1;
 CREATE TABLE t1 (col1 NUMERIC);
@@ -218,7 +221,8 @@ INSERT INTO t1 VALUES (1.0);
 INSERT INTO t1 VALUES (1.000);
 
 evaluate '6-1. GROUP BY: one group, verify key + aggregates';
-SELECT col1, COUNT(*) AS cnt, MIN(col1) AS mn, MAX(col1) AS mx, SUM(col1) AS sm
+SELECT col1 = 1 AS key_is_1, COUNT(*) AS cnt, MIN(col1) = 1 AS mn_is_1,
+       MAX(col1) = 1 AS mx_is_1, SUM(col1) AS sm
   FROM t1
  GROUP BY col1
  ORDER BY col1;

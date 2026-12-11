@@ -51,7 +51,7 @@ SELECT 0.1234567890123456789012345678901234567890 AS server_bare_40;
 
 
 -- in/out/local printing + NULL cases
-/* This case also differs from the exact NUMERIC because of DOUBLE precision (so JDBC and CCI displays may differ too) */
+/* This case also differs from the exact NUMERIC because of DOUBLE precision */
 CREATE OR REPLACE PROCEDURE plpc_inout_show_1 (out_n NUMERIC)
 AS
   in_n   NUMERIC := 0.0000000000000000000000001;
@@ -71,7 +71,7 @@ SELECT CAST(0.0000000000000000000000001 AS DOUBLE) AS server_double_small;
 SELECT CAST(CAST(0.0000000000000000000000001 AS DOUBLE) AS NUMERIC) AS server_double_to_numeric_small;
 
 -- Function param/return + typeof (return must be domain numeric)
-/* This case also differs from the exact NUMERIC because of DOUBLE precision (so JDBC and CCI displays may differ too) */
+/* This case also differs from the exact NUMERIC because of DOUBLE precision */
 CREATE OR REPLACE FUNCTION plfn_echo_1 (out_n NUMERIC) RETURN NUMERIC
 AS
   in_n NUMERIC := 0.0000000000000000000000001;
@@ -93,7 +93,7 @@ SELECT plfn_echo_1(CAST(0.0000000000000000000000001 AS DOUBLE)) AS v,
 
 -- SELECT INTO with integer coercion
 -- If DUAL is not available, replace "FROM dual" with a valid single-row source.
-/* This case also differs from the exact NUMERIC because of DOUBLE precision (so JDBC and CCI displays may differ too) */
+/* This case also differs from the exact NUMERIC because of DOUBLE precision */
 CREATE OR REPLACE FUNCTION plfn_select_into_int_1 (out_n NUMERIC) RETURN NUMERIC
 AS
   in_i INTEGER;
@@ -113,7 +113,7 @@ CALL plfn_select_into_int_1(0.0000000000000000000000001);
 CALL plfn_select_into_int_1(CAST(0.0000000000000000000000001 AS DOUBLE));
 
 -- Insert storage validation via procedure
-/* This case also differs from the exact NUMERIC because of DOUBLE precision (so JDBC and CCI displays may differ too) */
+/* This case also differs from the exact NUMERIC because of DOUBLE precision */
 DROP TABLE IF EXISTS t_pl_io;
 CREATE TABLE t_pl_io (col1 NUMERIC);
 

@@ -64,10 +64,11 @@ DROP TABLE IF EXISTS t7;
 
 
 -- ===========================================================================
--- Section 2: Data overflow on VARCHAR
+-- Section 2: negative NUMERIC(p,15) to VARCHAR(15) fits (CBRD-28321)
 -- ===========================================================================
-evaluate '2. Data overflow on VARCHAR (error)';
--- Expect error: Data overflow on data type "character varying".
+evaluate '2. Negative NUMERIC(p,15) converted by ELT fits in VARCHAR(15)';
+-- Expect: '-0.000000000012345' and '0.000000000012345'. Before CBRD-28321 ELT gave a
+-- negative value one character less and failed with Data overflow (-427).
 DROP TABLE IF EXISTS t3;
 CREATE TABLE t3 (col1 NUMERIC(5,15), col2 VARCHAR(15));
 INSERT INTO t3 VALUES ( 0.000000000012345, 'abcd');
@@ -75,7 +76,7 @@ INSERT INTO t3 VALUES (-0.000000000012345, 'abcd');
 SELECT ELT(1, col1, col2) FROM t3 ORDER BY 1;
 DROP TABLE IF EXISTS t3;
 
--- Known error on develop as well
+-- the same with NUMERIC(15,15)
 DROP TABLE IF EXISTS t3;
 CREATE TABLE t3 (col1 NUMERIC(15,15), col2 VARCHAR(15));
 INSERT INTO t3 VALUES ( 0.000000000012345, 'abcd');

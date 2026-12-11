@@ -67,8 +67,8 @@ evaluate '4. positive-scale boundary';
 -- positive-scale boundary-ish (close to +252 region)
 -- ------------------------------------------------------------
 -- around 1e-252 magnitude, should still be representable (depends on literal trimming/rounding)
--- CCI note: 1e-252 is an e-notation literal so it is a DOUBLE. The tiny DOUBLE MOD result
--- prints as 1.0E-252 under JDBC but as 0.0 under CCI (driver display difference, see 4_mod.answer_cci)
+-- 1e-252 is an e-notation literal so it is a DOUBLE; the tiny DOUBLE MOD result prints as
+-- 1.0E-252 (JDBC and CCI print a DOUBLE alike, CUBRIDQA-1704)
 SELECT MOD(1e-252, 9);
 SELECT MOD(-1e-252, 9);
 
@@ -143,7 +143,7 @@ SELECT MOD(123456789012345678901234567890, COALESCE(NULLIF(999999,999999), 99999
 
 -- COALESCE with huge/small values
 SELECT MOD(COALESCE(NULL, 9999999999999999999999999999999999999999), 999999);
--- CCI note: 1e-252 is a DOUBLE, its tiny MOD result prints as 0.0 under CCI (see 4_mod.answer_cci)
+-- 1e-252 is a DOUBLE, so the MOD result is a tiny DOUBLE
 SELECT MOD(COALESCE(NULL, 1e-252), 999999);
 SELECT MOD(COALESCE(NULL, -1e-252), 999999);
 
@@ -152,7 +152,7 @@ evaluate '9. potential overflow (observation)';
 -- potential overflow via extreme tiny divisor-like behavior
 -- (MOD itself may or may not throw, keep as observation tests for scale<-214 paths)
 -- ------------------------------------------------------------
--- CCI note: divisor 1e-252 is a DOUBLE, so the tiny MOD remainder prints as 0.0 under CCI (see 4_mod.answer_cci)
+-- divisor 1e-252 is a DOUBLE, so the MOD remainder is a tiny DOUBLE
 SELECT MOD(
   99999999999999999999999999999999999999990000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,
   1e-252

@@ -20,5 +20,5 @@ evaluate '3. ABS preserves magnitude and type';
 SELECT ABS(-1234567890123456789012345678901234567890);
 -- bare decimal stays Float NUMERIC
 SELECT ABS(-12.3), TYPEOF(ABS(-12.3));
--- whether ABS keeps the Fixed NUMERIC(p,s) type
+-- ABS of a Fixed NUMERIC(p,s) promotes it to Float NUMERIC, as an operation does (spec item 8)
 SELECT ABS(CAST(-1.5 AS NUMERIC(10,2))), TYPEOF(ABS(CAST(-1.5 AS NUMERIC(10,2))));
