@@ -1,0 +1,274 @@
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: FOR UPDATE with a condition on sqrt(d) sorts and returns the first two rows in j order     
+
+===================================================
+p    
+p7     
+p2     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func_sqrt term[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_func.p, t_func.j from t_func t_func where ((t_func.i= ?:? ) or (t_func.i= ?:? ) or (t_func.i= ?:? )) and ( sqrt(t_func.d)< ?:? ) using index t_func.i_func_sqrt(+) for update of t_func order by ? for orderby_num()<= ?:? 
+===================================================
+p    
+p7     
+p2     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_func node[?]
+                 sargs: term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_func.p, t_func.j from t_func t_func where ((t_func.i= ?:? ) or (t_func.i= ?:? ) or (t_func.i= ?:? )) and ( sqrt(t_func.d)< ?:? ) using index none order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 2: FOR UPDATE with (i, sqrt(d)) IN sorts and returns the first two rows in j order     
+
+===================================================
+p    
+p3     
+p12     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func_sqrt term[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_func.p, t_func.j from t_func t_func where (({t_func.i,  sqrt(t_func.d)}={?, ?}) or ({t_func.i,  sqrt(t_func.d)}={?, ?}) or ({t_func.i,  sqrt(t_func.d)}={?, ?})) using index t_func.i_func_sqrt(+) for update of t_func order by ? for orderby_num()<= ?:? 
+===================================================
+p    
+p3     
+p12     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_func node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_func.p, t_func.j from t_func t_func where (({t_func.i,  sqrt(t_func.d)}={?, ?}) or ({t_func.i,  sqrt(t_func.d)}={?, ?}) or ({t_func.i,  sqrt(t_func.d)}={?, ?})) using index none order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 3: INCR() with a condition on sqrt(d) returns the first two rows in j order     
+
+===================================================
+p    c    
+p7     21     
+p2     6     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func_sqrt term[?] (bitmap heap scan)
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_func.p, t_func.c,  incr(t_func.c), t_func.j from t_func t_func where ((t_func.i= ?:? ) or (t_func.i= ?:? ) or (t_func.i= ?:? )) and ( sqrt(t_func.d)< ?:? ) using index t_func.i_func_sqrt(+) order by ? for orderby_num()<= ?:? 
+===================================================
+id    c    
+2     6     
+7     21     
+
+===================================================
+0
+===================================================
+    
+Case 4: UPDATE with ORDER BY and LIMIT and a condition on sqrt(d) updates the first two rows in j order     
+
+===================================================
+2
+===================================================
+id    p    
+2     x     
+7     x     
+
+===================================================
+0
+===================================================
+    
+Case 5: a condition on round(d) without a lock sorts and returns the first two rows in j order     
+
+===================================================
+p    
+p7     
+p2     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func_round term[?] (bitmap heap scan)
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_func.p, t_func.j from t_func t_func where ((t_func.i= ?:? ) or (t_func.i= ?:? ) or (t_func.i= ?:? )) and ( round(t_func.d, 'default')< ?:? ) using index t_func.i_func_round(+) order by ? for orderby_num()<= ?:? 
+===================================================
+p    
+p7     
+p2     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_func node[?]
+                 sargs: term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_func.p, t_func.j from t_func t_func where ((t_func.i= ?:? ) or (t_func.i= ?:? ) or (t_func.i= ?:? )) and ( round(t_func.d, 'default')< ?:? ) using index none order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 6: a BETWEEN on round(d) without a lock sorts and returns the first two rows in j order     
+
+===================================================
+p    
+p7     
+p2     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func_round term[?] (bitmap heap scan)
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_func.p, t_func.j from t_func t_func where ((t_func.i= ?:? ) or (t_func.i= ?:? ) or (t_func.i= ?:? )) and ( round(t_func.d, 'default')>= ?:?  and  round(t_func.d, 'default')<= ?:? ) using index t_func.i_func_round(+) order by ? for orderby_num()<= ?:? 
+===================================================
+p    
+p7     
+p2     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_func node[?]
+                 sargs: term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_func.p, t_func.j from t_func t_func where ((t_func.i= ?:? ) or (t_func.i= ?:? ) or (t_func.i= ?:? )) and ( round(t_func.d, 'default')>= ?:?  and  round(t_func.d, 'default')<= ?:? ) using index none order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 7: FOR UPDATE that selects only the key columns sorts     
+
+===================================================
+i    j    sqrt(d)    
+7     0     4.58257569495584     
+2     2     2.449489742783178     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func_sqrt term[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_func.i, t_func.j,  sqrt(t_func.d) from t_func t_func where ((t_func.i= ?:? ) or (t_func.i= ?:? ) or (t_func.i= ?:? )) and ( sqrt(t_func.d)< ?:? ) using index t_func.i_func_sqrt(+) for update of t_func order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 8: FOR UPDATE with a host variable in the condition and in LIMIT sorts     
+
+===================================================
+0
+===================================================
+p    
+p7     
+p2     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func_sqrt term[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_func.p, t_func.j from t_func t_func where ((t_func.i= ?:? ) or (t_func.i= ?:? ) or (t_func.i= ?:? )) and ( sqrt(t_func.d)< ?:? ) using index t_func.i_func_sqrt(+) for update of t_func order by ? for orderby_num()<= ?:? 
+===================================================
+0
+===================================================
+    
+Case 9: a condition on sqrt(d) without a lock keeps multiple range optimization     
+
+===================================================
+p    
+p7     
+p2     
+
+Query plan:
+iscan
+    class: t_func node[?]
+    index: i_func_sqrt term[?] (multi_range_opt)
+    filtr: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_func.p, t_func.j from t_func t_func where ((t_func.i= ?:? ) or (t_func.i= ?:? ) or (t_func.i= ?:? )) and ( sqrt(t_func.d)< ?:? ) using index t_func.i_func_sqrt(+) order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 10: FOR UPDATE with a condition on a plain column keeps multiple range optimization     
+
+===================================================
+p    
+p7     
+p22     
+
+Query plan:
+iscan
+    class: t_func node[?]
+    index: i_func_col term[?] (multi_range_opt)
+    filtr: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_func.p, t_func.j from t_func t_func where ((t_func.i= ?:? ) or (t_func.i= ?:? ) or (t_func.i= ?:? )) and (t_func.c< ?:? ) using index t_func.i_func_col(+) for update of t_func order by ? for orderby_num()<= ?:? 
+===================================================
+0
