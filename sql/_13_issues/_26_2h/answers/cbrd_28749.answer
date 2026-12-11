@@ -1,0 +1,125 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+3
+===================================================
+3
+===================================================
+3
+===================================================
+    
+Case 1: set of INT against set of BIGINT with a hash join hint; result = pairs (1,1), (2,2), (3,3)     
+
+===================================================
+id    id    
+1     1     
+2     2     
+3     3     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: i node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: b node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt: [Warning: HINT ignored]
+select i.id, b.id from t_int i, t_big b where i.s=b.s order by ?, ?
+===================================================
+    
+Case 2: the same join with a nested loop join hint returns the same pairs     
+
+===================================================
+id    id    
+1     1     
+2     2     
+3     3     
+
+===================================================
+    
+Case 3: set of INT against set of DOUBLE with a hash join hint; result = pairs (1,1), (2,2), (3,3)     
+
+===================================================
+id    id    
+1     1     
+2     2     
+3     3     
+
+===================================================
+    
+Case 4: the same join with a nested loop join hint returns the same pairs     
+
+===================================================
+id    id    
+1     1     
+2     2     
+3     3     
+
+===================================================
+    
+Case 5: set of INT against set of INT keeps the hash join; result = pairs (1,1), (2,2), (3,3)     
+
+===================================================
+id    id    
+1     1     
+2     2     
+3     3     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: i node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: j node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ i.id, j.id from t_int i, t_int? j where i.s=j.s order by ?, ?
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+2
+===================================================
+    
+Case 6: multiset of multisets with a NULL inside, merge join hint; result = pair (2,2)     
+
+===================================================
+id    id    
+2     2     
+
+===================================================
+    
+Case 7: the same join with a nested loop join hint returns the same pair     
+
+===================================================
+id    id    
+2     2     
+
+===================================================
+0
