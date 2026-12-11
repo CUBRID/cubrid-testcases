@@ -1,0 +1,250 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+3
+===================================================
+3
+===================================================
+3
+===================================================
+3
+===================================================
+3
+===================================================
+    
+Case 1: the primary key in GROUP BY with an ORDER BY that the GROUP BY covers; the clause goes and the ORDER BY stays     
+
+===================================================
+ca    cb    
+1     30     
+2     20     
+3     10     
+
+Query plan:
+iscan
+    class: ta node[?]
+    index: pk_ta_ca 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca, ta.cb from ta ta order by ?
+/* ---> skip ORDER BY */
+===================================================
+ca    cb    
+1     30     
+2     20     
+3     10     
+
+===================================================
+    
+Case 2: a NOT NULL unique key in GROUP BY; the clause goes     
+
+===================================================
+ca    cc    
+10     1     
+20     1     
+30     2     
+
+Query plan:
+iscan
+    class: tb node[?]
+    index: u_tb_ca 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tb.ca, tb.cc from tb tb order by ?
+/* ---> skip ORDER BY */
+===================================================
+ca    cc    
+10     1     
+20     1     
+30     2     
+
+===================================================
+    
+Case 3: a join with the key of each table in GROUP BY; the clause goes     
+
+===================================================
+ca    tb_ca    
+1     10     
+1     20     
+2     30     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: tb node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ ta.ca, tb.ca from ta ta, tb tb where tb.cc=ta.ca order by ?, ?
+===================================================
+ca    tb_ca    
+1     10     
+1     20     
+2     30     
+
+===================================================
+    
+Case 4: a join with a table that has no key; the clause stays and a row of ta that joins two rows of tc shows once     
+
+===================================================
+ca    cb    
+1     30     
+2     20     
+
+===================================================
+    
+Case 5: a nullable unique key in GROUP BY; the clause stays and the NULLs make one group     
+
+===================================================
+cb    
+null     
+5     
+
+===================================================
+    
+Case 6: no ORDER BY; the clause stays and the groups come in the descending order of GROUP BY     
+
+===================================================
+ca    
+3     
+2     
+1     
+
+===================================================
+    
+Case 7: HAVING; the clause stays     
+
+===================================================
+ca    
+1     
+2     
+
+===================================================
+    
+Case 8: WITH ROLLUP and an ORDER BY; the clause stays with its subtotal rows     
+
+===================================================
+ca    cb    
+null     null     
+1     null     
+1     30     
+2     null     
+2     20     
+3     null     
+3     10     
+
+===================================================
+    
+Case 9: GROUPBY_NUM () in the select list; the clause stays and numbers the groups     
+
+===================================================
+ca    gn    
+1     1     
+2     2     
+3     3     
+
+===================================================
+    
+Case 10: CONNECT BY; the clause stays and a row reached by two paths shows once     
+
+===================================================
+ca    
+1     
+2     
+3     
+
+===================================================
+    
+Case 11: a LEFT OUTER JOIN with the key of each table in GROUP BY; the clause stays     
+
+===================================================
+ca    tb_ca    
+1     10     
+1     20     
+2     30     
+3     null     
+
+Query plan:
+temp(group by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: tb node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ ta.ca, tb.ca from ta ta left outer join tb tb on tb.cc=ta.ca group by ta.ca, tb.ca
+===================================================
+    
+Case 12: an analytic function named in GROUP BY by its alias; the clause stays and the statement is refused     
+
+===================================================
+Error:-494
+===================================================
+ca    rn    
+1     1     
+2     2     
+3     3     
+
+===================================================
+    
+Case 13: a derived table in FROM; the clause stays and a row that the derived table holds twice shows once     
+
+===================================================
+ca    
+1     
+2     
+3     
+
+===================================================
+    
+Case 14: ROWNUM in WHERE; the clause stays     
+
+===================================================
+ca    
+1     
+2     
+3     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: ta node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca from ta ta where (rownum<= ?:? ) group by ta.ca
+===================================================
+0
