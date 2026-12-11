@@ -117,3 +117,68 @@ b    a
 
 ===================================================
 0
+===================================================
+    
+Case 6: CREATE TABLE with a self-referencing FK that omits the referenced column list resolves to the PK     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+class_name    index_name    referential_index_class_owner_name    referential_index_class_name    referential_index_name    
+p7     fk_p7_a     DBA     p7     pk_p7_b     
+p7     pk_p7_b     null     null     null     
+p8     fk_p8_a     DBA     p8     pk_p8_b     
+p8     pk_p8_b     null     null     null     
+
+===================================================
+0
+===================================================
+    
+Case 7: CREATE TABLE AS SELECT with a self-referencing FK resolves referential_index_name to the PK     
+
+===================================================
+0
+===================================================
+0
+===================================================
+class_name    index_name    referential_index_class_owner_name    referential_index_class_name    referential_index_name    
+p9     fk_p9_a     DBA     p9     pk_p9_b     
+p9     pk_p9_b     null     null     null     
+
+===================================================
+b    a    
+1     1     
+
+===================================================
+0
+===================================================
+    
+Case 8: a self-referencing FK created by a non-DBA owner resolves the owner and the PK     
+
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+class_name    owner_name    index_name    referential_index_class_owner_name    referential_index_class_name    referential_index_name    
+p10     U_CBRD26490     fk_p10_a     U_CBRD26490     p10     pk_p10_b     
+p10     U_CBRD26490     pk_p10_b     null     null     null     
+
+===================================================
+0
+===================================================
+0
