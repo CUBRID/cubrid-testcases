@@ -54,14 +54,14 @@ update statistics on tbl_a, tbl_b, tbl_c, tbl_d, tbl_e, tbl_e1, tbl_e2 with full
 
 evaluate 'Case 1: the reported queries -- GROUP BY on tbl_a alone, and the same with a one-row cross join';
 --@queryplan
-select /*+ recompile */ a.colb, count(*) as cnt from tbl_a a group by a.colb using index a.idx_colb;
+select a.colb, count(*) as cnt from tbl_a a group by a.colb using index a.idx_colb;
 --@queryplan
-select /*+ recompile */ a.colb, count(*) as cnt from tbl_a a, tbl_c c group by a.colb using index a.idx_colb;
+select a.colb, count(*) as cnt from tbl_a a, tbl_c c group by a.colb using index a.idx_colb;
 
 
 evaluate 'Case 2: an inner join under a cross join, the index of tbl_a is two joins down';
 --@queryplan
-select /*+ recompile ordered use_idx */ a.colb, count(*) as cnt
+select /*+ ordered use_idx */ a.colb, count(*) as cnt
   from tbl_a a, tbl_b b, tbl_c c
  where b.cold = a.cola
  group by a.colb
@@ -70,7 +70,7 @@ select /*+ recompile ordered use_idx */ a.colb, count(*) as cnt
 
 evaluate 'Case 3: left outer join, a tbl_a row without a match in tbl_b is counted in its group';
 --@queryplan
-select /*+ recompile use_idx */ a.colb, count(*) as cnt, count(b.colc) as cnt_b
+select /*+ use_idx */ a.colb, count(*) as cnt, count(b.colc) as cnt_b
   from tbl_a a left outer join tbl_b b on b.cold = a.cola
  group by a.colb
  using index a.idx_colb, b.idx_cold;
@@ -78,7 +78,7 @@ select /*+ recompile use_idx */ a.colb, count(*) as cnt, count(b.colc) as cnt_b
 
 evaluate 'Case 4: hash join, the GROUP BY is still sorted';
 --@queryplan
-select /*+ recompile ordered use_hash */ a.colb, count(*) as cnt
+select /*+ ordered use_hash */ a.colb, count(*) as cnt
   from tbl_a a, tbl_b b
  where b.cold = a.cola
  group by a.colb
@@ -87,7 +87,7 @@ select /*+ recompile ordered use_hash */ a.colb, count(*) as cnt
 
 evaluate 'Case 5: right outer join, the GROUP BY is still sorted and the tbl_b row without a match makes the NULL group';
 --@queryplan
-select /*+ recompile */ a.colb, count(*) as cnt
+select a.colb, count(*) as cnt
   from tbl_a a right outer join tbl_b b on b.cold = a.cola
  group by a.colb
  using index a.idx_colb;
@@ -95,7 +95,7 @@ select /*+ recompile */ a.colb, count(*) as cnt
 
 evaluate 'Case 6: partitioned table as the inner, the GROUP BY is still sorted';
 --@queryplan
-select /*+ recompile ordered use_idx */ a.colb, count(*) as cnt
+select /*+ ordered use_idx */ a.colb, count(*) as cnt
   from tbl_a a, tbl_d d
  where d.colg = a.cola
  group by a.colb
@@ -104,7 +104,7 @@ select /*+ recompile ordered use_idx */ a.colb, count(*) as cnt
 
 evaluate 'Case 7: class hierarchy as the inner, the GROUP BY is still sorted';
 --@queryplan
-select /*+ recompile ordered */ a.colb, count(*) as cnt
+select /*+ ordered */ a.colb, count(*) as cnt
   from tbl_a a, all tbl_e e
  where e.coli = a.cola
  group by a.colb
@@ -113,12 +113,12 @@ select /*+ recompile ordered */ a.colb, count(*) as cnt
 
 evaluate 'Case 8: ROWNUM in the WHERE clause rules the skip out, the index scan is not a candidate and the GROUP BY is sorted as before';
 --@queryplan
-select /*+ recompile ordered */ a.colb, count(*) as cnt
+select /*+ ordered */ a.colb, count(*) as cnt
   from tbl_a a, tbl_c c
  where rownum <= 3
  group by a.colb;
 --@queryplan
-select /*+ recompile ordered */ a.colb, count(*) as cnt
+select /*+ ordered */ a.colb, count(*) as cnt
   from tbl_a a, tbl_c c
  where rownum <= 3
  group by a.colb
