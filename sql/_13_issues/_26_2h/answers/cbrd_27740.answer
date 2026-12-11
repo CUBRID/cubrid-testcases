@@ -590,7 +590,7 @@ ta_cb19_after_rollback=1
 0
 ===================================================
     
-Case 13: tb empty, so the join matches nothing and the DELETE removes nothing; result = ta_cb19=1, tb=0     
+Case 13: tb empty, so the join matches nothing and the DELETE removes nothing; result = tb=0 before the DELETE, ta_cb19=1 after it     
 
 ===================================================
 0
@@ -617,16 +617,16 @@ Case 13: tb empty, so the join matches nothing and the DELETE removes nothing; r
 ===================================================
 0
 ===================================================
+'tb='||count(*)    
+tb=0     
+
+===================================================
 0
 ===================================================
 0
 ===================================================
 'ta_cb19='||count(*)    
 ta_cb19=1     
-
-===================================================
-'tb='||count(*)    
-tb=0     
 
 ===================================================
 0

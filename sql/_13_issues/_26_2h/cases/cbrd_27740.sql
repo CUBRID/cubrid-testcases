@@ -372,7 +372,7 @@ select 'ta_cb19_after_rollback=' || count(*) from ta where cb = 19;
 deallocate prepare s;
 autocommit on;
 
-evaluate 'Case 13: tb empty, so the join matches nothing and the DELETE removes nothing; result = ta_cb19=1, tb=0';
+evaluate 'Case 13: tb empty, so the join matches nothing and the DELETE removes nothing; result = tb=0 before the DELETE, ta_cb19=1 after it';
 drop table if exists ta, tb, tc, td;
 create table ta (ca int, cb int);
 create table tb (ca int);
@@ -392,10 +392,10 @@ insert into tc select ca from ta where mod (ca, 2) = 0 or mod (ca, 10) = 9;
 -- matches nothing, and the DELETE of ta must not run either
 insert into td (ca) with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 7) select n from cte;
 update statistics on ta, tb, tc, td with fullscan;
+select 'tb=' || count(*) from tb;
 prepare s from 'delete ta, tb from ta, tc, tb where ta.ca = tc.ca and ta.cb = ?';
 execute s using 19;
 select 'ta_cb19=' || count(*) from ta where cb = 19;
-select 'tb=' || count(*) from tb;
 deallocate prepare s;
 
 drop table if exists ta, tb, tc, td;
