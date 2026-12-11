@@ -152,6 +152,8 @@ drop view v28759_nest, v28759_one, v28759_der, v28759_cte, v28759_join, v28759_j
 drop table t28759_own, t28759_tt;
 
 call login('dba', '') on class db_user;
+evaluate 'Case 7: the table under the inner view is unchanged';
+select id, hits, h2 from t28759_m order by id;
 drop view t28759_vf, t28759_vin;
 drop table t28759_pt, t28759_ins, t28759_m;
 drop user u28759_own;
