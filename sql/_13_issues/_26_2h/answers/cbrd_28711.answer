@@ -1,0 +1,337 @@
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+    
+Case 1: GROUP BY on a constant column with LIMIT offset counts groups; result = 0 rows     
+
+===================================================
+i    count(*)    
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_grp node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_grp.i, count(*) from t_grp t_grp where t_grp.i= ?:?  group by t_grp.i having groupby_num()<=? and groupby_num()>?
+===================================================
+i    count(*)    
+
+===================================================
+    
+Case 2: GROUP BY on a constant expression with LIMIT offset counts groups; result = 0 rows     
+
+===================================================
+v    count(*)    
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_grp node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  
+    cost:  ? card ?
+Query stmt:
+select t_grp.i+?, count(*) from t_grp t_grp where t_grp.i+?=? group by t_grp.i+? having groupby_num()<=? and groupby_num()>?
+===================================================
+v    count(*)    
+
+===================================================
+    
+Case 3: LIMIT row count over GROUP BY on a constant column and a key counts groups; result = 1 row     
+
+===================================================
+i    count(*)    
+20     1     
+
+Query plan:
+iscan
+    class: t_grp node[?]
+    index: pk_t_grp_id 
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_grp.i, count(*) from t_grp t_grp where t_grp.i= ?:?  group by t_grp.id having groupby_num()<=?
+/* ---> skip GROUP BY */
+===================================================
+i    count(*)    
+20     1     
+
+===================================================
+    
+Case 4: ORDERBY_NUM () bound over GROUP BY counts groups; result = 0 rows     
+
+===================================================
+i    count(*)    
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_grp node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_grp.i, count(*) from t_grp t_grp where t_grp.i= ?:?  group by t_grp.i having groupby_num() between ? and ?
+===================================================
+i    count(*)    
+
+===================================================
+    
+Case 5: HAVING with LIMIT counts the groups that HAVING keeps; result = 1 row     
+
+===================================================
+i    count(*)    
+20     2     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_grp node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_grp.i, count(*) from t_grp t_grp where t_grp.i= ?:?  group by t_grp.i having groupby_num()<=? and count(*)>=?
+===================================================
+i    count(*)    
+20     2     
+
+===================================================
+    
+Case 6: HAVING with LIMIT offset counts the groups that HAVING keeps; result = 0 rows     
+
+===================================================
+i    count(*)    
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_grp node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_grp.i, count(*) from t_grp t_grp where t_grp.i= ?:?  group by t_grp.i having groupby_num()<=? and groupby_num()>? and count(*)>=?
+===================================================
+i    count(*)    
+
+===================================================
+    
+Case 7: orderby_num () in the select list numbers groups     
+
+===================================================
+i    count(*)    orderby_num()    
+20     2     1     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_grp node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_grp.i, count(*), groupby_num() from t_grp t_grp where t_grp.i= ?:?  group by t_grp.i having count(*)>=?
+===================================================
+i    count(*)    orderby_num()    
+20     2     1     
+
+===================================================
+    
+Case 8: orderby_num () in the select list and in the bound number groups     
+
+===================================================
+i    count(*)    orderby_num()    
+20     2     1     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_grp node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_grp.i, count(*), groupby_num() from t_grp t_grp where t_grp.i= ?:?  group by t_grp.i having groupby_num()=?
+===================================================
+i    count(*)    orderby_num()    
+20     2     1     
+
+===================================================
+    
+Case 9: DISTINCT with LIMIT offset counts distinct rows; result = 0 rows     
+
+===================================================
+i    
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: t_grp node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select distinct t_grp.i from t_grp t_grp where t_grp.i= ?:?  order by ? desc  for orderby_num()> ?:?  and orderby_num()<= ?:? 
+===================================================
+i    
+
+===================================================
+    
+Case 10: DISTINCT over GROUP BY with LIMIT counts distinct rows     
+
+===================================================
+i    count(*)    
+20     2     
+
+Query plan:
+temp(distinct)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: t_grp node[?]
+                              sargs: term[?]
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select distinct t_grp.i, count(*) from t_grp t_grp where t_grp.i= ?:?  group by t_grp.i order by ? desc  for orderby_num()<= ?:? 
+===================================================
+i    count(*)    
+20     2     
+
+===================================================
+    
+Case 11: DISTINCT with orderby_num () in the select list numbers distinct rows; result = 1 row     
+
+===================================================
+i    orderby_num()    
+20     1     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: t_grp node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select distinct t_grp.i, orderby_num() from t_grp t_grp where t_grp.i= ?:?  order by ? desc 
+===================================================
+i    orderby_num()    
+20     1     
+
+===================================================
+    
+Case 12: prepared HAVING with bound LIMIT offset and row count counts groups     
+
+===================================================
+0
+===================================================
+i    count(*)    
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_grp node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_grp.i, count(*) from t_grp t_grp where t_grp.i= ?:?  group by t_grp.i having groupby_num()<= ?:? + ?:?  and groupby_num()> ?:?  and count(*)>= ?:? 
+===================================================
+i    count(*)    
+20     2     
+
+===================================================
+0
+===================================================
+    
+Case 13: guard - without GROUP BY the bound still moves to inst_num ()     
+
+===================================================
+i    
+20     
+
+Query plan:
+sscan
+    class: t_grp node[?]
+    sargs: term[?] AND term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+select t_grp.i from t_grp t_grp where t_grp.i= ?:?  and (inst_num())> ?:?  and (inst_num())<= ?:? 
+===================================================
+    
+Case 14: guard - an ascending ORDER BY covered by GROUP BY still moves the bound to groupby_num (); result = 0 rows     
+
+===================================================
+i    count(*)    
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_grp node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_grp.i, count(*) from t_grp t_grp where t_grp.i= ?:?  group by t_grp.i having groupby_num()<=? and groupby_num()>?
+===================================================
+    
+Case 15: guard - DISTINCT without orderby_num () still drops the whole ORDER BY     
+
+===================================================
+i    
+30     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: t_grp node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select distinct t_grp.i from t_grp t_grp where t_grp.i= ?:? 
+===================================================
+    
+Case 16: guard - a non-constant ORDER BY item after the constant one stays     
+
+===================================================
+i    id    count(*)    
+30     5     1     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_grp node[?]
+                 index: pk_t_grp_id 
+                 sargs: term[?]
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select t_grp.i, t_grp.id, count(*) from t_grp t_grp where t_grp.i= ?:?  group by t_grp.id order by ? desc  for orderby_num()<= ?:? 
+/* ---> skip GROUP BY */
+===================================================
+0
