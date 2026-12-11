@@ -8,7 +8,8 @@
  *  undeclared function nested inside a declared one keeps the old behavior.
  *
  *  Every parallel query is followed by its no_parallel_scan twin and the two result blocks
- *  must match. The trace line "(parallel workers: ?, ... gather: ...)" under SCAN proves the
+ *  must match. Queries of one case that differ only in the nesting order or the hint share
+ *  the twin after them, because they return the same result. The trace line "(parallel workers: ..., gather: ...)" under SCAN proves the
  *  path; CTP masks digits, so worker counts and FUNC calls are checked by the shell test
  *  cbrd_27299_func_stats. f_jp and f_jn call the same Java method, f_pp and f_pn have the
  *  same PL/CSQL body; only the declaration differs. Undeclared calls are kept under 1000
@@ -95,6 +96,7 @@ select /*+ recompile no_parallel_scan */ f_jn(a) from t_big where f_jp(b) > 6553
 evaluate 'Case 7: undeclared Java and PL/CSQL functions in WHERE stay serial; result = no_parallel_scan';
 select /*+ recompile parallel(4) */ count(*) from t_big where a > 65000 and f_jn(a) > 65008;
 show trace;
+select /*+ recompile no_parallel_scan */ count(*) from t_big where a > 65000 and f_jn(a) > 65008;
 select /*+ recompile parallel(4) */ count(*) from t_big where a > 65000 and f_pn(a) > 65009;
 show trace;
 select /*+ recompile no_parallel_scan */ count(*) from t_big where a > 65000 and f_pn(a) > 65009;

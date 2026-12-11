@@ -7,10 +7,13 @@
  *  residual term reached the workers, and the pre-fix optdebug server aborted. The fix checks
  *  ON terms, outer-join WHERE terms and inner-join residual terms, and passes declared ones.
  *
- *  The line "(parallel workers: ...)" under PROBE marks a parallel hash join. Joins return at
- *  most 500 rows, so the scan over the result stays serial on every build. Undeclared calls stay
- *  near 2000 per statement (x.a > 48000): each one sends rights to the broker. Every query is
- *  followed by its no_parallel_hash_join twin and the result blocks must match. The shapes the
+ *  A parallel hash join shows "(parallel workers: ...)" on the line under HASH BUILD and on
+ *  the driving scan right above "SCAN (hash_probe: ...)". Joins return at most 500 rows, so
+ *  the scan over the result stays serial on every build. Undeclared calls stay near 2000 per
+ *  statement (x.a > 48000): each one sends rights to the broker. Every query is
+ *  followed by its no_parallel_hash_join twin and the result blocks must match. Queries of one
+ *  case that differ only in the owner, the nesting order, the order of their terms or the hint
+ *  share the twin after them, because they return the same result. The shapes the
  *  pre-fix server aborted on are last (Cases 10 to 13).
  *
  *  Coverage:
@@ -49,6 +52,9 @@ create function f_jn(x int) return int as language java name 'SpTest.testInt(int
 create function f_pp(n int) return int parallel_enable as begin return n + 1; end;
 create function f_sqlc(x int) return int as n int; begin select count(*) into n from t_code where c = mod(x - 1, 5) + 1; return x + n; end;
 create function f_tg(x int) return int parallel_enable as language java name 'SpTest.testInt(int) return int';
+-- one call before trace goes on compiles the SELECT inside f_sqlc, so the trace of Case 12
+-- prints the plan of its own query, not the plan of that inner SELECT
+select f_sqlc(1);
 
 set trace on;
 
@@ -88,6 +94,7 @@ select /*+ recompile use_hash no_parallel_hash_join */ count(*), count(y.a), sum
 evaluate 'Case 6: nested functions: only all-declared nesting is parallel; result = no_parallel_hash_join';
 select /*+ recompile use_hash parallel(4) */ count(*), sum(x.a) from t_big x, t_mid y where x.a = y.a and f_jp(f_pp(x.b)) > y.b + 1;
 show trace;
+select /*+ recompile use_hash no_parallel_hash_join */ count(*), sum(x.a) from t_big x, t_mid y where x.a = y.a and f_jp(f_pp(x.b)) > y.b + 1;
 select /*+ recompile use_hash parallel(4) */ count(*), sum(x.a) from t_big x, t_mid y where x.a = y.a and f_jp(f_jn(x.b)) > y.b + 1 and x.a > 48000;
 show trace;
 select /*+ recompile use_hash parallel(4) */ count(*), sum(x.a) from t_big x, t_mid y where x.a = y.a and f_jn(f_jp(x.b)) > y.b + 1 and x.a > 48000;
@@ -111,7 +118,7 @@ select /*+ recompile use_hash no_parallel_hash_join */ count(*), sum(x.a) from t
 
 evaluate 'Case 9: CREATE OR REPLACE removes and restores the declaration of a cached plan; result = no_parallel_hash_join';
 -- no recompile: the three queries share one cached plan text, and each declaration change must
--- drop it; a reused plan would keep PROBE parallel after the declaration is removed
+-- drop it; a reused plan would keep the hash join parallel after the declaration is removed
 select /*+ use_hash parallel(4) */ count(*), sum(x.a) from t_big x, t_mid y where x.a = y.a and f_tg(x.b) > y.b and x.a > 48000;
 show trace;
 create or replace function f_tg(x int) return int as language java name 'SpTest.testInt(int) return int';
