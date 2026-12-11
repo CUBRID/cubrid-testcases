@@ -12,10 +12,12 @@
  *  DEFAULT written on a view stays, also for a view defined on that view.
  *  A DEFAULT that a view column takes from below goes in as a value of the view column,
  *  and of each view column on its way up.
+ *  CREATE TABLE ... AS SELECT from a view gives a new column the DEFAULT and the ON UPDATE
+ *  that the view column takes from the column it selects.
  *
  *  A view on a REUSE_OID table is not updatable, so the base tables use DONT_REUSE_OID.
  *  Time and user DEFAULTs print as derived values, not as the values themselves.
- *  Case 14 is last because it stopped the client of a debug build before the fix.
+ *  Case 15 is last because it stopped the client of a debug build before the fix.
  *
  *  Coverage:
  *    Case 1:  the base table is dropped and created again with another DEFAULT - an omitted column takes the new one
@@ -30,12 +32,13 @@
  *    Case 10: a DEFAULT taken from the view below goes in as a value of the view column, in every form
  *    Case 11: a view column of another type than its base column takes the DEFAULT as a value of its type
  *    Case 12: a DEFAULT goes in as a value of each view on its way up
- *    Case 13: a PL/CSQL procedure with a quoted view name runs ON DUPLICATE KEY UPDATE on the view
- *    Case 14: a time DEFAULT of a base column that the view leaves out, with a trigger on the base table
+ *    Case 13: CREATE TABLE ... AS SELECT from a view takes the DEFAULT that the view column takes
+ *    Case 14: a PL/CSQL procedure with a quoted view name runs ON DUPLICATE KEY UPDATE on the view
+ *    Case 15: a time DEFAULT of a base column that the view leaves out, with a trigger on the base table
  */
 
-drop view if exists v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_n, v_w, v_x, v_na, v_nb, v_nc, v_nd, v_ne, v_nf, v_wa, v_wb, v_xa, v_xb, v_pk, v_hid, v_hid2;
-drop table if exists t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_n, t_w, t_x, t_nn, t_ww, t_xx, t_pk, t_pk_src, t_hid, t_hid_log;
+drop view if exists v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_n, v_w, v_x, v_na, v_nb, v_nc, v_nd, v_ne, v_nf, v_wa, v_wb, v_xa, v_xb, v_cs, v_cso, v_pk, v_hid, v_hid2;
+drop table if exists t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_n, t_w, t_x, t_nn, t_ww, t_xx, t_cs, c_cs, c_cso, c_cn, c_cx, t_pk, t_pk_src, t_hid, t_hid_log;
 
 
 evaluate 'Case 1: the base table is dropped and created again with another DEFAULT - an omitted column takes the new one';
@@ -268,7 +271,29 @@ insert into v_xb values ('5', 3);
 select a, b from t_xx order by b;
 
 
-evaluate 'Case 13: a PL/CSQL procedure with a quoted view name runs ON DUPLICATE KEY UPDATE on the view';
+evaluate 'Case 13: CREATE TABLE ... AS SELECT from a view takes the DEFAULT that the view column takes';
+-- the DEFAULT of t_cs is 20 when c_cs is created, not the 10 it had when v_cs was created,
+-- and the ON UPDATE comes from t_cs as well
+create table t_cs (a int default 10, b int, u datetime default sysdatetime on update sysdatetime) dont_reuse_oid;
+create view v_cs as select * from t_cs;
+create view v_cso (a int default 77, b int, u datetime) as select * from t_cs;
+alter table t_cs alter column a set default 20;
+create table c_cs as select * from v_cs;
+create table c_cso as select * from v_cso;
+-- the DEFAULT 1.23 of Case 12 goes through the narrower v_na
+create table c_cn as select * from v_nb where 0 = 1;
+show columns in c_cs;
+show columns in c_cso;
+show columns in c_cn;
+insert into c_cs (b) values (1);
+insert into c_cn (b) values (1);
+select a, b, u is not null from c_cs;
+select a, b from c_cn;
+-- 'abc' of Case 12 is no INT, so the table is not created
+create table c_cx as select * from v_xb where 0 = 1;
+
+
+evaluate 'Case 14: a PL/CSQL procedure with a quoted view name runs ON DUPLICATE KEY UPDATE on the view';
 -- no column of v_pk takes a DEFAULT, and the procedure keeps the statement as it was before view translation
 create table t_pk (a int primary key, cnt int, b int) dont_reuse_oid;
 create table t_pk_src (x int, y int);
@@ -288,7 +313,7 @@ call p_26988_val ();
 select a, cnt, b from t_pk order by a;
 
 
-evaluate 'Case 14: a time DEFAULT of a base column that the view leaves out, with a trigger on the base table';
+evaluate 'Case 15: a time DEFAULT of a base column that the view leaves out, with a trigger on the base table';
 create table t_hid (a int default 15, ts datetime default sysdatetime, b int) dont_reuse_oid;
 create table t_hid_log (n int);
 create view v_hid as select a, b from t_hid;
@@ -305,5 +330,5 @@ drop procedure p_26988_sel, p_26988_val;
 drop trigger tr_t_tr;
 drop trigger tr_t_ct;
 drop trigger tr_t_hid;
-drop view v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_n, v_w, v_x, v_na, v_nb, v_nc, v_nd, v_ne, v_nf, v_wa, v_wb, v_xa, v_xb, v_pk, v_hid, v_hid2;
-drop table t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_n, t_w, t_x, t_nn, t_ww, t_xx, t_pk, t_pk_src, t_hid, t_hid_log;
+drop view v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_n, v_w, v_x, v_na, v_nb, v_nc, v_nd, v_ne, v_nf, v_wa, v_wb, v_xa, v_xb, v_cs, v_cso, v_pk, v_hid, v_hid2;
+drop table t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_n, t_w, t_x, t_nn, t_ww, t_xx, t_cs, c_cs, c_cso, c_cn, t_pk, t_pk_src, t_hid, t_hid_log;
