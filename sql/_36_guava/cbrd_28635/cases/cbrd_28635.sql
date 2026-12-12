@@ -5,9 +5,10 @@
  *  INST_NUM without ORDER BY and on GROUPBY_NUM after GROUP BY. The executor now reads the lower bound num > v or
  *  num >= v of such a predicate once per execution and returns false for the rows up to it without evaluating the
  *  predicate, when every term of the predicate compares the row number with a number or NULL: a literal, a host
- *  variable, or the sum that LIMIT m, n builds over them. A predicate with any other term (a division, a session
- *  variable assignment, a column, an expression of the row number, an OR) evaluates every row as before, so the
- *  rows, the errors and the side effects do not change (Cases 13 and 18). The cases print the rows that tell the
+ *  variable, or a sum, a difference, a product, a quotient or a negation of them (the sum that LIMIT m, n builds
+ *  is one). A predicate with any other term (a session variable assignment, a column, an expression of the row
+ *  number, an OR) evaluates every row as before, and a bound that raises an error is not used, so the rows, the
+ *  errors and the side effects do not change (Cases 13 and 18). The cases print the rows that tell the
  *  rows apart at the bounds 0, 1, the row count and past it, with literals and host variables, and compare a
  *  query with its twin, whose lower bound sits inside an OR so that no lower bound is read.
  *
@@ -34,9 +35,9 @@
  *             counts the groups that pass the term, so the bound skips the first of them, not the first groups
  *    Case 17: a FLOAT host variable above 2^24 compares with a row number rounded to FLOAT
  *    Case 18: the forms of the bound the executor reads - LIMIT with host variables, ROWNUM, INST_NUM,
- *             ORDERBY_NUM and GROUPBY_NUM with a range, BETWEEN and a cast - and the forms it does not read -
- *             an offset expression, an OR, an expression of the row number, a column - give the rows the
- *             predicate selects
+ *             ORDERBY_NUM and GROUPBY_NUM with a range, BETWEEN, a cast, and a sum, a difference, a product,
+ *             a quotient or a negation of host variables - and the forms it does not read - an OR, an expression
+ *             of the row number, a column - give the rows the predicate selects
  */
 
 drop table if exists t_row, t_grp, t_gs, t_hier;
@@ -275,10 +276,38 @@ deallocate prepare q_sum;
 select a, b from t_row order by b, a for orderby_num () > cast (5.5 as float);
 select a, b from t_row order by b, a for orderby_num () > cast ('5' as int);
 select g, count(*) from t_row group by g having groupby_num () > cast (1.5 as double);
--- the forms it does not read: an offset expression, an expression of the row number, a column (the NOT becomes > 5 and the <> compares with a number, so those two read the bound)
+-- a product, a difference, a quotient and a negation of host variables (11 / 2 is 5, 11.0 / 2 is 5.5)
 prepare q_page from 'select a, b from t_row order by b, a limit ? * 3, 3';
 execute q_page using 2;
 deallocate prepare q_page;
+prepare q_page_sub from 'select a, b from t_row order by b, a limit (? - 1) * 3, 3';
+execute q_page_sub using 3;
+deallocate prepare q_page_sub;
+prepare q_mul from 'select a, b from t_row order by b, a for orderby_num () > ? * 5 and orderby_num () <= ? - 1';
+execute q_mul using 1, 9;
+deallocate prepare q_mul;
+prepare q_div_gt from 'select a, b from t_row order by b, a for orderby_num () > ? / 2';
+execute q_div_gt using 11;
+execute q_div_gt using 11.0;
+deallocate prepare q_div_gt;
+prepare q_div_ge from 'select a, b from t_row order by b, a for orderby_num () >= ? / 2';
+execute q_div_ge using 11;
+execute q_div_ge using 11.0;
+deallocate prepare q_div_ge;
+prepare q_neg from 'select a, b from t_row order by b, a for orderby_num () > - ?';
+execute q_neg using -5;
+deallocate prepare q_neg;
+prepare q_grp_sub from 'select g, count(*) from t_row group by g having groupby_num () > ? - 1';
+execute q_grp_sub using 2;
+deallocate prepare q_grp_sub;
+-- an expression that raises an error gives no bound, and the rows raise the error as without one
+prepare q_ovf from 'select a, b from t_row order by b, a for orderby_num () > ? * ?';
+execute q_ovf using 9223372036854775807, 2;
+deallocate prepare q_ovf;
+prepare q_zero from 'select a, b from t_row order by b, a for orderby_num () > ? / ?';
+execute q_zero using 1, 0;
+deallocate prepare q_zero;
+-- the forms it does not read: an expression of the row number, a column (the NOT becomes > 5 and the <> compares with a number, so those two read the bound)
 select a, b from t_row order by b, a for not (orderby_num () <= 5) and orderby_num () <= 8;
 select a, b from t_row order by b, a for orderby_num () > 5 and orderby_num () <> 7;
 select a, b from t_row order by b, a for orderby_num () > 5 and orderby_num () * 1 <= 8;
