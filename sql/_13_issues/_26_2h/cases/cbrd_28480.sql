@@ -73,6 +73,7 @@ select class_name from db_class where class_name like 'pt28480%' or class_name l
 select class_name, partition_name from db_partition where class_name in ('pt28480', 'pn28480') order by 1, 2;
 select id from pt28480 order by id;
 
+-- Case 6 renames t28480_m1 that Case 4 created and left unchanged
 evaluate 'Case 6: the name of a synonym of another owner and a free name are accepted';
 create user u28480;
 create synonym u28480.s28480_o for dba.t28480_target;
