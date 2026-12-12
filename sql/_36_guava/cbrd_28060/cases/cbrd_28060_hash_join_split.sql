@@ -1,59 +1,58 @@
 /**
  *  This test case verifies CBRD-28060: Make hashing follow comparison and remove its inefficiencies
  *
- *  When the build input of a hash join exceeds max_hash_list_scan_size, the hash join splits both inputs into
- *  partitions by the hash. The change takes the partition from the high bits of the hash key, in one function that the
- *  serial split and the parallel split share. A join that fills NULLs, an OUTER JOIN or an anti join, keeps the rows
- *  with a NULL key in the last partition.
+ *  When the build input of a hash join exceeds max_hash_list_scan_size, the hash join spills both inputs into
+ *  partitions by the hash (HASH BUILD method: hybrid). The change takes the partition from the high bits of the hash
+ *  key, and the serial spill and the parallel spill share it. A join that fills NULLs, an OUTER JOIN or an anti join,
+ *  keeps the rows with a NULL key in the last partition.
  *
- *  For each key, the hash join without split, with the serial split, and with the parallel split must return the
- *  counts of the merge join. The verification block after each hash join prints PASS when the hash join and the merge
- *  join return the same rows as a multiset. SHOW TRACE shows no SPLIT, SPLIT, and SPLIT with parallel workers in
- *  HASHJOIN.
+ *  For each key, the hash join in memory, with the serial spill, and with the parallel spill must return the counts of
+ *  the merge join. The verification block after each hash join prints PASS when the hash join and the merge join
+ *  return the same rows as a multiset. SHOW TRACE after the serial queries shows HASH BUILD method: memory, and
+ *  method: hybrid with spill. The parallel queries print no trace: their trace depends on the core count of the server.
  *
  *  Cases 12 to 14 run EXISTS, IN and NOT EXISTS subqueries, which the planner rewrites to a semi join or an anti join
  *  and runs as HASH JOIN (semi join) or HASH JOIN (anti join). Their verification blocks compare the hash join with
  *  the nested loop join.
  *
  *  Coverage:
- *    Case 1:  INT and BIGINT - hash join without split, with the serial split, and with the parallel split returns the
+ *    Case 1:  INT and BIGINT - hash join in memory, with the serial spill, and with the parallel spill returns the
  *             counts of the merge join
- *    Case 2:  NUMERIC of two scales - hash join without split, with the serial split, and with the parallel split
+ *    Case 2:  NUMERIC of two scales - hash join in memory, with the serial spill, and with the parallel spill
  *             returns the counts of the merge join
- *    Case 3:  DOUBLE and INT - hash join without split, with the serial split, and with the parallel split returns the
+ *    Case 3:  DOUBLE and INT - hash join in memory, with the serial spill, and with the parallel spill returns the
  *             counts of the merge join
- *    Case 4:  utf8_en_ci strings - hash join without split, with the serial split, and with the parallel split returns
+ *    Case 4:  utf8_en_ci strings - hash join in memory, with the serial spill, and with the parallel spill returns
  *             the counts of the merge join
- *    Case 5:  two columns - hash join without split, with the serial split, and with the parallel split returns the
+ *    Case 5:  two columns - hash join in memory, with the serial spill, and with the parallel spill returns the
  *             counts of the merge join
- *    Case 6:  LEFT OUTER JOIN of INT and BIGINT - hash join without split, with the serial split, and with the parallel
- *             split returns the counts of the merge join
- *    Case 7:  LEFT OUTER JOIN of utf8_en_ci strings - hash join without split, with the serial split, and with the
- *             parallel split returns the counts of the merge join
- *    Case 8:  LEFT OUTER JOIN of two columns - hash join without split, with the serial split, and with the parallel
- *             split returns the counts of the merge join
- *    Case 9:  RIGHT OUTER JOIN of INT and BIGINT - hash join without split, with the serial split, and with the
- *             parallel split returns the counts of the merge join
- *    Case 10: RIGHT OUTER JOIN of utf8_en_ci strings - hash join without split, with the serial split, and with the
- *             parallel split returns the counts of the merge join
- *    Case 11: RIGHT OUTER JOIN of two columns - hash join without split, with the serial split, and with the parallel
- *             split returns the counts of the merge join
- *    Case 12: EXISTS semi join of INT and BIGINT - hash join without split, with the serial split, and with the
- *             parallel split returns the counts of the nested loop join
- *    Case 13: IN semi join of NUMERIC of two scales - hash join without split, with the serial split, and with the
- *             parallel split returns the counts of the nested loop join
- *    Case 14: NOT EXISTS anti join of utf8_en_ci strings - hash join without split, with the serial split, and with the
- *             parallel split returns the counts of the nested loop join
+ *    Case 6:  LEFT OUTER JOIN of INT and BIGINT - hash join in memory, with the serial spill, and with the parallel
+ *             spill returns the counts of the merge join
+ *    Case 7:  LEFT OUTER JOIN of utf8_en_ci strings - hash join in memory, with the serial spill, and with the
+ *             parallel spill returns the counts of the merge join
+ *    Case 8:  LEFT OUTER JOIN of two columns - hash join in memory, with the serial spill, and with the parallel
+ *             spill returns the counts of the merge join
+ *    Case 9:  RIGHT OUTER JOIN of INT and BIGINT - hash join in memory, with the serial spill, and with the
+ *             parallel spill returns the counts of the merge join
+ *    Case 10: RIGHT OUTER JOIN of utf8_en_ci strings - hash join in memory, with the serial spill, and with the
+ *             parallel spill returns the counts of the merge join
+ *    Case 11: RIGHT OUTER JOIN of two columns - hash join in memory, with the serial spill, and with the parallel
+ *             spill returns the counts of the merge join
+ *    Case 12: EXISTS semi join of INT and BIGINT - hash join in memory, with the serial spill, and with the
+ *             parallel spill returns the counts of the nested loop join
+ *    Case 13: IN semi join of NUMERIC of two scales - hash join in memory, with the serial spill, and with the
+ *             parallel spill returns the counts of the nested loop join
+ *    Case 14: NOT EXISTS anti join of utf8_en_ci strings - hash join in memory, with the serial spill, and with the
+ *             parallel spill returns the counts of the nested loop join
  */
 
 set trace on;
 
 -- The cases add no_parallel_hash_join and no_parallel_subquery, or parallel(0), to run serially,
--- and parallel(4) to run the parallel split. The trace of parallel(4) holds parallel workers lines.
--- test_mode=yes of CTP lowers the page threshold of a parallel hash join to 2 pages, which the join
--- inputs of this data pass, and parallel(4) needs a server with 3 or more cores
+-- and parallel(4) to run the parallel spill. A server with fewer than 3 cores runs parallel(4) serially,
+-- so the parallel queries check only the rows, not the trace
 
--- 3000 and 2500 rows: with max_hash_list_scan_size=8K the hash join splits the inputs into
+-- 3000 and 2500 rows: with max_hash_list_scan_size=8K the hash join spills the inputs into
 -- partitions, and with the default (8M) it does not. Some keys of each table are NULL
 DROP TABLE IF EXISTS t_right, t_left;
 CREATE TABLE t_left (ca INT, cb NUMERIC(10,1), cc DOUBLE, cd VARCHAR(20) COLLATE utf8_en_ci);
@@ -99,7 +98,7 @@ LIMIT 2500;
 
 UPDATE STATISTICS ON t_left, t_right WITH FULLSCAN;
 
-evaluate 'Case 1: INT and BIGINT - hash join without split, with the serial split, and with the parallel split returns the counts of the merge join';
+evaluate 'Case 1: INT and BIGINT - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the merge join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ use_merge parallel(0) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left, t_right WHERE t_left.ca = t_right.ca;
@@ -139,7 +138,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left, t_right WHERE t_left.ca = t_right.ca;
-show trace;
 
 -- compare with the merge join: PASS when the two queries return the same rows as a multiset
 with
@@ -153,7 +151,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from merge_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 2: NUMERIC of two scales - hash join without split, with the serial split, and with the parallel split returns the counts of the merge join';
+evaluate 'Case 2: NUMERIC of two scales - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the merge join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ use_merge parallel(0) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left, t_right WHERE t_left.cb = t_right.cb;
@@ -193,7 +191,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left, t_right WHERE t_left.cb = t_right.cb;
-show trace;
 
 -- compare with the merge join: PASS when the two queries return the same rows as a multiset
 with
@@ -207,7 +204,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from merge_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 3: DOUBLE and INT - hash join without split, with the serial split, and with the parallel split returns the counts of the merge join';
+evaluate 'Case 3: DOUBLE and INT - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the merge join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ use_merge parallel(0) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left, t_right WHERE t_left.cc = t_right.cc;
@@ -247,7 +244,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left, t_right WHERE t_left.cc = t_right.cc;
-show trace;
 
 -- compare with the merge join: PASS when the two queries return the same rows as a multiset
 with
@@ -261,7 +257,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from merge_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 4: utf8_en_ci strings - hash join without split, with the serial split, and with the parallel split returns the counts of the merge join';
+evaluate 'Case 4: utf8_en_ci strings - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the merge join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ use_merge parallel(0) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left, t_right WHERE t_left.cd = t_right.cd;
@@ -301,7 +297,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left, t_right WHERE t_left.cd = t_right.cd;
-show trace;
 
 -- compare with the merge join: PASS when the two queries return the same rows as a multiset
 with
@@ -315,7 +310,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from merge_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 5: two columns - hash join without split, with the serial split, and with the parallel split returns the counts of the merge join';
+evaluate 'Case 5: two columns - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the merge join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ use_merge parallel(0) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left, t_right WHERE t_left.ca = t_right.ca AND t_left.cd = t_right.cd;
@@ -355,7 +350,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left, t_right WHERE t_left.ca = t_right.ca AND t_left.cd = t_right.cd;
-show trace;
 
 -- compare with the merge join: PASS when the two queries return the same rows as a multiset
 with
@@ -369,7 +363,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from merge_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 6: LEFT OUTER JOIN of INT and BIGINT - hash join without split, with the serial split, and with the parallel split returns the counts of the merge join';
+evaluate 'Case 6: LEFT OUTER JOIN of INT and BIGINT - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the merge join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ use_merge parallel(0) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left LEFT OUTER JOIN t_right ON t_left.ca = t_right.ca;
@@ -409,7 +403,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left LEFT OUTER JOIN t_right ON t_left.ca = t_right.ca;
-show trace;
 
 -- compare with the merge join: PASS when the two queries return the same rows as a multiset
 with
@@ -423,7 +416,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from merge_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 7: LEFT OUTER JOIN of utf8_en_ci strings - hash join without split, with the serial split, and with the parallel split returns the counts of the merge join';
+evaluate 'Case 7: LEFT OUTER JOIN of utf8_en_ci strings - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the merge join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ use_merge parallel(0) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left LEFT OUTER JOIN t_right ON t_left.cd = t_right.cd;
@@ -463,7 +456,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left LEFT OUTER JOIN t_right ON t_left.cd = t_right.cd;
-show trace;
 
 -- compare with the merge join: PASS when the two queries return the same rows as a multiset
 with
@@ -477,7 +469,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from merge_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 8: LEFT OUTER JOIN of two columns - hash join without split, with the serial split, and with the parallel split returns the counts of the merge join';
+evaluate 'Case 8: LEFT OUTER JOIN of two columns - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the merge join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ use_merge parallel(0) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left LEFT OUTER JOIN t_right ON t_left.ca = t_right.ca AND t_left.cd = t_right.cd;
@@ -517,7 +509,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left LEFT OUTER JOIN t_right ON t_left.ca = t_right.ca AND t_left.cd = t_right.cd;
-show trace;
 
 -- compare with the merge join: PASS when the two queries return the same rows as a multiset
 with
@@ -531,7 +522,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from merge_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 9: RIGHT OUTER JOIN of INT and BIGINT - hash join without split, with the serial split, and with the parallel split returns the counts of the merge join';
+evaluate 'Case 9: RIGHT OUTER JOIN of INT and BIGINT - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the merge join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ use_merge parallel(0) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left RIGHT OUTER JOIN t_right ON t_left.ca = t_right.ca;
@@ -571,7 +562,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left RIGHT OUTER JOIN t_right ON t_left.ca = t_right.ca;
-show trace;
 
 -- compare with the merge join: PASS when the two queries return the same rows as a multiset
 with
@@ -585,7 +575,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from merge_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 10: RIGHT OUTER JOIN of utf8_en_ci strings - hash join without split, with the serial split, and with the parallel split returns the counts of the merge join';
+evaluate 'Case 10: RIGHT OUTER JOIN of utf8_en_ci strings - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the merge join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ use_merge parallel(0) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left RIGHT OUTER JOIN t_right ON t_left.cd = t_right.cd;
@@ -625,7 +615,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left RIGHT OUTER JOIN t_right ON t_left.cd = t_right.cd;
-show trace;
 
 -- compare with the merge join: PASS when the two queries return the same rows as a multiset
 with
@@ -639,7 +628,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from merge_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 11: RIGHT OUTER JOIN of two columns - hash join without split, with the serial split, and with the parallel split returns the counts of the merge join';
+evaluate 'Case 11: RIGHT OUTER JOIN of two columns - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the merge join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ use_merge parallel(0) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left RIGHT OUTER JOIN t_right ON t_left.ca = t_right.ca AND t_left.cd = t_right.cd;
@@ -679,7 +668,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(t_right.ca), count(t_left.ca)
 from t_left RIGHT OUTER JOIN t_right ON t_left.ca = t_right.ca AND t_left.cd = t_right.cd;
-show trace;
 
 -- compare with the merge join: PASS when the two queries return the same rows as a multiset
 with
@@ -693,7 +681,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from merge_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 12: EXISTS semi join of INT and BIGINT - hash join without split, with the serial split, and with the parallel split returns the counts of the nested loop join';
+evaluate 'Case 12: EXISTS semi join of INT and BIGINT - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the nested loop join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ no_use_hash use_nl parallel(0) */ count(*), count(x.ca), count(x.cd)
 from t_left x WHERE exists (select 1 from t_right y where y.ca = x.ca);
@@ -733,7 +721,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(x.ca), count(x.cd)
 from t_left x WHERE exists (select 1 from t_right y where y.ca = x.ca);
-show trace;
 
 -- compare with the nested loop join: PASS when the two queries return the same rows as a multiset
 with
@@ -747,7 +734,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from nl_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 13: IN semi join of NUMERIC of two scales - hash join without split, with the serial split, and with the parallel split returns the counts of the nested loop join';
+evaluate 'Case 13: IN semi join of NUMERIC of two scales - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the nested loop join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ no_use_hash use_nl parallel(0) */ count(*), count(x.ca), count(x.cd)
 from t_left x WHERE x.cb in (select y.cb from t_right y);
@@ -787,7 +774,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(x.ca), count(x.cd)
 from t_left x WHERE x.cb in (select y.cb from t_right y);
-show trace;
 
 -- compare with the nested loop join: PASS when the two queries return the same rows as a multiset
 with
@@ -801,7 +787,7 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
     (select * from nl_rows difference all select * from hj_rows)
   ) diff_result;
 
-evaluate 'Case 14: NOT EXISTS anti join of utf8_en_ci strings - hash join without split, with the serial split, and with the parallel split returns the counts of the nested loop join';
+evaluate 'Case 14: NOT EXISTS anti join of utf8_en_ci strings - hash join in memory, with the serial spill, and with the parallel spill returns the counts of the nested loop join';
 set system parameters 'max_hash_list_scan_size=default';
 select /*+ no_use_hash use_nl parallel(0) */ count(*), count(x.ca), count(x.cd)
 from t_left x WHERE not exists (select 1 from t_right y where y.cd = x.cd);
@@ -841,7 +827,6 @@ select (case when count (*) = 0 then 'PASS' else 'FAIL' end) as result
 
 select /*+ use_hash parallel(4) */ count(*), count(x.ca), count(x.cd)
 from t_left x WHERE not exists (select 1 from t_right y where y.cd = x.cd);
-show trace;
 
 -- compare with the nested loop join: PASS when the two queries return the same rows as a multiset
 with
