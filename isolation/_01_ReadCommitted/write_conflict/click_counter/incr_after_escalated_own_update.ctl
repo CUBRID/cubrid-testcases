@@ -21,7 +21,7 @@ C2: SELECT hits FROM t27238_cc WHERE id = 60; -- 101
 
 MC: setup NUM_CLIENTS = 2;
 
-C1: login as 'dba';
+C1: CALL login ('dba', '') ON CLASS db_user;
 C1: set transaction lock timeout INFINITE;
 C1: set transaction isolation level read committed;
 C2: login as 'dba';

@@ -14,11 +14,29 @@
  *  NULLs), then over the NULLs only (c3 IS NULL). NTH_VALUE asks for a value that the partition does
  *  not have but the row count allows: the 4th value of 5 rows, then the 2nd value of 2 rows.
  *
+ *  Cases 5 to 7 run the forms of the issue itself: a prepared MEDIAN or PERCENTILE_CONT whose
+ *  argument is a host variable, executed with NULL, so that every value of every partition is NULL.
+ *  The primary key on a gives the partition order. Case 5 is the minimal repro of the issue - one
+ *  row. Cases 6 and 7 are the statements of the two files that the issue names from its HA
+ *  replication test, which adds a primary key on the first column of each table - four partitions.
+ *  Case 7 adds the ORDER BY of Case 6 to the statement of its file, so that its four rows print in
+ *  a fixed order. Each case then executes the statement with a value that is not NULL as a control
+ *  - a partition without NULLs has as many values as rows, so the fix does not change that result.
+ *  Each NULL execute runs with the trace on, and SHOW TRACE prints the scan on the primary key and
+ *  the analytic step without its sort (sort: false), the path of the defect, so that a plan that
+ *  reads the table and sorts it instead changes the answer.
+ *
  *  Coverage:
- *  1    MEDIAN
- *  2    PERCENTILE_CONT
- *  3    PERCENTILE_DISC
- *  4    NTH_VALUE ... IGNORE NULLS
+ *    Case 1:  MEDIAN over partitions with some NULLs, then with only NULLs
+ *    Case 2:  PERCENTILE_CONT over partitions with some NULLs, then with only NULLs
+ *    Case 3:  PERCENTILE_DISC over partitions with some NULLs, then with only NULLs
+ *    Case 4:  NTH_VALUE ... IGNORE NULLS over partitions with some NULLs, then with only NULLs
+ *    Case 5:  prepared MEDIAN of a NULL host variable over one partition returns NULL
+ *             (control - a value that is not NULL returns that value)
+ *    Case 6:  prepared PERCENTILE_CONT ordered by a NULL host variable over four partitions returns NULL
+ *             (control - a value that is not NULL returns that value)
+ *    Case 7:  prepared MEDIAN of a NULL host variable over four partitions returns NULL
+ *             (control - a value that is not NULL returns that value)
  */
 
 drop table if exists t1;
@@ -48,4 +66,46 @@ select /*+ recompile */ c2, nth_value(c3, 4) ignore nulls over (partition by c2)
 select /*+ recompile */ c2, nth_value(c3, 2) ignore nulls over (partition by c2) as nv from t1 where c2 > 0 and c3 is null;
 
 
+evaluate 'Case 5: prepared MEDIAN of a NULL host variable over one partition returns NULL';
+drop table if exists median_t;
+create table median_t (a int primary key, c1 short);
+insert into median_t values (1, 1);
+prepare s from 'select a,median(?) over(partition by a) from median_t';
+set trace on;
+execute s using null;
+show trace;
+set trace off;
+execute s using 123456789;
+deallocate prepare s;
+
+
+-- Cases 6 and 7 keep the first two columns of the tables of the two files, with the primary key that the
+-- HA replication test adds on the first column: an insert that repeats a value of a fails there, so one row
+-- of each a is left.
+evaluate 'Case 6: prepared PERCENTILE_CONT ordered by a NULL host variable over four partitions returns NULL';
+drop table if exists percentile_t;
+create table percentile_t (a int primary key, c1 short);
+insert into percentile_t values (1, 1), (2, 2), (3, 3), (4, 4);
+prepare s from 'select a,percentile_cont(0.5) within group (order by ?) over(partition by a) from percentile_t order by 1, 2';
+set trace on;
+execute s using null;
+show trace;
+set trace off;
+execute s using 123456789;
+deallocate prepare s;
+
+
+-- Case 7 adds rows to the median_t of Case 5
+evaluate 'Case 7: prepared MEDIAN of a NULL host variable over four partitions returns NULL';
+insert into median_t values (2, 2), (3, 3), (4, 4);
+prepare s from 'select a,median(?) over(partition by a) from median_t order by 1, 2';
+set trace on;
+execute s using null;
+show trace;
+set trace off;
+execute s using 123456789;
+deallocate prepare s;
+
+
+drop table median_t, percentile_t;
 drop table t1;

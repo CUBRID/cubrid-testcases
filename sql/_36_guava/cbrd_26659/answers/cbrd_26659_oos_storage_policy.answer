@@ -1,0 +1,316 @@
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: CREATE keeps PREFER_INLINE, FORCE_OUTLINE and DEFAULT on three BIT VARYING columns, and the record holds values out of row     
+
+===================================================
+1
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    octet_length(c)    md5(c)    has_oos    
+1     3500     b0206e08f55a6ad1b0d65e350a84c784     300     6cec5bb27fcf168a166e7c53272a2646     2500     cfcc37a3faa157a9d3e73370f7b58cc5     1     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_sp_policy     CREATE TABLE [t_sp_policy] ([id] INTEGER NOT NULL, [a] BIT VARYING(1073741823) STORAGE PREFER_INLINE, [b] BIT VARYING(1073741823) STORAGE FORCE_OUTLINE, [c] BIT VARYING(1073741823),  CONSTRAINT [pk_t_sp_policy_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 2: CREATE LIKE copies the three policies, and INSERT SELECT copies the three values     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    octet_length(c)    md5(c)    has_oos    
+1     3500     b0206e08f55a6ad1b0d65e350a84c784     300     6cec5bb27fcf168a166e7c53272a2646     2500     cfcc37a3faa157a9d3e73370f7b58cc5     1     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_sp_like     CREATE TABLE [t_sp_like] ([id] INTEGER NOT NULL, [a] BIT VARYING(1073741823) STORAGE PREFER_INLINE, [b] BIT VARYING(1073741823) STORAGE FORCE_OUTLINE, [c] BIT VARYING(1073741823),  CONSTRAINT [pk_t_sp_like_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 3: MODIFY and CHANGE of the precision without STORAGE keep the policy and the values     
+
+===================================================
+0
+===================================================
+0
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    octet_length(c)    md5(c)    has_oos    
+1     3500     b0206e08f55a6ad1b0d65e350a84c784     300     6cec5bb27fcf168a166e7c53272a2646     2500     cfcc37a3faa157a9d3e73370f7b58cc5     1     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_sp_policy     CREATE TABLE [t_sp_policy] ([id] INTEGER NOT NULL, [a] BIT VARYING(60000) STORAGE PREFER_INLINE, [b] BIT VARYING(60000) STORAGE FORCE_OUTLINE, [c] BIT VARYING(1073741823),  CONSTRAINT [pk_t_sp_policy_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 4: MODIFY and CHANGE with STORAGE set FORCE_OUTLINE and PREFER_INLINE, then DEFAULT and PREFER_OUTLINE, which keep no policy, and keep the values     
+
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_sp_policy     CREATE TABLE [t_sp_policy] ([id] INTEGER NOT NULL, [a] BIT VARYING(1073741823) STORAGE FORCE_OUTLINE, [b] BIT VARYING(1073741823) STORAGE PREFER_INLINE, [c] BIT VARYING(1073741823),  CONSTRAINT [pk_t_sp_policy_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_sp_policy     CREATE TABLE [t_sp_policy] ([id] INTEGER NOT NULL, [a] BIT VARYING(1073741823), [b] BIT VARYING(1073741823), [c] BIT VARYING(1073741823),  CONSTRAINT [pk_t_sp_policy_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    octet_length(c)    md5(c)    has_oos    
+1     3500     b0206e08f55a6ad1b0d65e350a84c784     300     6cec5bb27fcf168a166e7c53272a2646     2500     cfcc37a3faa157a9d3e73370f7b58cc5     1     
+
+===================================================
+    
+Case 5: MODIFY of a FORCE_OUTLINE VARCHAR column to INT with STORAGE PREFER_INLINE is rejected with an error, and MODIFY to INT without STORAGE converts the value and drops the policy     
+
+===================================================
+0
+===================================================
+1
+===================================================
+Error:-495
+===================================================
+c    
+1234     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_sp_fixed     CREATE TABLE [t_sp_fixed] ([c] CHARACTER VARYING(4) STORAGE FORCE_OUTLINE) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+0
+===================================================
+c    
+1234     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_sp_fixed     CREATE TABLE [t_sp_fixed] ([c] INTEGER) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 6: a CHAR column takes STORAGE PREFER_INLINE     
+
+===================================================
+0
+===================================================
+1
+===================================================
+trim(both  from c)    octet_length(c)    
+variable-char     32     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_sp_char     CREATE TABLE [t_sp_char] ([c] CHARACTER(32) STORAGE PREFER_INLINE) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 7: a 300-byte value moves out of row only under FORCE_OUTLINE, and a 5000-byte value under every policy but FORCE_INLINE, PREFER_INLINE included as the only value that can go     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+2
+===================================================
+2
+===================================================
+2
+===================================================
+2
+===================================================
+policy    id    v_octets    v_md5    has_oos    
+default     1     300     240546b767422ef216fc86dc17c94cfb     0     
+default     2     5000     545b3cac02e8a519a90d6c0eb8bcb3d9     1     
+force_inline     1     300     240546b767422ef216fc86dc17c94cfb     0     
+force_inline     2     5000     545b3cac02e8a519a90d6c0eb8bcb3d9     0     
+force_outline     1     300     240546b767422ef216fc86dc17c94cfb     1     
+force_outline     2     5000     545b3cac02e8a519a90d6c0eb8bcb3d9     1     
+prefer_inline     1     300     240546b767422ef216fc86dc17c94cfb     0     
+prefer_inline     2     5000     545b3cac02e8a519a90d6c0eb8bcb3d9     1     
+prefer_outline     1     300     240546b767422ef216fc86dc17c94cfb     0     
+prefer_outline     2     5000     545b3cac02e8a519a90d6c0eb8bcb3d9     1     
+
+===================================================
+    
+Case 8: a FORCE_INLINE value that makes the record larger than the maximum record size is rejected with an error and inserts no row     
+
+===================================================
+Error:-1397
+===================================================
+id    octet_length(v)    md5(v)    
+1     300     240546b767422ef216fc86dc17c94cfb     
+2     5000     545b3cac02e8a519a90d6c0eb8bcb3d9     
+
+===================================================
+    
+Case 9: MODIFY and CHANGE of a CLASS attribute with STORAGE are rejected with an error and change no row, flag or definition     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+id    octet_length(v)    md5(v)    has_oos    
+1     311     8f9d1f77d5e99adbadb0efd87e36fd97     0     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+id    octet_length(v)    md5(v)    has_oos    
+1     311     8f9d1f77d5e99adbadb0efd87e36fd97     0     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_sp_retro     CREATE TABLE [t_sp_retro] CLASS ATTRIBUTE ([ca] CHARACTER VARYING(100)) ([id] INTEGER NOT NULL, [v] BIT VARYING(1073741823),  CONSTRAINT [pk_t_sp_retro_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 10: the same MODIFY and CHANGE of the CLASS attribute without STORAGE are accepted     
+
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_sp_retro     CREATE TABLE [t_sp_retro] CLASS ATTRIBUTE ([ca] CHARACTER VARYING(300)) ([id] INTEGER NOT NULL, [v] BIT VARYING(1073741823),  CONSTRAINT [pk_t_sp_retro_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 11: ALTER of the policy to FORCE_OUTLINE and back to DEFAULT moves no stored value, and an UPDATE that writes the same value places it by the policy in force     
+
+===================================================
+0
+===================================================
+id    octet_length(v)    md5(v)    has_oos    
+1     311     8f9d1f77d5e99adbadb0efd87e36fd97     0     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+1
+===================================================
+id    octet_length(v)    md5(v)    has_oos    
+1     311     8f9d1f77d5e99adbadb0efd87e36fd97     1     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+0
+===================================================
+id    octet_length(v)    md5(v)    has_oos    
+1     311     8f9d1f77d5e99adbadb0efd87e36fd97     1     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+1
+===================================================
+id    octet_length(v)    md5(v)    has_oos    
+1     311     8f9d1f77d5e99adbadb0efd87e36fd97     0     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+    
+Case 12: an UPDATE of a FORCE_OUTLINE VARCHAR value moves it out of row at 23 characters and back into the row at NULL, the empty string and 22 characters     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+id    v    disk_size(v)    has_oos    
+1     aaaaaaaaaaaaaaaaaaaaaa     24     0     
+2     bbbbbbbbbbbbbbbbbbbbbbb     28     1     
+
+===================================================
+1
+===================================================
+1
+===================================================
+id    v    disk_size(v)    has_oos    
+1     ccccccccccccccccccccccc     28     1     
+2     null     0     0     
+
+===================================================
+1
+===================================================
+1
+===================================================
+id    v    disk_size(v)    has_oos    
+1          4     0     
+2     ddddddddddddddddddddddd     28     1     
+
+===================================================
+1
+===================================================
+id    v    disk_size(v)    has_oos    
+1          4     0     
+2     eeeeeeeeeeeeeeeeeeeeee     24     0     
+
+===================================================
+    
+Case 13: SHOW HEAP OOS of two tables is rejected with a syntax error; result = error     
+
+===================================================
+Error:-493
+===================================================
+    
+Case 14: SHOW HEAP OOS and SHOW ALL HEAP OOS of an unknown table, a system view and a view are rejected with an error     
+
+===================================================
+0
+===================================================
+0
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+class_name    
+t_sp_show_view     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
