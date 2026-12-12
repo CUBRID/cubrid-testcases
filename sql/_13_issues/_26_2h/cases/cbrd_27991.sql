@@ -23,7 +23,9 @@
  *    Case 9:  TRUNCATE rolled back - the rows inserted after it do not take the ids of the restored rows
  *    Case 10: the next serial after a rolled back CREATE SERIAL (Case 1) and the values after a rolled back
  *             ALTER SERIAL (Case 3) at REPEATABLE READ and SERIALIZABLE - the same values
- *    Case 11: no CREATE or ALTER of the serial is rolled back - its block goes on after a commit, a rolled
+ *    Case 11: a rollback after one that undid a serial write - the block cached in between goes on, after a
+ *             second rollback to the same savepoint and after a rollback of the whole transaction
+ *    Case 12: no CREATE or ALTER of the serial is rolled back - its block goes on after a commit, a rolled
  *             back DROP SERIAL, a rolled back transaction that only took values, and one that created
  *             another serial
  */
@@ -45,9 +47,13 @@ drop serial if exists s27991_c10c;
 drop serial if exists s27991_c10d;
 drop serial if exists s27991_c10e;
 drop serial if exists s27991_c10f;
-drop serial if exists s27991_c11c;
-drop serial if exists s27991_c11d;
-drop serial if exists s27991_c11x;
+drop serial if exists s27991_c11a;
+drop serial if exists s27991_c11ac;
+drop serial if exists s27991_c11b;
+drop serial if exists s27991_c11bc;
+drop serial if exists s27991_c12c;
+drop serial if exists s27991_c12d;
+drop serial if exists s27991_c12x;
 drop table if exists t27991_got, t27991_c7a, t27991_c7b, t27991_c8, t27991_c9;
 create table t27991_got (v int);
 commit;
@@ -263,39 +269,72 @@ commit;
 get transaction isolation level into :isolation_level;
 select :isolation_level;
 
+-- Part a rolls back to the same savepoint twice, part b rolls back to a savepoint and then the whole transaction.
+-- The first rollback of each part undoes the ALTER and drops the entry, and the value after it follows the end of
+-- the block reserved under the ALTER, as in Case 3. That value comes from a new block, and the second rollback,
+-- which undoes no write of the serial, must not drop that block. s27991_c11ac and s27991_c11bc are not altered:
+-- they take a block between the two rollbacks as a control.
+evaluate 'Case 11: a rollback after one that undid a serial write; result = c11a 1, 10, 11; c11ac 1, 2; c11b 1, 10, 11; c11bc 1, 2';
+create serial s27991_c11a start with 1 cache 5;
+create serial s27991_c11ac start with 1 cache 5;
+create serial s27991_c11b start with 1 cache 5;
+create serial s27991_c11bc start with 1 cache 5;
+commit;
+savepoint sp3;
+alter serial s27991_c11a increment by 2;
+select s27991_c11a.next_value from db_root;
+rollback to savepoint sp3;
+select s27991_c11a.next_value from db_root;
+select s27991_c11ac.next_value from db_root;
+rollback to savepoint sp3;
+select s27991_c11a.next_value from db_root;
+select s27991_c11ac.next_value from db_root;
+commit;
+savepoint sp4;
+alter serial s27991_c11b increment by 2;
+select s27991_c11b.next_value from db_root;
+rollback to savepoint sp4;
+select s27991_c11b.next_value from db_root;
+select s27991_c11bc.next_value from db_root;
+rollback;
+select s27991_c11b.next_value from db_root;
+select s27991_c11bc.next_value from db_root;
+commit;
+select name, current_val, increment_val from db_serial where name in ('s27991_c11a', 's27991_c11ac', 's27991_c11b', 's27991_c11bc') order by name;
+
 -- A control: the build without the fix prints the same values. A rollback that dropped the entry of a
 -- serial it did not create or alter would change them.
--- The rolled back CREATE SERIAL of s27991_c11x comes last and takes no value, so it leaves no entry behind
+-- The rolled back CREATE SERIAL of s27991_c12x comes last and takes no value, so it leaves no entry behind
 -- for the serials that the files after this one create.
-evaluate 'Case 11: no CREATE or ALTER of the serial is rolled back; result = c11c 1, 2, 12, 22, 32, 42, 52, 62, 72; c11d 1, 2, 3';
-create serial s27991_c11c start with 1 cache 5;
-select s27991_c11c.next_value from db_root;
+evaluate 'Case 12: no CREATE or ALTER of the serial is rolled back; result = c12c 1, 2, 12, 22, 32, 42, 52, 62, 72; c12d 1, 2, 3';
+create serial s27991_c12c start with 1 cache 5;
+select s27991_c12c.next_value from db_root;
 commit;
-select s27991_c11c.next_value from db_root;
-alter serial s27991_c11c increment by 10;
-select s27991_c11c.next_value from db_root;
+select s27991_c12c.next_value from db_root;
+alter serial s27991_c12c increment by 10;
+select s27991_c12c.next_value from db_root;
 commit;
-select s27991_c11c.next_value from db_root;
-select s27991_c11c.next_value from db_root;
+select s27991_c12c.next_value from db_root;
+select s27991_c12c.next_value from db_root;
 commit;
-create serial s27991_c11d start with 1 cache 3;
-select s27991_c11d.next_value from db_root;
+create serial s27991_c12d start with 1 cache 3;
+select s27991_c12d.next_value from db_root;
 commit;
-drop serial s27991_c11d;
+drop serial s27991_c12d;
 rollback;
-select s27991_c11d.next_value from db_root;
-select s27991_c11d.next_value from db_root;
+select s27991_c12d.next_value from db_root;
+select s27991_c12d.next_value from db_root;
 commit;
-select s27991_c11c.next_value from db_root;
+select s27991_c12c.next_value from db_root;
 rollback;
-select s27991_c11c.next_value from db_root;
+select s27991_c12c.next_value from db_root;
 commit;
-select s27991_c11c.next_value from db_root;
-create serial s27991_c11x start with 1 cache 3;
+select s27991_c12c.next_value from db_root;
+create serial s27991_c12x start with 1 cache 3;
 rollback;
-select s27991_c11c.next_value from db_root;
+select s27991_c12c.next_value from db_root;
 commit;
-select name, current_val, increment_val from db_serial where name in ('s27991_c11c', 's27991_c11d') order by name;
+select name, current_val, increment_val from db_serial where name in ('s27991_c12c', 's27991_c12d') order by name;
 
 drop serial s27991_c1a;
 drop serial s27991_c1b;
@@ -311,8 +350,12 @@ drop serial s27991_c10b;
 drop serial s27991_c10c;
 drop serial s27991_c10e;
 drop serial s27991_c10f;
-drop serial s27991_c11c;
-drop serial s27991_c11d;
+drop serial s27991_c11a;
+drop serial s27991_c11ac;
+drop serial s27991_c11b;
+drop serial s27991_c11bc;
+drop serial s27991_c12c;
+drop serial s27991_c12d;
 drop table t27991_got, t27991_c7b, t27991_c8, t27991_c9;
 commit;
 autocommit on;
