@@ -26,9 +26,11 @@
  *    Case 11: a correlated subquery with LIMIT runs again for each outer row and starts its counter again
  *    Case 12: LIMIT in each branch of UNION ALL counts the rows of its own branch
  *    Case 13: a term that divides by zero or assigns a session variable keeps the evaluation of every row, so the
- *             lower bound is not used: the error is raised in either order of the terms, and the variable adds up
- *             the row numbers of all rows. INST_NUM with such a term behaves the same in an analytic function, a
- *             hash join and CONNECT BY, which read the lower bound too
+ *             lower bound is not used and each order of the terms gives the result of the evaluation without it:
+ *             with a bound that no row passes, INST_NUM raises the error in both orders, while ORDERBY_NUM and
+ *             GROUPBY_NUM raise it in one order and return no rows in the other, and the variable adds up the row
+ *             numbers of all rows. INST_NUM with such a term behaves the same in an analytic function, a hash join
+ *             and CONNECT BY, which read the lower bound too
  *    Case 14: GROUP BY over an index that the scan reads in group order (skip GROUP BY)
  *    Case 15: BIGINT bounds and bounds out of the BIGINT range
  *    Case 16: a HAVING term that only some groups pass (sum(a) > 40) next to GROUPBY_NUM () > v - the counter
@@ -40,7 +42,7 @@
  *             of the row number, a column - give the rows the predicate selects
  */
 
-drop table if exists t_row, t_grp, t_gs, t_hier;
+drop table if exists t_row, t_grp, t_gs, t_hier, t_big;
 
 create table t_row (a int primary key, b int, g int);
 insert into t_row select rownum, mod (rownum * 7, 20), mod (rownum, 5) from db_class x, db_class y limit 20;
@@ -263,8 +265,9 @@ prepare q_lim_grp from 'select g, count(*) from t_row group by g limit ?, ?';
 execute q_lim_grp using 2, 2;
 deallocate prepare q_lim_grp;
 -- a range, BETWEEN and a sum of host variables on each row number
-select a from t_row where rownum > 5 and rownum <= 8;
-select a from t_row where rownum between 6 and 8;
+-- (the rows of a scan without ORDER BY come in heap order, so the first two print how many rows the range leaves)
+select count(*) from t_row where rownum > 5 and rownum <= 8;
+select count(*) from t_row where rownum between 6 and 8;
 select a, b from t_row order by b, a for orderby_num () > 5 and orderby_num () <= 8;
 select a, b from t_row order by b, a for orderby_num () between 6 and 8;
 select g, count(*) from t_row group by g having groupby_num () > 1 and groupby_num () <= 3;
