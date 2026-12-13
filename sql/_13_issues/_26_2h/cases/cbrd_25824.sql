@@ -40,15 +40,22 @@
  *    Case 13: a stored function of a number OR a condition on a column is refused with the
  *             error of the same plain condition, in WHERE, the FOR clause and HAVING, and so
  *             is a stored function of a column OR a ROWNUM condition
+ *    Case 14: UPDATE and DELETE with a WHERE that a stored function true for odd numbers
+ *             only decides change as many rows as the same plain condition
  */
 
-drop table if exists t_25824, t_25824_sub, t_25824_ins;
+drop table if exists t_25824, t_25824_sub, t_25824_ins, t_25824_dml_f, t_25824_dml_p;
 
 create table t_25824 (a int, b int);
 insert into t_25824 (a) values (10), (20), (30), (40), (50);
 create table t_25824_sub (c int);
 insert into t_25824_sub values (7), (8);
 create table t_25824_ins (n bigint, v bigint);
+-- Case 14 changes these two tables: t_25824_dml_f through the stored function, t_25824_dml_p through its plain twin
+create table t_25824_dml_f (a int, b int);
+insert into t_25824_dml_f (a) values (10), (20), (30), (40), (50);
+create table t_25824_dml_p (a int, b int);
+insert into t_25824_dml_p (a) values (10), (20), (30), (40), (50);
 
 create or replace function sp_25824_int (i int) return int as language java name 'SpTest.testInt(int) return int';
 create or replace function sp_25824_add (x bigint, y bigint) return bigint as language java name 'SpTest4bit64.addBigint(long, long) return long';
@@ -130,5 +137,17 @@ select a from t_25824 group by a having pl_25824_odd (groupby_num ()) = 1 or a =
 select a from t_25824 group by a having mod (groupby_num (), 2) = 1 or a = 20 order by a;
 
 
+evaluate 'Case 14: UPDATE and DELETE with a stored function true for odd numbers change as many rows as the plain condition';
+-- ROWNUM follows the scan order of the DML, so the case prints the counts of the changed rows, not which rows changed
+update t_25824_dml_f set b = 1 where pl_25824_odd (rownum) = 1;
+update t_25824_dml_p set b = 1 where mod (rownum, 2) = 1;
+select count (*) from t_25824_dml_f where b = 1;
+select count (*) from t_25824_dml_p where b = 1;
+delete from t_25824_dml_f where pl_25824_odd (rownum) = 1;
+delete from t_25824_dml_p where mod (rownum, 2) = 1;
+select count (*) from t_25824_dml_f;
+select count (*) from t_25824_dml_p;
+
+
 drop function sp_25824_int, sp_25824_add, pl_25824_mul, pl_25824_odd;
-drop table t_25824, t_25824_sub, t_25824_ins;
+drop table t_25824, t_25824_sub, t_25824_ins, t_25824_dml_f, t_25824_dml_p;
