@@ -29,7 +29,7 @@ select * from hash_test__p__p0 order by id;
 select * from hash_test__p__p1 order by id;
 select * from hash_test__p__p2 order by id;
 select * from hash_test__p__p3 order by id;
-update hash_test set test_date = '2008-01-01' where test_date < '2000-01-01';
+update hash_test set test_date = '2010-01-01' where test_date < '2000-01-01';
 select * from hash_test__p__p0 order by id;
 select * from hash_test__p__p1 order by id;
 select * from hash_test__p__p2 order by id;
