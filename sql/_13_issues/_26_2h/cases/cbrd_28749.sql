@@ -4,7 +4,8 @@
  *  A hash join hashed a collection key by its elements own types while the comparison converts them, so a
  *  set of INT and a set of BIGINT (or DOUBLE) holding equal values compared equal and hashed apart, and the
  *  hash join returned no rows where a nested loop join returned three.  The optimizer now keeps such a join
- *  off the hash join, and still hashes collections of one exact domain.  A merge join on a nested collection
+ *  off the hash join, and still hashes collections of one exact domain.  A collection of several element types
+ *  keeps each element in its own type, so the same holds between two columns of that one domain.  A merge join on a nested collection
  *  holding a NULL failed the query, because the NULL check of the nested collection reported none.
  *
  *  Coverage:
@@ -15,8 +16,10 @@
  *    Case 5:  set of INT against set of INT with a hash join hint - three pairs, the plan keeps the hash join
  *    Case 6:  multiset of multisets with a NULL inside, merge join hint - one pair, no error
  *    Case 7:  the same join with a nested loop join hint - the same pair
+ *    Case 8:  set of INT and DOUBLE against the same domain with a hash join hint - two pairs, no hash join in the plan
+ *    Case 9:  the same join with a nested loop join hint - the same two pairs
  */
-drop table if exists t_int, t_big, t_dbl, t_int2, t_nest_a, t_nest_b;
+drop table if exists t_int, t_big, t_dbl, t_int2, t_nest_a, t_nest_b, t_mix_a, t_mix_b;
 
 create table t_int (id int, s set(int));
 create table t_big (id int, s set(bigint));
@@ -52,9 +55,23 @@ insert into t_nest_a values (1, {{1, null}}), (2, {{2}});
 insert into t_nest_b values (1, {{1, null}}), (2, {{2}});
 
 evaluate 'Case 6: multiset of multisets with a NULL inside, merge join hint; result = pair (2,2)';
+--@queryplan
 select /*+ USE_MERGE */ a.id, b.id from t_nest_a a, t_nest_b b where a.s = b.s order by 1, 2;
 
 evaluate 'Case 7: the same join with a nested loop join hint returns the same pair';
 select /*+ USE_NL */ a.id, b.id from t_nest_a a, t_nest_b b where a.s = b.s order by 1, 2;
 
-drop table t_int, t_big, t_dbl, t_int2, t_nest_a, t_nest_b;
+create table t_mix_a (id int, s set(int, double));
+create table t_mix_b (id int, s set(int, double));
+-- the same declared domain on both sides, but {1} keeps an INT element and the cast keeps a DOUBLE one
+insert into t_mix_a values (1, {1}), (2, {2.5});
+insert into t_mix_b values (1, {cast (1 as double)}), (2, {2.5});
+
+evaluate 'Case 8: set of INT and DOUBLE against the same domain with a hash join hint; result = pairs (1,1), (2,2)';
+--@queryplan
+select /*+ USE_HASH */ a.id, b.id from t_mix_a a, t_mix_b b where a.s = b.s order by 1, 2;
+
+evaluate 'Case 9: the same join with a nested loop join hint returns the same pairs';
+select /*+ USE_NL */ a.id, b.id from t_mix_a a, t_mix_b b where a.s = b.s order by 1, 2;
+
+drop table t_int, t_big, t_dbl, t_int2, t_nest_a, t_nest_b, t_mix_a, t_mix_b;

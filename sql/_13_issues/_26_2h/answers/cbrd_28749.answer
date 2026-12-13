@@ -113,12 +113,78 @@ Case 6: multiset of multisets with a NULL inside, merge join hint; result = pair
 id    id    
 2     2     
 
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: UNORDERED
+                 subplan: m-join (inner join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: s[?]
+                                         subplan: sscan
+                                                      class: a node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: s[?]
+                                         subplan: sscan
+                                                      class: b node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ a.id, b.id from t_nest_a a, t_nest_b b where a.s=b.s order by ?, ?
 ===================================================
     
 Case 7: the same join with a nested loop join hint returns the same pair     
 
 ===================================================
 id    id    
+2     2     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+2
+===================================================
+    
+Case 8: set of INT and DOUBLE against the same domain with a hash join hint; result = pairs (1,1), (2,2)     
+
+===================================================
+id    id    
+1     1     
+2     2     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: a node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: b node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt: [Warning: HINT ignored]
+select a.id, b.id from t_mix_a a, t_mix_b b where a.s=b.s order by ?, ?
+===================================================
+    
+Case 9: the same join with a nested loop join hint returns the same pairs     
+
+===================================================
+id    id    
+1     1     
 2     2     
 
 ===================================================
