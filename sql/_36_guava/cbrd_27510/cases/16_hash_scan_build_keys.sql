@@ -9,7 +9,10 @@
  *  derived table kept as a list by NO_MERGE and its WHERE clause, the probe side is the outer table, and the trace
  *  of each query shows the hash list scan.
  *
- *  Every answer here is the develop answer, including build values the conversion refuses.
+ *  Every answer here is the develop answer, including build values the conversion refuses, except for three queries
+ *  of Case 5 that CBRD-28060 changed. The SET key of hk_r against the MULTISET key of hk_r6 runs as a hash list scan,
+ *  and in two queries the INT key 2 finds the JSON 2.0 of hk_r8, which the hash list scan of develop missed and a
+ *  nested loop join finds.
  *
  *  Coverage:
  *    Case 1: one query per pair of key types the compiler fixes
