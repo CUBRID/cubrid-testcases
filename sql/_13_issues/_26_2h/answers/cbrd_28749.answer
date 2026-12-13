@@ -28,20 +28,19 @@ id    id
 
 Query plan:
 temp(order by)
-    subplan: nl-join (inner join)
+    subplan: hash-join (inner join)
                  edge:  term[?]
                  outer: sscan
                             class: i node[?]
                             cost:  ? card ?
                  inner: sscan
                             class: b node[?]
-                            sargs: term[?]
                             cost:  ? card ?
                  cost:  ? card ?
     sort:  ? asc, ? asc
     cost:  ? card ?
-Query stmt: [Warning: HINT ignored]
-select i.id, b.id from t_int i, t_big b where i.s=b.s order by ?, ?
+Query stmt:
+select /*+ USE_HASH */ i.id, b.id from t_int i, t_big b where i.s=b.s order by ?, ?
 ===================================================
     
 Case 2: the same join with a nested loop join hint returns the same pairs     
@@ -176,8 +175,8 @@ temp(order by)
                  cost:  ? card ?
     sort:  ? asc, ? asc
     cost:  ? card ?
-Query stmt: [Warning: HINT ignored]
-select a.id, b.id from t_mix_a a, t_mix_b b where a.s=b.s order by ?, ?
+Query stmt:
+select /*+ USE_HASH */ a.id, b.id from t_mix_a a, t_mix_b b where a.s=b.s order by ?, ?
 ===================================================
     
 Case 9: the same join with a nested loop join hint returns the same pairs     

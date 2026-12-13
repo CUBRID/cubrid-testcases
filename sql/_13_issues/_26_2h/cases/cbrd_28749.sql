@@ -3,13 +3,14 @@
  *
  *  A hash join hashed a collection key by its elements own types while the comparison converts them, so a
  *  set of INT and a set of BIGINT (or DOUBLE) holding equal values compared equal and hashed apart, and the
- *  hash join returned no rows where a nested loop join returned three.  The optimizer now keeps such a join
- *  off the hash join, and still hashes collections of one exact domain.  A collection of several element types
- *  keeps each element in its own type, so the same holds between two columns of that one domain.  A merge join on a nested collection
+ *  hash join returned no rows where a nested loop join returned three.  The hash of a collection now follows
+ *  its comparison (CBRD-28060), so the hash join returns the pairs of the nested loop join.  Two columns of a
+ *  collection of several element types, which keeps each element in its own type, are left to the nested
+ *  loop join, with the same pairs.  A merge join on a nested collection
  *  holding a NULL failed the query, because the NULL check of the nested collection reported none.
  *
  *  Coverage:
- *    Case 1:  set of INT against set of BIGINT with a hash join hint - three pairs, no hash join in the plan
+ *    Case 1:  set of INT against set of BIGINT with a hash join hint - three pairs from the hash join
  *    Case 2:  the same join with a nested loop join hint - the same three pairs
  *    Case 3:  set of INT against set of DOUBLE with a hash join hint - three pairs
  *    Case 4:  the same join with a nested loop join hint - the same three pairs
