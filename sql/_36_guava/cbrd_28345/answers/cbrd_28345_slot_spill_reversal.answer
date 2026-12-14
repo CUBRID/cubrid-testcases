@@ -1,0 +1,886 @@
+===================================================
+0
+===================================================
+0
+===================================================
+12000
+===================================================
+0
+===================================================
+2000
+===================================================
+0
+===================================================
+8000
+===================================================
+0
+===================================================
+8000
+===================================================
+0
+===================================================
+4000
+===================================================
+0
+===================================================
+1500
+===================================================
+0
+===================================================
+6000
+===================================================
+0
+===================================================
+1500
+===================================================
+0
+===================================================
+440
+===================================================
+0
+===================================================
+0
+===================================================
+24
+===================================================
+0
+===================================================
+18
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: INNER spill role reversal in serial mode (TEXT trace reversed: true); result = USE_MERGE     
+
+===================================================
+grp    count(*)    sum(p.col_id)    sum(b.col_id)    sum( char_length(b.col_pad))    
+0     400     401000     401000     76800     
+1     400     399400     399400     76800     
+2     400     399800     399800     76800     
+3     400     400200     400200     76800     
+4     400     400600     400600     76800     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ USE_HASH NO_PARALLEL_HASH_JOIN */  mod(p.col_id, ?), count(*), sum(p.col_id), sum(b.col_id), sum( char_length(b.col_pad)) from [dba.t_small] p, [dba.t_big] b where b.col_id+?>? and b.col_k+?>? and b.col_v+?>=? and  char_length(b.col_pad)>? and p.col_id=b.col_k group by  mod(p.col_id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(p.col_id)    sum(b.col_id)    sum( char_length(b.col_pad))    
+0     400     401000     401000     76800     
+1     400     399400     399400     76800     
+2     400     399800     399800     76800     
+3     400     400200     400200     76800     
+4     400     400600     400600     76800     
+
+===================================================
+    
+Case 2: INNER spill role reversal in JSON trace (reversed: true); result = USE_MERGE     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(p.col_id)    sum(b.col_id)    
+0     400     401000     401000     
+1     400     399400     399400     
+2     400     399800     399800     
+3     400     400200     400200     
+4     400     400600     400600     
+
+===================================================
+trace    
+{
+  "Query Plan": {
+    "SORT (order by)": {
+      "SORT (group by)": {
+        "HASH JOIN (inner join)": [
+          {
+            "TABLE SCAN": {
+              "table": "p"
+            }
+          },
+          {
+            "TABLE SCAN": {
+              "table": "b"
+            }
+          }
+        ]
+      }
+    },
+    "rewritten query": "select /*+ USE_HASH NO_PARALLEL_HASH_JOIN */  mod(p.col_id, ?), count(*), sum(p.col_id), sum(b.col_id) from [dba.t_small] p, [dba.t_big] b where b.col_id+?>? and b.col_k+?>? and b.col_v+?>=? and  char_length(b.col_pad)>? and p.col_id=b.col_k group by  mod(p.col_id, ?) order by ?"
+  },
+  "Trace Statistics": {
+    "SELECT": {
+      "time": ?,
+      "fetch": ?,
+      "fetch_time": ?,
+      "ioread": ?,
+      "SCAN": {
+        "access": "table (dba.t_small)",
+        "heap": {
+          "time": ?,
+          "fetch": ?,
+          "ioread": ?,
+          "readrows": ?,
+          "rows": ?
+        },
+        "SCAN": {
+          "access": "hash_probe",
+          "hash_build": ?,
+          "time": ?,
+          "readrows": ?,
+          "readkeys": ?,
+          "rows": ?,
+          "spill": {
+            "time": ?,
+            "fetch": ?,
+            "ioread": ?,
+            "readrows": ?,
+            "rows": ?,
+            "reversed": true
+          }
+        },
+        "SUBQUERY (uncorrelated)": [
+          {
+            "HASH BUILD": {
+              "time": ?,
+              "fetch": ?,
+              "fetch_time": ?,
+              "ioread": ?,
+              "rows": ?,
+              "method": "hybrid",
+              "number": ?,
+              "RUNTIME FILTER": {
+                "keys": ?,
+                "rows": ?,
+                "dropped": ?
+              },
+              "SCAN": {
+                "access": "table (dba.t_big)",
+                "heap": {
+                  "time": ?,
+                  "fetch": ?,
+                  "ioread": ?,
+                  "readrows": ?,
+                  "rows": ?
+                }
+              }
+            }
+          }
+        ]
+      },
+      "GROUPBY": {
+        "time": ?,
+        "hash": true,
+        "sort": false,
+        "rows": ?,
+        "readrows": ?
+      },
+      "ORDERBY": {
+        "time": ?,
+        "sort": true,
+        "page": ?,
+        "ioread": ?
+      }
+    }
+  }
+}     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(p.col_id)    sum(b.col_id)    
+0     400     401000     401000     
+1     400     399400     399400     
+2     400     399800     399800     
+3     400     400200     400200     
+4     400     400600     400600     
+
+===================================================
+0
+===================================================
+    
+Case 3: INNER spill role reversal with parallel workers; result = USE_MERGE     
+
+===================================================
+grp    count(*)    sum(p.col_id)    sum(b.col_id)    sum( char_length(b.col_pad))    
+0     400     401000     401000     76800     
+1     400     399400     399400     76800     
+2     400     399800     399800     76800     
+3     400     400200     400200     76800     
+4     400     400600     400600     76800     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ USE_HASH PARALLEL(?) */  mod(p.col_id, ?), count(*), sum(p.col_id), sum(b.col_id), sum( char_length(b.col_pad)) from [dba.t_small] p, [dba.t_big] b where b.col_id+?>? and b.col_k+?>? and b.col_v+?>=? and  char_length(b.col_pad)>? and p.col_id=b.col_k group by  mod(p.col_id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum(p.col_id)    sum(b.col_id)    sum( char_length(b.col_pad))    
+0     400     401000     401000     76800     
+1     400     399400     399400     76800     
+2     400     399800     399800     76800     
+3     400     400200     400200     76800     
+4     400     400600     400600     76800     
+
+===================================================
+    
+Case 4: INNER spill without reversal omits reversed token and LIMIT early stop; result = USE_MERGE     
+
+===================================================
+grp    count(*)    sum(p.col_v+b.col_v)    sum( char_length(b.col_pad))    
+0     800     4804     153600     
+1     800     4802     153600     
+2     800     4792     153600     
+3     800     4796     153600     
+4     800     4800     153600     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_HASH_JOIN */  mod(p.col_id, ?), count(*), sum(p.col_v+b.col_v), sum( char_length(b.col_pad)) from [dba.t_big] p inner join [dba.t_big] b on p.col_k=b.col_k where (b.col_id<= ?:? ) group by  mod(p.col_id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum(p.col_v+b.col_v)    sum( char_length(b.col_pad))    
+0     800     4804     153600     
+1     800     4802     153600     
+2     800     4792     153600     
+3     800     4796     153600     
+4     800     4800     153600     
+
+===================================================
+count(*)    
+50     
+
+===================================================
+count(*)    
+50     
+
+===================================================
+    
+Case 5: LEFT OUTER spill with Stage 2 Bloom, NULL keys and during-join pred; result = USE_MERGE     
+
+===================================================
+col_v    count(*)    count(b.col_id)    sum(nvl(b.col_v, 0))    sum(nvl( char_length(b.col_pad), 0))    
+0     400     86     258     16512     
+1     400     0     0     0     
+2     400     0     0     0     
+3     400     0     0     0     
+4     400     0     0     0     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    HASH JOIN (left outer join)
+      TABLE SCAN (p)
+      TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_HASH_JOIN */ p.col_v, count(*), count(b.col_id), sum(nvl(b.col_v, ?)), sum(nvl( char_length(b.col_pad), ?)) from [dba.t_small] p left outer join [dba.t_big] b on  mod(p.col_id+b.col_v, ?)=? and p.col_k=b.col_k group by p.col_v
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+col_v    count(*)    count(b.col_id)    sum(nvl(b.col_v, 0))    sum(nvl( char_length(b.col_pad), 0))    
+0     400     86     258     16512     
+1     400     0     0     0     
+2     400     0     0     0     
+3     400     0     0     0     
+4     400     0     0     0     
+
+===================================================
+    
+Case 6: ANTI spill (NOT EXISTS) with Stage 2 Bloom; result = NO_USE_HASH     
+
+===================================================
+col_v    count(*)    sum(p.col_id)    
+0     200     201000     
+1     400     399400     
+2     400     399800     
+3     400     400200     
+4     400     400600     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    HASH JOIN (anti join)
+      TABLE SCAN (p)
+      TABLE SCAN (b)
+
+  rewritten query: select /*+ USE_HASH NO_PARALLEL_HASH_JOIN */ p.col_v, count(*), sum(p.col_id) from [dba.t_small] p anti join [dba.t_big] b on b.col_k=p.col_k group by p.col_v
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+col_v    count(*)    sum(p.col_id)    
+0     200     201000     
+1     400     399400     
+2     400     399800     
+3     400     400200     
+4     400     400600     
+
+===================================================
+    
+Case 7: parallel SEMI and ANTI dedup with converted CHAR/VARCHAR and INT/BIGINT keys; result = NO_USE_HASH     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(p.col_id)    
+0     1231     4804184     
+1     924     3607016     
+2     922     3595339     
+3     923     3599461     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (semi join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ USE_HASH PARALLEL(?) */  mod(p.col_v, ?), count(*), sum(p.col_id) from [dba.t_dup_p] p semi join [dba.t_dup_b] b on b.col_kb=p.col_ki and b.col_kc=p.col_kv group by  mod(p.col_v, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_dup_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_dup_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum(p.col_id)    
+0     1231     4804184     
+1     924     3607016     
+2     922     3595339     
+3     923     3599461     
+
+===================================================
+grp    count(*)    sum(p.col_id)    
+0     1230     5044430     
+1     923     3781600     
+2     924     3787123     
+3     923     3784847     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (anti join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ USE_HASH PARALLEL(?) */  mod(p.col_v, ?), count(*), sum(p.col_id) from [dba.t_dup_p] p anti join [dba.t_dup_b] b on b.col_kb=p.col_ki and b.col_kc=p.col_kv group by  mod(p.col_v, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_dup_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          SCAN (table: dba.t_dup_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum(p.col_id)    
+0     1230     5044430     
+1     923     3781600     
+2     924     3787123     
+3     923     3784847     
+
+===================================================
+    
+Case 8: nested hash build under small budget keeps live runtime filter in sync; result = USE_MERGE     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(c.col_id)    sum(sub.col_k)    
+0     2665     5835333     1835998     
+1     1779     3886445     1224224     
+2     1778     3896223     1222001     
+3     1778     3891999     1223777     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        HASH JOIN (inner join)
+          TABLE SCAN (c)
+          TABLE SCAN (sub)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH */  mod(c.col_v, ?), count(*), sum(c.col_id), sum(sub.col_k) from [dba.t_nest_c] c inner join [dba.t_nest_a] sub on c.col_k=sub.col_k inner join [dba.t_nest_b] b on sub.col_k=b.col_k group by  mod(c.col_v, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_nest_c), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+             (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                        (parallel workers: ?)
+            SCAN (table: dba.t_nest_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_nest_a), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum(c.col_id)    sum(sub.col_k)    
+0     2665     5835333     1835998     
+1     1779     3886445     1224224     
+2     1778     3896223     1222001     
+3     1778     3891999     1223777     
+
+===================================================
+    
+Case 9: depth-2 recursive partitioning under tight memory budget; result = USE_MERGE     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(p.col_id+b.col_id)    sum( char_length(b.col_pad))    
+0     2400     28812000     460800     
+1     2400     28792800     460800     
+2     2400     28797600     460800     
+3     2400     28802400     460800     
+4     2400     28807200     460800     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_HASH_JOIN */  mod(p.col_id, ?), count(*), sum(p.col_id+b.col_id), sum( char_length(b.col_pad)) from [dba.t_big] p inner join [dba.t_big] b on p.col_k=b.col_k group by  mod(p.col_id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum(p.col_id+b.col_id)    sum( char_length(b.col_pad))    
+0     2400     28812000     460800     
+1     2400     28792800     460800     
+2     2400     28797600     460800     
+3     2400     28802400     460800     
+4     2400     28807200     460800     
+
+===================================================
+    
+Case 10: extreme identical-key skew chunked fallback on INNER/LEFT/SEMI/ANTI; result = USE_MERGE / NO_USE_HASH     
+
+===================================================
+col_v    count(*)    sum(b.col_v)    sum( char_length(p.col_pad)+ char_length(b.col_pad))    
+0     96015     144000     36869760     
+1     96015     144015     36869760     
+2     96015     144030     36869760     
+3     96015     144045     36869760     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    HASH JOIN (inner join)
+      TABLE SCAN (p)
+      TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_HASH_JOIN */ p.col_v, count(*), sum(b.col_v), sum( char_length(p.col_pad)+ char_length(b.col_pad)) from [dba.t_skew_p] p inner join [dba.t_skew_b] b on p.col_k=b.col_k where b.col_id+?>? and b.col_k+?>? and  char_length(b.col_pad)>? group by p.col_v
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_skew_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_skew_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+col_v    count(*)    sum(b.col_v)    sum( char_length(p.col_pad)+ char_length(b.col_pad))    
+0     96015     144000     36869760     
+1     96015     144015     36869760     
+2     96015     144030     36869760     
+3     96015     144045     36869760     
+
+===================================================
+col_v    count(*)    count(b.col_id)    sum(nvl(b.col_v, 0))    sum(nvl( char_length(b.col_pad), 0))    
+0     24030     24015     0     4610880     
+1     24030     24015     24015     4610880     
+2     24030     24015     48030     4610880     
+3     24030     24015     72045     4610880     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    HASH JOIN (left outer join)
+      TABLE SCAN (p)
+      TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_HASH_JOIN */ p.col_v, count(*), count(b.col_id), sum(nvl(b.col_v, ?)), sum(nvl( char_length(b.col_pad), ?)) from [dba.t_skew_p] p left outer join [dba.t_skew_b] b on p.col_v=b.col_v and p.col_k=b.col_k group by p.col_v
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_skew_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          SCAN (table: dba.t_skew_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+col_v    count(*)    count(b.col_id)    sum(nvl(b.col_v, 0))    sum(nvl( char_length(b.col_pad), 0))    
+0     24030     24015     0     4610880     
+1     24030     24015     24015     4610880     
+2     24030     24015     48030     4610880     
+3     24030     24015     72045     4610880     
+
+===================================================
+col_v    count(*)    sum(p.col_id)    
+0     95     18240     
+1     95     17955     
+2     95     18050     
+3     95     18145     
+
+===================================================
+col_v    count(*)    sum(p.col_id)    
+0     95     18240     
+1     95     17955     
+2     95     18050     
+3     95     18145     
+
+===================================================
+col_v    count(*)    sum(p.col_id)    
+0     15     6180     
+1     15     6135     
+2     15     6150     
+3     15     6165     
+
+===================================================
+col_v    count(*)    sum(p.col_id)    
+0     15     6180     
+1     15     6135     
+2     15     6150     
+3     15     6165     
+
+===================================================
+    
+Case 11: wide rows exceeding IO_PAGESIZE overflow chains on INNER and LEFT; result = USE_MERGE     
+
+===================================================
+grp    count(*)    sum( char_length(p.col_pad))    sum( char_length(b.col_pad))    
+0     3     53760     53760     
+1     4     71680     71680     
+2     3     53760     53760     
+3     2     35840     35840     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_HASH_JOIN */  mod(p.col_id, ?), count(*), sum( char_length(p.col_pad)), sum( char_length(b.col_pad)) from [dba.t_wide_p] p inner join [dba.t_wide_b] b on p.col_k=b.col_k group by  mod(p.col_id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_wide_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (oos time: ?, fetch: ?, ioread: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_wide_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (oos time: ?, fetch: ?, ioread: ?)
+    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    sum( char_length(p.col_pad))    sum( char_length(b.col_pad))    
+0     3     53760     53760     
+1     4     71680     71680     
+2     3     53760     53760     
+3     2     35840     35840     
+
+===================================================
+grp    count(*)    count(b.col_id)    sum(nvl( char_length(b.col_pad), 0))    
+0     4     3     53760     
+1     5     4     71680     
+2     5     3     53760     
+3     4     2     35840     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (left outer join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_HASH_JOIN */  mod(p.col_id, ?), count(*), count(b.col_id), sum(nvl( char_length(b.col_pad), ?)) from [dba.t_wide_p] p left outer join [dba.t_wide_b] b on p.col_k=b.col_k group by  mod(p.col_id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_wide_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+          SCAN (table: dba.t_wide_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (oos time: ?, fetch: ?, ioread: ?)
+    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+grp    count(*)    count(b.col_id)    sum(nvl( char_length(b.col_pad), 0))    
+0     4     3     53760     
+1     5     4     71680     
+2     5     3     53760     
+3     4     2     35840     
+
+===================================================
+    
+Case 12: Retain fast-path under ample budget and mixed parallel Phase 2 spill; result = USE_MERGE     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(p.col_v+b.col_v)    sum( char_length(b.col_pad))    
+0     2400     14406     460800     
+1     2400     14400     460800     
+2     2400     14398     460800     
+3     2400     14396     460800     
+4     2400     14394     460800     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH PARALLEL(?) */  mod(p.col_id, ?), count(*), sum(p.col_v+b.col_v), sum( char_length(b.col_pad)) from [dba.t_big] p inner join [dba.t_big] b on p.col_k=b.col_k group by  mod(p.col_id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(p.col_v+b.col_v)    sum( char_length(b.col_pad))    
+0     2400     14406     460800     
+1     2400     14400     460800     
+2     2400     14398     460800     
+3     2400     14396     460800     
+4     2400     14394     460800     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (p)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH PARALLEL(?) */  mod(p.col_id, ?), count(*), sum(p.col_v+b.col_v), sum( char_length(b.col_pad)) from [dba.t_big] p inner join [dba.t_big] b on p.col_k=b.col_k group by  mod(p.col_id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(p.col_v+b.col_v)    sum( char_length(b.col_pad))    
+0     2400     14406     460800     
+1     2400     14400     460800     
+2     2400     14398     460800     
+3     2400     14396     460800     
+4     2400     14394     460800     
+
+===================================================
+0
+===================================================
+0

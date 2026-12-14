@@ -1,0 +1,585 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+300
+===================================================
+0
+===================================================
+6000
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: three join keys, heap scan, NULL in two keys of every third probe row; result = nested loop join     
+
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+3000     451500     903000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (p)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) */ count(*), sum(b.v), sum( mod(p.id, ?)*b.v) from [dba.t_prb] p, [dba.t_bld] b where p.ka=b.ka and p.kb=b.kb and p.kc=b.kc
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_prb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_bld), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+3000     451500     903000     
+
+===================================================
+grp    count(*)    sum(b.v)    
+0     600     91500     
+1     600     89100     
+2     600     89700     
+3     600     90300     
+4     600     90900     
+
+===================================================
+grp    count(*)    sum(b.v)    
+0     600     91500     
+1     600     89100     
+2     600     89700     
+3     600     90300     
+4     600     90900     
+
+===================================================
+0
+===================================================
+    
+Case 2: the same join with the probe rows read through an index; result = nested loop join     
+
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+3000     451500     903000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (p.pk_t_prb_id) (key range: (p.id> ?:? ))
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) */ count(*), sum(b.v), sum( mod(p.id, ?)*b.v) from [dba.t_prb] p, [dba.t_bld] b where (p.id> ?:? ) and p.ka=b.ka and p.kb=b.kb and p.kc=b.kc using index p.pk_t_prb_id(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_prb.pk_t_prb_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+      SCAN (bitmap heap lookup: dba.t_prb), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_bld), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+3000     451500     903000     
+
+===================================================
+0
+===================================================
+    
+Case 3: an INT probe key against a BIGINT build key keeps the filter; result = nested loop join     
+
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+3000     451500     903000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (p)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) */ count(*), sum(b.v), sum( mod(p.id, ?)*b.v) from [dba.t_prb] p, [dba.t_bld] b where p.ka=b.kbig and p.kc=b.kc
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_prb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_bld), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+3000     451500     903000     
+
+===================================================
+grp    count(*)    sum(b.v)    
+0     600     91500     
+1     600     89100     
+2     600     89700     
+3     600     90300     
+4     600     90900     
+
+===================================================
+grp    count(*)    sum(b.v)    
+0     600     91500     
+1     600     89100     
+2     600     89700     
+3     600     90300     
+4     600     90900     
+
+===================================================
+0
+===================================================
+    
+Case 4: a filter that drops no row is taken off, heap scan; result = nested loop join     
+
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+6000     903000     1818000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (p)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) */ count(*), sum(b.v), sum( mod(p.id, ?)*b.v) from [dba.t_prb] p, [dba.t_bld] b where p.km=b.ka and p.km=b.kb
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_prb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_bld), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+6000     903000     1818000     
+
+===================================================
+grp    count(*)    sum(b.v)    
+0     1200     178200     
+1     1200     179400     
+2     1200     180600     
+3     1200     181800     
+4     1200     183000     
+
+===================================================
+grp    count(*)    sum(b.v)    
+0     1200     178200     
+1     1200     179400     
+2     1200     180600     
+3     1200     181800     
+4     1200     183000     
+
+===================================================
+0
+===================================================
+    
+Case 5: a filter that drops no row is taken off, index scan; result = nested loop join     
+
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+6000     903000     1818000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (p.pk_t_prb_id) (key range: (p.id> ?:? ))
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) */ count(*), sum(b.v), sum( mod(p.id, ?)*b.v) from [dba.t_prb] p, [dba.t_bld] b where (p.id> ?:? ) and p.km=b.ka and p.km=b.kb using index p.pk_t_prb_id(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_prb.pk_t_prb_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+      SCAN (bitmap heap lookup: dba.t_prb), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_bld), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(b.v)    sum( mod(p.id, 5)*b.v)    
+6000     903000     1818000     
+
+===================================================
+0
+===================================================
+    
+Case 6: a LEFT OUTER JOIN keeps the probe rows with NULL keys and gets no filter; result = nested loop join     
+
+===================================================
+count(*)    count(b.v)    sum(b.v)    sum( mod(p.id, 5)*nvl(b.v, 0))    
+6000     3000     451500     903000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (left outer join)
+    TABLE SCAN (p)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) */ count(*), count(b.v), sum(b.v), sum( mod(p.id, ?)*nvl(b.v, ?)) from [dba.t_prb] p left outer join [dba.t_bld] b on p.kb=b.kb and p.ka=b.ka
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_prb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          SCAN (table: dba.t_bld), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    count(b.v)    sum(b.v)    sum( mod(p.id, 5)*nvl(b.v, 0))    
+6000     3000     451500     903000     
+
+===================================================
+grp    count(*)    count(b.v)    sum(b.v)    
+0     1200     600     91500     
+1     1200     600     89100     
+2     1200     600     89700     
+3     1200     600     90300     
+4     1200     600     90900     
+
+===================================================
+grp    count(*)    count(b.v)    sum(b.v)    
+0     1200     600     91500     
+1     1200     600     89100     
+2     1200     600     89700     
+3     1200     600     90300     
+4     1200     600     90900     
+
+===================================================
+    
+Case 7: a probe key that cannot be converted to the key type fails with the error of the nested loop join     
+
+===================================================
+1
+===================================================
+Error:-181
+===================================================
+Error:-181
+===================================================
+    
+Case 8: a table row joined to the rows of a view by object identity, where the key of every row is converted before it is looked up; result = nested loop join     
+
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+ca    cb    ca    cb    
+1     10     1     10     
+2     20     2     20     
+3     30     3     30     
+
+===================================================
+ca    cb    ca    cb    
+1     10     1     10     
+2     20     2     20     
+3     30     3     30     
+
+===================================================
+ca    cb    ca    cb    
+1     100     1     100     
+2     200     2     200     
+
+===================================================
+ca    cb    ca    cb    
+1     100     1     100     
+2     200     2     200     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+500
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+    
+Case 9: composite key with SHARED column and regular column, serial and parallel heap scans     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(a.v)    
+0     20     1050     
+1     20     970     
+2     20     990     
+3     20     1010     
+4     20     1030     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (a)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) PARALLEL(?) */  mod(a.id, ?), count(*), sum(a.v) from [dba.t_sh_p] a, [dba.t_sh_b] b where a.id=b.id and a.s=b.s group by  mod(a.id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_sh_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_sh_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(a.v)    
+0     20     1050     
+1     20     970     
+2     20     990     
+3     20     1010     
+4     20     1030     
+
+===================================================
+grp    count(*)    sum(a.v)    
+0     20     1050     
+1     20     970     
+2     20     990     
+3     20     1010     
+4     20     1030     
+
+===================================================
+0
+===================================================
+0
+===================================================
+500
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+    
+Case 10: composite key with TYPE_OID and regular column (self-join and table-object join)     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(a.v)    
+0     20     1050     
+1     20     970     
+2     20     990     
+3     20     1010     
+4     20     1030     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      HASH JOIN (inner join)
+        TABLE SCAN (a)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) PARALLEL(?) */  mod(a.id, ?), count(*), sum(a.v) from [dba.t_oid_p] a, [dba.t_oid_b] b where a.id=b.id and a=b.obj group by  mod(a.id, ?) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_oid_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_oid_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+grp    count(*)    sum(a.v)    
+0     20     1050     
+1     20     970     
+2     20     990     
+3     20     1010     
+4     20     1030     
+
+===================================================
+grp    count(*)    sum(a.v)    
+0     20     1050     
+1     20     970     
+2     20     990     
+3     20     1010     
+4     20     1030     
+
+===================================================
+grp    count(*)    sum(a.v)    
+0     100     25250     
+1     100     24850     
+2     100     24950     
+3     100     25050     
+4     100     25150     
+
+===================================================
+grp    count(*)    sum(a.v)    
+0     100     25250     
+1     100     24850     
+2     100     24950     
+3     100     25050     
+4     100     25150     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+400
+===================================================
+300
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+    
+Case 11: VOBJ with slotid >= 256 vs UNION ALL view and SET/MULTISET/SEQUENCE literal vs column     
+
+===================================================
+grp    count(*)    sum(a.cb)    
+0     20     70500     
+1     20     69700     
+2     20     69900     
+3     20     70100     
+4     20     70300     
+
+===================================================
+grp    count(*)    sum(a.cb)    
+0     20     70500     
+1     20     69700     
+2     20     69900     
+3     20     70100     
+4     20     70300     
+
+===================================================
+count(*)    sum(b.id)    
+3     6     
+
+===================================================
+count(*)    sum(b.id)    
+3     6     
+
+===================================================
+count(*)    sum(b.id)    
+3     6     
+
+===================================================
+count(*)    sum(b.id)    
+3     6     
+
+===================================================
+count(*)    sum(b.id)    
+3     6     
+
+===================================================
+count(*)    sum(b.id)    
+3     6     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+0
+===================================================
+0

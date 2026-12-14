@@ -1,0 +1,91 @@
+===================================================
+0
+===================================================
+    
+Case 1: a record of exactly 16236 bytes after its three VARBIT values move out of row is stored in one heap page     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    note    ballast_bits    ballast_md5    c1_octets    c1_md5    c2_octets    c2_md5    c3_octets    c3_md5    has_oos    record_type    full_len    
+1     101     128896     0e4a8d3280eba212d916a89d725104f9     1000     57658a8a78c2cd2b699657abec4598f5     1100     0df2afe982c6b43ec0a0536d044165ac     1200     3491d06b165c6c2419dfc1d31af2905a     1     2     16236     
+
+===================================================
+    
+Case 2: one more byte of fixed-length data puts the record past the limit and the INSERT is rejected with ER_HEAP_OOS_OVERPASS_MAXOBJ_SIZE; result = error     
+
+===================================================
+0
+===================================================
+Error:-1397
+===================================================
+row_count    
+0     
+
+===================================================
+    
+Case 3: a unique index over FORCE_OUTLINE VARBIT values of 2037, 2038 and 5107 bytes finds each value, and refuses a duplicate of the two longer ones with an error; result = error     
+
+===================================================
+0
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+0
+===================================================
+id    note    k_octets    k_md5    has_oos    
+1     101     2037     d118d1d492bd786d15d8d8dec42cedf4     1     
+2     202     2038     69700bceb2a3253b932a41042a87fecd     1     
+3     303     5107     00ea3a4122ee4b6fe8fffdae97a69a92     1     
+
+===================================================
+id    note    k_octets    k_md5    
+1     101     2037     d118d1d492bd786d15d8d8dec42cedf4     
+
+Query plan:
+iscan
+    class: t_rec_keys node[?]
+    index: u_rec_keys_k term[?]
+    cost:  ? card ?
+Query stmt:
+select t_rec_keys.id, t_rec_keys.note,  octet_length(t_rec_keys.k),  md?( cast(t_rec_keys.k as varchar)) from t_rec_keys t_rec_keys where t_rec_keys.k= cast( concat( repeat('?', ?),  repeat('?', ?), '?') as bit varying) using index t_rec_keys.u_rec_keys_k(+)
+===================================================
+id    note    k_octets    k_md5    
+2     202     2038     69700bceb2a3253b932a41042a87fecd     
+
+Query plan:
+iscan
+    class: t_rec_keys node[?]
+    index: u_rec_keys_k term[?]
+    cost:  ? card ?
+Query stmt:
+select t_rec_keys.id, t_rec_keys.note,  octet_length(t_rec_keys.k),  md?( cast(t_rec_keys.k as varchar)) from t_rec_keys t_rec_keys where t_rec_keys.k= cast( concat( repeat('?', ?),  repeat('?', ?), '?') as bit varying) using index t_rec_keys.u_rec_keys_k(+)
+===================================================
+id    note    k_octets    k_md5    
+3     303     5107     00ea3a4122ee4b6fe8fffdae97a69a92     
+
+Query plan:
+iscan
+    class: t_rec_keys node[?]
+    index: u_rec_keys_k term[?]
+    cost:  ? card ?
+Query stmt:
+select t_rec_keys.id, t_rec_keys.note,  octet_length(t_rec_keys.k),  md?( cast(t_rec_keys.k as varchar)) from t_rec_keys t_rec_keys where t_rec_keys.k= cast( concat( repeat('?', ?),  repeat('?', ?), '?') as bit varying) using index t_rec_keys.u_rec_keys_k(+)
+===================================================
+Error:-670
+===================================================
+Error:-670
+===================================================
+id    note    k_octets    k_md5    
+1     101     2037     d118d1d492bd786d15d8d8dec42cedf4     
+2     202     2038     69700bceb2a3253b932a41042a87fecd     
+3     303     5107     00ea3a4122ee4b6fe8fffdae97a69a92     
+
+===================================================
+0

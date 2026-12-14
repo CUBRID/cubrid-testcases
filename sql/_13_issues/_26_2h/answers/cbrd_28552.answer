@@ -1,0 +1,299 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+40
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: the index skip scan alone; result = 7 rows of 33     
+
+===================================================
+a    count(*)    
+k0     33     
+k1     33     
+k2     33     
+k3     33     
+k4     33     
+k5     33     
+k6     33     
+
+===================================================
+    
+Case 2: the merge join over the index skip scan input, 20 runs; result = 7 rows each, and the plan and the trace of the first run show the index skip scan input and its parallel workers     
+
+===================================================
+0
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+Query plan:
+temp(group by)
+    subplan: temp
+                 order: UNORDERED
+                 subplan: m-join (inner join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: phony (term[?])
+                                         subplan: sscan
+                                                      class: o node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp(distinct)
+                                         subplan: iscan
+                                                      class: i node[?]
+                                                      index: i_t_?_i term[?] (covers) (index skip scan)
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_SS USE_MERGE */ o.a, count(*) from t_?_o o semi join t_?_i i on i.b= ?:?  and o.a=i.a group by o.a
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    SORT (temp)
+      MERGE JOIN (inner join)
+        SORT (temp)
+          TABLE SCAN (o)
+        SORT (distinct)
+          INDEX SCAN (i.i_t_?_i) (key range: i.b= ?:? , covered: true)
+
+  rewritten query: select /*+ INDEX_SS USE_MERGE */ o.a, count(*) from [dba.t_?_o] o semi join [dba.t_?_i] i on i.b= ?:?  and o.a=i.a group by o.a
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+      MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_o), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.t_?_i.i_t_?_i), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+a    count(*)    
+k0     4     
+k1     5     
+k2     5     
+k3     5     
+k4     5     
+k5     4     
+k6     4     
+
+===================================================
+    
+Case 3: the next statement runs on the same server; result = 3000     
+
+===================================================
+count(*)    
+3000     
+
+===================================================
+0
