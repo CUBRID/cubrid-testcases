@@ -1,0 +1,332 @@
+/**
+ *  This test case verifies CBRD-27742: PL/CSQL static SQL on a non-mergeable derived table or view
+ *  whose columns the outer query never references
+ *
+ *  Cause: when no column of the derived table is referenced, such as count(*) over it, the compile of
+ *  a static SQL reduced its select list to the constant 1. The printed tree then held z (1), which
+ *  failed to parse again at run time, or lost an aggregate and returned a wrong result.
+ *
+ *  Fix: a static SQL keeps the select list at compile time and pads the attribute list for the hidden
+ *  columns.
+ *
+ *  Since CBRD-27584 a static SQL runs its original text and prints the compiled tree only when
+ *  that text can not be used, such as when a PL/CSQL variable disappears from the compiled tree.
+ *  Cases 1, 13, 14, 19, 20, 21, and 24 put a PL/CSQL variable only in a removed column, so they
+ *  reach the printed tree without the fix. The other cases keep the scenarios of the issue.
+ *
+ *  Each case runs the static SQL in a routine and then the same query as plain SQL, and the
+ *  two results must be the same. The output is a row count because the bug path is a query whose
+ *  outer part references no column, or only a constant column, of the derived table.
+ *
+ *  Coverage:
+ *    Case 1:  a PL/CSQL variable only in a derived column that the outer query never references
+ *    Case 2:  procedure, GROUP BY inline view with WHERE over an indexed table, DBMS_OUTPUT
+ *    Case 3:  procedure, GROUP BY inline view without WHERE and index, DBMS_OUTPUT
+ *    Case 4:  procedure, GROUP BY view, DBMS_OUTPUT
+ *    Case 5:  function called in a select list, GROUP BY view
+ *    Case 6:  function called in a select list, GROUP BY inline view
+ *    Case 7:  the function of Case 6 called once per row of a table
+ *    Case 8:  cursor FOR loop whose select list references no view column
+ *    Case 9:  nested views, the outermost one an aggregate view
+ *    Case 10: PL/CSQL variable in the ORDER BY of the derived table
+ *    Case 11: inline view of an aggregate query without GROUP BY
+ *    Case 12: view of an aggregate query without GROUP BY, with HAVING only
+ *    Case 13: constant first column and a PL/CSQL variable in an aggregate inline view
+ *    Case 14: the same inline view as Case 13, only the constant column referenced
+ *    Case 15: aggregate view whose first attribute is a constant
+ *    Case 16: the same view as Case 15, only the constant attribute referenced
+ *    Case 17: first column is an expression of constants
+ *    Case 18: first column is a string constant
+ *    Case 19: first column is a PL/CSQL variable
+ *    Case 20: aggregate query without GROUP BY over an empty table, with a PL/CSQL variable
+ *    Case 21: HAVING false for every group, with a PL/CSQL variable
+ *    Case 22: inline view with WHERE and GROUP BY, no index
+ *    Case 23: GROUP BY view with an aggregate column
+ *    Case 24: derived column named a_1 kept by ORDER BY, with a PL/CSQL variable
+ */
+
+drop view if exists v_const, v_having, v_cnt, v_g4, v_gy, v_g;
+drop table if exists t_idx, t2, t_empty;
+-- t_idx and t2 hold the rows 1 to 10, t_empty holds no row
+create table t_idx (c int);
+create index i_idx_c on t_idx (c);
+insert into t_idx select rownum from db_class limit 10;
+create table t2 (c int);
+insert into t2 select rownum from db_class limit 10;
+create table t_empty (c int);
+create view v_g as select c from t2 group by c;
+create view v_gy as select c, max (c) as y from t2 group by c;
+create view v_g4 as select * from v_g;
+create view v_cnt as select count (*) cnt from v_g4;
+create view v_having as select max (c) mx from t2 having max (c) > 0;
+create view v_const as select 'x' as k, count (*) as cnt from t2;
+
+-- In every case the outer query references no column of the derived table, or only a constant column of it (Cases 14 and 16), so the compile removed the other columns of its select list before the fix
+
+evaluate 'Case 1: a PL/CSQL variable only in a derived column that the outer query never references; result = 10';
+create or replace function f_c01 (v int) return int as
+    n int;
+begin
+    select count (*) into n from (select c, max (c) + v as y from t2 group by c) z;
+    return n;
+end;
+select f_c01 (1) from db_root;
+select count (*) from (select c, max (c) + 1 as y from t2 group by c) z;
+
+evaluate 'Case 2: a procedure over a GROUP BY inline view with WHERE on an indexed table prints 10; result = p1: 10';
+create or replace procedure p_c02 as
+    n int;
+begin
+    select count (*) into n from (select c as x from t_idx where c > 0 group by c) z;
+    dbms_output.put_line ('p1: ' || n);
+end;
+--+ server-message on
+call p_c02 ();
+--+ server-message off
+select count (*) from (select c as x from t_idx where c > 0 group by c) z;
+
+evaluate 'Case 3: a procedure over a GROUP BY inline view without WHERE and index prints 10; result = p2: 10';
+create or replace procedure p_c03 as
+    n int;
+begin
+    select count (*) into n from (select c as x from t2 group by c) z;
+    dbms_output.put_line ('p2: ' || n);
+end;
+--+ server-message on
+call p_c03 ();
+--+ server-message off
+select count (*) from (select c as x from t2 group by c) z;
+
+evaluate 'Case 4: a procedure over a GROUP BY view prints 10; result = p3: 10';
+create or replace procedure p_c04 as
+    n int;
+begin
+    select count (*) into n from v_g;
+    dbms_output.put_line ('p3: ' || n);
+end;
+--+ server-message on
+call p_c04 ();
+--+ server-message off
+select count (*) from v_g;
+
+evaluate 'Case 5: a function called in a select list counts the rows of a GROUP BY view; result = 10';
+create or replace function f_c05 return int as
+    n int;
+begin
+    select count (*) into n from v_g;
+    return n;
+end;
+select f_c05 () from db_root;
+select count (*) from v_g;
+
+evaluate 'Case 6: a function called in a select list counts the rows of a GROUP BY inline view; result = 10';
+create or replace function f_c06 return int as
+    n int;
+begin
+    select count (*) into n from (select c as x from t2 group by c) z;
+    return n;
+end;
+select f_c06 () from db_root;
+select count (*) from (select c as x from t2 group by c) z;
+
+evaluate 'Case 7: the function of Case 6 called once per row returns 10 for each row; result = (1, 10), (2, 10)';
+select c, f_c06 () from t2 where c < 3 order by c;
+select c, (select count (*) from (select c as x from t2 group by c) z) as cnt from t2 where c < 3 order by c;
+
+evaluate 'Case 8: a cursor FOR loop whose select list references no view column loops 10 times; result = 10';
+create or replace function f_c08 return int as
+    n int := 0;
+begin
+    for r in (select 1 as k from v_g) loop
+        n := n + 1;
+    end loop;
+    return n;
+end;
+select f_c08 () from db_root;
+select count (*) from (select 1 as k from v_g) q;
+
+evaluate 'Case 9: nested views whose outermost view is an aggregate view return one row; result = 1';
+create or replace function f_c09 return int as
+    n int;
+begin
+    select count (*) into n from v_cnt;
+    return n;
+end;
+select f_c09 () from db_root;
+select count (*) from v_cnt;
+
+evaluate 'Case 10: a PL/CSQL variable in the ORDER BY of the derived table keeps all 10 rows; result = 10';
+create or replace function f_c10 (v int) return int as
+    n int;
+begin
+    select count (*) into n from (select c from t2 group by c order by c + v) z;
+    return n;
+end;
+select f_c10 (1) from db_root;
+select count (*) from (select c from t2 group by c order by c + 1) z;
+
+evaluate 'Case 11: an inline view of an aggregate query without GROUP BY is one row, not 10; result = 1';
+create or replace function f_c11 return int as
+    n int;
+begin
+    select count (*) into n from (select count (*) cnt from t2) z;
+    return n;
+end;
+select f_c11 () from db_root;
+select count (*) from (select count (*) cnt from t2) z;
+
+evaluate 'Case 12: a view of an aggregate query with HAVING only is one row; result = 1';
+create or replace function f_c12 return int as
+    n int;
+begin
+    select count (*) into n from v_having;
+    return n;
+end;
+select f_c12 () from db_root;
+select count (*) from v_having;
+
+evaluate 'Case 13: a constant first column and a PL/CSQL variable in an aggregate inline view is one row; result = 1';
+create or replace function f_c13 (v int) return int as
+    n int;
+begin
+    select count (*) into n from (select 1 as k, count (*) + v as cnt from t2) z;
+    return n;
+end;
+select f_c13 (1) from db_root;
+select count (*) from (select 1 as k, count (*) + 1 as cnt from t2) z;
+
+evaluate 'Case 14: the same inline view with only the constant column referenced is one row, not 10; result = 1';
+create or replace function f_c14 (v int) return int as
+    n int;
+begin
+    select count (k) into n from (select 1 as k, count (*) + v as cnt from t2) z;
+    return n;
+end;
+select f_c14 (1) from db_root;
+select count (k) from (select 1 as k, count (*) + 1 as cnt from t2) z;
+
+evaluate 'Case 15: an aggregate view whose first attribute is a constant is one row; result = 1';
+create or replace function f_c15 return int as
+    n int;
+begin
+    select count (*) into n from v_const;
+    return n;
+end;
+select f_c15 () from db_root;
+select count (*) from v_const;
+
+evaluate 'Case 16: the same view with only the constant attribute referenced is one row; result = 1';
+create or replace function f_c16 return int as
+    n int;
+begin
+    select count (k) into n from v_const;
+    return n;
+end;
+select f_c16 () from db_root;
+select count (k) from v_const;
+
+evaluate 'Case 17: a first column that is an expression of constants gives one row; result = 1';
+create or replace function f_c17 return int as
+    n int;
+begin
+    select count (*) into n from (select 1 + 1 as k, count (*) as cnt from t2) z;
+    return n;
+end;
+select f_c17 () from db_root;
+select count (*) from (select 1 + 1 as k, count (*) as cnt from t2) z;
+
+evaluate 'Case 18: a first column that is a string constant gives one row; result = 1';
+create or replace function f_c18 return int as
+    n int;
+begin
+    select count (*) into n from (select 'x' as k, count (*) as cnt from t2) z;
+    return n;
+end;
+select f_c18 () from db_root;
+select count (*) from (select 'x' as k, count (*) as cnt from t2) z;
+
+evaluate 'Case 19: a first column that is a PL/CSQL variable gives one row; result = 1';
+create or replace function f_c19 (v int) return int as
+    n int;
+begin
+    select count (*) into n from (select v as k, count (*) as cnt from t2) z;
+    return n;
+end;
+select f_c19 (7) from db_root;
+select count (*) from (select 7 as k, count (*) as cnt from t2) z;
+
+evaluate 'Case 20: an aggregate query without GROUP BY over an empty table is one row; result = 1';
+create or replace function f_c20 (v int) return int as
+    n int;
+begin
+    select count (*) into n from (select count (*) + v as cnt from t_empty) z;
+    return n;
+end;
+select f_c20 (1) from db_root;
+select count (*) from (select count (*) + 1 as cnt from t_empty) z;
+
+evaluate 'Case 21: a HAVING that is false for every group gives no row; result = 0';
+create or replace function f_c21 (v int) return int as
+    n int;
+begin
+    select count (*) into n from (select c, max (c) + v as y from t2 group by c having max (c) > 100) z;
+    return n;
+end;
+select f_c21 (1) from db_root;
+select count (*) from (select c, max (c) + 1 as y from t2 group by c having max (c) > 100) z;
+
+evaluate 'Case 22: an inline view with WHERE and GROUP BY and no index keeps all 10 rows; result = 10';
+create or replace function f_c22 return int as
+    n int;
+begin
+    select count (*) into n from (select c as x from t2 where c > 0 group by c) z;
+    return n;
+end;
+select f_c22 () from db_root;
+select count (*) from (select c as x from t2 where c > 0 group by c) z;
+
+evaluate 'Case 23: a GROUP BY view with an aggregate column keeps all 10 rows; result = 10';
+create or replace function f_c23 return int as
+    n int;
+begin
+    select count (*) into n from v_gy;
+    return n;
+end;
+select f_c23 () from db_root;
+select count (*) from v_gy;
+
+evaluate 'Case 24: a PL/CSQL variable beside a derived column named a_1 that ORDER BY keeps counts all 10 rows; result = 10';
+create or replace function f_c24 (v int) return int as
+    n int;
+begin
+    select count (*) into n from (select c as a_1, c + v as y from t2 group by c order by a_1) z;
+    return n;
+end;
+select f_c24 (1) from db_root;
+select count (*) from (select c as a_1, c + 1 as y from t2 group by c order by a_1) z;
+
+drop procedure p_c02;
+drop procedure p_c03;
+drop procedure p_c04;
+drop function f_c01;
+drop function f_c05;
+drop function f_c06;
+drop function f_c08;
+drop function f_c09;
+drop function f_c10;
+drop function f_c11;
+drop function f_c12;
+drop function f_c13;
+drop function f_c14;
+drop function f_c15;
+drop function f_c16;
+drop function f_c17;
+drop function f_c18;
+drop function f_c19;
+drop function f_c20;
+drop function f_c21;
+drop function f_c22;
+drop function f_c23;
+drop function f_c24;
+drop view v_const, v_having, v_cnt, v_g4, v_gy, v_g;
+drop table t_idx, t2, t_empty;
