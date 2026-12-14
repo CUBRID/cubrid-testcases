@@ -58,6 +58,7 @@ Trace Statistics:
           SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
           SUBQUERY (uncorrelated)
             HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
               SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
      
 
@@ -181,6 +182,7 @@ Trace Statistics:
                 SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           SUBQUERY (uncorrelated)
             HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
               SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
      
 
@@ -226,6 +228,7 @@ Trace Statistics:
           SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
           SUBQUERY (uncorrelated)
             HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
               SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
         GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
      
@@ -270,8 +273,10 @@ Trace Statistics:
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.t_tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+               (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
           SUBQUERY (uncorrelated)
-            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
               SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
      
 
@@ -353,6 +358,7 @@ Trace Statistics:
               SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
               SUBQUERY (uncorrelated)
                 HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                  RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
                   SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
      
 
@@ -403,6 +409,7 @@ Trace Statistics:
               SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
               SUBQUERY (uncorrelated)
                 HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                  RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
                   SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
      
 

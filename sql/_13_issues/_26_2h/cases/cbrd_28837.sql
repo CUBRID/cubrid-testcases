@@ -42,7 +42,8 @@ begin
 end;
 
 -- The parallel check is judged only by the parallel workers line under the outer index scan of t_drv.
--- The hash join statistics inside the subquery print rows 0 when a worker ran it, so no case depends on them.
+-- The hash join statistics inside the subquery show the last run of one worker, as those of the serial twin show its
+-- last run, so both traces print the same lines.
 set trace on;
 
 evaluate 'Case 1: inner hash join in a correlated derived table - the outer scan runs in parallel';
