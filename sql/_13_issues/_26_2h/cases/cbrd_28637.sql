@@ -11,13 +11,19 @@
  *  so the result followed the length of the printed CASE. The fix judges a value by its string only, and all three
  *  statements below take the same path and end the same way.
  *
- *  The subquery fails on 'a' (cast(t.c0 as bigint)) when it runs. Which of the two outcomes is returned is left to
- *  the executor, by when it computes the subquery. What this case checks is that the three shapes agree.
+ *  The subquery fails on the row whose c0 is a (cast(t.c0 as bigint)) when it runs. Which of the two outcomes is
+ *  returned is left to the executor, by when it computes the subquery. What this case checks is that the three
+ *  shapes agree.
+ *
+ *  CBRD-28562 then printed an arm whose comparison folded in a short form, so three arms print less than 256
+ *  characters and Case 1 is prepared with or without the fix. Case 4 has ten arms, which pass 256 characters in
+ *  that form as well, so it is the case that takes the long print the fix is about.
  *
  *  Coverage:
- *    Case 1: three arms (the folded CASE prints 256 characters or more)
+ *    Case 1: three arms (the folded CASE printed 256 characters or more before CBRD-28562)
  *    Case 2: two arms
  *    Case 3: one arm
+ *    Case 4: ten arms (the folded CASE prints 256 characters or more)
  */
 
 drop table if exists t;
@@ -49,6 +55,15 @@ select t.c1 from t
 union all
 select t.c1 from t
  where ((case t.c0 when 'x' then t.c0 end) >= some (select t.c0 from t where t.c1 = cast(t.c0 as bigint)))
+   and (t.c0 != t.c0 and not (t.c0 <> ''));
+
+evaluate 'Case 4: ten arms';
+select t.c1 from t
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c0 as bigint)))
+   and (t.c0 != t.c0 and not (t.c0 <> ''))
+union all
+select t.c1 from t
+ where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c0 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> ''));
 
 drop table t;
