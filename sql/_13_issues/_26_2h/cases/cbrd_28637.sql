@@ -8,22 +8,26 @@
  *  as if it were the string: a simple CASE whose comparisons fold printed its arms as written, so with three arms it
  *  passed 256 characters and with one or two it did not. The two paths run the uncorrelated subquery at different
  *  times - the prepared plan computes it before the rows, the statement typed again folds the WHERE to false first -
- *  so the result followed the length of the printed CASE. The fix judges a value by its string only, and all three
+ *  so the result followed the length of the printed CASE. The fix judges a value by its string only, and all the
  *  statements below take the same path and end the same way.
  *
  *  The subquery fails on the row whose c0 is a (cast(t.c0 as bigint)) when it runs. Which of the two outcomes is
- *  returned is left to the executor, by when it computes the subquery. What this case checks is that the three
+ *  returned is left to the executor, by when it computes the subquery. What this case checks is that all the
  *  shapes agree.
  *
  *  CBRD-28562 then printed an arm whose comparison folded in a short form, so three arms print less than 256
  *  characters and Case 1 is prepared with or without the fix. Case 4 has ten arms, which pass 256 characters in
- *  that form as well, so it is the case that takes the long print the fix is about.
+ *  that form as well, so it is the case that takes the long print the fix is about. Case 5 runs Case 4 over a CHAR
+ *  column, whose folded value the fix judges in its CHAR branch (read from the code). Case 6 takes its long text
+ *  from a literal inside NULLIF instead of from CASE arms, so it does not depend on how a folded CASE prints.
  *
  *  Coverage:
  *    Case 1: three arms (the folded CASE printed 256 characters or more before CBRD-28562)
  *    Case 2: two arms
  *    Case 3: one arm
  *    Case 4: ten arms (the folded CASE prints 256 characters or more)
+ *    Case 5: ten arms over a CHAR column
+ *    Case 6: NULLIF with a 300-character literal in place of the CASE
  */
 
 drop table if exists t;
@@ -66,4 +70,29 @@ select t.c1 from t
  where ((case t.c0 when 'x' then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 when t.c0 then t.c0 else null end) >= some (select t.c0 from t where t.c1 = cast(t.c0 as bigint)))
    and (t.c0 != t.c0 and not (t.c0 <> ''));
 
+-- the rows of t with c0 as CHAR(10)
+drop table if exists t_ch;
+create table t_ch (c0 char(10), c1 double);
+insert into t_ch values ('', 1), ('a', 2), ('3', 3);
+
+evaluate 'Case 5: ten arms over a CHAR column';
+select t_ch.c1 from t_ch
+ where ((case t_ch.c0 when 'x' then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 else null end) >= some (select t_ch.c0 from t_ch where t_ch.c1 = cast(t_ch.c0 as bigint)))
+   and (t_ch.c0 != t_ch.c0 and not (t_ch.c0 <> ''))
+union all
+select t_ch.c1 from t_ch
+ where ((case t_ch.c0 when 'x' then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 when t_ch.c0 then t_ch.c0 else null end) >= some (select t_ch.c0 from t_ch where t_ch.c1 = cast(t_ch.c0 as bigint)))
+   and (t_ch.c0 != t_ch.c0 and not (t_ch.c0 <> ''));
+
+-- the literal is 300 characters long: the long text comes from it, not from CASE arms
+evaluate 'Case 6: NULLIF with a long literal';
+select t.c1 from t
+ where (nullif(t.c0, 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy') >= some (select t.c0 from t where t.c1 = cast(t.c0 as bigint)))
+   and (t.c0 != t.c0 and not (t.c0 <> ''))
+union all
+select t.c1 from t
+ where (nullif(t.c0, 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy') >= some (select t.c0 from t where t.c1 = cast(t.c0 as bigint)))
+   and (t.c0 != t.c0 and not (t.c0 <> ''));
+
 drop table t;
+drop table t_ch;
