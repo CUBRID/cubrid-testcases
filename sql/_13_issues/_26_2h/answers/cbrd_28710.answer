@@ -1,0 +1,225 @@
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: INSERT SELECT from a DISTINCT + ORDER BY view stores the sort order in AUTO_INCREMENT     
+
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 2: INSERT SELECT from an ORDER BY + LIMIT view stores the sort order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 3: INSERT SELECT from a CTE with ORDER BY stores the sort order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 4: INSERT SELECT through two views that only forward an ordered view stores the sort order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 5: INSERT SELECT from a view whose ORDER BY an index scan skipped stores the key order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 6: row_number() over () over an ordered view numbers the rows in the sort order     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 7: ROWNUM over a view that only forwards an ordered view follows the sort order     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 8: COUNT and SUM over a view that forwards an ordered view return the same values     
+
+===================================================
+count(*)    sum(id)    min(a)    max(a)    
+20000     200010000     13     100001     
+
+===================================================
+count(*)    sum(id)    min(a)    max(a)    
+20000     200010000     13     100001     
+
+===================================================
+0
+===================================================
+    
+Case 9: trace of the Case 1 shape - the scan of the ordered list is serial and the heap scan inside the view stays parallel     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.a, x.b from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+    
+Case 10: trace of the Case 8 shape - the forwarding view under COUNT still scans the ordered list in parallel     
+
+===================================================
+count(*)    sum(id)    
+20000     200010000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b))
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(*), sum(y.id) from (select /*+ NO_MERGE */ x.a, x.id from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)) y (a, id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+0
