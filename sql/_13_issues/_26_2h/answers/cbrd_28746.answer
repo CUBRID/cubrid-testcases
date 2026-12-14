@@ -73,3 +73,52 @@ min(b)
 
 ===================================================
 0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+    
+Case 6: MAX of a NOT NULL column with ROWNUM counts the first two rows of the index scan; result = 20     
+
+===================================================
+max(nb)    
+20     
+
+Query plan:
+iscan
+    class: t_maxrow node[?]
+    index: i_t_maxrow_a_nb term[?] (covers)
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select max(t_maxrow.nb) from t_maxrow t_maxrow where (rownum<= ?:? ) and t_maxrow.a= ?:?  using index t_maxrow.i_t_maxrow_a_nb
+===================================================
+    
+Case 7: the first two rows of that index scan     
+
+===================================================
+nb    
+10     
+20     
+
+===================================================
+    
+Case 8: MAX with ROWNUM and a WHERE term that rejects NULL counts the first two rows; result = 20     
+
+===================================================
+max(b)    
+20     
+
+Query plan:
+iscan
+    class: t_maxrow node[?]
+    index: i_t_maxrow_a_b term[?] AND term[?] (covers)
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select max(t_maxrow.b) from t_maxrow t_maxrow where (t_maxrow.b> ?:? ) and (rownum<= ?:? ) and t_maxrow.a= ?:?  using index t_maxrow.i_t_maxrow_a_b
+===================================================
+0
