@@ -32,8 +32,8 @@ cb    cb    cb    cb
 11     101     1001     7     
 
 ===================================================
-temp_scans    pass_through    
-3     3     
+temp_scans    hash_builds    
+0     3     
 
 ===================================================
 cb    cb    cb    cb    
@@ -58,34 +58,21 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      HASHJOIN (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        BUILD (time: ?, fetch: ?, ioread: ?, rows: ?, method: memory)
-        PROBE (time: ?, fetch: ?, ioread: ?, readrows: ?, readkeys: ?, rows: ?)
+    SCAN (table: dba.tc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
         SUBQUERY (uncorrelated)
-                 (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-              HASHJOIN (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                BUILD (time: ?, fetch: ?, ioread: ?, rows: ?, method: memory)
-                PROBE (time: ?, fetch: ?, ioread: ?, readrows: ?, readkeys: ?, rows: ?)
-                SUBQUERY (uncorrelated)
-                         (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                      HASHJOIN (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                        BUILD (time: ?, fetch: ?, ioread: ?, rows: ?, method: memory)
-                        PROBE (time: ?, fetch: ?, ioread: ?, readrows: ?, readkeys: ?, rows: ?)
-                        SUBQUERY (uncorrelated)
-                                 (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                            SCAN (table: dba.tc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                            SCAN (table: dba.td), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.td), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -100,8 +87,8 @@ cb    cb    cb    cb
 7     1001     101     11     
 
 ===================================================
-temp_scans    pass_through    
-3     3     
+temp_scans    hash_builds    
+0     3     
 
 ===================================================
     
@@ -115,8 +102,8 @@ cb    cb    cb
 11     7     11     
 
 ===================================================
-temp_scans    pass_through    
-3     3     
+temp_scans    hash_builds    
+0     3     
 
 ===================================================
     
@@ -130,8 +117,8 @@ cb
 1001     
 
 ===================================================
-temp_scans    pass_through    
-3     3     
+temp_scans    hash_builds    
+0     3     
 
 ===================================================
     
@@ -145,8 +132,8 @@ ca    cb    ca    cb
 1     11     1     7     
 
 ===================================================
-temp_scans    pass_through    
-3     3     
+temp_scans    hash_builds    
+0     3     
 
 ===================================================
 0
@@ -172,8 +159,8 @@ cb    cb
 99     null     
 
 ===================================================
-temp_scans    pass_through    
-1     1     
+temp_scans    hash_builds    
+0     1     
 
 ===================================================
 0
