@@ -1,21 +1,27 @@
-/*
- * Knuth division battery: positive floating-point operands.
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
  *
- * Contents -- 300 scenarios of the form: SELECT n AS scenario, a / b
- *   Operands : positive decimals, up to 48 significant digits each.
- *   Notes    : no zero divisors, and no exact remainder-0 pairs.
- *   Path     : all 300 use numeric division to 40 significant digits.
- *   Related deterministic edge cases are in 8_division_edge_cases.sql
+ *  Knuth division battery: positive floating-point operands.
  *
- * Expected values -- captured from the engine and cross-checked against an independent
- *   Python decimal recomputation that mirrors the engine: an operand with more than 40
- *   significant digits is first normalized to 40 (the Float NUMERIC max precision) before
- *   the division, then the quotient is rounded to 40 significant digits (half-up).
- *   All 300 values match. (Dividing the un-normalized operands instead shows a few
- *   last-digit differences, which come from this operand normalization -- confirmed with
- *   the dev team, not an engine bug.)
+ *  Contents - 300 scenarios of the form: SELECT n AS scenario, a / b
+ *    Operands : positive decimals, up to 48 significant digits each.
+ *    Notes    : no zero divisors, and no exact remainder-0 pairs.
+ *    Path     : all 300 use numeric division to 40 significant digits.
+ *    Related deterministic edge cases are in 8_division_edge_cases.sql
+ *
+ *  Expected values - captured from the engine and cross-checked against an independent
+ *    Python decimal recomputation that mirrors the engine: an operand with more than 40
+ *    significant digits is first normalized to 40 (the Float NUMERIC max precision) before
+ *    the division, then the quotient is rounded to 40 significant digits (half-up).
+ *    All 300 values match. (Dividing the un-normalized operands instead shows a few
+ *    last-digit differences, which come from this operand normalization - confirmed with
+ *    the dev team, not an engine bug.)
+ *
+ *  Coverage:
+ *    Case 1:  Knuth division: positive floating point operands
  */
-evaluate '4. Knuth division: positive floating point operands';
+
+evaluate 'Case 1: Knuth division: positive floating point operands';
 SELECT 1 AS scenario, 99508455.20069575349719361725346214666176 / 0.0000000000003233;
 SELECT 2 AS scenario, 123447169.9772243152446388284227703546629999 / 5617545.3012995445587889029265623668;
 SELECT 3 AS scenario, 0.000000000000138268384870 / 0.0000000000000000000000000000000666696;

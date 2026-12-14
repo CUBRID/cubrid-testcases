@@ -1,9 +1,19 @@
-/* 11. Verify WIDTH_BUCKET behavior */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  Verify WIDTH_BUCKET behavior
+ *
+ *  Coverage:
+ *    Case 1:  Fixed NUMERIC (NUMERIC(38))
+ *    Case 2:  Float NUMERIC (NUMERIC)
+ *    Case 3:  Bucket assignment at the boundaries
+ *    Case 4:  Fractional and high-precision bounds
+ */
 
 -- ===========================================================================
 -- Section 1: Fixed NUMERIC (NUMERIC(38))
 -- ===========================================================================
-evaluate '1. Fixed NUMERIC (NUMERIC(38))';
+evaluate 'Case 1: Fixed NUMERIC (NUMERIC(38))';
 DROP TABLE IF EXISTS t1;
 CREATE TABLE t1 (col1 VARCHAR(10), col2 NUMERIC(38));
 
@@ -32,7 +42,7 @@ DROP TABLE IF EXISTS t1;
 -- ===========================================================================
 -- Section 2: Float NUMERIC (NUMERIC)
 -- ===========================================================================
-evaluate '2. Float NUMERIC (NUMERIC)';
+evaluate 'Case 2: Float NUMERIC (NUMERIC)';
 CREATE TABLE t1 (col1 VARCHAR(10), col2 NUMERIC);
 
 INSERT INTO t1 VALUES
@@ -59,7 +69,7 @@ DROP TABLE IF EXISTS t1;
 -- ===========================================================================
 -- Section 3: Bucket assignment at the boundaries
 -- ===========================================================================
-evaluate '3. Bucket assignment at the boundaries';
+evaluate 'Case 3: Bucket assignment at the boundaries';
 SELECT WIDTH_BUCKET(40, 50, 80, 3);   -- 0 (below min)
 SELECT WIDTH_BUCKET(50, 50, 80, 3);   -- 1 (min is inclusive)
 SELECT WIDTH_BUCKET(65, 50, 80, 3);   -- 2
@@ -70,6 +80,6 @@ SELECT WIDTH_BUCKET(90, 50, 80, 3);   -- 4 (above max)
 -- ===========================================================================
 -- Section 4: Fractional and high-precision bounds
 -- ===========================================================================
-evaluate '4. Fractional and high-precision bounds';
+evaluate 'Case 4: Fractional and high-precision bounds';
 SELECT WIDTH_BUCKET(0.5, 0, 1, 4);
 SELECT WIDTH_BUCKET(0.123456789012345678901234567890, 0, 1, 10);

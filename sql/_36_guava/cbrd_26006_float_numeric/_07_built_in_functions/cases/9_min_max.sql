@@ -1,6 +1,14 @@
-/* 9. Verify MIN/MAX behavior */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  Verify MIN/MAX behavior
+ *
+ *  Coverage:
+ *    Case 1:  aggregate form with Float NUMERIC boundary values
+ *    Case 2:  MIN/MAX over multiple values spanning magnitudes and signs
+ */
 
-evaluate '1. aggregate form with Float NUMERIC boundary values';
+evaluate 'Case 1: aggregate form with Float NUMERIC boundary values';
 -- ============================================================
 -- NOTE: MIN/MAX are aggregates, a scalar MIN(x) is not standard.
 -- If CUBRID supports MIN(expr) as scalar, keep it, otherwise use a derived table.
@@ -36,7 +44,7 @@ FROM (
   SELECT -0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001
 ) t;
 
-evaluate '2. MIN/MAX over multiple values spanning magnitudes and signs';
+evaluate 'Case 2: MIN/MAX over multiple values spanning magnitudes and signs';
 SELECT MIN(v), MAX(v)
 FROM (
   SELECT  10000000000000000000000000000000000000000000000000 AS v

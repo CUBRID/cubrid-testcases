@@ -1,4 +1,18 @@
-evaluate '8. Knuth division: deterministic edge cases (integer vs numeric path, zero, scale boundary)';
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  8_division_edge_cases
+ *
+ *  Coverage:
+ *    Case 1:  Knuth division: deterministic edge cases (integer vs numeric path, zero, scale boundary)
+ *    Case 2:  Division by zero and zero dividend
+ *    Case 3:  Identity and exact division (integer path vs numeric path)
+ *    Case 4:  Repeating decimals via numeric path, cut/rounded at 40 significant digits (half-up)
+ *    Case 5:  Same value on the integer path vs the numeric path (BIGINT boundary)
+ *    Case 6:  Float NUMERIC scale boundary (scale range -214 .. 252, numeric path)
+ */
+
+evaluate 'Case 1: Knuth division: deterministic edge cases (integer vs numeric path, zero, scale boundary)';
 /*
  * These deterministic edge cases complement the randomized batteries 1-7.
  * IMPORTANT: when both operands are integers within BIGINT range CUBRID performs
@@ -7,7 +21,7 @@ evaluate '8. Knuth division: deterministic edge cases (integer vs numeric path, 
  * operand must exceed the BIGINT range (>= 20 digits) so it is parsed as NUMERIC.
  */
 
-evaluate '8-1. Division by zero and zero dividend';
+evaluate 'Case 2: Division by zero and zero dividend';
 -- Expect: division by zero -> Error:-494
 SELECT 1 AS scenario, 12345 / 0;
 -- Expect: 0 (zero dividend, integer path)
@@ -17,7 +31,7 @@ SELECT 3 AS scenario, 0.0 / 12345.678;
 -- Expect: division by zero -> Error:-494
 SELECT 4 AS scenario, 0 / 0;
 
-evaluate '8-2. Identity and exact division (integer path vs numeric path)';
+evaluate 'Case 3: Identity and exact division (integer path vs numeric path)';
 -- 27-digit dividend exceeds BIGINT -> numeric division path.  x / 1 = x
 SELECT 5 AS scenario, 987654321987654321987654321 / 1;
 -- numeric path.  x / x = 1
@@ -35,7 +49,7 @@ SELECT 11 AS scenario, 1000000 / 3200.0;
 -- Expect: -1 (integer division, exact)
 SELECT 12 AS scenario, -100 / 100;
 
-evaluate '8-3. Repeating decimals via numeric path, cut/rounded at 40 significant digits (half-up)';
+evaluate 'Case 4: Repeating decimals via numeric path, cut/rounded at 40 significant digits (half-up)';
 -- A decimal literal (x.0) forces the numeric path so the repeating fraction is produced
 -- and then cut/rounded to 40 significant digits.  Integer operands would truncate to 0/3.
 -- Expect: 0.(threes), cut at 40 significant digits
@@ -49,13 +63,13 @@ SELECT 16 AS scenario, 1 / 7.0;
 -- Expect: 0.285714... at 40 significant digits
 SELECT 17 AS scenario, 2 / 7.0;
 
-evaluate '8-4. Same value on the integer path vs the numeric path (BIGINT boundary)';
+evaluate 'Case 5: Same value on the integer path vs the numeric path (BIGINT boundary)';
 -- 19-digit dividend is within BIGINT -> integer division
 SELECT 18 AS scenario, 1000000000000000000 / 3;
 -- 20-digit dividend exceeds BIGINT -> numeric division (40 sig digits)
 SELECT 19 AS scenario, 10000000000000000000 / 3;
 
-evaluate '8-5. Float NUMERIC scale boundary (scale range -214 .. 252, numeric path)';
+evaluate 'Case 6: Float NUMERIC scale boundary (scale range -214 .. 252, numeric path)';
 -- operands exceed BIGINT / are decimals, so all of D takes the numeric division path
 -- 10^-250: within the scale limit -> value 10^-250, printed at scale 252 (ends ...0100)
 SELECT 20 AS scenario, 1 / 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000;

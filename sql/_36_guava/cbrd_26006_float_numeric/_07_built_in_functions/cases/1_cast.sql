@@ -1,6 +1,22 @@
-/* 1. Verify CAST behavior */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  Verify CAST behavior
+ *
+ *  Coverage:
+ *    Case 1:  Large magnitude
+ *    Case 2:  Small magnitude
+ *    Case 3:  Underflow-to-zero at NUMERIC cast
+ *    Case 4:  cast-in-cast
+ *    Case 5:  mixed arithmetic + typeof
+ *    Case 6:  float/double precision loss demonstration
+ *    Case 7:  Overflow (error)
+ *    Case 8:  DOUBLE literal out-of-range (error)
+ *    Case 9:  Bare decimal preserves 40 digits, e-notation does not
+ *    Case 10:  CAST string to NUMERIC (precision on the string path)
+ */
 
-evaluate '1. Large magnitude';
+evaluate 'Case 1: Large magnitude';
 -- ------------------------------------------------------------
 -- Large magnitude: exponent literal parses as DOUBLE, then casts to NUMERIC
 -- ------------------------------------------------------------
@@ -16,7 +32,7 @@ SELECT -9999999999999999999999999999999999999999e+213,
 SELECT  1e+253, CAST(1e+253 AS NUMERIC);
 SELECT -1e+253, CAST(-1e+253 AS NUMERIC);
 
-evaluate '2. Small magnitude';
+evaluate 'Case 2: Small magnitude';
 -- ------------------------------------------------------------
 -- Small magnitude: positive scale
 -- ------------------------------------------------------------
@@ -41,7 +57,7 @@ SELECT 9999999999999999999999999999999999999999e-213,
 -- Boundary: 1e-252 is still representable
 SELECT 1e-252, CAST(1e-252 AS NUMERIC);
 
-evaluate '3. Underflow-to-zero at NUMERIC cast';
+evaluate 'Case 3: Underflow-to-zero at NUMERIC cast';
 -- ------------------------------------------------------------
 -- Underflow to zero at the DOUBLE -> NUMERIC cast
 -- ------------------------------------------------------------
@@ -55,14 +71,14 @@ SELECT 1e-280, CAST(1e-280 AS NUMERIC);
 SELECT 1e-300, CAST(1e-300 AS NUMERIC);
 SELECT 1e-307, CAST(1e-307 AS NUMERIC);
 
-evaluate '4. cast-in-cast';
+evaluate 'Case 4: cast-in-cast';
 -- ------------------------------------------------------------
 -- cast-in-cast: float/double -> numeric
 -- ------------------------------------------------------------
 SELECT CAST(CAST(1677.217 AS FLOAT)  AS NUMERIC);
 SELECT CAST(CAST(1677.2171111 AS DOUBLE) AS NUMERIC);
 
-evaluate '5. mixed arithmetic + typeof';
+evaluate 'Case 5: mixed arithmetic + typeof';
 -- ------------------------------------------------------------
 -- mixed arithmetic + typeof
 -- ------------------------------------------------------------
@@ -80,7 +96,7 @@ SELECT 999999.999999 + CAST(0.00000001 AS INT),
 SELECT 999999.999999 + CAST('0.00000001' AS VARCHAR),
        TYPEOF(999999.999999 + CAST('0.00000001' AS VARCHAR));
 
-evaluate '6. float/double precision loss demonstration';
+evaluate 'Case 6: float/double precision loss demonstration';
 -- ------------------------------------------------------------
 -- float/double precision loss demonstration
 -- ------------------------------------------------------------
@@ -110,7 +126,7 @@ SELECT 9.99999999999999e+253, CAST(9.99999999999999e+253 AS NUMERIC);
 SELECT 9.99999999999999e+254;
 SELECT CAST(9.99999999999999e+254 AS NUMERIC);
 
-evaluate '7. Overflow (error)';
+evaluate 'Case 7: Overflow (error)';
 -- ------------------------------------------------------------
 -- Overflow on NUMERIC range (true overflow) (error)
 -- ------------------------------------------------------------
@@ -120,7 +136,7 @@ SELECT CAST(1e+254 AS NUMERIC);
 -- 40-digit mantissa + 214 zeros => effectively pushes beyond max => expect error
 SELECT CAST(9999999999999999999999999999999999999999e+214 AS NUMERIC);
 
-evaluate '8. DOUBLE literal out-of-range (error)';
+evaluate 'Case 8: DOUBLE literal out-of-range (error)';
 -- ------------------------------------------------------------
 -- DOUBLE literal below the smallest normal double -> parse-stage failure (error)
 -- ------------------------------------------------------------
@@ -129,12 +145,12 @@ evaluate '8. DOUBLE literal out-of-range (error)';
 -- not a NUMERIC cast overflow.
 SELECT 1e-308;
 
-evaluate '9. Bare decimal preserves 40 digits, e-notation does not';
+evaluate 'Case 9: Bare decimal preserves 40 digits, e-notation does not';
 -- bare decimal literal is a Float NUMERIC and keeps all 40 significant digits
 SELECT CAST(0.1234567890123456789012345678901234567890 AS NUMERIC);
 -- the same magnitude via e-notation parses as DOUBLE first, so only about 15 to 17 digits survive
 SELECT CAST(1234567890123456789012345678901234567890e-40 AS NUMERIC);
 
-evaluate '10. CAST string to NUMERIC (precision on the string path)';
+evaluate 'Case 10: CAST string to NUMERIC (precision on the string path)';
 SELECT CAST('0.1234567890123456789012345678901234567890' AS NUMERIC);
 SELECT CAST('99999999999999999999999999999999999999' AS NUMERIC);

@@ -1,11 +1,20 @@
-/* 12. Verify ELT behavior */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  Verify ELT behavior
+ *
+ *  Coverage:
+ *    Case 1:  Float NUMERIC and Fixed NUMERIC boundary values
+ *    Case 2:  Negative NUMERIC(p,15) converted by ELT fits in VARCHAR(15)
+ *    Case 3:  ELT at various positions
+ */
 
 -- ELT returns the N-th argument, verify it handles NUMERIC values near boundaries.
 
 -- ===========================================================================
 -- Section 1: Float NUMERIC and Fixed NUMERIC boundary values
 -- ===========================================================================
-evaluate '1. Float NUMERIC and Fixed NUMERIC boundary values';
+evaluate 'Case 1: Float NUMERIC and Fixed NUMERIC boundary values';
 DROP TABLE IF EXISTS t1;
 DROP TABLE IF EXISTS t2;
 DROP TABLE IF EXISTS t4;
@@ -66,7 +75,7 @@ DROP TABLE IF EXISTS t7;
 -- ===========================================================================
 -- Section 2: negative NUMERIC(p,15) to VARCHAR(15) fits (CBRD-28321)
 -- ===========================================================================
-evaluate '2. Negative NUMERIC(p,15) converted by ELT fits in VARCHAR(15)';
+evaluate 'Case 2: Negative NUMERIC(p,15) converted by ELT fits in VARCHAR(15)';
 -- Expect: '-0.000000000012345' and '0.000000000012345'. Before CBRD-28321 ELT gave a
 -- negative value one character less and failed with Data overflow (-427).
 DROP TABLE IF EXISTS t3;
@@ -94,7 +103,7 @@ DROP TABLE IF EXISTS t7;
 -- ===========================================================================
 -- Section 3: ELT at various positions
 -- ===========================================================================
-evaluate '3. ELT at various positions';
+evaluate 'Case 3: ELT at various positions';
 SELECT ELT(2, 123.45, 'abc');
 SELECT ELT(1, 1.5, 'x');
 SELECT ELT(3, 1, 2);

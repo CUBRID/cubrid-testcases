@@ -1,6 +1,20 @@
-/* 6. Verify ROUND behavior */
+/**
+ *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
+ *
+ *  Verify ROUND behavior
+ *
+ *  Coverage:
+ *    Case 1:  general behavior
+ *    Case 2:  NULL handling
+ *    Case 3:  >=20-digit integer-ish
+ *    Case 4:  fractional with many digits
+ *    Case 5:  40-digit mantissa boundary
+ *    Case 6:  tiny values
+ *    Case 7:  huge values
+ *    Case 8:  Exact half-way tie rounds half up (away from zero)
+ */
 
-evaluate '1. general behavior';
+evaluate 'Case 1: general behavior';
 -- ------------------------------------------------------------
 -- general behavior
 -- ------------------------------------------------------------
@@ -20,7 +34,7 @@ SELECT ROUND(-999999999999999999999999999999999999999900000000000000000000000000
 SELECT ROUND( 0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009999999999999999999999999999999999999999, 0);
 SELECT ROUND(-0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009999999999999999999999999999999999999999, 0);
 
-evaluate '2. NULL handling';
+evaluate 'Case 2: NULL handling';
 -- ------------------------------------------------------------
 -- NULL handling
 -- ------------------------------------------------------------
@@ -28,7 +42,7 @@ SELECT ROUND(NULL, 0);
 SELECT ROUND(COALESCE(NULL, 123.456), 2);
 SELECT ROUND(COALESCE(NULL, -123.456), 2);
 
-evaluate '3. >=20-digit integer-ish';
+evaluate 'Case 3: >=20-digit integer-ish';
 -- ------------------------------------------------------------
 -- >=20-digit integer-ish (avoid int/bigint path)
 -- ------------------------------------------------------------
@@ -44,7 +58,7 @@ SELECT ROUND(-123456789012345678901234567890, -1);
 SELECT ROUND(-123456789012345678901234567890, -2);
 SELECT ROUND(-123456789012345678901234567890, -5);
 
-evaluate '4. fractional with many digits';
+evaluate 'Case 4: fractional with many digits';
 -- ------------------------------------------------------------
 -- fractional with many digits (positive scale)
 -- ------------------------------------------------------------
@@ -71,7 +85,7 @@ SELECT ROUND(0.09999999999999999999999999999999999999999, 0);
 SELECT ROUND(9999999999999999999999999999999999999999, -1);
 SELECT ROUND(-9999999999999999999999999999999999999999, -1);
 
-evaluate '5. 40-digit mantissa boundary';
+evaluate 'Case 5: 40-digit mantissa boundary';
 -- ------------------------------------------------------------
 -- 40-digit mantissa boundary + 41st digit triggers rounding
 -- ------------------------------------------------------------
@@ -85,7 +99,7 @@ SELECT ROUND(9999999999999999999999999999999999999999.55555555555555555555, 0);
 SELECT ROUND(9999999999999999999999999999999999999999.44444444444444444444, 10);
 SELECT ROUND(9999999999999999999999999999999999999999.55555555555555555555, 10);
 
-evaluate '6. tiny values';
+evaluate 'Case 6: tiny values';
 -- ------------------------------------------------------------
 -- tiny values (positive scale region) near underflow/printing behavior
 -- ------------------------------------------------------------
@@ -99,7 +113,7 @@ SELECT -1e-252, ROUND(cast(-1e-252 as numeric), 252);
 SELECT 1e-253, ROUND(cast(1e-253 as numeric), 300);
 SELECT -1e-253, ROUND(cast(-1e-253 as numeric), 300);
 
-evaluate '7. huge values';
+evaluate 'Case 7: huge values';
 -- ------------------------------------------------------------
 -- huge values (negative scale region)
 -- ------------------------------------------------------------
@@ -125,7 +139,7 @@ SELECT ROUND(
   -100
 );
 
-evaluate '8. Exact half-way tie rounds half up (away from zero)';
+evaluate 'Case 8: Exact half-way tie rounds half up (away from zero)';
 -- exact .5 ties round away from zero, not to the even neighbor
 SELECT ROUND(0.5, 0);
 SELECT ROUND(1.5, 0);
