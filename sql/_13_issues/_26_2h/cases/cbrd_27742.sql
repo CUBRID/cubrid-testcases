@@ -2,23 +2,18 @@
  *  This test case verifies CBRD-27742: PL/CSQL static SQL on a non-mergeable derived table or view
  *  whose columns the outer query never references
  *
- *  Cause: when no column of the derived table is referenced, such as count(*) over it, the compile of
- *  a static SQL reduced its select list to the constant 1. The printed tree then held z (1), which
- *  failed to parse again at run time, or lost an aggregate and returned a wrong result.
+ *  Before the fix, the compile of a static SQL removed the columns of the derived table that the
+ *  outer query does not reference, down to the constant 1, and Cases 14 and 16 keep only a
+ *  referenced constant column. Since CBRD-27584 a routine runs its original text, and runs the
+ *  printed compiled tree only when a PL/CSQL variable disappears with a removed column, as in
+ *  Cases 1, 13, 14, 19 to 21, and 24 to 33. That tree, such as one with z (1), failed to parse at
+ *  run time or lost an aggregate, and Case 32 failed at CREATE because only the first of its two
+ *  variables disappeared. The other cases keep the scenarios of the issue. The fix keeps the select
+ *  list of a static SQL.
  *
- *  Fix: a static SQL keeps the select list at compile time and pads the attribute list for the hidden
- *  columns.
- *
- *  Since CBRD-27584 a static SQL runs its original text and prints the compiled tree only when
- *  that text can not be used, such as when a PL/CSQL variable disappears from the compiled tree.
- *  Cases 1, 13, 14, 19, 20, 21, 24, and 25 to 33 put a PL/CSQL variable only in a removed column, so
- *  they reach the printed tree without the fix. Without the fix, Case 32 fails at CREATE, because only
- *  the first of its two PL/CSQL variables disappears from the compiled tree. The other cases keep the
- *  scenarios of the issue.
- *
- *  Each case runs the static SQL in a routine and then the same query as plain SQL, and the
- *  two results must be the same. The output is a row count because the bug path is a query whose
- *  outer part references no column, or only a constant column, of the derived table.
+ *  Each case calls its routine and then runs its query as plain SQL. Cases 28, 29, and 33 also
+ *  select the rows that their DML changed. The output is a row count, because a query that reads a
+ *  column of the derived table other than a constant leaves the bug path.
  *
  *  Coverage:
  *    Case 1:  a PL/CSQL variable only in a derived column that the outer query never references
@@ -58,14 +53,12 @@
 
 drop view if exists v_const, v_having, v_cnt, v_g4, v_gy, v_g;
 drop table if exists t_idx, t2, t_empty, t_dml_ins, t_dml_upd, t_dml_del;
--- t_idx and t2 hold the rows 1 to 10, t_empty holds no row
 create table t_idx (c int);
 create index i_idx_c on t_idx (c);
 insert into t_idx select rownum from db_class limit 10;
 create table t2 (c int);
 insert into t2 select rownum from db_class limit 10;
 create table t_empty (c int);
--- t_dml_ins is empty, t_dml_upd holds (1, 0) and (2, 0), t_dml_del holds 1 and 2
 create table t_dml_ins (n int);
 create table t_dml_upd (c int, a int);
 insert into t_dml_upd values (1, 0), (2, 0);
@@ -77,8 +70,6 @@ create view v_g4 as select * from v_g;
 create view v_cnt as select count (*) cnt from v_g4;
 create view v_having as select max (c) mx from t2 having max (c) > 0;
 create view v_const as select 'x' as k, count (*) as cnt from t2;
-
--- In every case the outer query references no column of the derived table, or only a constant column of it (Cases 14 and 16), so the compile removed the other columns of its select list before the fix
 
 evaluate 'Case 1: a PL/CSQL variable only in a derived column that the outer query never references; result = 10';
 create or replace function f_c01 (v int) return int as
