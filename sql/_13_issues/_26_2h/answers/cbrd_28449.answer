@@ -1181,6 +1181,115 @@ id    hex(c4)    hex(c8)
 2     414243     414243     
 
 ===================================================
+    
+Case 28: CHAR column of utf8_en_ci = bind still drops the ORDER BY; result = rows 4, 3, 2, 1 twice, rows 2, 3, 4, then rows 1 and 2     
+
+===================================================
+0
+===================================================
+c4    id    
+Abc      4     
+abc      3     
+ABC      2     
+abc      1     
+
+Query plan:
+iscan
+    class: t_ch node[?]
+    index: pk_t_ch_id  (desc_index)
+    sargs: term[?]
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select t_ch.c?, t_ch.id from t_ch t_ch where t_ch.c?= ?:?  order by ? desc 
+/* ---> skip ORDER BY */
+===================================================
+0
+===================================================
+0
+===================================================
+c4    id    
+Abc      4     
+abc      3     
+ABC      2     
+abc      1     
+
+Query plan:
+iscan
+    class: d node[?]
+    index: pk_t_ch_id  (desc_index)
+    sargs: term[?]
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select d.c?, d.id from t_ch d where (d.c?= ?:? ) order by ? desc 
+/* ---> skip ORDER BY */
+===================================================
+0
+===================================================
+0
+===================================================
+id    
+2     
+3     
+4     
+
+Query plan:
+iscan
+    class: t_ch node[?]
+    index: pk_t_ch_id  (desc_index)
+    sargs: term[?]
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select t_ch.id, t_ch.c? from t_ch t_ch where t_ch.c?= ?:?  order by ? desc  for orderby_num()<= ?:? )
+/* ---> skip ORDER BY */
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: d? node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct d?.a_? from (select t_ch.id, t_ch.c? from t_ch t_ch where t_ch.c?= ?:?  order by ? desc  for orderby_num()<= ?:? ) d? (a_?, a_?))
+Query plan:
+nl-join (inner join)
+    edge:  term[?]
+    outer: iscan
+               class: t_ch node[?]
+               index: pk_t_ch_id (covers)
+               cost:  ? card ?
+    inner: sscan
+               class: av? node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_ch.id from t_ch t_ch, (select distinct d?.a_? from (select t_ch.id, t_ch.c? from t_ch t_ch where t_ch.c?= ?:?  order by ? desc  for orderby_num()<= ?:? ) d? (a_?, a_?)) av? (av_?) where t_ch.id=av?.av_? order by ?
+/* ---> skip ORDER BY */
+===================================================
+0
+===================================================
+0
+===================================================
+id    c4    c8    
+1     abc      abc          
+2     ABC      ABC          
+
+Query plan:
+iscan
+    class: t_ch node[?]
+    index: pk_t_ch_id 
+    sargs: term[?] AND term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_ch.id, t_ch.c?, t_ch.c? from t_ch t_ch where t_ch.c?= ?:?  and t_ch.c?= ?:?  order by ?
+/* ---> skip ORDER BY */
+===================================================
+0
+===================================================
 0
 ===================================================
 0

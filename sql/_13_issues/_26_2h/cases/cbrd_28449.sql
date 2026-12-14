@@ -70,8 +70,10 @@
  *    Case 25: utf8_en_ci column = literal still drops the ORDER BY on the column
  *    Case 26: an equality with a utf8_en_ci column of the same type still takes the literal, and utf8_bin and
  *             utf8_en_cs columns are still replaced by the literal
- *    Case 27: CHAR column of utf8_en_ci = bind keeps the column in a term on its bytes and in an equality with a
- *             CHAR column of another length
+ *    Case 27: CHAR column of utf8_en_ci = bind keeps the column in a term on its bytes, and an equality with a
+ *             CHAR column of another length returns the same rows
+ *    Case 28: CHAR column of utf8_en_ci = bind still drops the ORDER BY on the column, also in a derived table and
+ *             in a subquery with LIMIT, and an equality with a CHAR column of another length takes the bind
  */
 
 drop view if exists vx;
@@ -343,6 +345,24 @@ prepare st8 from 'select id, hex (c4), hex (c8) from t_ch where c4 = ? and hex (
 execute st8 using 'abc';
 deallocate prepare st8;
 select id, hex (c4), hex (c8) from t_ch where c4 || '' = 'abc ' and hex (c8) = hex (c4) order by id;
+
+evaluate 'Case 28: CHAR column of utf8_en_ci = bind still drops the ORDER BY; result = rows 4, 3, 2, 1 twice, rows 2, 3, 4, then rows 1 and 2';
+prepare st9 from 'select c4, id from t_ch where c4 = ? order by c4, id desc';
+--@queryplan
+execute st9 using 'abc';
+deallocate prepare st9;
+prepare st10 from 'select c4, id from (select c4, id from t_ch where c4 = ?) d order by c4, id desc';
+--@queryplan
+execute st10 using 'ABC';
+deallocate prepare st10;
+prepare st11 from 'select id from t_ch where id in (select id from t_ch where c4 = ? order by c4, id desc limit 3) order by id';
+--@queryplan
+execute st11 using 'abc';
+deallocate prepare st11;
+prepare st12 from 'select id, c4, c8 from t_ch where c4 = ? and c8 = c4 order by c8, id';
+--@queryplan
+execute st12 using 'abc';
+deallocate prepare st12;
 
 drop view v_ci;
 drop table t_ci;
