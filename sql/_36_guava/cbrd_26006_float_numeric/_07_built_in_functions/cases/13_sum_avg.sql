@@ -41,7 +41,7 @@ INSERT INTO agg_fn VALUES (6, 3.140000000000000000000000000000000000000);
 -- ===========================================================================
 evaluate 'Case 1: SUM/AVG skip NULL';
 -- Expect: SUM = 6.14 (Float NUMERIC), COUNT(v) = 5 (NULL row excluded),
---         AVG = SUM/5 = 1.228 returned as DOUBLE (prints 1.2280000000000002)
+--         AVG = SUM/5 = 1.228 returned as DOUBLE
 SELECT SUM(v) AS s, COUNT(v) AS c, AVG(v) AS a FROM agg_fn;
 
 -- ===========================================================================
