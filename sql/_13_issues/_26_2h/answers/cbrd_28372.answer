@@ -637,19 +637,19 @@ temp(order by)
     subplan: nl-join (inner join)
                  edge:  term[?]
                  outer: sscan
-                            class: t_inn node[?]
+                            class: t_out node[?]
                             sargs: term[?]
-                            subqs: ?
                             cost:  ? card ?
                  inner: sscan
-                            class: t_out node[?]
+                            class: t_inn node[?]
                             sargs: term[?] AND term[?]
+                            subqs: ?
                             cost:  ? card ?
                  cost:  ? card ?
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-select t_out.a, t_inn.b from t_out t_out, t_inn t_inn where (select count(*) from t_cnt t_cnt where t_cnt.y=t_inn.b)>? and t_out.a not in multiset{?, ?} and t_inn.a=t_out.a order by ?
+select /*+ ORDERED USE_NL */ t_out.a, t_inn.b from t_out t_out inner join t_inn t_inn where (select count(*) from t_cnt t_cnt where t_cnt.y=t_inn.b)>? and t_out.a not in multiset{?, ?} and t_inn.a=t_out.a order by ?
 ===================================================
 a    b    
 1     1     
@@ -666,19 +666,19 @@ temp(order by)
     subplan: nl-join (inner join)
                  edge:  term[?]
                  outer: sscan
-                            class: t_inn node[?]
+                            class: t_out node[?]
                             sargs: term[?]
-                            subqs: ?
                             cost:  ? card ?
                  inner: sscan
-                            class: t_out node[?]
+                            class: t_inn node[?]
                             sargs: term[?] AND term[?]
+                            subqs: ?
                             cost:  ? card ?
                  cost:  ? card ?
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-select t_out.a, t_inn.b from t_out t_out, t_inn t_inn where t_out.a not in multiset{?, ?} and (select count(*) from t_cnt t_cnt where t_cnt.y=t_inn.b)>? and t_inn.a=t_out.a order by ?
+select /*+ ORDERED USE_NL */ t_out.a, t_inn.b from t_out t_out inner join t_inn t_inn where t_out.a not in multiset{?, ?} and (select count(*) from t_cnt t_cnt where t_cnt.y=t_inn.b)>? and t_inn.a=t_out.a order by ?
 ===================================================
 0
 ===================================================

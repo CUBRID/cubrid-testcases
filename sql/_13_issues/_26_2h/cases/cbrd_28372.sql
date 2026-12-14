@@ -8,7 +8,8 @@
  *  only and a stop ends the walk. Each case runs a form and its twin with the operands in the other order,
  *  and both must give the same result or error. A case marked control gives the same output on a build
  *  before the fix: a form that the fix must not change, or a form that already gave the right output there.
- *  The plans of Cases 2, 7, 27 and 28 show the path the optimizer took, where the rows alone are the same.
+ *  The plans of Cases 2, 7, 27 and 28 show the path the optimizer took. In Cases 2, 27 and 28 the rows
+ *  alone are the same before and after the fix, and the join hint of Case 28 fixes its join method and order.
  *
  *  Coverage:
  *    Case 1:  outer join + NULLIF of a subquery and the inner column keeps the NULL-extended row in both orders
@@ -276,6 +277,7 @@ select c from t_srt where (select count (*) from t_cnt where t_cnt.y = t_srt.c) 
 --@queryplan
 select c from t_srt where t_srt.d not in (7, 8) and (select count (*) from t_cnt where t_cnt.y = t_srt.c) > 0 using index i_srt_c order by c;
 
+-- ordered use_nl fixes the join method and order, so that only the reduction to an inner join can change the plan
 evaluate 'Case 28: the left outer join becomes an inner join whatever term follows the subquery term; plan';
 drop table if exists t_out, t_inn;
 create table t_out (a int);
@@ -283,10 +285,10 @@ create table t_inn (a int, b int);
 insert into t_out values (1), (2);
 insert into t_inn values (1, 1);
 --@queryplan
-select t_out.a, t_inn.b from t_out left outer join t_inn on t_inn.a = t_out.a
+select /*+ ordered use_nl */ t_out.a, t_inn.b from t_out left outer join t_inn on t_inn.a = t_out.a
  where (select count (*) from t_cnt where t_cnt.y = t_inn.b) > 0 and t_out.a not in (7, 8) order by 1;
 --@queryplan
-select t_out.a, t_inn.b from t_out left outer join t_inn on t_inn.a = t_out.a
+select /*+ ordered use_nl */ t_out.a, t_inn.b from t_out left outer join t_inn on t_inn.a = t_out.a
  where t_out.a not in (7, 8) and (select count (*) from t_cnt where t_cnt.y = t_inn.b) > 0 order by 1;
 
 drop view if exists gv, vc1, vc2;
