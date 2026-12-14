@@ -20,6 +20,8 @@
  *    Case 8:  session variable in the probe key of the hash join - the outer scan stays serial
  *    Case 9:  stored function in the ON condition of a left outer hash join - serial
  *    Case 10: stored function in the build key of the hash join - serial
+    Case 11: the same cached plan runs again - the trace shows the hash join statistics of the new run,
+             as the serial twin does, and not those of the run before it
  */
 
 drop table if exists t_drv, t_ia, t_tb;
@@ -105,6 +107,36 @@ evaluate 'Case 10: stored function in the build key of the hash join - serial';
 select /*+ parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = f_ident (a.g) + 1) d where o.k <= 300 using index i_drv_ks(+);
 show trace;
 select /*+ no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = f_ident (a.g) + 1) d where o.k <= 300 using index i_drv_ks(+);
+
+evaluate 'Case 11: the same cached plan runs again - the trace shows the hash join statistics of the new run';
+-- Each statement below runs twice with no recompile, so the second run reuses the cached plan of the first.
+-- In the second execute of the prepared statements the subquery does not run at all, as no outer row passes.
+-- After the delete the hash build of the subquery is empty for every outer row.
+-- CTP masks the numbers of a trace, so a statistic left from the first run shows as a RUNTIME FILTER line.
+prepare q_par from 'select /*+ parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where b.v = a.g + 1 and a.k2 = o.k) d where o.k <= ? using index i_drv_ks(+)';
+prepare q_ser from 'select /*+ no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where b.v = a.g + 1 and a.k2 = o.k) d where o.k <= ? using index i_drv_ks(+)';
+set @k = 300;
+execute q_par using @k;
+show trace;
+execute q_ser using @k;
+show trace;
+set @k = 0;
+execute q_par using @k;
+show trace;
+execute q_ser using @k;
+show trace;
+deallocate prepare q_par;
+deallocate prepare q_ser;
+drop variable @k;
+select /*+ parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where b.v = a.g + 1 and a.k2 = o.k) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+select /*+ no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where b.v = a.g + 1 and a.k2 = o.k) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+delete from t_ia where k2 <= 300;
+select /*+ parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where b.v = a.g + 1 and a.k2 = o.k) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+select /*+ no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where b.v = a.g + 1 and a.k2 = o.k) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
 
 set trace off;
 drop function f_ident;
