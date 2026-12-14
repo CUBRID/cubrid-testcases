@@ -2,29 +2,29 @@
  *  This test case verifies CBRD-28836: the six comparison operators between a CHAR column and a VARCHAR
  *  expression follow one rule
  *
- *  A range comparison casts the VARCHAR expression to the CHAR of the column, so trailing spaces are ignored, as
- *  an index range scan on the column compares its keys. The equality and the inequality kept the VARCHAR, where
- *  trailing spaces count, so for a CHAR(4) value and TRIM of it the operators lt, eq and gt were all false. The
- *  equality now casts the expression as the range comparison does, and so does a VARCHAR bind value. The cases
- *  check the six operators for each form of VARCHAR expression, with and without an index, next to a CHAR
- *  literal, which already followed that rule.
+ *  The equality, the inequality and BETWEEN compare a CHAR column with a VARCHAR expression as they are, where
+ *  trailing spaces count (CBRD-23731), but the range comparisons cast the expression to the CHAR of the column
+ *  and ignored them, so for a CHAR(4) value and TRIM of it the operators lt, eq and gt were all false. The range
+ *  comparisons now keep the VARCHAR as the equality does. An index scan on the column compares such a bound
+ *  with its keys by the same comparison, so a query returns the same rows with and without the index.
  *
  *  Coverage:
  *    Case 1: the six operators against TRIM of the column, in the select list
  *    Case 2: the six operators against TRIM of the column, in WHERE
- *    Case 3: a CAST to VARCHAR and a concatenation, rows with and without trailing spaces
- *    Case 4: the same on an indexed CHAR column, through the index
- *    Case 5: a CHAR literal, unchanged
- *    Case 6: a VARCHAR column compared with a CHAR column, unchanged
- *    Case 7: a VARCHAR bind value in an equality and a range comparison, and through the index
+ *    Case 3: a CAST to VARCHAR, a CASE and a VARCHAR on the left, bounds with and without trailing spaces
+ *    Case 4: the same range comparisons through an index, a covering index and no index
+ *    Case 5: BETWEEN and LIKE, unchanged
+ *    Case 6: a CHAR literal and a VARCHAR column compared with a CHAR column, unchanged
+ *    Case 7: a VARCHAR bind value, whose operators already agreed, unchanged
  */
 drop table if exists t_28836, t_28836_i;
 
-create table t_28836 (id int, c1 char(4), v1 varchar(4));
-insert into t_28836 values (1, 'ab', 'ab'), (2, 'ab x', 'ab x'), (3, 'aa', 'aa');
+create table t_28836 (id int, c1 char(4), v1 varchar(5));
+insert into t_28836 values (1, 'ab', 'ab'), (2, 'ab x', 'ab  '), (3, 'aa', 'ab   ');
 create table t_28836_i (id int, c1 char(4));
 create index i_t_28836_i on t_28836_i (c1);
-insert into t_28836_i values (1, 'ab'), (2, 'ab x'), (3, 'aa');
+create index i_t_28836_c on t_28836_i (c1, id);
+insert into t_28836_i values (1, 'ab'), (2, 'ab x'), (3, 'aa'), (4, 'abc'), (5, 'ab' || chr(1)), (6, 'ab' || chr(5));
 
 evaluate 'Case 1: the six operators against TRIM of the column, in the select list';
 select id, if (c1 < trim (c1), 1, 0) lt, if (c1 = trim (c1), 1, 0) eq, if (c1 > trim (c1), 1, 0) gt,
@@ -37,38 +37,47 @@ select (select count (*) from t_28836 where c1 < trim (c1)) lt, (select count (*
        (select count (*) from t_28836 where c1 >= trim (c1)) ge, (select count (*) from t_28836 where c1 <> trim (c1)) ne;
 select count (*) from t_28836 where c1 < trim (c1) or c1 = trim (c1) or c1 > trim (c1);
 
-evaluate 'Case 3: a CAST to VARCHAR and a concatenation, rows with and without trailing spaces';
+evaluate 'Case 3: a CAST to VARCHAR, a CASE and a VARCHAR on the left, bounds with and without trailing spaces';
 select id from t_28836 where c1 = cast ('ab' as varchar) order by id;
-select id from t_28836 where c1 <> cast ('ab' as varchar) order by id;
-select id from t_28836 where c1 >= cast ('ab' as varchar) order by id;
 select id from t_28836 where c1 > cast ('ab' as varchar) order by id;
-select id from t_28836 where c1 = 'a' || 'b' order by id;
-select id from t_28836 where c1 <=> cast ('ab' as varchar) order by id;
+select id from t_28836 where c1 <= cast ('ab' as varchar) order by id;
+select id from t_28836 where c1 = cast ('ab  ' as varchar) order by id;
+select id from t_28836 where c1 >= cast ('ab  ' as varchar) order by id;
+select id from t_28836 where c1 < cast ('ab   ' as varchar) order by id;
+select id from t_28836 where c1 >= cast ('ab   ' as varchar) order by id;
+select id from t_28836 where c1 > (case when id > 0 then trim (c1) else 'z' end) order by id;
+select id from t_28836 where cast ('ab' as varchar) < c1 order by id;
 
-evaluate 'Case 4: the same on an indexed CHAR column, through the index';
-select id from t_28836_i where c1 = cast ('ab' as varchar) using index i_t_28836_i order by id;
-select id from t_28836_i where c1 >= cast ('ab' as varchar) using index i_t_28836_i order by id;
-select id from t_28836_i where c1 > cast ('ab' as varchar) using index i_t_28836_i order by id;
+evaluate 'Case 4: the same range comparisons through an index, a covering index and no index';
+select 'lt' op, (select group_concat (id order by id) from t_28836_i where c1 < cast ('ab' || chr(5) as varchar) using index none) no_index,
+       (select group_concat (id order by id) from t_28836_i where c1 < cast ('ab' || chr(5) as varchar) using index i_t_28836_i) by_index,
+       (select group_concat (id order by id) from t_28836_i where c1 < cast ('ab' || chr(5) as varchar) using index i_t_28836_c) covering;
+select 'gt' op, (select group_concat (id order by id) from t_28836_i where c1 > cast ('ab' as varchar) using index none) no_index,
+       (select group_concat (id order by id) from t_28836_i where c1 > cast ('ab' as varchar) using index i_t_28836_i) by_index,
+       (select group_concat (id order by id) from t_28836_i where c1 > cast ('ab' as varchar) using index i_t_28836_c) covering;
+select 'ge le' op, (select group_concat (id order by id) from t_28836_i where c1 >= cast ('ab  ' as varchar) and c1 <= cast ('abc' as varchar) using index none) no_index,
+       (select group_concat (id order by id) from t_28836_i where c1 >= cast ('ab  ' as varchar) and c1 <= cast ('abc' as varchar) using index i_t_28836_i) by_index,
+       (select group_concat (id order by id) from t_28836_i where c1 >= cast ('ab  ' as varchar) and c1 <= cast ('abc' as varchar) using index i_t_28836_c) covering;
+select 'gt lt' op, (select group_concat (id order by id) from t_28836_i where c1 > cast ('ab' as varchar) and c1 < cast ('ab   ' as varchar) using index none) no_index,
+       (select group_concat (id order by id) from t_28836_i where c1 > cast ('ab' as varchar) and c1 < cast ('ab   ' as varchar) using index i_t_28836_i) by_index,
+       (select group_concat (id order by id) from t_28836_i where c1 > cast ('ab' as varchar) and c1 < cast ('ab   ' as varchar) using index i_t_28836_c) covering;
 
-evaluate 'Case 5: a CHAR literal, unchanged';
+evaluate 'Case 5: BETWEEN and LIKE, unchanged';
+select id from t_28836 where c1 between cast ('ab' as varchar) and cast ('ab' as varchar) order by id;
+select id from t_28836 where c1 between cast ('ab  ' as varchar) and cast ('ab  ' as varchar) order by id;
+select id from t_28836 where c1 like trim ('ab') || '%' order by id;
+
+evaluate 'Case 6: a CHAR literal and a VARCHAR column compared with a CHAR column, unchanged';
 select id from t_28836 where c1 = 'ab' order by id;
 select id from t_28836 where c1 > 'ab' order by id;
+select a.id, b.id from t_28836 a, t_28836 b where a.c1 >= b.v1 order by 1, 2;
 
-evaluate 'Case 6: a VARCHAR column compared with a CHAR column, unchanged';
-select id, if (c1 = v1, 1, 0) eq, if (c1 > v1, 1, 0) gt from t_28836 order by id;
-
-evaluate 'Case 7: a VARCHAR bind value in an equality and a range comparison, and through the index';
+evaluate 'Case 7: a VARCHAR bind value, whose operators already agreed, unchanged';
 $varchar, $ab
 select id from t_28836 where c1 = ? order by id;
 $varchar, $ab
-select id from t_28836 where c1 <> ? order by id;
-$varchar, $ab
-select id from t_28836 where c1 <=> ? order by id;
-$varchar, $ab
-select id from t_28836 where c1 >= ? order by id;
-$varchar, $ab
 select id from t_28836 where c1 > ? order by id;
 $varchar, $ab
-select id from t_28836_i where c1 = ? using index i_t_28836_i order by id;
+select id from t_28836_i where c1 >= ? using index i_t_28836_i order by id;
 
 drop table t_28836, t_28836_i;
