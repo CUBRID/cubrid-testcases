@@ -345,6 +345,147 @@ result
 PASS     
 
 ===================================================
+    
+Case 17: covering parallel scan after the UPDATE returns only the rows left in the filter; result = 27000, 400971600     
+
+===================================================
+count(*)    sum( cast(grp as bigint))    
+27000     400971600     
+
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+1500
+===================================================
+    
+Case 18: key range on the overflow keys, non-covering, after the filter-enter UPDATE; result = parallel, serial and heap return the same count and sums     
+
+===================================================
+p_c    p_s1    p_s3    s_c    s_s1    s_s3    h_c    h_s1    h_s3    
+30750     480578250     445517250     30750     480578250     445517250     30750     480578250     445517250     
+
+===================================================
+    
+Case 19: key range on the overflow keys, covering, after the filter-enter UPDATE; result = parallel, serial and heap return the same count and sums     
+
+===================================================
+p_c    p_s3    s_c    s_s3    h_c    h_s3    
+30750     445517250     30750     445517250     30750     445517250     
+
+===================================================
+    
+Case 20: full range, after the filter-enter UPDATE; result = parallel, serial and heap return the same count and sums     
+
+===================================================
+p_c    p_s3    s_c    s_s3    h_c    h_s3    
+41500     827210500     41500     827210500     41500     827210500     
+
+===================================================
+    
+Case 21: full range, descending filtered index, after the filter-enter UPDATE; result = parallel, serial and heap return the same count and sums     
+
+===================================================
+p_c    p_s3    s_c    s_s3    h_c    h_s3    
+41500     827210500     41500     827210500     41500     827210500     
+
+===================================================
+    
+Case 22: multi-column filtered index, NULLs in the first key column, after the filter-enter UPDATE; result = parallel, serial and heap return the same count and sums     
+
+===================================================
+p_c    p_s1    s_c    s_s1    h_c    h_s1    
+18976     394298601     18976     394298601     18976     394298601     
+
+===================================================
+    
+Case 23: rows through a derived table (mergeable list), after the filter-enter UPDATE; result = parallel, serial and heap return the same count and sums     
+
+===================================================
+p_c    p_s1    s_c    s_s1    h_c    h_s1    
+30750     480578250     30750     480578250     30750     480578250     
+
+===================================================
+    
+Case 24: covering parallel scan after the filter-enter UPDATE returns the entered rows too; result = 30750, 445517250     
+
+===================================================
+count(*)    sum( cast(grp as bigint))    
+30750     445517250     
+
+===================================================
+0
+===================================================
+    
+Case 25: key range on the covering filtered index after the filter-enter UPDATE; result = covered parallel index scan     
+
+===================================================
+count(*)    sum( cast(grp as bigint))    
+30750     445517250     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ft.idx_flt_cov) (key range: ([dba.ft].grp>= ?:?  and [dba.ft].grp<= ?:? ), key filter: [dba.ft].del= ?:? , covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum( cast([dba.ft].grp as bigint)) from [dba.ft] [dba.ft] where ([dba.ft].grp>= ?:?  and [dba.ft].grp<= ?:? ) and [dba.ft].del= ?:?  using index [dba.ft].idx_flt_cov(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ft.idx_flt_cov), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+    
+Case 26: NO_PARALLEL_SCAN twin of Case 25; result = no parallel workers line     
+
+===================================================
+count(*)    sum( cast(grp as bigint))    
+30750     445517250     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ft.idx_flt_cov) (key range: ([dba.ft].grp>= ?:?  and [dba.ft].grp<= ?:? ), key filter: [dba.ft].del= ?:? , covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast([dba.ft].grp as bigint)) from [dba.ft] [dba.ft] where ([dba.ft].grp>= ?:?  and [dba.ft].grp<= ?:? ) and [dba.ft].del= ?:?  using index [dba.ft].idx_flt_cov(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ft.idx_flt_cov), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 27: full range on the descending filtered index after the filter-enter UPDATE; result = parallel index scan     
+
+===================================================
+count(*)    sum( cast(grp as bigint))    
+41500     827210500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ft.idx_flt_desc) ()
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum( cast([dba.ft].grp as bigint)) from [dba.ft] [dba.ft] where [dba.ft].del= ?:?  using index [dba.ft].idx_flt_desc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ft.idx_flt_desc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, gather: buildvalue) (lookup time: ?..?, rows: ?..?)
+     
+
+===================================================
+0
+===================================================
 0
 ===================================================
 0

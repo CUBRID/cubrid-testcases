@@ -1,0 +1,217 @@
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: the row holds its 5000-byte and 4600-byte values out of row     
+
+===================================================
+1
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    note    keep_col    has_oos    
+1     5000     03aeb7ff569596387f82b403603e297f     4600     4f3a970f7949babaa5d9f0e90b4f8306     base     10     1     
+
+===================================================
+attr_name    def_order    data_type    prec    is_nullable    default_value    
+id     0     INTEGER     10     NO     null     
+a     1     VARBIT     1073741823     YES     null     
+b     2     VARBIT     1073741823     YES     null     
+note     3     STRING     20     YES     null     
+keep_col     4     INTEGER     10     YES     null     
+
+===================================================
+    
+Case 2: CHANGE moves b first and a after note, and the values stay     
+
+===================================================
+0
+===================================================
+0
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    note    keep_col    has_oos    
+1     5000     03aeb7ff569596387f82b403603e297f     4600     4f3a970f7949babaa5d9f0e90b4f8306     base     10     1     
+
+===================================================
+attr_name    def_order    data_type    prec    is_nullable    default_value    
+b     0     VARBIT     1073741823     YES     null     
+id     1     INTEGER     10     NO     null     
+note     2     STRING     20     YES     null     
+a     3     VARBIT     1073741823     YES     null     
+keep_col     4     INTEGER     10     YES     null     
+
+===================================================
+    
+Case 3: ADD of a VARCHAR column after id and its DROP keep the values     
+
+===================================================
+0
+===================================================
+attr_name    def_order    data_type    prec    is_nullable    default_value    
+b     0     VARBIT     1073741823     YES     null     
+id     1     INTEGER     10     NO     null     
+meta_only     2     STRING     20     YES     null     
+note     3     STRING     20     YES     null     
+a     4     VARBIT     1073741823     YES     null     
+keep_col     5     INTEGER     10     YES     null     
+
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    note    keep_col    meta_only    has_oos    
+1     5000     03aeb7ff569596387f82b403603e297f     4600     4f3a970f7949babaa5d9f0e90b4f8306     base     10     null     1     
+
+===================================================
+0
+===================================================
+attr_name    def_order    data_type    prec    is_nullable    default_value    
+b     0     VARBIT     1073741823     YES     null     
+id     1     INTEGER     10     NO     null     
+note     2     STRING     20     YES     null     
+a     3     VARBIT     1073741823     YES     null     
+keep_col     4     INTEGER     10     YES     null     
+
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    note    keep_col    has_oos    
+1     5000     03aeb7ff569596387f82b403603e297f     4600     4f3a970f7949babaa5d9f0e90b4f8306     base     10     1     
+
+===================================================
+    
+Case 4: ADD of a BIT VARYING column after b, an UPDATE that fills it, and its DROP keep the values     
+
+===================================================
+0
+===================================================
+attr_name    def_order    data_type    prec    is_nullable    default_value    
+b     0     VARBIT     1073741823     YES     null     
+rewrite_data     1     VARBIT     1073741823     YES     null     
+id     2     INTEGER     10     NO     null     
+note     3     STRING     20     YES     null     
+a     4     VARBIT     1073741823     YES     null     
+keep_col     5     INTEGER     10     YES     null     
+
+===================================================
+1
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    note    keep_col    octet_length(rewrite_data)    md5(rewrite_data)    has_oos    
+1     5000     03aeb7ff569596387f82b403603e297f     4600     4f3a970f7949babaa5d9f0e90b4f8306     rewrite     10     1200     d1a7c0d31608c7be988db28d2e5b43f7     1     
+
+===================================================
+0
+===================================================
+attr_name    def_order    data_type    prec    is_nullable    default_value    
+b     0     VARBIT     1073741823     YES     null     
+id     1     INTEGER     10     NO     null     
+note     2     STRING     20     YES     null     
+a     3     VARBIT     1073741823     YES     null     
+keep_col     4     INTEGER     10     YES     null     
+
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    note    keep_col    has_oos    
+1     5000     03aeb7ff569596387f82b403603e297f     4600     4f3a970f7949babaa5d9f0e90b4f8306     rewrite     10     1     
+
+===================================================
+    
+Case 5: MODIFY of a to BIT VARYING(50000) NOT NULL and of note to VARCHAR(40) keeps the values     
+
+===================================================
+0
+===================================================
+0
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    note    keep_col    has_oos    
+1     5000     03aeb7ff569596387f82b403603e297f     4600     4f3a970f7949babaa5d9f0e90b4f8306     rewrite     10     1     
+
+===================================================
+attr_name    def_order    data_type    prec    is_nullable    default_value    
+b     0     VARBIT     1073741823     YES     null     
+id     1     INTEGER     10     NO     null     
+note     2     STRING     40     YES     null     
+a     3     VARBIT     50000     NO     null     
+keep_col     4     INTEGER     10     YES     null     
+
+===================================================
+    
+Case 6: MODIFY of a to INT is rejected with an error, by the storage rule with PREFER_INLINE and by the type change with DEFAULT, and a keeps its type and value     
+
+===================================================
+Error:-495
+===================================================
+Error:-1046
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    note    keep_col    has_oos    
+1     5000     03aeb7ff569596387f82b403603e297f     4600     4f3a970f7949babaa5d9f0e90b4f8306     rewrite     10     1     
+
+===================================================
+attr_name    def_order    data_type    prec    is_nullable    default_value    
+b     0     VARBIT     1073741823     YES     null     
+id     1     INTEGER     10     NO     null     
+note     2     STRING     40     YES     null     
+a     3     VARBIT     50000     NO     null     
+keep_col     4     INTEGER     10     YES     null     
+
+===================================================
+    
+Case 7: ADD of an INT NOT NULL DEFAULT 77 column reads 77 in the row and keeps the values     
+
+===================================================
+0
+===================================================
+attr_name    def_order    data_type    prec    is_nullable    default_value    
+b     0     VARBIT     1073741823     YES     null     
+id     1     INTEGER     10     NO     null     
+note     2     STRING     40     YES     null     
+a     3     VARBIT     50000     NO     null     
+keep_col     4     INTEGER     10     YES     null     
+default_col     5     INTEGER     10     NO     77     
+
+===================================================
+id    octet_length(a)    md5(a)    octet_length(b)    md5(b)    note    keep_col    default_col    has_oos    
+1     5000     03aeb7ff569596387f82b403603e297f     4600     4f3a970f7949babaa5d9f0e90b4f8306     rewrite     10     77     1     
+
+===================================================
+    
+Case 8: DROP of b keeps a and the other columns     
+
+===================================================
+0
+===================================================
+id    octet_length(a)    md5(a)    note    keep_col    default_col    has_oos    
+1     5000     03aeb7ff569596387f82b403603e297f     rewrite     10     77     1     
+
+===================================================
+attr_name    def_order    data_type    prec    is_nullable    default_value    
+id     0     INTEGER     10     NO     null     
+note     1     STRING     40     YES     null     
+a     2     VARBIT     50000     NO     null     
+keep_col     3     INTEGER     10     YES     null     
+default_col     4     INTEGER     10     NO     77     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    octet_length(a)    md5(a)    has_oos    
+1     3000     cb4f70a0c259c887b187024f581c724e     0     
+
+===================================================
+    
+Case 9: ADD of a BIT VARYING NOT NULL column with a 2500-byte DEFAULT reads the default and leaves the 3000-byte record in the row     
+
+===================================================
+0
+===================================================
+id    octet_length(a)    md5(a)    octet_length(grow_data)    md5(grow_data)    has_oos    
+1     3000     cb4f70a0c259c887b187024f581c724e     2500     847ae4748d1af6ef3a72fd7d99fb049e     0     
+
+===================================================
+    
+Case 10: an UPDATE that writes the default value makes the record hold a value out of row     
+
+===================================================
+1
+===================================================
+id    octet_length(a)    md5(a)    octet_length(grow_data)    md5(grow_data)    has_oos    
+1     3000     cb4f70a0c259c887b187024f581c724e     2500     847ae4748d1af6ef3a72fd7d99fb049e     1     
+
+===================================================
+0
