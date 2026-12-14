@@ -9,6 +9,9 @@
  *  a function index on one expression served a predicate on the other. The fix compares printed
  *  expressions with letter case ignored outside string literals and kept inside them.
  *
+ *  A JSON literal and a session variable name used to print a quote as it is, so the end of a
+ *  literal was found at the wrong place. They now print it the way the parser reads it back.
+ *
  *  The cases put the two spellings side by side and print the values, so a build without the fix
  *  prints other rows, other orders, or no error. Plans show which function index a query uses.
  *
@@ -31,10 +34,12 @@
  *    Case 16: a name that holds a quote, next to literals that differ in case
  *    Case 17: expressions that differ only in the case of names and keywords still match
  *    Case 18: literals that differ in case but mean the same are now different expressions
+ *    Case 19: a JSON literal that holds a quote, next to literals that differ in case
+ *    Case 20: a session variable whose name holds a quote, next to literals that differ in case
  */
 
-drop view if exists v_month_order, v_month_total;
-drop table if exists t_sales, t_log, t_log_both, t_str, t_str_idx, t_quote;
+drop view if exists v_month_order, v_month_total, v_json_quote, v_json_long;
+drop table if exists t_sales, t_log, t_log_both, t_str, t_str_idx, t_quote, t_json, t_json_default;
 
 create table t_sales (month_start date, amount int);
 insert into t_sales values (date '2026-01-01', 100), (date '2026-02-01', 200), (date '2026-03-01', 300), (date '2026-04-01', 400);
@@ -124,8 +129,10 @@ select id from t_log_both where date_format (ts, '%H') = '03' or date_format (ts
 
 
 evaluate 'Case 11: a covering read of one function index does not return the key for the other expression';
-select instr (s, 'A'), instr (s, 'a') from t_str_idx where instr (s, 'a') >= 0 order by 2 desc;
-select date_format (ts, '%H'), date_format (ts, '%h') from t_log_both where date_format (ts, '%h') = '03' order by 1, 2;
+--@queryplan
+select instr (s, 'A'), instr (s, 'a') from t_str_idx where instr (s, 'a') >= 0 using index i_str_lower(+) order by 2 desc;
+--@queryplan
+select date_format (ts, '%H'), date_format (ts, '%h') from t_log_both where date_format (ts, '%h') = '03' using index i_both_lower(+) order by 1, 2;
 
 
 evaluate 'Case 12: ORDER BY and an analytic sort are not skipped on the index of the other expression';
@@ -181,5 +188,34 @@ select to_char (month_start, 'yyyy') from t_sales union select to_char (month_st
 select to_char (month_start, 'mm') from t_sales order by to_char (month_start, 'MM');
 
 
-drop view v_month_order, v_month_total;
-drop table t_sales, t_log, t_log_both, t_str, t_str_idx, t_quote;
+evaluate 'Case 19: a JSON literal that holds a quote, next to literals that differ in case';
+-- f holds the JSON path so that the JSON literal of the second query is not folded away
+create table t_json (id int, d date, f varchar(10));
+insert into t_json values (1, date '2020-01-15', '$.f'), (2, date '2020-02-15', '$.f'), (3, date '2020-03-15', '$.f'), (4, date '2020-04-15', '$.f'), (5, date '2020-08-15', '$.f');
+select id, concat (json_unquote (json_extract (json '{"k":"it''s"}', '$.k')), date_format (d, '%M')) x from t_json order by concat (json_unquote (json_extract (json '{"k":"it''s"}', '$.k')), date_format (d, '%m'));
+select id, date_format (d, json_unquote (json_extract (json '{"q":"it''s","f":"%M"}', f))) x from t_json order by date_format (d, json_unquote (json_extract (json '{"q":"it''s","f":"%m"}', f)));
+create view v_json_quote as select id, date_format (d, json_unquote (json_extract (json '{"q":"it''s","f":"%M"}', f))) x from t_json order by date_format (d, json_unquote (json_extract (json '{"q":"it''s","f":"%m"}', f)));
+show create view v_json_quote;
+select id, x from v_json_quote;
+-- the JSON text is longer than the 254 bytes after which a printed string literal is split
+create view v_json_long as select id, json_length (json '{"a":"it''s 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789","b":"0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789","c":"0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789 it''s"}') n from t_json where id = 1;
+show create view v_json_long;
+select id, n from v_json_long;
+create table t_json_default (id int, j json default json '{"k":"it''s"}');
+show create table t_json_default;
+insert into t_json_default (id) values (1);
+select id, j from t_json_default;
+
+
+evaluate 'Case 20: a session variable whose name holds a quote, next to literals that differ in case';
+set @[it's] = 'x';
+select id, concat (@[it's], date_format (d, '%M')) x from t_json order by concat (@[it's], date_format (d, '%m'));
+prepare st from 'select id, concat (@[it''s], date_format (d, ''%M'')) x from t_json order by concat (@[it''s], date_format (d, ''%m''))';
+execute st;
+deallocate prepare st;
+select @[it's], @[it's] := 'y' from db_root;
+drop variable @[it's];
+
+
+drop view v_month_order, v_month_total, v_json_quote, v_json_long;
+drop table t_sales, t_log, t_log_both, t_str, t_str_idx, t_quote, t_json, t_json_default;

@@ -290,6 +290,15 @@ instr(s, 'A', 1)    instr(s, 'a', 1)
 2     1     
 3     0     
 
+Query plan:
+iscan
+    class: t_str_idx node[?]
+    index: i_str_lower term[?] (desc_index)
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select  instr(t_str_idx.s, 'A', ?),  instr(t_str_idx.s, 'a', ?) from t_str_idx t_str_idx where ( instr(t_str_idx.s, 'a', ?)>= ?:? ) using index t_str_idx.i_str_lower(+) order by ? desc 
+/* ---> skip ORDER BY */
 ===================================================
 date_format(ts, '%H')    date_format(ts, '%h')    
 03     03     
@@ -297,6 +306,16 @@ date_format(ts, '%H')    date_format(ts, '%h')
 15     03     
 15     03     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_log_both node[?]
+                 index: i_both_lower term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select  date_format(t_log_both.ts, '%H'),  date_format(t_log_both.ts, '%h') from t_log_both t_log_both where  date_format(t_log_both.ts, '%h')= ?:?  using index t_log_both.i_both_lower(+) order by ?
 ===================================================
     
 Case 12: ORDER BY and an analytic sort are not skipped on the index of the other expression     
@@ -506,6 +525,98 @@ to_char(month_start, 'mm')
 03     
 04     
 
+===================================================
+    
+Case 19: a JSON literal that holds a quote, next to literals that differ in case     
+
+===================================================
+0
+===================================================
+5
+===================================================
+id    x    
+1     it'sJanuary     
+2     it'sFebruary     
+3     it'sMarch     
+4     it'sApril     
+5     it'sAugust     
+
+===================================================
+id    x    
+1     January     
+2     February     
+3     March     
+4     April     
+5     August     
+
+===================================================
+0
+===================================================
+VIEW    CREATE VIEW    
+dba.v_json_quote     select [dba.t_json].[id],  date_format([dba.t_json].[d], json_unquote(json_extract(json '{"q":"it''s","f":"%M"}', [dba.t_json].[f]))) from [dba.t_json] [dba.t_json] order by  date_format([dba.t_json].[d], json_unquote(json_extract(json '{"q":"it''s","f":"%m"}', [dba.t_json].[f])))     
+
+===================================================
+id    x    
+1     January     
+2     February     
+3     March     
+4     April     
+5     August     
+
+===================================================
+0
+===================================================
+VIEW    CREATE VIEW    
+dba.v_json_long     select [dba.t_json].[id], json_length(json '{"a":"it''s 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789","b":"0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789","c":"0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789 it''s"}') from [dba.t_json] [dba.t_json] where [dba.t_json].[id]=1     
+
+===================================================
+id    n    
+1     3     
+
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_json_default     CREATE TABLE [t_json_default] ([id] INTEGER, [j] JSON DEFAULT json '{"k":"it''s"}') REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+1
+===================================================
+id    j    
+1     {"k":"it's"}     
+
+===================================================
+    
+Case 20: a session variable whose name holds a quote, next to literals that differ in case     
+
+===================================================
+0
+===================================================
+id    x    
+1     xJanuary     
+2     xFebruary     
+3     xMarch     
+4     xApril     
+5     xAugust     
+
+===================================================
+0
+===================================================
+id    x    
+1     xJanuary     
+2     xFebruary     
+3     xMarch     
+4     xApril     
+5     xAugust     
+
+===================================================
+0
+===================================================
+@[it's]    @[it's] := 'y'    
+x     y     
+
+===================================================
+0
 ===================================================
 0
 ===================================================
