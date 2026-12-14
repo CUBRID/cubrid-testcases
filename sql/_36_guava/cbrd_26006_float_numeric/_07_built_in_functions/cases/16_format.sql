@@ -4,17 +4,13 @@
  *  FORMAT over NUMERIC values of up to 38 digits and over Float NUMERIC values of 39 or more integer digits
  *  FORMAT groups the integer digits and prints the given number of decimals. A Fixed NUMERIC holds up to 38
  *  digits, while a Float NUMERIC holds 40 significant digits and up to 254 integer digits.
- *  FORMAT prints a string of # instead of the digits for a value of 39 or more integer digits, without an
- *  error (CBRD-28898). Case 3 and Case 4 keep that output until the issue is fixed.
- *
- *  Case 3: known wrong result, CBRD-28898 (open)
- *  Case 4: known wrong result, CBRD-28898 (open)
+ *  Related issue: CBRD-28898 (FORMAT of a value of 39 or more integer digits, Case 3 and Case 4)
  *
  *  Coverage:
  *    Case 1:  FORMAT of Fixed NUMERIC values of up to 38 digits groups every integer digit
  *    Case 2:  FORMAT of Float NUMERIC values of up to 38 integer digits, with decimals and with a small value
- *    Case 3:  FORMAT of a 40-digit Float NUMERIC - known wrong result CBRD-28898, prints # instead of the digits
- *    Case 4:  FORMAT of a 39-digit integer and of a Float NUMERIC of 50 integer digits - known wrong result CBRD-28898, prints #
+ *    Case 3:  FORMAT of a 40-digit Float NUMERIC
+ *    Case 4:  FORMAT of a 39-digit integer and of a Float NUMERIC of 50 integer digits
  */
 
 evaluate 'Case 1: FORMAT of Fixed NUMERIC values of up to 38 digits groups every integer digit';
@@ -27,10 +23,10 @@ SELECT FORMAT(12345678901234567890, 2) AS f20, FORMAT(12345678901234567890123456
 SELECT FORMAT(CAST(12345678901234567890123456789012345678 AS NUMERIC), 0) AS f38_float;
 SELECT FORMAT(1.5, 10) AS f_dec, FORMAT(0.000000000000000000000000000001, 30) AS f_small;
 
-evaluate 'Case 3: FORMAT of a 40-digit Float NUMERIC - known wrong result CBRD-28898, prints # instead of the digits';
+evaluate 'Case 3: FORMAT of a 40-digit Float NUMERIC';
 SELECT FORMAT(1234567890123456789012345678901234567890, 0) AS f40_literal;
 SELECT FORMAT(CAST(1234567890123456789012345678901234567890 AS NUMERIC), 2) AS f40_cast;
 
-evaluate 'Case 4: FORMAT of a 39-digit integer and of a Float NUMERIC of 50 integer digits - known wrong result CBRD-28898, prints #';
+evaluate 'Case 4: FORMAT of a 39-digit integer and of a Float NUMERIC of 50 integer digits';
 SELECT FORMAT(123456789012345678901234567890123456789, 0) AS f39;
 SELECT FORMAT(12345678901234567890123456789012345678900000000000, 0) AS f50;
