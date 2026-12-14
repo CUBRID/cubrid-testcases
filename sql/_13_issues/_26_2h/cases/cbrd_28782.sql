@@ -26,6 +26,8 @@
  *    Case 13: a function of r28782_u2 called right after a function of r28782_u1 in one statement cannot read
  *             r28782_u1.r_secret, so the rights of r28782_u1 do not stay for the next function
  *    Case 14: the caller is r28782_u3 at the end
+ *    Case 15: a C method runs as the caller dba, not as the owner of a function called before it in the same statement
+ *             (only DBA may call the methods of _db_authorization, so this case runs as dba)
  */
 --+ holdcas on;
 create user r28782_u1 password 'p';
@@ -232,6 +234,13 @@ evaluate 'Case 14: the caller is r28782_u3 at the end; result = R28782_U3';
 select current_user from db_root;
 
 call login('dba', '') on class db_user;
+drop table if exists r_dsec;
+create table r_dsec (a int);
+
+evaluate 'Case 15: after a function of r28782_u1 in the same statement, a C method runs as the caller dba; result = 1 on each of 3 rows';
+select check_authorization ('dba.r_dsec', 1) on class _db_authorization from r28782_u1.r_t where a <= 3 and r28782_u1.f_cnt () > 0;
+
+drop table r_dsec;
 drop function r28782_u1.f;
 drop function r28782_u1.fs;
 drop function r28782_u1.f_cnt;
