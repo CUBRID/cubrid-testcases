@@ -169,6 +169,7 @@ evaluate 'Case 9: potential overflow (observation)';
 -- (MOD itself may or may not throw, keep as observation tests for scale<-214 paths)
 -- ------------------------------------------------------------
 -- divisor 1e-252 is a DOUBLE, so the MOD remainder is a tiny DOUBLE
+-- (fmod of the nearest DOUBLEs of the two operands, CBRD-28060)
 SELECT MOD(
   99999999999999999999999999999999999999990000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,
   1e-252
