@@ -1,0 +1,398 @@
+===================================================
+0
+===================================================
+    
+Case 1: NUMERIC MIN/MAX of several precisions and scales, negatives, NULLs, the widest values     
+
+===================================================
+0
+===================================================
+3000
+===================================================
+230
+===================================================
+3
+===================================================
+0
+===================================================
+min(n152)    max(n152)    min(n180)    max(n180)    min(n194)    max(n194)    
+-9999999999999.99     9999999999999.99     -999999999999999999     999999999999999999     -999999999999999.9999     999999999999999.9999     
+
+===================================================
+min(n152)    max(n152)    min(n180)    max(n180)    min(n194)    max(n194)    
+-9999999999999.99     9999999999999.99     -999999999999999999     999999999999999999     -999999999999999.9999     999999999999999.9999     
+
+===================================================
+min(n3810)    max(n3810)    min(n380)    max(n380)    
+-9999999999999999999999999999.9999999999     9999999999999999999999999999.9999999999     -99999999999999999999999999999999999999     99999999999999999999999999999999999999     
+
+===================================================
+min(n3810)    max(n3810)    min(n380)    max(n380)    
+-9999999999999999999999999999.9999999999     9999999999999999999999999999.9999999999     -99999999999999999999999999999999999999     99999999999999999999999999999999999999     
+
+===================================================
+min(n152)    max(n152)    count(n152)    sum(n152)    min(id)    max(id)    
+-9999999999999.99     9999999999999.99     1191     -2848.23     1     5003     
+
+===================================================
+min(n152)    max(n152)    count(n152)    sum(n152)    min(id)    max(id)    
+-9999999999999.99     9999999999999.99     1191     -2848.23     1     5003     
+
+===================================================
+min(n152)    max(n152)    min(n194)    
+-9999999999999.99     -1.37     -999999999999999.9999     
+
+===================================================
+min(n152)    max(n152)    min(n194)    
+-9999999999999.99     -1.37     -999999999999999.9999     
+
+===================================================
+    
+Case 2: NUMERIC MIN/MAX of expressions, of a cast to another scale, and of a literal     
+
+===================================================
+max(a*b)    min(a*b)    max(a+1.5)    min(a-b)    
+24.010     0     6.4     0.00     
+
+===================================================
+max(a*b)    min(a*b)    max(a+1.5)    min(a-b)    
+24.010     0     6.4     0.00     
+
+===================================================
+max(n152*2)    min(n152*n152)    max(n194+n152)    max(n380+n3810)    min(n380-n3810)    
+19999999999999.98     0     1009999999999999.9899     100000000009999999999999999999999999999.0     -99999999989999999999999999999999999999.00     
+
+===================================================
+max(n152*2)    min(n152*n152)    max(n194+n152)    max(n380+n3810)    min(n380-n3810)    
+19999999999999.98     0     1009999999999999.9899     100000000009999999999999999999999999999.0     -99999999989999999999999999999999999999.00     
+
+===================================================
+max( cast(n152 as numeric(20,5)))    min( cast(n152 as numeric(16,1)))    
+9999999999999.99000     -10000000000000.0     
+
+===================================================
+max( cast(n152 as numeric(20,5)))    min( cast(n152 as numeric(16,1)))    
+9999999999999.99000     -10000000000000.0     
+
+===================================================
+max(1.5)    min(2.50)    max(n152)    
+1.5     2.50     9999999999999.99     
+
+===================================================
+max(1.5)    min(2.50)    max(n152)    
+1.5     2.50     9999999999999.99     
+
+===================================================
+    
+Case 3: one value in two scales, and the column types of a table made from NUMERIC MIN/MAX     
+
+===================================================
+0
+===================================================
+3
+===================================================
+max(case when id=1 then a else b end)    max(case when id=2 then a else b end)    min(case when id=1 then a else b end)    min(case when id=2 then a else b end)    
+1.0     1.00     1.0     1.00     
+
+===================================================
+max(a)    max(b)    min(a)    min(b)    
+1.0     1.00     0.5     0.50     
+
+===================================================
+0
+===================================================
+attr_name    data_type    prec    scale    
+mx     NUMERIC     15     2     
+mn     NUMERIC     19     4     
+mx2     NUMERIC     38     10     
+
+===================================================
+mx    mn    mx2    
+9999999999999.99     -999999999999999.9999     9999999999999999999999999999.9999999999     
+
+===================================================
+    
+Case 4: no rows, only NULL rows, an empty table     
+
+===================================================
+min(n152)    max(n152)    min(n380)    
+null     null     null     
+
+===================================================
+min(n152)    max(n152)    
+null     null     
+
+===================================================
+0
+===================================================
+max(v)    min(n)    max(c)    count(*)    
+null     null     null     0     
+
+===================================================
+1
+===================================================
+max(v)    min(n)    max(c)    count(*)    
+null     null     null     1     
+
+===================================================
+    
+Case 5: CHAR and VARCHAR MIN/MAX under the byte collations     
+
+===================================================
+0
+===================================================
+1500
+===================================================
+136
+===================================================
+7
+===================================================
+0
+===================================================
+hex(max(c1))    hex(min(c1))    hex(max(c10))    hex(min(c10))    hex(max(v44))    hex(min(v44))    
+7A          EAB080          EAB080          
+
+===================================================
+hex(max(c1))    hex(min(c1))    hex(max(c10))    hex(min(c10))    hex(max(v44))    hex(min(v44))    
+7A          EAB080          EAB080          
+
+===================================================
+hex(max(ven))    hex(min(ven))    hex(max(vko))    hex(min(vko))    hex(max(vi))    hex(min(vi))    hex(max(vie))    hex(min(vie))    hex(max(vbin))    hex(min(vbin))    
+EAB080          EAB080          7A          7A          7A          
+
+===================================================
+hex(max(ven))    hex(min(ven))    hex(max(vko))    hex(min(vko))    hex(max(vi))    hex(min(vi))    hex(max(vie))    hex(min(vie))    hex(max(vbin))    hex(min(vbin))    
+EAB080          EAB080          7A          7A          7A          
+
+===================================================
+max(c1)    min(c1)    max(c10)    min(c10)    max(v44)    min(v44)    max(ven)    min(ven)    max(vko)    min(vko)    max(vi)    min(vi)    max(vie)    min(vie)    max(vbin)    min(vbin)    
+Z     A     k99            k0             comment 99984     comment 10024     e91     e0     o92     o0     i9     i0     j9     j0     78 39      78 30      
+
+===================================================
+max(c1)    min(c1)    max(c10)    min(c10)    max(v44)    min(v44)    max(ven)    min(ven)    max(vko)    min(vko)    max(vi)    min(vi)    max(vie)    min(vie)    max(vbin)    min(vbin)    
+Z     A     k99            k0             comment 99984     comment 10024     e91     e0     o92     o0     i9     i0     j9     j0     78 39      78 30      
+
+===================================================
+hex(max(c1))    hex(min(c1))    hex(max(c10))    hex(min(c10))    hex(max(v44))    hex(min(v44))    hex(max(ven))    hex(min(ven))    hex(max(vko))    hex(min(vko))    hex(max(vi))    hex(min(vi))    hex(max(vie))    hex(min(vie))    hex(max(vbin))    hex(min(vbin))    
+62     42     62     42     6109     61     6109     61     6109     61     6109     61     6109     61     6120     61     
+
+===================================================
+hex(max(c1))    hex(min(c1))    hex(max(c10))    hex(min(c10))    hex(max(v44))    hex(min(v44))    hex(max(ven))    hex(min(ven))    hex(max(vko))    hex(min(vko))    hex(max(vi))    hex(min(vi))    hex(max(vie))    hex(min(vie))    hex(max(vbin))    hex(min(vbin))    
+62     42     62     42     6109     61     6109     61     6109     61     6109     61     6109     61     6120     61     
+
+===================================================
+hex(max(v44))    hex(min(v44))    count(*)    
+6120     61     2     
+
+===================================================
+hex(max(v44))    hex(min(v44))    count(*)    
+6120     61     2     
+
+===================================================
+    
+Case 6: the same values under collations that stay on the row path, and a query that mixes both kinds     
+
+===================================================
+hex( upper(max(vci)))    hex( upper(min(vci)))    hex(max(vtr))    hex(min(vtr))    hex(max(veuc))    hex(min(veuc))    
+5A          7A          7A          
+
+===================================================
+hex( upper(max(vci)))    hex( upper(min(vci)))    hex(max(vtr))    hex(min(vtr))    hex(max(veuc))    hex(min(veuc))    
+5A          7A          7A          
+
+===================================================
+upper(max(vci))    upper(min(vci))    max(vtr)    min(vtr)    max(veuc)    min(veuc)    
+Q9     Q0     u94     u0     r9     r0     
+
+===================================================
+upper(max(vci))    upper(min(vci))    max(vtr)    min(vtr)    max(veuc)    min(veuc)    
+Q9     Q0     u94     u0     r9     r0     
+
+===================================================
+hex( upper(max(vci)))    hex( upper(min(vci)))    hex(max(vtr))    hex(min(vtr))    hex(max(veuc))    hex(min(veuc))    
+4109     41     6109     61     6109     61     
+
+===================================================
+hex( upper(max(vci)))    hex( upper(min(vci)))    hex(max(vtr))    hex(min(vtr))    hex(max(veuc))    hex(min(veuc))    
+4109     41     6109     61     6109     61     
+
+===================================================
+hex(max(v44))    hex(min(vi))    hex( upper(max(vci)))    hex(max(v44 collate utf8_en_ci))    hex(min( cast(v44 as varchar(5))))    
+EAB080          5A     EAB080          
+
+===================================================
+hex(max(v44))    hex(min(vi))    hex( upper(max(vci)))    hex(max(v44 collate utf8_en_ci))    hex(min( cast(v44 as varchar(5))))    
+EAB080          5A     EAB080          
+
+===================================================
+    
+Case 7: string MIN/MAX together with NUMERIC MIN/MAX, COUNT and SUM, long and compressed values     
+
+===================================================
+0
+===================================================
+400
+===================================================
+0
+===================================================
+min(v)    max(v)    min(n)    max(n)    count(*)    sum(id)    sum(n)    
+v101241     v996515     -37.375     12.375     300     60000     -3750.000     
+
+===================================================
+min(v)    max(v)    min(n)    max(n)    count(*)    sum(id)    sum(n)    
+v101241     v996515     -37.375     12.375     300     60000     -3750.000     
+
+===================================================
+char_length(max(vlong))    char_length(min(vlong))    substr(max(vlong), 495)    substr(min(vlong), 195)    md5(max(vpad))    md5(min(vpad))    
+502     203     wwwww299     wwwwww300     9cc109e1d838b1e91f2957339712d1d8     e76c295b5631c15926af0bed0879b26e     
+
+===================================================
+char_length(max(vlong))    char_length(min(vlong))    substr(max(vlong), 495)    substr(min(vlong), 195)    md5(max(vpad))    md5(min(vpad))    
+502     203     wwwww299     wwwwww300     9cc109e1d838b1e91f2957339712d1d8     e76c295b5631c15926af0bed0879b26e     
+
+===================================================
+    
+Case 8: records of an older representation after ALTER TABLE     
+
+===================================================
+0
+===================================================
+2000
+===================================================
+0
+===================================================
+2000
+===================================================
+0
+===================================================
+max(v)    min(v)    max(n)    min(n)    max(w)    
+old99     new0     97.000     -277.000     2000     
+
+===================================================
+max(v)    min(v)    max(n)    min(n)    max(w)    
+old99     new0     97.000     -277.000     2000     
+
+===================================================
+0
+===================================================
+max(v)    min(v)    max(n)    min(n)    
+old99     new0     97.000     -277.000     
+
+===================================================
+max(v)    min(v)    max(n)    min(n)    
+old99     new0     97.000     -277.000     
+
+===================================================
+    
+Case 9: GROUP BY over a few groups     
+
+===================================================
+0
+===================================================
+3000
+===================================================
+176
+===================================================
+0
+===================================================
+k3    min(n)    max(n)    min(nw)    max(nw)    min(v)    max(v)    min(c)    max(c)    count(*)    
+0     -125.00     124.75     3.0003     9963.9963     v10005     v99946     c0           c96          1000     
+1     -125.00     124.75     1.0001     9964.9964     v10043     v99984     c0           c96          1000     
+2     -125.00     124.75     2.0002     9965.9965     v10024     v99965     c0           c96          1000     
+
+===================================================
+k3    min(n)    max(n)    min(nw)    max(nw)    min(v)    max(v)    min(c)    max(c)    count(*)    
+0     -125.00     124.75     3.0003     9963.9963     v10005     v99946     c0           c96          1000     
+1     -125.00     124.75     1.0001     9964.9964     v10043     v99984     c0           c96          1000     
+2     -125.00     124.75     2.0002     9965.9965     v10024     v99965     c0           c96          1000     
+
+===================================================
+k3    max(v)    sum(n)    count(v)    min(id)    upper(max(vci))    upper(min(vci))    
+1     v99984     -219.75     941     1     X9     X0     
+
+===================================================
+k3    max(v)    sum(n)    count(v)    min(id)    upper(max(vci))    upper(min(vci))    
+1     v99984     -219.75     941     1     X9     X0     
+
+===================================================
+    
+Case 10: GROUP BY over many groups     
+
+===================================================
+count(*)    sum(cnt)    sum(mx)    sum(mn)    sum( cast( substr(mxv, 2) as integer))    sum( cast( substr(mnv, 2) as integer))    sum( cast( substr(mnc, 2) as integer))    
+300     3000     33262.50     167671.7655     23592212     4711657     3513     
+
+===================================================
+count(*)    sum(cnt)    sum(mx)    sum(mn)    sum( cast( substr(mxv, 2) as integer))    sum( cast( substr(mnv, 2) as integer))    sum( cast( substr(mnc, 2) as integer))    
+300     3000     33262.50     167671.7655     23592212     4711657     3513     
+
+===================================================
+count(*)    sum(cnt)    sum(mx)    sum(mn)    sum( cast( substr(mxv, 2) as integer))    sum( cast( substr(mnv, 2) as integer))    sum( cast( substr(mnc, 2) as integer))    
+600     3000     58125.00     953705.3610     42037680     14382627     9843     
+
+===================================================
+count(*)    sum(cnt)    sum(mx)    sum(mn)    sum( cast( substr(mxv, 2) as integer))    sum( cast( substr(mnv, 2) as integer))    sum( cast( substr(mnc, 2) as integer))    
+600     3000     58125.00     953705.3610     42037680     14382627     9843     
+
+===================================================
+k300    max(n)    min(nw)    max(v)    min(c)    count(*)    
+0     100.00     997.0997     v80661     c18          10     
+1     109.25     41.0041     v88580     c1           10     
+2     118.50     82.0082     v96499     c11          10     
+3     102.75     123.0123     v99388     c12          10     
+4     112.00     164.0164     v9819     c13          10     
+5     121.25     205.0205     v93369     c14          10     
+6     105.50     246.0246     v98773     c15          10     
+7     114.75     287.0287     v9204     c16          10     
+8     99.00     328.0328     v90239     c17          10     
+9     108.25     369.0369     v98158     c18          10     
+
+===================================================
+k300    max(n)    min(nw)    max(v)    min(c)    count(*)    
+0     100.00     997.0997     v80661     c18          10     
+1     109.25     41.0041     v88580     c1           10     
+2     118.50     82.0082     v96499     c11          10     
+3     102.75     123.0123     v99388     c12          10     
+4     112.00     164.0164     v9819     c13          10     
+5     121.25     205.0205     v93369     c14          10     
+6     105.50     246.0246     v98773     c15          10     
+7     114.75     287.0287     v9204     c16          10     
+8     99.00     328.0328     v90239     c17          10     
+9     108.25     369.0369     v98158     c18          10     
+
+===================================================
+    
+Case 11: GROUP BY whose longer MAX strings push the hash table over its memory budget     
+
+===================================================
+0
+===================================================
+53999
+===================================================
+12000
+===================================================
+count(*)    sum( cast(len as bigint))    sum(mn)    sum( cast( ascii( substr(mx,  char_length(mx))) as bigint))    
+18000     196564     4810134.00     945008     
+
+===================================================
+count(*)    sum( cast(len as bigint))    sum(mn)    sum( cast( ascii( substr(mx,  char_length(mx))) as bigint))    
+18000     196564     4810134.00     945008     
+
+===================================================
+k    char_length(max(s))    max(s)    min(n)    count(*)    
+0     241     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0     -120.00     32     
+1     233     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb1     -116.01     33     
+2     233     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2     -116.02     33     
+3     233     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb3     -116.03     33     
+4     233     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb4     -116.04     33     
+
+===================================================
+k    char_length(max(s||''))    max(s||'')    min(n)    count(*)    
+0     241     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0     -120.00     32     
+1     233     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb1     -116.01     33     
+2     233     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2     -116.02     33     
+3     233     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb3     -116.03     33     
+4     233     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb4     -116.04     33     
+
+===================================================
+0
