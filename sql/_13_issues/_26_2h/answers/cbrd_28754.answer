@@ -1,0 +1,170 @@
+===================================================
+0
+===================================================
+0
+===================================================
+240
+===================================================
+0
+===================================================
+3
+===================================================
+    
+Case 1: TZ_OFFSET of a column with regions and NULL gives one offset per region     
+
+===================================================
+tz    tz_offset(tz)    count(*)    
+null     null     60     
+Asia/Seoul     +09:00     60     
+Asia/Tokyo     +09:00     60     
+UTC     +00:00     60     
+
+===================================================
+    
+Case 2: TZ_OFFSET of a column twice in one statement, in the list and in the filter     
+
+===================================================
+count(*)    min( tz_offset(tz))    max( tz_offset(tz))    
+120     +09:00     +09:00     
+
+===================================================
+    
+Case 3: TZ_OFFSET of an unknown region fails     
+
+===================================================
+Error:-1162
+===================================================
+    
+Case 4: a COLLATE cast in the filter compares without case     
+
+===================================================
+count(*)    
+80     
+
+===================================================
+count(*)    
+120     
+
+===================================================
+    
+Case 5: a COLLATE cast as a sort key and in the select list     
+
+===================================================
+id    s collate utf8_en_ci    
+4     null     
+10     null     
+1     APPLE     
+6     apple     
+7     APPLE     
+12     apple     
+2     Banana     
+3     banana     
+8     Banana     
+9     banana     
+5     Cherry     
+11     Cherry     
+
+===================================================
+    
+Case 6: a COLLATE cast as a group key, with MIN and MAX of a COLLATE cast     
+
+===================================================
+lower(s collate utf8_en_ci)    count(*)    min(id)    
+null     40     4     
+apple     80     1     
+banana     80     2     
+cherry     40     5     
+
+===================================================
+lower(min(s collate utf8_en_ci))    lower(max(s collate utf8_en_ci))    count(s collate utf8_en_ci)    
+apple     cherry     200     
+
+===================================================
+    
+Case 7: DISTINCT of a COLLATE cast     
+
+===================================================
+count(*)    
+4     
+
+===================================================
+    
+Case 8: a COLLATE cast as a join key and in a correlated subquery     
+
+===================================================
+k    count(*)    
+APPLE     80     
+BANANA     80     
+
+===================================================
+k    count(*)    
+APPLE     80     
+BANANA     80     
+
+===================================================
+k    (select count(*) from t_28754 t where t.s collate utf8_en_ci=u.k collate utf8_en_ci)    
+APPLE     80     
+BANANA     80     
+durian     0     
+
+===================================================
+    
+Case 9: a COLLATE cast of strings long enough to be stored compressed     
+
+===================================================
+count(*)    count(distinct l collate utf8_en_ci)    min( char_length(l collate utf8_en_ci))    
+240     5     901     
+
+===================================================
+lower( substr(l collate utf8_en_ci, 895, 7))    count(*)    
+gvalue0     48     
+gvalue1     48     
+gvalue2     48     
+gvalue3     48     
+gvalue4     48     
+
+===================================================
+    
+Case 10: a COLLATE cast of CHAR and of NULL     
+
+===================================================
+lower(c collate utf8_en_ci)    count(*)    
+ab         160     
+cd         80     
+
+===================================================
+count(*)    
+40     
+
+===================================================
+    
+Case 11: a COLLATE cast over a CAST, where the borrowed string is the result of the node below     
+
+===================================================
+count(*)    
+80     
+
+===================================================
+lower(( cast(s as char(8))) collate utf8_en_ci)    count(*)    
+null     40     
+apple        80     
+banana       80     
+cherry       40     
+
+===================================================
+id    ( cast(id as varchar(10))) collate utf8_en_ci    
+1     1     
+10     10     
+11     11     
+12     12     
+2     2     
+3     3     
+4     4     
+5     5     
+6     6     
+7     7     
+8     8     
+9     9     
+
+===================================================
+0

@@ -1,0 +1,193 @@
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+    
+Case 1: DISTINCT with COUNT(*) OVER () counts every row; result = x, y, z with 6, twice     
+
+===================================================
+k_str    count(*) over ()    
+x     6     
+y     6     
+z     6     
+
+Query plan:
+temp(distinct)
+    subplan: iscan
+                 class: t_ls node[?]
+                 index: pk_t_ls_k_str_k_num term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key ()
+           func[?]: count partition by () order by ()
+Query stmt:
+select /*+ INDEX_LS */ distinct t_ls.k_str, count(*) over () from t_ls t_ls where (t_ls.k_str> ?:? ) order by ?
+===================================================
+k_str    count(*) over ()    
+x     6     
+y     6     
+z     6     
+
+===================================================
+    
+Case 2: an analytic function over the key prefix sees every row; result = x 2, y 3, z 1 twice, then x 1, y 3, z 6 twice     
+
+===================================================
+k_str    count(*) over (partition by k_str)    
+x     2     
+y     3     
+z     1     
+
+Query plan:
+temp(distinct)
+    subplan: iscan
+                 class: t_ls node[?]
+                 index: pk_t_ls_k_str_k_num term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? asc nulls first)
+           func[?]: count partition by (? asc nulls first) order by ()
+Query stmt:
+select /*+ INDEX_LS */ distinct t_ls.k_str, count(*) over (partition by ?) from t_ls t_ls where (t_ls.k_str> ?:? ) order by ?
+===================================================
+k_str    count(*) over (partition by k_str)    
+x     2     
+y     3     
+z     1     
+
+===================================================
+k_str    rank() over (order by k_str)    
+x     1     
+y     3     
+z     6     
+
+Query plan:
+temp(distinct)
+    subplan: iscan
+                 class: t_ls node[?]
+                 index: pk_t_ls_k_str_k_num term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? asc nulls first)
+           func[?]: rank partition by () order by (? asc nulls first)
+Query stmt:
+select /*+ INDEX_LS */ distinct t_ls.k_str, rank() over (order by ?) from t_ls t_ls where (t_ls.k_str> ?:? ) order by ?
+===================================================
+k_str    rank() over (order by k_str)    
+x     1     
+y     3     
+z     6     
+
+===================================================
+    
+Case 3: a join under DISTINCT keeps the rows of the analytic function; result = x, y, z with 6, twice     
+
+===================================================
+k_str    count(*) over ()    
+x     6     
+y     6     
+z     6     
+
+Query plan:
+temp(distinct)
+    subplan: idx-join (inner join)
+                 outer: sscan
+                            class: t_ls_r node[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: t_ls node[?]
+                            index: pk_t_ls_k_str_k_num term[?] (covers)
+                            filtr: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key ()
+           func[?]: count partition by () order by ()
+Query stmt:
+select /*+ INDEX_LS */ distinct t_ls.k_str, count(*) over () from t_ls t_ls, t_ls_r t_ls_r where t_ls.k_str=t_ls_r.r_str and (t_ls.k_str> ?:? ) order by ?
+===================================================
+k_str    count(*) over ()    
+x     6     
+y     6     
+z     6     
+
+===================================================
+    
+Case 4: a GROUP BY with an analytic function and a DISTINCT with none keep the loose index scan; result = x, y, z with 3, twice, then x, y, z twice     
+
+===================================================
+k_str    count(*) over ()    
+x     3     
+y     3     
+z     3     
+
+Query plan:
+iscan
+    class: t_ls node[?]
+    index: pk_t_ls_k_str_k_num term[?] (covers) (loose index scan on prefix ?)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ INDEX_LS */ t_ls.k_str from t_ls t_ls where (t_ls.k_str> ?:? ) group by t_ls.k_str)
+/* ---> skip GROUP BY */
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_ls node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key ()
+           func[?]: count partition by () order by ()
+Query stmt:
+select a_?, count(*) over () from (select /*+ INDEX_LS */ t_ls.k_str from t_ls t_ls where (t_ls.k_str> ?:? ) group by t_ls.k_str) t_ls (a_?) order by ?
+===================================================
+k_str    count(*) over ()    
+x     3     
+y     3     
+z     3     
+
+===================================================
+k_str    
+x     
+y     
+z     
+
+Query plan:
+temp(distinct)
+    subplan: iscan
+                 class: t_ls node[?]
+                 index: pk_t_ls_k_str_k_num term[?] (covers) (loose index scan on prefix ?)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_ls.k_str from t_ls t_ls where (t_ls.k_str> ?:? ) order by ?
+===================================================
+k_str    
+x     
+y     
+z     
+
+===================================================
+0
