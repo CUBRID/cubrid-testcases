@@ -10,7 +10,9 @@
  *  expressions with letter case ignored outside string literals and kept inside them.
  *
  *  A JSON literal and a session variable name used to print a quote as it is, so the end of a
- *  literal was found at the wrong place. They now print it the way the parser reads it back.
+ *  literal was found at the wrong place, and a session variable named by a keyword printed without
+ *  brackets, so a trigger action that used it failed to compile. They now print the way the parser
+ *  reads them back.
  *
  *  The cases put the two spellings side by side and print the values, so a build without the fix
  *  prints other rows, other orders, or no error. Plans show which function index a query uses.
@@ -35,11 +37,11 @@
  *    Case 17: expressions that differ only in the case of names and keywords still match
  *    Case 18: literals that differ in case but mean the same are now different expressions
  *    Case 19: a JSON literal that holds a quote, next to literals that differ in case
- *    Case 20: a session variable whose name holds a quote, next to literals that differ in case
+ *    Case 20: a session variable whose name holds a quote or is a keyword, in expressions and trigger actions
  */
 
 drop view if exists v_month_order, v_month_total, v_json_quote, v_json_long;
-drop table if exists t_sales, t_log, t_log_both, t_str, t_str_idx, t_quote, t_json, t_json_default;
+drop table if exists t_sales, t_log, t_log_both, t_str, t_str_idx, t_quote, t_json, t_json_default, t_trig;
 
 create table t_sales (month_start date, amount int);
 insert into t_sales values (date '2026-01-01', 100), (date '2026-02-01', 200), (date '2026-03-01', 300), (date '2026-04-01', 400);
@@ -215,7 +217,23 @@ execute st;
 deallocate prepare st;
 select @[it's], @[it's] := 'y' from db_root;
 drop variable @[it's];
+create table t_trig (id int, k varchar(10), s varchar(10));
+set @[order] = 'o', @[json] = 'j', @[value] = 'v', @[force] = 'f', @[rlike] = 'r', @[comment] = 'c', @[it's] = 'q';
+select id, concat (@[order], date_format (d, '%M')) x from t_json order by concat (@[order], date_format (d, '%m'));
+create trigger trg_27617_order after insert on t_trig if obj.k = 'order' execute update t_trig set s = @[order] where id = obj.id;
+create trigger trg_27617_json after insert on t_trig if obj.k = 'json' execute update t_trig set s = @[json] where id = obj.id;
+create trigger trg_27617_value after insert on t_trig if obj.k = 'value' execute update t_trig set s = (@[value] := 'w') where id = obj.id;
+create trigger trg_27617_force after insert on t_trig if obj.k = 'force' execute update t_trig set s = @[force] where id = obj.id;
+create trigger trg_27617_rlike after insert on t_trig if obj.k = 'rlike' execute update t_trig set s = @[rlike] where id = obj.id;
+create trigger trg_27617_comment after insert on t_trig if obj.k = 'comment' execute update t_trig set s = @[comment] where id = obj.id;
+create trigger trg_27617_quote after insert on t_trig if obj.k = 'quote' execute update t_trig set s = @[it's] where id = obj.id;
+select name, action_definition from _db_trigger where name like 'trg_27617%' order by name;
+insert into t_trig values (1, 'order', null), (2, 'json', null), (3, 'value', null), (4, 'force', null), (5, 'rlike', null), (6, 'comment', null), (7, 'quote', null);
+select id, k, s from t_trig order by id;
+select @[value], @[order], @[json], @[force] from db_root;
+drop trigger trg_27617_order, trg_27617_json, trg_27617_value, trg_27617_force, trg_27617_rlike, trg_27617_comment, trg_27617_quote;
+drop variable @[order], @[json], @[value], @[force], @[rlike], @[comment], @[it's];
 
 
 drop view v_month_order, v_month_total, v_json_quote, v_json_long;
-drop table t_sales, t_log, t_log_both, t_str, t_str_idx, t_quote, t_json, t_json_default;
+drop table t_sales, t_log, t_log_both, t_str, t_str_idx, t_quote, t_json, t_json_default, t_trig;
