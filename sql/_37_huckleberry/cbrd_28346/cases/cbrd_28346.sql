@@ -1,0 +1,77 @@
+/**
+ *  This test case verifies CBRD-28346: batch GROUP BY turns itself off beyond a few hundred groups and every row
+ *  takes the row-at-a-time path
+ *
+ *  The batch GROUP BY over a serial heap scan looked keys up in a cache of 512 groups and turned itself off for the
+ *  rest of the scan when the groups did not fit. Now it keeps an index over the whole hash table, so the rows of
+ *  more groups than the cache held stay in batches: a chunk numbers its groups and adds each row to its own group.
+ *
+ *  The change is a speed-up: the results must stay the same. Each batch query is followed by its twin over an index
+ *  scan, which never uses the batch, and the two results must match row by row. Each GROUP BY prints a few groups
+ *  and sums over all of its groups.
+ *
+ *  Coverage:
+ *    Case 1: an INT key of 1,000 groups whose rows are spread over the table - COUNT, SUM, AVG, MIN and MAX
+ *    Case 2: SUM and AVG of one column, COUNT only, and MIN/MAX of NUMERIC and strings over the same groups
+ *    Case 3: VARCHAR keys of up to 16 bytes and longer ones, and a key of two columns
+ *    Case 4: NULL keys and NULL values
+ *    Case 5: keys that grow with the row order, so that every chunk makes new groups
+ */
+
+drop table if exists t_gby;
+
+-- 24,000 rows in about 90 heap pages, past the parallel heap scan threshold of 32 pages under CTP: no_parallel_scan
+-- keeps the serial scan, whose GROUP BY takes the rows in batches
+-- every key repeats within the first 2,000 rows: a hash GROUP BY whose first 2,000 rows are all new groups gives up hashing for a sort
+create table t_gby (id int, k1000 int, kseq int, kn int, v int, n numeric(12,2), s varchar(20) collate utf8_bin,
+  ks varchar(16) collate utf8_bin, kl varchar(50) collate utf8_bin, kc char(4) collate utf8_bin);
+insert into t_gby
+  select n, mod(n * 7919, 1000), floor(n / 5), case when mod(n, 13) = 0 then null else mod(n * 7919, 700) end,
+    case when mod(n, 17) = 0 then null else mod(n, 997) - 300 end,
+    case when mod(n, 19) = 0 then null else cast((mod(n * 31, 9973) - 4000) * 0.25 as numeric(12,2)) end,
+    'v' || lpad(cast(mod(n * 13, 5003) as varchar), 6, '0'), 'k' || mod(n * 7919, 1500),
+    'a-long-group-key-of-more-than-16-bytes-' || mod(n * 101, 1200), 'c' || mod(n * 7919, 5)
+  from (select level as n from db_root connect by level <= 24000) x;
+create index i_gby_id on t_gby (id);
+
+evaluate 'Case 1: an INT key of 1,000 groups whose rows are spread over the table';
+select /*+ no_parallel_scan */ k1000, count(*), count(v), sum(v), avg(v), min(v), max(v) from t_gby group by k1000 having k1000 < 4 or k1000 > 996 order by 1;
+select k1000, count(*), count(v), sum(v), avg(v), min(v), max(v) from t_gby force index (i_gby_id) where id > 0 group by k1000 having k1000 < 4 or k1000 > 996 order by 1;
+select count(*), sum(c), sum(cv), sum(sv), sum(mn), sum(mx) from
+  (select /*+ no_parallel_scan */ k1000, count(*) c, count(v) cv, sum(v) sv, min(v) mn, max(v) mx from t_gby group by k1000) t;
+select count(*), sum(c), sum(cv), sum(sv), sum(mn), sum(mx) from
+  (select k1000, count(*) c, count(v) cv, sum(v) sv, min(v) mn, max(v) mx from t_gby force index (i_gby_id) where id > 0 group by k1000) t;
+
+evaluate 'Case 2: SUM and AVG of one column, COUNT only, and MIN/MAX of NUMERIC and strings over the same groups';
+select /*+ no_parallel_scan */ k1000, sum(n), avg(n), min(n), max(n), min(s), max(s) from t_gby group by k1000 having k1000 < 4 order by 1;
+select k1000, sum(n), avg(n), min(n), max(n), min(s), max(s) from t_gby force index (i_gby_id) where id > 0 group by k1000 having k1000 < 4 order by 1;
+select count(*), sum(c), sum(sn), sum(mn), sum(mx), sum(cast(substr(ms, 2) as int)) from
+  (select /*+ no_parallel_scan */ k1000, count(*) c, sum(n) sn, min(n) mn, max(n) mx, max(s) ms from t_gby group by k1000) t;
+select count(*), sum(c), sum(sn), sum(mn), sum(mx), sum(cast(substr(ms, 2) as int)) from
+  (select k1000, count(*) c, sum(n) sn, min(n) mn, max(n) mx, max(s) ms from t_gby force index (i_gby_id) where id > 0 group by k1000) t;
+select count(*), sum(c) from (select /*+ no_parallel_scan */ k1000, count(*) c from t_gby group by k1000) t;
+select count(*), sum(c) from (select k1000, count(*) c from t_gby force index (i_gby_id) where id > 0 group by k1000) t;
+
+evaluate 'Case 3: VARCHAR keys of up to 16 bytes and longer ones, and a key of two columns';
+select /*+ no_parallel_scan */ ks, count(*), sum(v), max(n) from t_gby group by ks having ks < 'k102' order by 1;
+select ks, count(*), sum(v), max(n) from t_gby force index (i_gby_id) where id > 0 group by ks having ks < 'k102' order by 1;
+select count(*), sum(c), sum(sv), sum(mx) from (select /*+ no_parallel_scan */ ks, count(*) c, sum(v) sv, max(n) mx from t_gby group by ks) t;
+select count(*), sum(c), sum(sv), sum(mx) from (select ks, count(*) c, sum(v) sv, max(n) mx from t_gby force index (i_gby_id) where id > 0 group by ks) t;
+select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)) from (select /*+ no_parallel_scan */ kl, count(*) c, sum(v) sv, min(s) ms from t_gby group by kl) t;
+select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)) from (select kl, count(*) c, sum(v) sv, min(s) ms from t_gby force index (i_gby_id) where id > 0 group by kl) t;
+select count(*), sum(c), sum(sv), sum(mx) from (select /*+ no_parallel_scan */ k1000, kc, count(*) c, sum(v) sv, max(v) mx from t_gby group by k1000, kc) t;
+select count(*), sum(c), sum(sv), sum(mx) from (select k1000, kc, count(*) c, sum(v) sv, max(v) mx from t_gby force index (i_gby_id) where id > 0 group by k1000, kc) t;
+
+evaluate 'Case 4: NULL keys and NULL values';
+select /*+ no_parallel_scan */ kn, count(*), count(v), sum(v), min(n) from t_gby group by kn having kn is null or kn < 3 order by 1;
+select kn, count(*), count(v), sum(v), min(n) from t_gby force index (i_gby_id) where id > 0 group by kn having kn is null or kn < 3 order by 1;
+select count(*), sum(c), sum(cv), sum(sv), sum(mn) from (select /*+ no_parallel_scan */ kn, count(*) c, count(v) cv, sum(v) sv, min(n) mn from t_gby group by kn) t;
+select count(*), sum(c), sum(cv), sum(sv), sum(mn) from (select kn, count(*) c, count(v) cv, sum(v) sv, min(n) mn from t_gby force index (i_gby_id) where id > 0 group by kn) t;
+
+evaluate 'Case 5: keys that grow with the row order, so that every chunk makes new groups';
+select /*+ no_parallel_scan */ kseq, count(*), sum(v), avg(v), max(s) from t_gby group by kseq having kseq < 3 or kseq > 4797 order by 1;
+select kseq, count(*), sum(v), avg(v), max(s) from t_gby force index (i_gby_id) where id > 0 group by kseq having kseq < 3 or kseq > 4797 order by 1;
+select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)) from (select /*+ no_parallel_scan */ kseq, count(*) c, sum(v) sv, max(s) ms from t_gby group by kseq) t;
+select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)) from (select kseq, count(*) c, sum(v) sv, max(s) ms from t_gby force index (i_gby_id) where id > 0 group by kseq) t;
+
+drop table t_gby;
