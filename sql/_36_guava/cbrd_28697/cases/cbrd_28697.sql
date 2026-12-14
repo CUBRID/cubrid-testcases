@@ -15,6 +15,7 @@
  *    Case 5:  ORDERBY_NUM and OFFSET of a streamed derived table keep their rows
  *    Case 6:  a sorted derived table that an outer join reads again returns the same rows each time
  *    Case 7:  a scalar subquery whose CONNECT BY query has ORDER BY returns its single row, or fails when it has more
+ *    Case 8:  a scalar subquery with ORDER BY and LIMIT or ORDERBY_NUM returns its first row
  */
 drop table if exists t_sort, t_wide, t_long, t_outer, t_tree;
 
@@ -69,5 +70,11 @@ select o.id, (select name from t_tree where level = 2 start with mgrid = o.id co
 select o.id, (select c.name from t_tree p, t_tree c where p.mgrid = o.id and c.mgrid = p.id) nm from t_outer o order by o.id;
 select (select name from t_tree where level = 3 start with mgrid is null connect by prior id = mgrid order by id) nm from t_outer o where o.id = 1;
 select (select name from t_tree where level = 2 start with mgrid is null connect by prior id = mgrid order by id) nm from t_outer o where o.id = 1;
+
+evaluate 'Case 8: a scalar subquery with ORDER BY and LIMIT or ORDERBY_NUM returns its first row';
+select o.id, o.k from t_outer o where o.k = (select k from t_sort order by k desc, id limit 1) order by o.id;
+select o.id, o.k from t_outer o where o.k = (select max(k) from t_sort) order by o.id;
+select o.id, (select s.id from t_sort s order by s.k, s.id for orderby_num() = 1) mid from t_outer o order by o.id;
+select o.id, (select min(s.id) from t_sort s where s.k = (select min(k) from t_sort)) mid from t_outer o order by o.id;
 
 drop table t_sort, t_wide, t_long, t_outer, t_tree;
