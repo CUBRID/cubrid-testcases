@@ -102,7 +102,7 @@
 1
 ===================================================
     
-1-1. HASH m1=m2 join counts (hash-join)     
+Case 1: HASH m1=m2 join counts (hash-join)     
 
 ===================================================
 tag    gid    join_rows    
@@ -129,7 +129,7 @@ Query stmt:
 select /*+ USE_HASH */ 'HASH m?=m?', a.gid, count(*) from hj_m? a, hj_m? b where a.gid=b.gid and a.v=b.v group by a.gid
 ===================================================
     
-1-2. HASH m2=m3 join counts (hash-join)     
+Case 2: HASH m2=m3 join counts (hash-join)     
 
 ===================================================
 tag    gid    join_rows    
@@ -156,7 +156,7 @@ Query stmt:
 select /*+ USE_HASH */ 'HASH m?=m?', a.gid, count(*) from hj_m? a, hj_m? b where a.gid=b.gid and a.v=b.v group by a.gid
 ===================================================
     
-1-3. HASH m1=m3 join counts (hash-join)     
+Case 3: HASH m1=m3 join counts (hash-join)     
 
 ===================================================
 tag    gid    join_rows    
@@ -183,7 +183,7 @@ Query stmt:
 select /*+ USE_HASH */ 'HASH m?=m?', a.gid, count(*) from hj_m? a, hj_m? b where a.gid=b.gid and a.v=b.v group by a.gid
 ===================================================
     
-1-4. spot-check gid 30 detail rows (hash-join)     
+Case 4: spot-check gid 30 detail rows (hash-join)     
 
 ===================================================
 gid    a_id    b_id    v    v    
@@ -219,7 +219,7 @@ select /*+ USE_HASH */ a.gid, a.id, b.id, a.v, b.v from hj_m? a, hj_m? b where a
 0
 ===================================================
     
-1-5. HASH+IDX m1=m2 (USE_HASH keeps hash-join with index)     
+Case 5: HASH+IDX m1=m2 (USE_HASH keeps hash-join with index)     
 
 ===================================================
 tag    gid    join_rows    
@@ -266,7 +266,7 @@ select /*+ USE_HASH */ 'HASH+IDX m?=m?', a.gid, count(*) from hj_m? a, hj_m? b w
 1
 ===================================================
     
-2-1. d1=d2: numeric vs numeric(8,-36) -> 0 rows (different magnitude)     
+Case 6: d1=d2: numeric vs numeric(8,-36) -> 0 rows (different magnitude)     
 
 ===================================================
 tag    join_rows    
@@ -286,7 +286,7 @@ Query stmt:
 select /*+ USE_HASH */ 'HASH d?=d?', count(*) from hj_d? a, hj_d? b where a.k=b.k and a.col?=b.col?
 ===================================================
     
-2-2. d1=d3: numeric vs numeric(8,-35) -> 4 rows (equal)     
+Case 7: d1=d3: numeric vs numeric(8,-35) -> 4 rows (equal)     
 
 ===================================================
 tag    join_rows    
@@ -312,7 +312,7 @@ select /*+ USE_HASH */ 'HASH d?=d?', count(*) from hj_d? a, hj_d? b where a.k=b.
 0
 ===================================================
     
-2-3. d1=d2 with index -> 0 rows     
+Case 8: d1=d2 with index -> 0 rows     
 
 ===================================================
 tag    join_rows    
@@ -337,7 +337,7 @@ Query stmt:
 select /*+ USE_HASH */ 'HASH d?=d? index', count(*), a.k from hj_d? a, hj_d? b where a.k=b.k and a.col?=b.col? group by a.k order by ?
 ===================================================
     
-2-4. d1=d3 with index -> 4 rows     
+Case 9: d1=d3 with index -> 4 rows     
 
 ===================================================
 tag    join_rows    
@@ -385,7 +385,7 @@ select /*+ USE_HASH */ 'HASH d?=d? index', count(*), a.k from hj_d? a, hj_d? b w
 1
 ===================================================
     
-3-1. fp positive-scale ps1=ps2 join counts (hash-join)     
+Case 10: fp positive-scale ps1=ps2 join counts (hash-join)     
 
 ===================================================
 tag    gid    join_rows    
@@ -413,7 +413,7 @@ select /*+ USE_HASH */ 'HASH fp(pos) ps?=ps?', a.gid, count(*) from hj_fp_ps? a,
 0
 ===================================================
     
-3-2. fp positive-scale ps1=ps2 with index (hash-join)     
+Case 11: fp positive-scale ps1=ps2 with index (hash-join)     
 
 ===================================================
 tag    gid    join_rows    
@@ -451,7 +451,7 @@ select /*+ USE_HASH */ 'HASH fp(pos) index ps?=ps?', a.gid, count(*) from hj_fp_
 1
 ===================================================
     
-4-1. fixed(38,127) positive-scale ps1=ps2 join counts (hash-join)     
+Case 12: fixed(38,127) positive-scale ps1=ps2 join counts (hash-join)     
 
 ===================================================
 tag    gid    join_rows    
@@ -478,7 +478,7 @@ select /*+ USE_HASH */ 'HASH fixed(pos) ps?=ps?', a.gid, count(*) from hj_fx_ps?
 0
 ===================================================
     
-4-2. fixed(38,127) positive-scale ps1=ps2 with index (hash-join)     
+Case 13: fixed(38,127) positive-scale ps1=ps2 with index (hash-join)     
 
 ===================================================
 tag    gid    join_rows    
@@ -527,7 +527,7 @@ select /*+ USE_HASH */ 'HASH fixed(pos) index ps?=ps?', a.gid, count(*) from hj_
 1
 ===================================================
     
-5-1. mixed fp<->fixed(38,127) join counts (hash-join)     
+Case 14: mixed fp<->fixed(38,127) join counts (hash-join)     
 
 ===================================================
 tag    gid    join_rows    
@@ -556,7 +556,7 @@ select /*+ USE_HASH */ 'HASH mix fp=fixed', a.gid, count(*) from hj_mix_fp a, hj
 0
 ===================================================
     
-5-2. mixed fp<->fixed(38,127) with index (hash-join)     
+Case 15: mixed fp<->fixed(38,127) with index (hash-join)     
 
 ===================================================
 tag    gid    join_rows    
@@ -589,7 +589,7 @@ select /*+ USE_HASH */ 'HASH mix fp=fixed index', a.gid, count(*) from hj_mix_fp
 1
 ===================================================
     
-6-1. numeric=varchar: no hint -> nl-join     
+Case 16: numeric=varchar: no hint -> nl-join     
 
 ===================================================
 count(*)    
@@ -610,7 +610,7 @@ Query stmt:
 select count(*) from bb a, aa b where a.col?= cast(b.col? as double)
 ===================================================
     
-6-2. numeric=varchar: USE_HASH -> hash-join     
+Case 17: numeric=varchar: USE_HASH -> hash-join     
 
 ===================================================
 count(*)    
@@ -636,7 +636,7 @@ select /*+ USE_HASH */ count(*) from bb a, aa b where a.col?= cast(b.col? as dou
 0
 ===================================================
     
-6-3. numeric=varchar: with index -> idx-join     
+Case 18: numeric=varchar: with index -> idx-join     
 
 ===================================================
 count(*)    
@@ -656,7 +656,7 @@ Query stmt:
 select count(*) from bb a, aa b where a.col?= cast(b.col? as double)
 ===================================================
     
-6-4. numeric=varchar: USE_HASH with index -> hash-join     
+Case 19: numeric=varchar: USE_HASH with index -> hash-join     
 
 ===================================================
 count(*)    

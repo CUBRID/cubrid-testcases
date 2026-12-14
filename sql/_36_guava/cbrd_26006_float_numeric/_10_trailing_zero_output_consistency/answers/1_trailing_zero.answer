@@ -1,6 +1,6 @@
 ===================================================
     
-1. Trailing zero: UNIQUE constraint behavior (numeric equality)     
+Case 1: Trailing zero: UNIQUE constraint behavior (numeric equality)     
 
 ===================================================
 0
@@ -10,7 +10,7 @@
 1
 ===================================================
     
-1-1. Expect: UNIQUE constraint violation (same numeric value)     
+Case 2: Expect: UNIQUE constraint violation (same numeric value)     
 
 ===================================================
 Error:-670
@@ -18,7 +18,7 @@ Error:-670
 Error:-670
 ===================================================
     
-2. Trailing zero: base-table form (per insert order) vs covering-index normalization     
+Case 3: Trailing zero: base-table form (per insert order) vs covering-index normalization     
 
 ===================================================
 0
@@ -34,7 +34,7 @@ Error:-670
 1
 ===================================================
     
-2-1. Case A base-table access: stored form in insert order (1, 1.0, 1.000)     
+Case 4: Case A base-table access: stored form in insert order (1, 1.0, 1.000)     
 
 ===================================================
 id    col1    
@@ -54,7 +54,7 @@ Query stmt:
 select /*+ NO_COVERING_IDX */ t?.id, t?.col? from t? t? where (t?.col?> ?:? ) order by ?
 ===================================================
     
-2-2. Case A covering index scan on col1: normalized (1, 1, 1)     
+Case 5: Case A covering index scan on col1: normalized (1, 1, 1)     
 
 ===================================================
 col1    
@@ -81,7 +81,7 @@ select t?.col? from t? t? where (t?.col?> ?:? ) order by ?
 1
 ===================================================
     
-2-3. Case B base-table access: stored form in insert order (1.0, 1, 1.000)     
+Case 6: Case B base-table access: stored form in insert order (1.0, 1, 1.000)     
 
 ===================================================
 id    col1    
@@ -91,7 +91,7 @@ id    col1
 
 ===================================================
     
-2-4. Case B covering index scan: normalized (1, 1, 1) regardless of insert order     
+Case 7: Case B covering index scan: normalized (1, 1, 1) regardless of insert order     
 
 ===================================================
 col1    
@@ -109,7 +109,7 @@ col1
 1
 ===================================================
     
-2-5. Case C base-table access: stored form in insert order (1.000, 1.0, 1)     
+Case 8: Case C base-table access: stored form in insert order (1.000, 1.0, 1)     
 
 ===================================================
 id    col1    
@@ -119,7 +119,7 @@ id    col1
 
 ===================================================
     
-2-6. Case C covering index scan: normalized (1, 1, 1) regardless of insert order     
+Case 9: Case C covering index scan: normalized (1, 1, 1) regardless of insert order     
 
 ===================================================
 col1    
@@ -131,11 +131,11 @@ col1
 0
 ===================================================
     
-3. Trailing zero: misc TO_CHAR behavior     
+Case 10: Trailing zero: misc TO_CHAR behavior     
 
 ===================================================
     
-3-1. TO_CHAR(number) with no format removes trailing zeros, so 1.0 and 1.00 both print 1 and compare equal     
+Case 11: TO_CHAR(number) with no format removes trailing zeros, so 1.0 and 1.00 both print 1 and compare equal     
 
 ===================================================
 a    b    c    
@@ -143,7 +143,7 @@ a    b    c
 
 ===================================================
     
-3-2. TO_CHAR with no format removes trailing zeros, so the two text concatenations are identical     
+Case 12: TO_CHAR with no format removes trailing zeros, so the two text concatenations are identical     
 
 ===================================================
 a    b    c    
@@ -151,7 +151,7 @@ a    b    c
 
 ===================================================
     
-3-3. 1 row     
+Case 13: 1 row     
 
 ===================================================
 1    
@@ -159,7 +159,7 @@ a    b    c
 
 ===================================================
     
-3-4. 0 row     
+Case 14: 0 row     
 
 ===================================================
 1    
@@ -168,7 +168,7 @@ a    b    c
 0
 ===================================================
     
-4. Fixed NUMERIC(p,s): fixed scale always prints the declared decimals     
+Case 15: Fixed NUMERIC(p,s): fixed scale always prints the declared decimals     
 
 ===================================================
 0
@@ -184,7 +184,7 @@ a    b    c
 1
 ===================================================
     
-4-1. Base table access: fixed scale (1.000, 1.000, 1.500)     
+Case 16: Base table access: fixed scale (1.000, 1.000, 1.500)     
 
 ===================================================
 col1    
@@ -194,7 +194,7 @@ col1
 
 ===================================================
     
-4-2. Covering index scan: still fixed scale (fixed NUMERIC is not normalized)     
+Case 17: Covering index scan: still fixed scale (fixed NUMERIC is not normalized)     
 
 ===================================================
 col1    
@@ -215,11 +215,11 @@ select t?.col? from t? t? where (t?.col?> ?:? ) order by ?
 0
 ===================================================
     
-5. Trailing zero: UNION / DISTINCT / COUNT(DISTINCT) treat equal values as one     
+Case 18: Trailing zero: UNION / DISTINCT / COUNT(DISTINCT) treat equal values as one     
 
 ===================================================
     
-5-1. UNION collapses trailing-zero variants to one row     
+Case 19: UNION collapses trailing-zero variants to one row     
 
 ===================================================
 v    
@@ -227,7 +227,7 @@ v
 
 ===================================================
     
-5-2. UNION ALL keeps all rows and preserves each form (ordered by ord)     
+Case 20: UNION ALL keeps all rows and preserves each form (ordered by ord)     
 
 ===================================================
 v    
@@ -247,7 +247,7 @@ v
 1
 ===================================================
     
-5-3. DISTINCT collapses to one value     
+Case 21: DISTINCT collapses to one value     
 
 ===================================================
 col1    
@@ -255,7 +255,7 @@ col1
 
 ===================================================
     
-5-4. COUNT(DISTINCT) = 1, COUNT(*) = 3     
+Case 22: COUNT(DISTINCT) = 1, COUNT(*) = 3     
 
 ===================================================
 distinct_cnt    total_cnt    
@@ -263,7 +263,7 @@ distinct_cnt    total_cnt
 
 ===================================================
     
-5-5. UNION negative control: equal scales merge but a different value survives     
+Case 23: UNION negative control: equal scales merge but a different value survives     
 
 ===================================================
 v    
@@ -274,7 +274,7 @@ v
 0
 ===================================================
     
-6. Trailing zero: GROUP BY key and aggregate output form     
+Case 24: Trailing zero: GROUP BY key and aggregate output form     
 
 ===================================================
 0
@@ -288,7 +288,7 @@ v
 1
 ===================================================
     
-6-1. GROUP BY: one group, verify key + aggregates     
+Case 25: GROUP BY: one group, verify key + aggregates     
 
 ===================================================
 key_is_1    cnt    mn_is_1    mx_is_1    sm    
@@ -316,7 +316,7 @@ key_is_1    cnt    mn_is_1    mx_is_1    sm
 1
 ===================================================
     
-6-2. GROUP BY multiple values: equal scales merge, different value and sign stay separate     
+Case 26: GROUP BY multiple values: equal scales merge, different value and sign stay separate     
 
 ===================================================
 col1    cnt    
@@ -326,7 +326,7 @@ col1    cnt
 
 ===================================================
     
-6-3. DISTINCT and HAVING over the value-merged groups     
+Case 27: DISTINCT and HAVING over the value-merged groups     
 
 ===================================================
 col1    
