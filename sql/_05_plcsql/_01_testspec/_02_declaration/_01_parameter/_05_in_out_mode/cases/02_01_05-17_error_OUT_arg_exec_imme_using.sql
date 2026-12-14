@@ -18,6 +18,8 @@
  *    Case 7:  a constant at an OUT parameter in EXECUTE IMMEDIATE keeps the CBRD-25140 error
  *    Case 8:  the same CALL text by EXECUTE IMMEDIATE and then by a static call - the first is
  *             refused and the second returns 7
+ *    Case 9:  the same CALL text by a static call and then by EXECUTE IMMEDIATE - the first returns 7
+ *             and the second is refused
  */
 
 drop table if exists t28189_log;
@@ -206,6 +208,20 @@ end;
 call t28189_p8 ();
 select tag, v from t28189_log order by seq;
 
+evaluate 'Case 9: the same CALL text by a static call and then by EXECUTE IMMEDIATE - the first returns 7 and the second is refused';
+delete from t28189_log;
+-- The reverse order of Case 8: the static call leaves a statement of the shared text that the dynamic SQL must not reuse.
+create or replace procedure t28189_p9 as
+    l_r int;
+begin
+    l_r := t28189_f8 (2);
+    insert into t28189_log (tag, v) values ('first', l_r);
+    l_r := t28189_f8 (1);
+    insert into t28189_log (tag, v) values ('second', l_r);
+end;
+call t28189_p9 ();
+select tag, v from t28189_log order by seq;
+
 drop procedure t28189_p1;
 drop procedure t28189_p2;
 drop procedure t28189_p3;
@@ -214,6 +230,7 @@ drop procedure t28189_p5;
 drop procedure t28189_p6;
 drop procedure t28189_p7;
 drop procedure t28189_p8;
+drop procedure t28189_p9;
 drop function t28189_f8;
 drop procedure t28189_out;
 drop procedure t28189_inout;
