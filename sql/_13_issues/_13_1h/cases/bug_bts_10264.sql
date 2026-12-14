@@ -57,7 +57,7 @@ ALTER TABLE s1 COALESCE PARTITION 2;
 
 ALTER VIEW v1 as select * from s1 partition (p0);
 
-insert into v1 values (1,1);
+insert into v1 values (3,3);
 
 ALTER VIEW v1 as select * from s1 partition (p1);
 
@@ -69,7 +69,7 @@ ALTER VIEW v1 as select * from s1 partition (p5);
 
 select * from v1;
 
-insert into s1 values (1,1);
+insert into s1 values (3,3);
 
 select * from v1 order by 1;
 
