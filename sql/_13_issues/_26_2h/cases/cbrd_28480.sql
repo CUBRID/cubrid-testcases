@@ -49,6 +49,7 @@ select id, v from s28480_a order by id;
 evaluate 'Case 2: ALTER TABLE ... RENAME TO the name of a synonym fails with -1348';
 alter table t28480 rename to s28480_a;
 select class_name from db_class where class_name in ('t28480', 's28480_a') order by 1;
+select synonym_name, target_name from db_synonym where synonym_name = 's28480_a';
 select id, v from t28480 order by id;
 
 evaluate 'Case 3: RENAME VIEW to the name of a synonym fails with -1348';
@@ -56,6 +57,7 @@ create view v28480 as select id, v from t28480;
 create synonym s28480_v for t28480_target;
 rename view v28480 to s28480_v;
 select class_name, class_type from db_class where class_name in ('v28480', 's28480_v') order by 1;
+select synonym_name, target_name from db_synonym where synonym_name = 's28480_v';
 
 evaluate 'Case 4: a multi-pair RENAME whose second pair names a synonym fails and renames neither pair';
 create table t28480_m1 (a int);
@@ -63,6 +65,7 @@ create table t28480_m2 (a int);
 create synonym s28480_m for t28480_target;
 rename table t28480_m1 to t28480_m1x, t28480_m2 to s28480_m;
 select class_name from db_class where class_name in ('t28480_m1', 't28480_m1x', 't28480_m2', 's28480_m') order by 1;
+select synonym_name, target_name from db_synonym where synonym_name = 's28480_m';
 
 evaluate 'Case 5: a partitioned table whose new partition class name is a synonym fails and keeps its partitions';
 create table pt28480 (id int) partition by range (id) (partition p0 values less than (10), partition p1 values less than maxvalue);
@@ -70,6 +73,7 @@ insert into pt28480 values (1), (20);
 create synonym pn28480__p__p1 for t28480_target;
 rename table pt28480 to pn28480;
 select class_name from db_class where class_name like 'pt28480%' or class_name like 'pn28480%' order by 1;
+select synonym_name, target_name from db_synonym where synonym_name = 'pn28480__p__p1';
 select class_name, partition_name from db_partition where class_name in ('pt28480', 'pn28480') order by 1, 2;
 select id from pt28480 order by id;
 
@@ -110,6 +114,7 @@ commit;
 rename table t28480_a1 to t28480_a2;
 rename table t28480_a2 to t28480_a1, t28480_b1 to s28480_b2;
 select class_name from db_class where class_name in ('t28480_a1', 't28480_a2', 't28480_b1', 's28480_b2') order by 1;
+select synonym_name, target_name from db_synonym where synonym_name = 's28480_b2';
 rollback;
 select class_name from db_class where class_name in ('t28480_a1', 't28480_a2', 't28480_b1', 's28480_b2') order by 1;
 
