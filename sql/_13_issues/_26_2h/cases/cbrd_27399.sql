@@ -1,23 +1,20 @@
 /**
  *  This test case verifies CBRD-27399: executing a stored procedure with a recursive WITH raised a semantic error
  *
- *  The anchor of a recursive CTE can be a derived table with ORDER BY, such as
- *  WITH RECURSIVE R(n) AS (SELECT c FROM (SELECT 1 AS c FROM DUAL ORDER BY 1) UNION ALL SELECT n + 1 FROM R WHERE n < 3).
- *  PL/CSQL compiled the static SQL of such a procedure into a rewritten query that was printed from the parse tree.
- *  The derived table was merged into the anchor, and pt_print_cte () printed the anchor without parentheses,
- *  so the text held ORDER BY in front of UNION ALL. This text was stored in the compiled class and parsed again at
- *  CALL, which failed with Incorrect usage of UNION and ORDER BY.
- *
- *  The fix (CBRD-27584, CUBRID/cubrid#8123) builds the rewritten query by editing the original text of the static SQL,
- *  so the printed parse tree is not used on this path. The pull request of CBRD-27399 itself was closed without a merge.
+ *  PL/CSQL stored a static SQL as a rewritten query printed from the parse tree. When the anchor of a recursive CTE
+ *  was a derived table with ORDER BY, the derived table was merged into the anchor and pt_print_cte () printed it
+ *  without parentheses, so CALL parsed ORDER BY in front of UNION ALL and failed with Incorrect usage of UNION and ORDER BY.
+ *  The fix of CBRD-27584 (CUBRID/cubrid#8123) builds the rewritten query by editing the original text instead.
+ *  The pull request of CBRD-27399 itself was closed without a merge.
+ *  Case 1 to Case 4 and Case 6 also run their query outside of the routine, where it returns the same rows with and without the fix.
  *
  *  Coverage:
- *    Case 1:  the reported procedure with a cursor over the recursive CTE prints all rows, as the query outside of it
- *    Case 2:  the same query with SELECT INTO in a function returns all rows, as the query outside of it
+ *    Case 1:  the reported procedure, a cursor over the recursive CTE, prints all rows
+ *    Case 2:  the same query with SELECT INTO in a function returns all rows
  *    Case 3:  an anchor with its own ORDER BY and LIMIT in parentheses, without a derived table
  *    Case 4:  PL variables in the anchor derived table and in the recursive part, including zero iterations
- *    Case 5:  INSERT, DELETE and UPDATE in procedures with the recursive CTE in the INSERT query, a subquery of DELETE and a subquery of UPDATE
- *    Case 6:  an anchor derived table over three rows of a table, in a CTE with two columns, as the query outside of the function
+ *    Case 5:  the recursive CTE in INSERT, in a DELETE subquery and in an UPDATE subquery of procedures, with the table read after each
+ *    Case 6:  an anchor derived table over three rows of a table, in a CTE with two columns
  */
 drop table if exists t_rec_dml, t_rec_src;
 create table t_rec_dml (n int);
@@ -91,7 +88,6 @@ begin
   return v_s;
 end;
 
--- each case runs its query once more outside of the routine: the two results match, and only the routine fails without the fix
 evaluate 'Case 1: the reported procedure prints all rows of the recursive CTE, as the query outside of it; result = n = 1, n = 2, n = 3 and 1, 2, 3';
 --+ server-message on
 call p_rec_min();
@@ -112,10 +108,10 @@ with recursive R(n) as (select c from (select 1 as c from dual order by 1) union
 with recursive R(n) as (select c from (select 2 as c from dual order by 1) union all select n + 1 from R where n < 5) select group_concat(n order by n) from R;
 with recursive R(n) as (select c from (select 4 as c from dual order by 1) union all select n + 1 from R where n < 1) select group_concat(n order by n) from R;
 
+-- Case 5 has no twin outside of a procedure, because its DML changes t_rec_dml: the SELECT after each CALL shows the effect, and the DELETE and the UPDATE work on the rows that the INSERT made
 evaluate 'Case 5: INSERT, DELETE and UPDATE with the recursive CTE in procedures; result = 1, 2, 3 then 1 then 18';
 call p_rec_ins();
 select n from t_rec_dml order by n;
--- the DELETE and the UPDATE of Case 5 work on the rows that its INSERT made
 call p_rec_del();
 select n from t_rec_dml order by n;
 call p_rec_upd();
