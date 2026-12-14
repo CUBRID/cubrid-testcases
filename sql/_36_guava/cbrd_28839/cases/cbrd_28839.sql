@@ -9,8 +9,11 @@
  *  it runs for the row of t28839_a with id 1. That row has the smallest v. A statement that sorts by v desc
  *  and keeps the first rows returns its rows when the subquery runs for those rows only, and fails when the
  *  subquery runs for every row. Without the change, every statement of Cases 1, 3 to 10, 14 and 15 and the
- *  first and the third execution of Case 11 fail with that error. The sort key v has no index, so no case
- *  reads the rows in the sort order and stops early.
+ *  first and the third execution of Case 11 fail with that error. The sort key v has no index until Case 16,
+ *  so no case before it reads the rows in the sort order and stops early. In Case 15 the block that
+ *  evaluates the subquery after the sort is not the GROUP BY block but the outer block of the derived table
+ *  the statement is rewritten to. Case 16 returns the same rows without the change. It guards the block
+ *  whose sort is skipped, which hands the rows its scan wrote to the evaluation after the sort as they are.
  *
  *  Coverage:
  *    Case 1:  ORDER BY ... LIMIT returns its rows, the failing row is outside the limit
@@ -21,14 +24,17 @@
  *    Case 6:  FOR ORDERBY_NUM() with a range
  *    Case 7:  several items with a subquery, an item evaluated at the row between them, columns of each type
  *    Case 8:  a join, the subqueries read columns of both tables, with a nested loop, a hash and a merge join
- *    Case 9:  an outer join, the subquery reads a column of the null supplied side
+ *    Case 9:  an outer join, the subqueries read columns of the null supplied side, in matched and in
+ *             unmatched rows
  *    Case 10: the block as a derived table, as a correlated subquery, and as the source of INSERT ... SELECT
  *    Case 11: a prepared statement run with different values
  *    Case 12: LIMIT 0 and a block with no row
  *    Case 13: blocks that keep the subquery at the row still fail - no limit, the subquery as the sort key,
  *             DISTINCT, and an item with RANDOM() or with the row number of the block
  *    Case 14: a predicate subquery and a nested subquery in the item
- *    Case 15: a GROUP BY block, whose ORDER BY and limit are applied to the grouped rows
+ *    Case 15: GROUP BY with ORDER BY and a limit, the subquery runs for the groups the limit leaves
+ *    Case 16: an index gives the sort order and the ORDER BY is skipped, the failing row is not reached or
+ *             is before the offset
  */
 
 drop table if exists t28839_a, t28839_b, t28839_r;
@@ -52,7 +58,7 @@ update t28839_b set a_id = 1000 + id where id > 100 and a_id = 1;
 insert into t28839_b values (1001, 1, -1, 'dup');
 update statistics on t28839_a, t28839_b with fullscan;
 
--- Case 1: ORDER BY ... LIMIT returns its rows, the failing row is outside the limit
+evaluate 'Case 1: ORDER BY ... LIMIT returns its rows, the failing row is outside the limit';
 select a.id, a.v, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a order by a.v desc, a.id limit 5;
 
@@ -60,68 +66,72 @@ select a.id, (select count(*) from t28839_b b where b.a_id = a.id) as cnt,
        (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a order by a.v desc, a.id limit 39;
 
--- Case 2: the failing row is inside the limit, and the statement still fails
+evaluate 'Case 2: the failing row is inside the limit, and the statement still fails; result = error -459 for both statements';
 select a.id, a.v, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a order by a.v, a.id limit 5;
 
 select a.id, a.v, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a order by a.v desc, a.id limit 40;
 
--- Case 3: LIMIT with an offset, the failing row is before the offset
+evaluate 'Case 3: LIMIT with an offset, the failing row is before the offset';
 select a.id, a.v, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a order by a.v, a.id limit 1, 4;
 
 select a.id, a.v, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a order by a.v desc, a.id limit 36, 3;
 
--- Case 4: the same block written as a CTE and as a derived table with the ORDER BY outside
+evaluate 'Case 4: the same block written as a CTE and as a derived table with the ORDER BY outside';
 with c as (select a.id, a.v, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w from t28839_a a)
 select * from c order by v desc, id limit 4;
 
 select * from (select a.id, a.v, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w from t28839_a a) t
 order by t.v desc, t.id limit 2, 4;
 
--- Case 5: the sort key is not in the SELECT list
+evaluate 'Case 5: the sort key is not in the SELECT list';
 select a.id, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a order by a.v desc, a.s limit 5;
 
 select (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a order by a.v * 2 desc, a.id limit 5;
 
--- Case 6: FOR ORDERBY_NUM() with a range
+evaluate 'Case 6: FOR ORDERBY_NUM() with a range';
 select a.id, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a order by a.v desc, a.id for orderby_num() between 3 and 6;
 
 select a.id, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a order by a.v desc, a.id for orderby_num() = 2;
 
--- Case 7: several items with a subquery, an item evaluated at the row between them, columns of each type
+evaluate 'Case 7: several items with a subquery, an item evaluated at the row between them, columns of each type';
 select (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w, a.s,
        (select max(b.x) || a.s from t28839_b b where b.a_id = a.id) as xs, a.d, a.id + a.g as e,
        (select sum(b.w) + a.n from t28839_b b where b.a_id = a.id) as sn, a.nn,
        (select min(b.id) from t28839_b b where b.a_id = a.id and b.w > a.nn) as mi, a.id
 from t28839_a a order by a.v desc, a.id limit 6;
 
--- Case 8: a join, the subqueries read columns of both tables, with a nested loop, a hash and a merge join
+-- the join hints fix the join method, which each plan below shows: the items are evaluated after the sort over each of them
+evaluate 'Case 8: a join, the subqueries read columns of both tables, with a nested loop, a hash and a merge join';
+--@queryplan
 select /*+ use_nl ordered */ a.id, c.id, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w,
        (select count(*) from t28839_b b where b.a_id = a.id and b.w >= c.w) as cnt
 from t28839_a a, t28839_b c where c.a_id = a.id order by a.v desc, a.id, c.id limit 7;
 
+--@queryplan
 select /*+ use_hash */ a.id, c.id, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w,
        (select count(*) from t28839_b b where b.a_id = a.id and b.w >= c.w) as cnt
 from t28839_a a, t28839_b c where c.a_id = a.id order by a.v desc, a.id, c.id limit 7;
 
+--@queryplan
 select /*+ use_merge */ a.id, c.id, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w,
        (select count(*) from t28839_b b where b.a_id = a.id and b.w >= c.w) as cnt
 from t28839_a a, t28839_b c where c.a_id = a.id order by a.v desc, a.id, c.id limit 7;
 
--- Case 9: an outer join, the subquery reads a column of the null supplied side
+evaluate 'Case 9: an outer join, the subqueries read columns of the null supplied side, in matched and in unmatched rows';
 select a.id, c.id, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w,
        (select count(*) from t28839_b b where b.a_id = a.id and b.w >= nvl(c.w, 0)) as cnt,
        (select max(b.x) from t28839_b b where b.id = c.id) as x
-from t28839_a a left outer join t28839_b c on c.a_id = a.id and c.w between 20 and 30 order by a.v desc, a.id, c.id limit 8;
+from t28839_a a left outer join t28839_b c on c.a_id = a.id and c.id > 100 and c.w <= 30 order by a.v desc, a.id, c.id limit 8;
 
--- Case 10: the block as a derived table, as a correlated subquery, and as the source of INSERT ... SELECT
+evaluate 'Case 10: the block as a derived table, as a correlated subquery, and as the source of INSERT ... SELECT';
 select t.id, t.w + 1 from (select a.id, a.v, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
   from t28839_a a order by a.v desc, a.id limit 6) t where t.w > 100 order by 1;
 
@@ -134,14 +144,14 @@ insert into t28839_r select a.id, a.v, (select b.w from t28839_b b where b.a_id 
   from t28839_a a order by a.v desc, a.id limit 2, 5;
 select * from t28839_r order by v desc, id;
 
--- Case 11: a prepared statement run with different values
+evaluate 'Case 11: a prepared statement run with different values';
 prepare st from 'select a.id, (select b.w + ? from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w from t28839_a a where a.g <> ? order by a.v desc, a.id limit ?, ?';
 execute st using 1, 0, 0, 3;
 execute st using 1000, 1, 2, 2;
 execute st using 1, 0, 0, 3;
 deallocate prepare st;
 
--- Case 12: LIMIT 0 and a block with no row
+evaluate 'Case 12: LIMIT 0 and a block with no row';
 select a.id, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a order by a.v desc, a.id limit 0;
 
@@ -151,7 +161,8 @@ from t28839_a a where a.id < 0 order by a.v desc, a.id limit 3;
 select count(*), max(t.w) from (select a.id, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
   from t28839_a a where a.id < 0 order by a.v desc, a.id limit 3) t;
 
--- Case 13: blocks that keep the subquery at the row still fail
+-- no limit, the subquery as the sort key, DISTINCT, an item with RANDOM(), an item with the row number of the block
+evaluate 'Case 13: blocks that keep the subquery at the row still fail; result = error -459 for each of the five statements';
 select a.id, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a order by a.v desc, a.id;
 
@@ -167,7 +178,7 @@ from t28839_a a order by a.v desc, a.id limit 5;
 select a.id, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) + rownum * 0 as w
 from t28839_a a order by a.v desc, a.id limit 5;
 
--- Case 14: a predicate subquery and a nested subquery in the item
+evaluate 'Case 14: a predicate subquery and a nested subquery in the item';
 select a.id,
        case when a.g in (select mod(b.w, 4) from t28839_b b where b.a_id = a.id) then 'in' else 'out' end as f1,
        case when exists (select 1 from t28839_b b where b.a_id = a.id and b.id > 100) then 'y' else 'n' end as f2,
@@ -175,8 +186,26 @@ select a.id,
         union all select b.w from t28839_b b where b.a_id = a.id and b.id = 1001) as w
 from t28839_a a order by a.v desc, a.id limit 6;
 
--- Case 15: a GROUP BY block, the subquery reads the grouping column and fails for the group with g 0
+-- the GROUP BY block itself keeps its output at the row. The statement is rewritten to a derived table that holds the
+-- GROUP BY and an outer block with the subquery, the ORDER BY and the limit, and the outer block is the one that
+-- evaluates the subquery after the sort. The subquery fails for the group with g 0, which the limit drops
+evaluate 'Case 15: GROUP BY with ORDER BY and a limit, the subquery runs for the groups the limit leaves';
 select a.g, max(a.v), (select b.w from t28839_b b where b.a_id = a.g + 1 and b.id not between 101 and 1000) as w
 from t28839_a a group by a.g order by a.g desc limit 2;
+
+-- the index gives the rows in the order of the ORDER BY, so the block skips its sort and its scan stops at the limit.
+-- It is created here so that it changes the plan of no case above. The first statement reads the rows from the
+-- largest v and never reaches the failing row. The second reads the failing row first and drops it by the offset.
+-- Neither statement fails without the change, as a block that skips its sort did not build the rows it drops
+create index i28839_a_v on t28839_a (v, id, g);
+update statistics on t28839_a with fullscan;
+evaluate 'Case 16: an index gives the sort order and the ORDER BY is skipped, the failing row is not reached or is before the offset';
+--@queryplan
+select a.id, a.v, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
+from t28839_a a where a.v > 0 order by a.v desc, a.id desc limit 5;
+
+--@queryplan
+select a.id, a.v, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
+from t28839_a a where a.v > 0 order by a.v, a.id limit 1, 4;
 
 drop table if exists t28839_a, t28839_b, t28839_r;
