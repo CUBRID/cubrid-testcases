@@ -12,7 +12,7 @@
  *  t1 has one row whose k is a, so every branch that compares k with q is false and the result comes from ELSE.
  *
  *  Coverage:
- *    Case 1:  the reported simple CASE - NUMERIC result, constant-false WHEN, then THEN NULL - returns 2
+ *    Case 1:  the reported simple CASE - NUMERIC result, constant-false WHEN, then THEN NULL
  *    Case 2:  searched CASE, simple CASE and DECODE with NUMERIC and SMALLINT, INTEGER, BIGINT branches
  *    Case 3:  VARCHAR result from CHAR, VARCHAR, BIT and ENUM with JSON branches, with no Data overflow
  *    Case 4:  THEN NULL before the constant-false branch, two constant-false branches, ELSE NULL, a column ELSE
