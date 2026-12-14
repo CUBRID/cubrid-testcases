@@ -8,6 +8,11 @@
  *    Case 2:  format mismatch / overflow (error)
  *    Case 3:  class-based tests
  *    Case 4:  Default format NUMERIC(38,0): fractional string is a format mismatch
+ *
+ *  A format of more than 40 digit positions multiplies the result by 10^(positions - 40) (CBRD-28890).
+ *  The two conversions of Case 1 with a format of 254 digit positions keep that output until the issue is fixed.
+ *
+ *  Case 1: known wrong result, CBRD-28890 (open)
  */
 
 -- Verify scale/format parsing boundary and overflow behavior.
