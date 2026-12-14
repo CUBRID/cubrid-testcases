@@ -1,0 +1,316 @@
+===================================================
+0
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+6000
+===================================================
+0
+===================================================
+0
+===================================================
+6000
+===================================================
+0
+===================================================
+0
+===================================================
+6000
+===================================================
+0
+===================================================
+0
+===================================================
+50
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: one range, ORDER BY v DESC on an ascending index - sort, not MRO; result = 5957, 5907, 5857     
+
+===================================================
+g    v    
+7     5957     
+7     5907     
+7     5857     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_asc node[?]
+                 index: i_asc_g_v term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_DESC_IDX */ t_asc.g, t_asc.v from t_asc t_asc where t_asc.g= ?:?  order by ? desc  for orderby_num()<= ?:? 
+===================================================
+g    v    
+7     5957     
+7     5907     
+7     5857     
+
+===================================================
+    
+Case 2: several ranges from an IN list - sort, not MRO     
+
+===================================================
+g    v    
+9     5959     
+8     5958     
+7     5957     
+9     5909     
+8     5908     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_asc node[?]
+                 index: i_asc_g_v term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_DESC_IDX */ t_asc.g, t_asc.v from t_asc t_asc where ((t_asc.g= ?:? ) or (t_asc.g= ?:? ) or (t_asc.g= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+g    v    
+9     5959     
+8     5958     
+7     5957     
+9     5909     
+8     5908     
+
+===================================================
+    
+Case 3: a descending index column with ORDER BY v ASC also needs a reversed scan - sort, not MRO     
+
+===================================================
+g    v    
+7     7     
+8     8     
+7     57     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_desc node[?]
+                 index: i_desc_g_v term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_DESC_IDX */ t_desc.g, t_desc.v from t_desc t_desc where ((t_desc.g= ?:? ) or (t_desc.g= ?:? )) order by ? for orderby_num()<= ?:? 
+===================================================
+g    v    
+7     7     
+8     8     
+7     57     
+
+===================================================
+    
+Case 4: two ORDER BY columns - sort, not MRO     
+
+===================================================
+g    v    w    
+4     59     5954     
+3     59     5953     
+4     59     5904     
+3     59     5903     
+4     58     5854     
+3     58     5853     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_multi node[?]
+                 index: i_multi_g_v_w term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? desc, ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_DESC_IDX */ t_multi.g, t_multi.v, t_multi.w from t_multi t_multi where ((t_multi.g= ?:? ) or (t_multi.g= ?:? )) order by ? desc , ? desc  for orderby_num()<= ?:? 
+===================================================
+g    v    w    
+4     59     5954     
+3     59     5953     
+4     59     5904     
+3     59     5903     
+4     58     5854     
+3     58     5853     
+
+===================================================
+    
+Case 5: FOR ORDERBY_NUM instead of LIMIT - sort, not MRO     
+
+===================================================
+g    v    
+8     5958     
+7     5957     
+8     5908     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_asc node[?]
+                 index: i_asc_g_v term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_DESC_IDX */ t_asc.g, t_asc.v from t_asc t_asc where ((t_asc.g= ?:? ) or (t_asc.g= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+g    v    
+8     5958     
+7     5957     
+8     5908     
+
+===================================================
+    
+Case 6: a join and a key filter on the sort column - sort, not MRO     
+
+===================================================
+g    v    name    
+8     5958     n8     
+7     5957     n7     
+8     5908     n8     
+
+Query plan:
+temp(order by)
+    subplan: idx-join (inner join)
+                 outer: sscan
+                            class: j node[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: t node[?]
+                            index: i_asc_g_v term[?] (covers)
+                            filtr: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_DESC_IDX */ t.g, t.v, j.[name] from t_asc t, t_grp j where t.g=j.g and ((t.g= ?:? ) or (t.g= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+g    v    name    
+8     5958     n8     
+7     5957     n7     
+8     5908     n8     
+
+===================================================
+g    v    
+8     4958     
+7     4957     
+8     4908     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_asc node[?]
+                 index: i_asc_g_v term[?] AND term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_DESC_IDX */ t_asc.g, t_asc.v from t_asc t_asc where ((t_asc.g= ?:? ) or (t_asc.g= ?:? )) and (t_asc.v< ?:? ) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+g    v    
+8     4958     
+7     4957     
+8     4908     
+
+===================================================
+    
+Case 7: no reversed scan needed, or no NO_DESC_IDX - MRO stays     
+
+===================================================
+g    v    
+8     5958     
+7     5957     
+8     5908     
+
+Query plan:
+iscan
+    class: t_desc node[?]
+    index: i_desc_g_v term[?] (covers) (multi_range_opt)
+    sort:  ? asc, ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_DESC_IDX */ t_desc.g, t_desc.v from t_desc t_desc where ((t_desc.g= ?:? ) or (t_desc.g= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+g    v    
+8     5958     
+7     5957     
+8     5908     
+
+===================================================
+g    v    
+7     7     
+8     8     
+7     57     
+
+Query plan:
+iscan
+    class: t_asc node[?]
+    index: i_asc_g_v term[?] (covers) (multi_range_opt)
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_DESC_IDX */ t_asc.g, t_asc.v from t_asc t_asc where ((t_asc.g= ?:? ) or (t_asc.g= ?:? )) order by ? for orderby_num()<= ?:? 
+===================================================
+g    v    
+7     7     
+8     8     
+7     57     
+
+===================================================
+g    v    
+8     5958     
+7     5957     
+8     5908     
+
+Query plan:
+iscan
+    class: t_asc node[?]
+    index: i_asc_g_v term[?] (covers) (multi_range_opt) (desc_index)
+    sort:  ? desc, ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_DESC_IDX */ t_asc.g, t_asc.v from t_asc t_asc where ((t_asc.g= ?:? ) or (t_asc.g= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+g    v    
+8     5958     
+7     5957     
+8     5908     
+
+===================================================
+g    v    
+8     5958     
+7     5957     
+8     5908     
+
+Query plan:
+iscan
+    class: t_asc node[?]
+    index: i_asc_g_v term[?] (covers) (multi_range_opt) (desc_index)
+    sort:  ? desc, ? desc
+    cost:  ? card ?
+Query stmt:
+select t_asc.g, t_asc.v from t_asc t_asc where ((t_asc.g= ?:? ) or (t_asc.g= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+g    v    
+8     5958     
+7     5957     
+8     5908     
+
+===================================================
+0

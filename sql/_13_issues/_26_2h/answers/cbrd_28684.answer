@@ -1,0 +1,204 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+0
+===================================================
+0
+===================================================
+serial_next_value(s_alpha, 1)    serial_next_value(s_beta, 1)    
+1     1     
+
+===================================================
+serial_next_value(s_alpha, 1)    serial_next_value(s_beta, 1)    
+2     2     
+
+===================================================
+name    current_val    
+s_alpha     2     
+s_beta     2     
+
+===================================================
+    
+Case 1: NL join with _db_serial outer; result = current_val max is min + 1     
+
+===================================================
+min(x.cv)    max(x.cv)    sum(x.alpha_v+x.beta_v)    
+2     3     14     
+
+Query plan:
+nl-join (cross join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: o node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ min(x.current_val), max(x.current_val), sum((serial_next_value(s_alpha, ?))+(serial_next_value(s_beta, ?))) from [_db_serial] x, t_one o where ((x.[name]= ?:?  or x.[name]= ?:? ))
+===================================================
+name    current_val    
+s_alpha     4     
+s_beta     4     
+
+===================================================
+    
+Case 2: single-table scan of _db_serial; result = current_val max is min + 1     
+
+===================================================
+min(x.cv)    max(x.cv)    sum(x.alpha_v+x.beta_v)    
+4     5     22     
+
+Query plan:
+sscan
+    class: x node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select min(x.current_val), max(x.current_val), sum((serial_next_value(s_alpha, ?))+(serial_next_value(s_beta, ?))) from [_db_serial] x where ((x.[name]= ?:?  or x.[name]= ?:? ))
+===================================================
+name    current_val    
+s_alpha     6     
+s_beta     6     
+
+===================================================
+    
+Case 3: NL join with _db_serial inner; result = current_val max is min + 1     
+
+===================================================
+min(x.cv)    max(x.cv)    sum(x.alpha_v+x.beta_v)    
+6     7     30     
+
+Query plan:
+nl-join (cross join)
+    outer: sscan
+               class: x node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: s node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ min(s.current_val), max(s.current_val), sum((serial_next_value(s_alpha, ?))+(serial_next_value(s_beta, ?))) from t_one x, [_db_serial] s where ((s.[name]= ?:?  or s.[name]= ?:? ))
+===================================================
+name    current_val    
+s_alpha     8     
+s_beta     8     
+
+===================================================
+    
+Case 4: NEXT_VALUE in WHERE; result = current_val max is min + 1     
+
+===================================================
+min(x.cv)    max(x.cv)    
+8     9     
+
+Query plan:
+sscan
+    class: x node[?]
+    sargs: term[?] AND term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+select min(x.current_val), max(x.current_val) from [_db_serial] x where ((x.[name]= ?:?  or x.[name]= ?:? )) and serial_next_value(s_alpha, ?)>? and serial_next_value(s_beta, ?)>?
+===================================================
+name    current_val    
+s_alpha     10     
+s_beta     10     
+
+===================================================
+    
+Case 5: NEXT_VALUE in a correlated subquery; result = current_val max is min + 1     
+
+===================================================
+min(x.cv)    max(x.cv)    sum(x.nv)    
+10     11     46     
+
+Query plan:
+sscan
+    class: o node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select serial_next_value(s_alpha, ?)+serial_next_value(s_beta, ?) from t_one o where o.k= char_length(x.[name])*?+?)
+Query plan:
+sscan
+    class: x node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select min(x.current_val), max(x.current_val), sum((select serial_next_value(s_alpha, ?)+serial_next_value(s_beta, ?) from t_one o where o.k= char_length(x.[name])*?+?)) from [_db_serial] x where ((x.[name]= ?:?  or x.[name]= ?:? ))
+===================================================
+name    current_val    
+s_alpha     12     
+s_beta     12     
+
+===================================================
+    
+Case 6: NEXT_VALUE in a stored function; result = current_val max is min + 1     
+
+===================================================
+0
+===================================================
+min(x.cv)    max(x.cv)    sum(x.nv)    
+12     13     54     
+
+Query plan:
+sscan
+    class: s node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select s.current_val, f_bump() from [_db_serial] s where ((s.[name]='s_alpha') or (s.[name]='s_beta')))
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select min(x.cv), max(x.cv), sum(x.nv) from (select s.current_val as [cv], f_bump() from [_db_serial] s where ((s.[name]='s_alpha') or (s.[name]='s_beta'))) x (cv, nv)
+===================================================
+name    current_val    
+s_alpha     14     
+s_beta     14     
+
+===================================================
+    
+Case 7: single-table scan under REPEATABLE READ; result = current_val max is min + 1     
+
+===================================================
+0
+===================================================
+min(x.cv)    max(x.cv)    sum(x.alpha_v+x.beta_v)    
+14     15     62     
+
+Query plan:
+sscan
+    class: x node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select min(x.current_val), max(x.current_val), sum((serial_next_value(s_alpha, ?))+(serial_next_value(s_beta, ?))) from [_db_serial] x where ((x.[name]= ?:?  or x.[name]= ?:? ))
+===================================================
+name    current_val    
+s_alpha     16     
+s_beta     16     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
