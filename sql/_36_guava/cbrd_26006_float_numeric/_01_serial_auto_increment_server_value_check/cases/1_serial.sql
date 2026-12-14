@@ -11,7 +11,7 @@
  *    Case 5:  NEXT_VALUE crossing the 38-digit max into 39 digits (error)
  *    Case 6:  CACHE basic (cached_num reflected in catalog)
  *    Case 7:  CACHE reservation exceeds MAXVALUE under NOCYCLE (CREATE error)
- *    Case 8:  cached_num out-of-range (39-digit) (error)
+ *    Case 8:  CACHE takes an unsigned integer up to 2147483647, a larger value fails in the parser (error)
  *    Case 9:  CACHE + CYCLE wrap at MAXVALUE
  */
 
@@ -101,10 +101,14 @@ CREATE SERIAL s_cache START WITH 99999999999999999999999999999999999995
 DROP SERIAL IF EXISTS s_cache;
 
 
-evaluate 'Case 8: cached_num out-of-range (39-digit) (error)';
--- cached_num beyond the supported numeric range, expect the same validation as other parameters
+evaluate 'Case 8: CACHE takes an unsigned integer up to 2147483647, a larger value fails in the parser (error)';
+-- unlike START WITH, INCREMENT BY, MINVALUE, and MAXVALUE, which take NUMERIC(38,0) and fail
+-- in the range check, CACHE is an unsigned integer in the grammar
 DROP SERIAL IF EXISTS s_cache4;
 CREATE SERIAL s_cache4;
+ALTER SERIAL s_cache4 CACHE 2147483647;
+SELECT cached_num FROM db_serial WHERE name = 's_cache4';
+ALTER SERIAL s_cache4 CACHE 2147483648;
 ALTER SERIAL s_cache4 CACHE 100000000000000000000000000000000000000;
 DROP SERIAL IF EXISTS s_cache4;
 
