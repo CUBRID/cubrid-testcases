@@ -11,8 +11,10 @@
  *
  *  Since CBRD-27584 a static SQL runs its original text and prints the compiled tree only when
  *  that text can not be used, such as when a PL/CSQL variable disappears from the compiled tree.
- *  Cases 1, 13, 14, 19, 20, 21, and 24 put a PL/CSQL variable only in a removed column, so they
- *  reach the printed tree without the fix. The other cases keep the scenarios of the issue.
+ *  Cases 1, 13, 14, 19, 20, 21, 24, and 25 to 33 put a PL/CSQL variable only in a removed column, so
+ *  they reach the printed tree without the fix. Without the fix, Case 32 fails at CREATE, because only
+ *  the first of its two PL/CSQL variables disappears from the compiled tree. The other cases keep the
+ *  scenarios of the issue.
  *
  *  Each case runs the static SQL in a routine and then the same query as plain SQL, and the
  *  two results must be the same. The output is a row count because the bug path is a query whose
@@ -43,10 +45,19 @@
  *    Case 22: inline view with WHERE and GROUP BY, no index
  *    Case 23: GROUP BY view with an aggregate column
  *    Case 24: derived column named a_1 kept by ORDER BY, with a PL/CSQL variable
+ *    Case 25: cursor FOR loop with a PL/CSQL variable only in a removed derived column
+ *    Case 26: explicit cursor with a parameter, OPEN and FETCH
+ *    Case 27: OPEN FOR with a SYS_REFCURSOR
+ *    Case 28: INSERT SELECT that counts a derived table
+ *    Case 29: UPDATE whose EXISTS subquery reads a derived table
+ *    Case 30: join of a table and a derived table
+ *    Case 31: derived table inside a derived table
+ *    Case 32: a second PL/CSQL variable after the removed one, bound to WHERE
+ *    Case 33: DELETE whose EXISTS subquery reads a derived table
  */
 
 drop view if exists v_const, v_having, v_cnt, v_g4, v_gy, v_g;
-drop table if exists t_idx, t2, t_empty;
+drop table if exists t_idx, t2, t_empty, t_dml_ins, t_dml_upd, t_dml_del;
 -- t_idx and t2 hold the rows 1 to 10, t_empty holds no row
 create table t_idx (c int);
 create index i_idx_c on t_idx (c);
@@ -54,6 +65,12 @@ insert into t_idx select rownum from db_class limit 10;
 create table t2 (c int);
 insert into t2 select rownum from db_class limit 10;
 create table t_empty (c int);
+-- t_dml_ins is empty, t_dml_upd holds (1, 0) and (2, 0), t_dml_del holds 1 and 2
+create table t_dml_ins (n int);
+create table t_dml_upd (c int, a int);
+insert into t_dml_upd values (1, 0), (2, 0);
+create table t_dml_del (c int);
+insert into t_dml_del values (1), (2);
 create view v_g as select c from t2 group by c;
 create view v_gy as select c, max (c) as y from t2 group by c;
 create view v_g4 as select * from v_g;
@@ -305,9 +322,107 @@ end;
 select f_c24 (1) from db_root;
 select count (*) from (select c as a_1, c + 1 as y from t2 group by c order by a_1) z;
 
+evaluate 'Case 25: a cursor FOR loop with a PL/CSQL variable only in a removed derived column loops 10 times; result = 10';
+create or replace function f_c25 (v int) return int as
+    n int := 0;
+begin
+    for r in (select 1 as k from (select c, max (c) + v as y from t2 group by c) z) loop
+        n := n + 1;
+    end loop;
+    return n;
+end;
+select f_c25 (1) from db_root;
+select count (*) from (select 1 as k from (select c, max (c) + 1 as y from t2 group by c) z) q;
+
+evaluate 'Case 26: an explicit cursor with a parameter in a derived table counts 10 rows; result = 10';
+create or replace function f_c26 (v int) return int as
+    n int;
+    cursor cur (p int) is select count (*) from (select c, max (c) + p as y from t2 group by c) z;
+begin
+    open cur (v);
+    fetch cur into n;
+    close cur;
+    return n;
+end;
+select f_c26 (1) from db_root;
+select count (*) from (select c, max (c) + 1 as y from t2 group by c) z;
+
+evaluate 'Case 27: OPEN FOR with a SYS_REFCURSOR over such a derived table counts 10 rows; result = 10';
+create or replace function f_c27 (v int) return int as
+    n int;
+    rc sys_refcursor;
+begin
+    open rc for select count (*) from (select c, max (c) + v as y from t2 group by c) z;
+    fetch rc into n;
+    close rc;
+    return n;
+end;
+select f_c27 (1) from db_root;
+select count (*) from (select c, max (c) + 1 as y from t2 group by c) z;
+
+evaluate 'Case 28: an INSERT SELECT that counts such a derived table inserts 10; result = 10';
+create or replace procedure p_c28 (v int) as
+begin
+    insert into t_dml_ins select count (*) from (select c, max (c) + v as y from t2 group by c) z;
+end;
+call p_c28 (1);
+select n from t_dml_ins;
+select count (*) from (select c, max (c) + 1 as y from t2 group by c) z;
+
+evaluate 'Case 29: an UPDATE whose EXISTS reads such a derived table updates both rows; result = (1, 1), (2, 1)';
+create or replace procedure p_c29 (v int) as
+begin
+    update t_dml_upd set a = a + 1 where exists (select 1 from (select c, max (c) + v as y from t2 group by c) z);
+end;
+call p_c29 (1);
+select c, a from t_dml_upd order by c;
+select count (*) from t_dml_upd where exists (select 1 from (select c, max (c) + 1 as y from t2 group by c) z);
+
+evaluate 'Case 30: a join of a table and such a derived table counts 100 rows; result = 100';
+create or replace function f_c30 (v int) return int as
+    n int;
+begin
+    select count (*) into n from t2 a, (select c, max (c) + v as y from t2 group by c) z;
+    return n;
+end;
+select f_c30 (1) from db_root;
+select count (*) from t2 a, (select c, max (c) + 1 as y from t2 group by c) z;
+
+evaluate 'Case 31: a derived table inside a derived table counts 10 rows; result = 10';
+create or replace function f_c31 (v int) return int as
+    n int;
+begin
+    select count (*) into n from (select 1 as k from (select c, max (c) + v as y from t2 group by c) z1) z2;
+    return n;
+end;
+select f_c31 (1) from db_root;
+select count (*) from (select 1 as k from (select c, max (c) + 1 as y from t2 group by c) z1) z2;
+
+evaluate 'Case 32: a second PL/CSQL variable after the removed one is bound to WHERE and keeps 7 rows; result = 7';
+create or replace function f_c32 (v int, w int) return int as
+    n int;
+begin
+    select count (*) into n from (select c, max (c) + v as y from t2 where c > w group by c) z;
+    return n;
+end;
+select f_c32 (1, 3) from db_root;
+select count (*) from (select c, max (c) + 1 as y from t2 where c > 3 group by c) z;
+
+evaluate 'Case 33: a DELETE whose EXISTS reads such a derived table deletes row 1 only; result = (2)';
+create or replace procedure p_c33 (v int) as
+begin
+    delete from t_dml_del where c = 1 and exists (select 1 from (select c, max (c) + v as y from t2 group by c) z);
+end;
+call p_c33 (1);
+select c from t_dml_del order by c;
+select count (*) from t_dml_del where exists (select 1 from (select c, max (c) + 1 as y from t2 group by c) z);
+
 drop procedure p_c02;
 drop procedure p_c03;
 drop procedure p_c04;
+drop procedure p_c28;
+drop procedure p_c29;
+drop procedure p_c33;
 drop function f_c01;
 drop function f_c05;
 drop function f_c06;
@@ -328,5 +443,11 @@ drop function f_c21;
 drop function f_c22;
 drop function f_c23;
 drop function f_c24;
+drop function f_c25;
+drop function f_c26;
+drop function f_c27;
+drop function f_c30;
+drop function f_c31;
+drop function f_c32;
 drop view v_const, v_having, v_cnt, v_g4, v_gy, v_g;
-drop table t_idx, t2, t_empty;
+drop table t_idx, t2, t_empty, t_dml_ins, t_dml_upd, t_dml_del;
