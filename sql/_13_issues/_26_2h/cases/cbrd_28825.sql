@@ -14,8 +14,9 @@
  *    Case 3: an IN list of one host variable
  *    Case 4: an arithmetic expression on the column, and the column alone in the other term
  *    Case 5: the same query with literals
+ *    Case 6: a path to the column through an object reference (o.r.n), bound with an INTEGER, and with literals
  */
-drop table if exists t_28825_a, t_28825_b;
+drop table if exists t_28825_w, t_28825_z, t_28825_a, t_28825_b;
 
 create table t_28825_a (c0 bigint);
 create table t_28825_b (n numeric (12, 6));
@@ -49,4 +50,17 @@ evaluate 'Case 5: the same query with literals';
 select a.c0, b.n from t_28825_a a, t_28825_b b where b.n = 2 and (- b.n) <= a.c0 order by 1, 2;
 select a.c0, b.n from t_28825_a a, t_28825_b b where b.n = -2 and (- b.n) <= a.c0 order by 1, 2;
 
+evaluate 'Case 6: a path to the column through an object reference (o.r.n), bound with an INTEGER, and with literals';
+create table t_28825_z (n numeric (12, 6)) dont_reuse_oid;
+create table t_28825_w (r t_28825_z);
+insert into t_28825_z select n from t_28825_b;
+insert into t_28825_w (r) select z from t_28825_z z;
+prepare st_28825 from 'select a.c0, o.r.n from t_28825_a a, t_28825_w o where o.r.n = ? and (- o.r.n) <= a.c0 order by 1, 2';
+execute st_28825 using 2;
+execute st_28825 using -2;
+deallocate prepare st_28825;
+select a.c0, o.r.n from t_28825_a a, t_28825_w o where o.r.n = 2 and (- o.r.n) <= a.c0 order by 1, 2;
+select a.c0, o.r.n from t_28825_a a, t_28825_w o where o.r.n = -2 and (- o.r.n) <= a.c0 order by 1, 2;
+
+drop table t_28825_w, t_28825_z;
 drop table t_28825_a, t_28825_b;
