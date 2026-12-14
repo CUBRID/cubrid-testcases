@@ -8,13 +8,13 @@
  *  Coverage:
  *    Case 1:  Trailing zero: UNIQUE constraint behavior (numeric equality)
  *    Case 2:  Expect: UNIQUE constraint violation (same numeric value)
- *    Case 3:  Trailing zero: base-table form (per insert order) vs covering-index normalization
+ *    Case 3:  Trailing zero: base-table form (per insert order) vs covering-index form (first inserted)
  *    Case 4:  Case A base-table access: stored form in insert order (1, 1.0, 1.000)
- *    Case 5:  Case A covering index scan on col1: normalized (1, 1, 1)
+ *    Case 5:  Case A covering index scan on col1: the form inserted first for every row
  *    Case 6:  Case B base-table access: stored form in insert order (1.0, 1, 1.000)
- *    Case 7:  Case B covering index scan: normalized (1, 1, 1) regardless of insert order
+ *    Case 7:  Case B covering index scan on a new table: the form inserted first for every row
  *    Case 8:  Case C base-table access: stored form in insert order (1.000, 1.0, 1)
- *    Case 9:  Case C covering index scan: normalized (1, 1, 1) regardless of insert order
+ *    Case 9:  Case C covering index scan on a new table: the form inserted first for every row
  *    Case 10:  Trailing zero: misc TO_CHAR behavior
  *    Case 11:  TO_CHAR(number) with no format removes trailing zeros, so 1.0 and 1.00 both print 1 and compare equal
  *    Case 12:  TO_CHAR with no format removes trailing zeros, so the two text concatenations are identical
@@ -51,14 +51,16 @@ INSERT INTO t1 VALUES (1.0);
 INSERT INTO t1 VALUES (1.000);
 
 
-evaluate 'Case 3: Trailing zero: base-table form (per insert order) vs covering-index normalization';
+evaluate 'Case 3: Trailing zero: base-table form (per insert order) vs covering-index form (first inserted)';
 /* ------------------------------------------------------------
  * 2. Three numerically-equal values (1 = 1.0 = 1.000) are inserted in three
  *    different orders (Case A/B/C). Because the values are equal, ORDER BY col1
  *    cannot make the row order deterministic, so an id column (= insert sequence)
  *    is used with ORDER BY id. Base-table access prints each row's stored scale
- *    in insert order (so Case A/B/C differ), while a covering-index scan on col1
- *    normalizes the trailing zeros to 1, 1, 1 regardless of insert order.
+ *    in insert order (so Case A/B/C differ). Equal values share one index key,
+ *    so a covering-index scan on col1 prints the form inserted first for every row.
+ *    Each case starts on a new table: after a DELETE the old key stays until vacuum
+ *    removes it, and the form a covering scan prints would then depend on vacuum timing.
  *    The execution path is proven by the query-plan directive on 2-1 (non-covering)
  *    and 2-2 (index scan marked (covers)).
  * ------------------------------------------------------------ */
@@ -82,7 +84,7 @@ SELECT /*+ NO_COVERING_IDX RECOMPILE */ id, col1
  WHERE col1 > 0
  ORDER BY id;
 
-evaluate 'Case 5: Case A covering index scan on col1: normalized (1, 1, 1)';
+evaluate 'Case 5: Case A covering index scan on col1: the form inserted first for every row';
 --@queryplan
 SELECT /*+ RECOMPILE */ col1
   FROM t1
@@ -90,7 +92,12 @@ SELECT /*+ RECOMPILE */ col1
  ORDER BY col1;
 
 -- Case B: insert 1.0 -> 1 -> 1.000
-DELETE FROM t1;
+DROP TABLE IF EXISTS t1;
+CREATE TABLE t1 (
+  id   INT,
+  col1 NUMERIC
+);
+CREATE INDEX idx_01 ON t1(col1);
 INSERT INTO t1 VALUES (1, 1.0);
 INSERT INTO t1 VALUES (2, 1);
 INSERT INTO t1 VALUES (3, 1.000);
@@ -101,14 +108,19 @@ SELECT /*+ NO_COVERING_IDX RECOMPILE */ id, col1
  WHERE col1 > 0
  ORDER BY id;
 
-evaluate 'Case 7: Case B covering index scan: normalized (1, 1, 1) regardless of insert order';
+evaluate 'Case 7: Case B covering index scan on a new table: the form inserted first for every row';
 SELECT /*+ RECOMPILE */ col1
   FROM t1
  WHERE col1 > 0
  ORDER BY col1;
 
 -- Case C: insert 1.000 -> 1.0 -> 1
-DELETE FROM t1;
+DROP TABLE IF EXISTS t1;
+CREATE TABLE t1 (
+  id   INT,
+  col1 NUMERIC
+);
+CREATE INDEX idx_01 ON t1(col1);
 INSERT INTO t1 VALUES (1, 1.000);
 INSERT INTO t1 VALUES (2, 1.0);
 INSERT INTO t1 VALUES (3, 1);
@@ -119,7 +131,7 @@ SELECT /*+ NO_COVERING_IDX RECOMPILE */ id, col1
  WHERE col1 > 0
  ORDER BY id;
 
-evaluate 'Case 9: Case C covering index scan: normalized (1, 1, 1) regardless of insert order';
+evaluate 'Case 9: Case C covering index scan on a new table: the form inserted first for every row';
 SELECT /*+ RECOMPILE */ col1
   FROM t1
  WHERE col1 > 0
