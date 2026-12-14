@@ -18,7 +18,7 @@
  *
  *  A view on a REUSE_OID table is not updatable, so the base tables use DONT_REUSE_OID.
  *  The current time changes from run to run, so the cases store values far below it
- *  (small numbers, dates of 2000 and 2001) or far above it (99999999999, dates of 2037
+ *  (small numbers, dates of 2000 and 2001) or far above it (99999999999, dates of 2038
  *  and 2999) and print the stored rows and the error code of a refusal. A DEFAULT of
  *  SYS_DATETIME is printed as its distance from the current time in hours. A value that
  *  a view column of a clock expression stores is printed as its distance from the
@@ -34,10 +34,10 @@
  *    Case 6:  a view with CASCADED CHECK OPTION on the clock view checks the same predicate
  *    Case 7:  a prepared INSERT checks the predicate at each execution
  *    Case 8:  a clock function that follows a subquery in a value list is evaluated
- *    Case 9:  an INSERT into the clock view by a trigger action checks the predicate
+ *    Case 9:  an INSERT or UPDATE of the clock view by a trigger action checks the predicate
  *    Case 10: a CHECK OPTION view without a clock function works as before
  *    Case 11: UNIX_TIMESTAMP with an argument and a view without CHECK OPTION work as before
- *    Case 12: a predicate of SYS_DATETIME accepts a past value and fails a future value with an error
+ *    Case 12: a predicate of SYS_DATETIME accepts a past value and fails a future value with an error on INSERT, UPDATE, and MERGE
  *    Case 13: a predicate of CURRENT_DATE accepts a past value and fails a future value with an error
  *    Case 14: a predicate of SYS_TIMESTAMP accepts a past value and fails a future value with an error
  *    Case 15: a predicate of UTC_TIMESTAMP and TZ_OFFSET accepts a past value and fails a future value with an error
@@ -47,10 +47,11 @@
  *    Case 19: a view column of dt - SYS_DATETIME stores the inverted value on the client path
  *    Case 20: UPDATE through a NO_MERGE view, which the translation reads as a derived table, checks the clock predicate
  *    Case 21: the ON DUPLICATE KEY UPDATE assignment to a view column of n + 100 stores the inverted value on every path
+ *    Case 22: a predicate of UUID(7) accepts a value below the clock and fails a value above it with an error
  */
 
-drop view if exists v_casc, v_unix, v_sub_next, v_sysdt, v_curd, v_systs, v_utc, v_plain, v_uxarg, v_nochk, v_dflt_chk, v_dflt_no, v_inv_chk, v_inv_no, v_inv_dt, v_nm, v_odku_2, v_odku_chk, v_odku_no;
-drop table if exists t_base, t_src, t_trg, t_dflt, t_inv, t_inv_trg, t_inv_dt, t_nm, t_odku, t_odku_src;
+drop view if exists v_casc, v_unix, v_sub_next, v_sysdt, v_curd, v_systs, v_utc, v_plain, v_uxarg, v_nochk, v_dflt_chk, v_dflt_no, v_inv_chk, v_inv_no, v_inv_dt, v_nm, v_odku_2, v_odku_chk, v_odku_no, v_uuid;
+drop table if exists t_base, t_src, t_trg, t_trg_u, t_dflt, t_inv, t_inv_trg, t_inv_dt, t_nm, t_odku, t_odku_src, t_uuid;
 
 create table t_base (id int, n bigint, d date, dt datetime, ts timestamp) dont_reuse_oid;
 create table t_src (id int, n bigint);
@@ -120,12 +121,19 @@ insert into v_sub_next (id, n) values (81, 0);
 select id, n from t_base where id between 80 and 89 order by id;
 
 
-evaluate 'Case 9: an INSERT into the clock view by a trigger action checks the predicate';
+-- the UPDATE trigger changes a row (92) that the case adds to the base table first
+evaluate 'Case 9: an INSERT or UPDATE of the clock view by a trigger action checks the predicate';
 create table t_trg (id int, n bigint);
 create trigger trg_27609 after insert on t_trg execute insert into v_unix (id, n) values (obj.id, obj.n);
 insert into t_trg values (90, 5);
 insert into t_trg values (91, 99999999999);
+create table t_trg_u (id int, n bigint);
+create trigger trg_27609_upd after insert on t_trg_u execute update v_unix set n = obj.n where id = obj.id;
+insert into t_base (id, n) values (92, 1);
+insert into t_trg_u values (92, 7);
+insert into t_trg_u values (92, 99999999999);
 select id, n from t_trg order by id;
+select id, n from t_trg_u order by id;
 select id, n from t_base where id between 90 and 99 order by id;
 
 
@@ -148,13 +156,17 @@ select id, n from t_base where id between 170 and 179 order by id;
 select id, n from v_unix where id between 170 and 179 order by id;
 
 
-evaluate 'Case 12: a predicate of SYS_DATETIME accepts a past value and fails a future value with an error';
+evaluate 'Case 12: a predicate of SYS_DATETIME accepts a past value and fails a future value with an error on INSERT, UPDATE, and MERGE';
 create view v_sysdt as select id, dt from t_base where dt < sys_datetime with check option;
 insert into v_sysdt (id, dt) values (100, datetime '2000-01-01 00:00:00');
 insert into v_sysdt (id, dt) select 101, datetime '2000-01-02 00:00:00' from db_root;
 update v_sysdt set dt = datetime '2001-01-01 00:00:00' where id = 100;
+merge into v_sysdt t using (select 101 as id, datetime '2000-02-01 00:00:00' as dt from db_root) s on (t.id = s.id) when matched then update set t.dt = s.dt;
+merge into v_sysdt t using (select 103 as id, datetime '2000-03-01 00:00:00' as dt from db_root) s on (t.id = s.id) when not matched then insert (id, dt) values (s.id, s.dt);
 insert into v_sysdt (id, dt) values (102, datetime '2999-01-01 00:00:00');
 update v_sysdt set dt = datetime '2999-01-01 00:00:00' where id = 101;
+merge into v_sysdt t using (select 100 as id, datetime '2999-01-01 00:00:00' as dt from db_root) s on (t.id = s.id) when matched then update set t.dt = s.dt;
+merge into v_sysdt t using (select 104 as id, datetime '2999-01-01 00:00:00' as dt from db_root) s on (t.id = s.id) when not matched then insert (id, dt) values (s.id, s.dt);
 select id, dt from t_base where id between 100 and 109 order by id;
 
 
@@ -171,8 +183,8 @@ evaluate 'Case 14: a predicate of SYS_TIMESTAMP accepts a past value and fails a
 create view v_systs as select id, ts from t_base where ts < sys_timestamp with check option;
 insert into v_systs (id, ts) values (120, timestamp '2000-01-01 00:00:00');
 update v_systs set ts = timestamp '2001-01-01 00:00:00' where id = 120;
-insert into v_systs (id, ts) values (121, timestamp '2037-01-01 00:00:00');
-update v_systs set ts = timestamp '2037-01-01 00:00:00' where id = 120;
+insert into v_systs (id, ts) values (121, timestamp '2038-01-18 00:00:00');
+update v_systs set ts = timestamp '2038-01-18 00:00:00' where id = 120;
 select id, ts from t_base where id between 120 and 129 order by id;
 
 
@@ -263,7 +275,20 @@ insert into v_odku_2 (id, y) values (6, 1) on duplicate key update y = 3000;
 select id, n from t_odku order by id;
 
 
+create table t_uuid (id int, b bit varying(128)) dont_reuse_oid;
+create view v_uuid as select id, b from t_uuid where b is null or b < uuid(7) with check option;
+
+-- a UUID(7) value starts with the current time in milliseconds, so a first byte of 0 is below it and all one bits above it
+evaluate 'Case 22: a predicate of UUID(7) accepts a value below the clock and fails a value above it with an error';
+insert into v_uuid (id, b) values (1, X'00');
+update v_uuid set b = X'0001' where id = 1;
+insert into v_uuid (id, b) values (2, X'ffffffffffffffffffffffffffffffff');
+update v_uuid set b = X'ffffffffffffffffffffffffffffffff' where id = 1;
+select id, b from t_uuid order by id;
+
+
 drop trigger trg_27609;
+drop trigger trg_27609_upd;
 drop trigger trg_27609_inv;
-drop view v_casc, v_unix, v_sub_next, v_sysdt, v_curd, v_systs, v_utc, v_plain, v_uxarg, v_nochk, v_dflt_chk, v_dflt_no, v_inv_chk, v_inv_no, v_inv_dt, v_nm, v_odku_2, v_odku_chk, v_odku_no;
-drop table t_base, t_src, t_trg, t_dflt, t_inv, t_inv_trg, t_inv_dt, t_nm, t_odku, t_odku_src;
+drop view v_casc, v_unix, v_sub_next, v_sysdt, v_curd, v_systs, v_utc, v_plain, v_uxarg, v_nochk, v_dflt_chk, v_dflt_no, v_inv_chk, v_inv_no, v_inv_dt, v_nm, v_odku_2, v_odku_chk, v_odku_no, v_uuid;
+drop table t_base, t_src, t_trg, t_trg_u, t_dflt, t_inv, t_inv_trg, t_inv_dt, t_nm, t_odku, t_odku_src, t_uuid;
