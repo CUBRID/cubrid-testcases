@@ -27,12 +27,15 @@
  *             twin (it returned duplicate rows). A collation a column of the other empty operand gives is not taken:
  *             the empty operand keeps its own, as before. With a COLLATE in the operand with rows as well, which its
  *             twin rejects, the set operation compares in that COLLATE, as before
- *    Case 13: operands of types the set operation cannot unite (a set and an INT): the set operation folds as before,
- *             without an error, into a result with no row and the column of its first operand (it was Execute OK).
- *             Its twin is rejected with a semantic error, so no twin follows
+ *    Case 13: operands of types the set operation cannot unite (a set and an INT): no error, a result with no row and
+ *             the column title of its first operand (it was Execute OK). Its twin is rejected with a semantic error, so
+ *             no twin follows
  *    Case 14: INTERSECT and EXCEPT with an empty operand and a VALUES operand: no row, column a, as its twin
  *    Case 15: PREPARE and EXECUTE of such a set operation: it is prepared, and EXECUTE returns no row, column a, as
  *             its twin (PREPARE failed)
+ *    Case 16: control: one constant-false operand and an operand with rows of another type (INT and VARCHAR, INT and
+ *             a string constant): the set operation returns the rows of the operand with rows, with no error, before
+ *             and after the fix. Its twin, which takes the common type of the two, fails, so no twin follows
  */
 drop view if exists v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6, v28385_7;
 drop table if exists t28385;
@@ -165,6 +168,10 @@ prepare q28385_2 from 'select a from t28385 where a < -1000 union all select a f
 execute q28385_2;
 deallocate prepare q28385_1;
 deallocate prepare q28385_2;
+
+evaluate 'Case 16: control, one constant-false operand and an operand with rows of another type; result = x, y, y and x, x, x, no error';
+select a from t28385 where 1 = 2 union all select s from t28385 order by 1;
+select a from t28385 where 1 = 2 union all select 'x' from t28385 order by 1;
 
 drop view v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6, v28385_7;
 drop table c28385_1, c28385_2, c28385_3, c28385_4, d28385, ci28385, ci28385_2, ci28385_3, bi28385;
