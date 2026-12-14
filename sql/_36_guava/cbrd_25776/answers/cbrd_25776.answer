@@ -27,6 +27,10 @@ is_cte_materialized
 false     
 
 ===================================================
+0
+===================================================
+0
+===================================================
     
 1.2 CTE without hint, select [inline:Y]     
 
@@ -159,6 +163,10 @@ Trace Statistics:
 is_cte_materialized    
 false     
 
+===================================================
+0
+===================================================
+0
 ===================================================
     
 2.2 CTE with inline hint, select [inline:Y]     
@@ -293,6 +301,10 @@ is_cte_materialized
 true     
 
 ===================================================
+0
+===================================================
+0
+===================================================
     
 3.2 CTE with materialize hint, select [inline:N]     
 
@@ -367,7 +379,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.ta)
 
-  rewritten query: (select /*+ MATERIALIZE */ [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta])
+  rewritten query: (select /*+ MATERIALIZE */ [dba.ta].ca from [dba.ta] [dba.ta])
 
   SORT (distinct)
     TABLE SCAN (dba.cte)
@@ -378,7 +390,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte(ca, cb) as ((select /*+ MATERIALIZE */ [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte(ca) as ((select /*+ MATERIALIZE */ [dba.ta].ca from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -441,7 +453,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.ta)
 
-  rewritten query: (select /*+ MATERIALIZE */ [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta])
+  rewritten query: (select /*+ MATERIALIZE */ [dba.ta].ca from [dba.ta] [dba.ta])
 
   SORT (distinct)
     TABLE SCAN (dba.cte)
@@ -452,7 +464,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte(ca, cb) as ((select /*+ MATERIALIZE */ [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte(ca) as ((select /*+ MATERIALIZE */ [dba.ta].ca from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -486,6 +498,10 @@ Trace Statistics:
 is_cte_materialized    
 true     
 
+===================================================
+0
+===================================================
+0
 ===================================================
     
 4.2 Recursive CTE - self-referencing, select [inline:N]     
@@ -722,6 +738,10 @@ Trace Statistics:
 is_cte_materialized    
 true     
 
+===================================================
+0
+===================================================
+0
 ===================================================
     
 5.2 Recursive CTE - with recursive keyword, select [inline:N]     
@@ -961,6 +981,10 @@ is_cte_materialized    is_cte_b_materialized
 false     false     
 
 ===================================================
+0
+===================================================
+0
+===================================================
     
 6.2 Nested CTE reference - main query using CTE that references another CTE, select [inline:Y]     
 
@@ -1095,6 +1119,10 @@ Trace Statistics:
 is_cte_materialized    is_cte_b_materialized    
 true     false     
 
+===================================================
+0
+===================================================
+0
 ===================================================
     
 7.2 Nested CTE reference - CTE referencing materialized CTE, select [inline:N]     
@@ -1324,6 +1352,10 @@ is_cte_materialized    is_cte_b_materialized
 false     true     
 
 ===================================================
+0
+===================================================
+0
+===================================================
     
 8.2 Nested CTE reference - materialized CTE referencing another CTE, select [inline:N]     
 
@@ -1398,7 +1430,7 @@ trace
 Query Plan:
   TABLE SCAN (cte)
 
-  rewritten query: (select /*+ MATERIALIZE */ cte.ca, cte.cb from [dba.ta] cte)
+  rewritten query: (select /*+ MATERIALIZE */ cte.ca from [dba.ta] cte)
 
   SORT (distinct)
     TABLE SCAN (dba.cte_b)
@@ -1409,7 +1441,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte_b(ca, cb) as ((select /*+ MATERIALIZE */ cte.ca, cte.cb from [dba.ta] cte))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct [dba.cte_b].ca from [dba.cte_b] [dba.cte_b]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte_b(ca) as ((select /*+ MATERIALIZE */ cte.ca from [dba.ta] cte))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct [dba.cte_b].ca from [dba.cte_b] [dba.cte_b]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -1472,7 +1504,7 @@ trace
 Query Plan:
   TABLE SCAN (cte)
 
-  rewritten query: (select /*+ MATERIALIZE */ cte.ca, cte.cb from [dba.ta] cte)
+  rewritten query: (select /*+ MATERIALIZE */ cte.ca from [dba.ta] cte)
 
   SORT (distinct)
     TABLE SCAN (dba.cte_b)
@@ -1483,7 +1515,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte_b(ca, cb) as ((select /*+ MATERIALIZE */ cte.ca, cte.cb from [dba.ta] cte))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct [dba.cte_b].ca from [dba.cte_b] [dba.cte_b]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte_b(ca) as ((select /*+ MATERIALIZE */ cte.ca from [dba.ta] cte))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct [dba.cte_b].ca from [dba.cte_b] [dba.cte_b]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -1521,6 +1553,10 @@ Trace Statistics:
 is_cte_materialized    is_cte_b_materialized    is_cte_c_materialized    
 false     true     false     
 
+===================================================
+0
+===================================================
+0
 ===================================================
     
 9.2 3-level Nested CTE - materialize in middle, select [inline:N]     
@@ -1748,6 +1784,10 @@ is_cte_materialized
 true     
 
 ===================================================
+0
+===================================================
+0
+===================================================
     
 10.2 Multiple CTE references - materialize processing in main query, select [inline:N]     
 
@@ -1837,7 +1877,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.ta)
 
-  rewritten query: (select [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta])
+  rewritten query: (select [dba.ta].ca from [dba.ta] [dba.ta])
 
   TABLE SCAN (dba.cte)
 
@@ -1851,7 +1891,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte(ca, cb) as ((select [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select [dba.cte].ca from [dba.cte] [dba.cte] union select [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte(ca) as ((select [dba.ta].ca from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select [dba.cte].ca from [dba.cte] [dba.cte] union select [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -1921,7 +1961,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.ta)
 
-  rewritten query: (select [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta])
+  rewritten query: (select [dba.ta].ca from [dba.ta] [dba.ta])
 
   TABLE SCAN (dba.cte)
 
@@ -1935,7 +1975,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte(ca, cb) as ((select [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select [dba.cte].ca from [dba.cte] [dba.cte] union select [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte(ca) as ((select [dba.ta].ca from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select [dba.cte].ca from [dba.cte] [dba.cte] union select [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -1971,6 +2011,10 @@ Trace Statistics:
 is_cte_materialized    
 false     
 
+===================================================
+0
+===================================================
+0
 ===================================================
     
 11.2 Multiple CTE references - forced inlining with inline hint, select [inline:Y]     
@@ -2160,6 +2204,10 @@ Trace Statistics:
 is_cte_materialized    
 true     
 
+===================================================
+0
+===================================================
+0
 ===================================================
     
 12.2 Multiple CTE references - multiple references to another CTE in WITH clause, select [inline:N]     
@@ -2424,6 +2472,10 @@ is_cte_materialized
 true     
 
 ===================================================
+0
+===================================================
+0
+===================================================
     
 13.2 Recursive CTE with recursive keyword + inline hint forced, select [inline:N]     
 
@@ -2659,6 +2711,10 @@ Trace Statistics:
 is_cte_materialized    
 true     
 
+===================================================
+0
+===================================================
+0
 ===================================================
     
 14.2 Self-referencing CTE without recursive keyword + inline hint forced, select [inline:N]     
@@ -2896,6 +2952,10 @@ is_cte_materialized
 false     
 
 ===================================================
+0
+===================================================
+0
+===================================================
     
 15.2 CTE with ROWNUM + inline hint, select [inline:Y]     
 
@@ -3028,6 +3088,10 @@ Trace Statistics:
 is_cte_materialized    
 true     
 
+===================================================
+0
+===================================================
+0
 ===================================================
     
 16.2 CTE with query_cache + inline hint, select [inline:N]     
@@ -3463,6 +3527,10 @@ is_cte_materialized
 false     
 
 ===================================================
+0
+===================================================
+0
+===================================================
     
 18.2 View merge - INLINE pushes predicate to indexed table, select [inline:Y]     
 
@@ -3695,6 +3763,10 @@ is_cte_materialized
 false     
 
 ===================================================
+0
+===================================================
+0
+===================================================
     
 19.2 CTE with JOIN, select [inline:Y]     
 
@@ -3769,6 +3841,10 @@ Trace Statistics:
 is_cte_materialized    
 false     
 
+===================================================
+0
+===================================================
+0
 ===================================================
     
 20.2 CTE with GROUP BY and aggregates, select [inline:Y]     
