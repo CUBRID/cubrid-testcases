@@ -1,6 +1,8 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
     
 Case 1: CREATE TABLE refuses DEFAULT LEVEL, CONNECT_BY_ISLEAF and CONNECT_BY_ISCYCLE; result = 3 errors, no table     
 
@@ -49,7 +51,26 @@ v     1
 
 ===================================================
     
-Case 4: a stored procedure parameter refuses DEFAULT LEVEL; result = 2 errors, no procedure     
+Case 4: CREATE TABLE AS SELECT, a view column and ALTER TABLE ADD CLASS ATTRIBUTE refuse it; result = 3 errors, nothing created or added     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+count(*)    
+0     
+
+===================================================
+attr_name    attr_type    
+id     INSTANCE     
+v     INSTANCE     
+
+===================================================
+    
+Case 5: a stored procedure parameter refuses DEFAULT LEVEL; result = 2 errors, no procedure     
 
 ===================================================
 Error:-494
@@ -61,7 +82,7 @@ count(*)
 
 ===================================================
     
-Case 5: other DEFAULTs are still accepted, a string literal level among them     
+Case 6: other DEFAULTs are still accepted, a string literal level among them     
 
 ===================================================
 0
@@ -78,5 +99,7 @@ b     3
 c     -5     
 id     null     
 
+===================================================
+0
 ===================================================
 0
