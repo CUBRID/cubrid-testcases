@@ -38,8 +38,8 @@
  *    Case 16: a time DEFAULT of a base column that the view leaves out, with a trigger on the base table
  */
 
-drop view if exists v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_n, v_w, v_x, v_na, v_nb, v_nc, v_nd, v_ne, v_nf, v_wa, v_wb, v_xa, v_xb, v_cs, v_cso, v_pk, v_ua, v_ub, v_uc, v_ud, v_hid, v_hid2;
-drop table if exists t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_n, t_w, t_x, t_nn, t_ww, t_xx, t_cs, c_cs, c_cso, c_cn, c_cx, t_pk, t_pk_src, t_u1, t_u2, c_ua, t_hid, t_hid_log;
+drop view if exists v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_n, v_w, v_x, v_na, v_nb, v_nc, v_nd, v_ne, v_nf, v_wa, v_wb, v_xa, v_xb, v_la, v_lb, v_cs, v_cso, v_cy, v_cz, v_cd, v_pk, v_ua, v_ub, v_uc, v_ud, v_hid, v_hid2;
+drop table if exists t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_n, t_w, t_x, t_nn, t_ww, t_xx, t_ll, t_cs, c_cs, c_cso, c_cn, c_cx, t_cy, c_cy, c_cz, c_cd, t_pk, t_pk_src, t_u1, t_u2, c_ua, t_hid, t_hid_log;
 
 
 evaluate 'Case 1: the base table is dropped and created again with another DEFAULT - an omitted column takes the new one';
@@ -270,6 +270,15 @@ insert into v_xb (b) values (1);
 insert into v_xb (b) select 2 from db_root;
 insert into v_xb values ('5', 3);
 select a, b from t_xx order by b;
+-- the SET DEFAULT {1, 2} goes in as a SEQUENCE of v_la and a MULTISET of v_lb, and is {1, 2} in every form
+create table t_ll (s set of int default {1, 2}, b int) dont_reuse_oid;
+create view v_la (s sequence of int, b int) as select s, b from t_ll;
+create view v_lb (s multiset of int, b int) as select s, b from v_la;
+insert into v_lb (b) values (1);
+insert into v_lb (b) select 2 from db_root;
+insert into v_lb (s, b) values (default, 3);
+select s, b from t_ll order by b;
+select default (s) from v_lb where b = 1;
 
 
 evaluate 'Case 13: CREATE TABLE ... AS SELECT from a view takes the DEFAULT that the view column takes';
@@ -292,6 +301,19 @@ select a, b, u is not null from c_cs;
 select a, b from c_cn;
 -- 'abc' of Case 12 is no INT, so the table is not created
 create table c_cx as select * from v_xb where 0 = 1;
+select count(*) from db_class where class_name = 'c_cx';
+-- an expression DEFAULT or ON UPDATE that a view column takes has to suit the column, as in CREATE TABLE:
+-- SYS_DATETIME suits the DATE column of v_cd, not the VARCHAR column of v_cy or v_cz, so c_cy and c_cz are not created
+create table t_cy (d datetime, u datetime on update sysdatetime, b int) dont_reuse_oid;
+create view v_cy (d varchar(40), b int) as select d, b from t_cy;
+create view v_cz (u varchar(40), b int) as select u, b from t_cy;
+create view v_cd (d date, b int) as select d, b from t_cy;
+alter table t_cy alter column d set default sysdatetime;
+create table c_cy as select * from v_cy where 0 = 1;
+create table c_cz as select * from v_cz where 0 = 1;
+create table c_cd as select * from v_cd where 0 = 1;
+select class_name from db_class where class_name in ('c_cy', 'c_cz', 'c_cd') order by 1;
+show columns in c_cd;
 
 
 evaluate 'Case 14: a PL/CSQL procedure with a quoted view name runs ON DUPLICATE KEY UPDATE on the view';
@@ -351,5 +373,5 @@ drop procedure p_26988_sel, p_26988_val;
 drop trigger tr_t_tr;
 drop trigger tr_t_ct;
 drop trigger tr_t_hid;
-drop view v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_n, v_w, v_x, v_na, v_nb, v_nc, v_nd, v_ne, v_nf, v_wa, v_wb, v_xa, v_xb, v_cs, v_cso, v_pk, v_ua, v_ub, v_uc, v_ud, v_hid, v_hid2;
-drop table t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_n, t_w, t_x, t_nn, t_ww, t_xx, t_cs, c_cs, c_cso, c_cn, t_pk, t_pk_src, t_u1, t_u2, c_ua, t_hid, t_hid_log;
+drop view v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_n, v_w, v_x, v_na, v_nb, v_nc, v_nd, v_ne, v_nf, v_wa, v_wb, v_xa, v_xb, v_la, v_lb, v_cs, v_cso, v_cy, v_cz, v_cd, v_pk, v_ua, v_ub, v_uc, v_ud, v_hid, v_hid2;
+drop table t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_n, t_w, t_x, t_nn, t_ww, t_xx, t_ll, t_cs, c_cs, c_cso, c_cn, t_cy, c_cd, t_pk, t_pk_src, t_u1, t_u2, c_ua, t_hid, t_hid_log;
