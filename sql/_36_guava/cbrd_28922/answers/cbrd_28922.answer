@@ -269,8 +269,8 @@ id    '['||c||']'
 5     [new   ]     
 
 ===================================================
-id    n    
-1     -1E-10     
+id    cast(n as varchar(50))    
+1     -0.0000000001     
 2     -9999999999999999999999999999.9999999999     
 5     5.0000000000     
 
@@ -283,10 +283,10 @@ temp(order by)
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-select t?_one.id, t?_one.n from t?_one t?_one where (t?_one.n<= ?:? ) using index t?_one.u_num order by ?
+select t?_one.id,  cast(t?_one.n as varchar(?)) from t?_one t?_one where (t?_one.n<= ?:? ) using index t?_one.u_num order by ?
 ===================================================
-id    n    
-1     -1E-10     
+id    cast(n as varchar(50))    
+1     -0.0000000001     
 2     -9999999999999999999999999999.9999999999     
 5     5.0000000000     
 

@@ -123,9 +123,10 @@ select id, f from t28922_one where f >= X'000' using index none order by id;
 --@queryplan
 select id, '[' || c || ']' from t28922_one where c >= '' using index u_char order by id;
 select id, '[' || c || ']' from t28922_one where c >= '' using index none order by id;
+-- as a string: a JDBC client can print a NUMERIC this small with an exponent
 --@queryplan
-select id, n from t28922_one where n <= 5 using index u_num order by id;
-select id, n from t28922_one where n <= 5 using index none order by id;
+select id, cast(n as varchar(50)) from t28922_one where n <= 5 using index u_num order by id;
+select id, cast(n as varchar(50)) from t28922_one where n <= 5 using index none order by id;
 -- the optimizer reads no index of a utf8_en_ci column, so the key info hint reads the keys of u_word
 select /*+ SELECT_KEY_INFO(u_word) */ count(key_key), min(key_key), max(key_key) from t28922_one;
 select count(w), min(w), max(w) from t28922_one;
