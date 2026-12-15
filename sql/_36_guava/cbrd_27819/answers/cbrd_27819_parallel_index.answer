@@ -1,0 +1,459 @@
+===================================================
+0
+===================================================
+0
+===================================================
+100000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: BIGINT key, NUMERIC bounds between keys, on keys and past the BIGINT range, an IN list; result = no_parallel_scan     
+
+===================================================
+count(*)    sum(kb)    
+40501     1599789500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_big) (key range: ([dba.t_px].kb> cast(-?.? as numeric(?,?)) and [dba.t_px].kb< cast(?.? as numeric(?,?))), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kb) from [dba.t_px] [dba.t_px] where ([dba.t_px].kb> cast(-?.? as numeric(?,?)) and [dba.t_px].kb< cast(?.? as numeric(?,?))) using index [dba.t_px].i_px_big
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_big), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kb)    
+40501     1599789500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_big) (key range: ([dba.t_px].kb> cast(-?.? as numeric(?,?)) and [dba.t_px].kb< cast(?.? as numeric(?,?))), covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_px].kb) from [dba.t_px] [dba.t_px] where ([dba.t_px].kb> cast(-?.? as numeric(?,?)) and [dba.t_px].kb< cast(?.? as numeric(?,?))) using index [dba.t_px].i_px_big
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_big), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+count(*)    sum(kb)    
+40501     1599789500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_big) (key range: ([dba.t_px].kb>= cast(-? as numeric(?,?)) and [dba.t_px].kb<= cast(? as numeric(?,?))), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kb) from [dba.t_px] [dba.t_px] where ([dba.t_px].kb>= cast(-? as numeric(?,?)) and [dba.t_px].kb<= cast(? as numeric(?,?))) using index [dba.t_px].i_px_big
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_big), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kb)    
+40501     1599789500     
+
+===================================================
+count(*)    sum(kb)    
+40499     1599710500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_big) (key range: ([dba.t_px].kb> cast(-?.? as numeric(?,?)) and [dba.t_px].kb< cast(?.? as numeric(?,?))), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kb) from [dba.t_px] [dba.t_px] where ([dba.t_px].kb> cast(-?.? as numeric(?,?)) and [dba.t_px].kb< cast(?.? as numeric(?,?))) using index [dba.t_px].i_px_big
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_big), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kb)    
+40499     1599710500     
+
+===================================================
+count(*)    sum(kb)    
+100000     100000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_big) (key range: ([dba.t_px].kb> cast(-? as numeric(?,?)) and [dba.t_px].kb< cast(? as numeric(?,?))), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kb) from [dba.t_px] [dba.t_px] where ([dba.t_px].kb> cast(-? as numeric(?,?)) and [dba.t_px].kb< cast(? as numeric(?,?))) using index [dba.t_px].i_px_big
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_big), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kb)    
+100000     100000     
+
+===================================================
+count(*)    sum(kb)    
+3     79004     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_big) (key range: (([dba.t_px].kb= cast(-? as numeric(?,?))) or ([dba.t_px].kb= cast(?.? as numeric(?,?))) or ([dba.t_px].kb= cast(? as numeric(?,?))) or ([dba.t_px].kb= cast(?.? as numeric(?,?)))), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kb) from [dba.t_px] [dba.t_px] where (([dba.t_px].kb= cast(-? as numeric(?,?))) or ([dba.t_px].kb= cast(?.? as numeric(?,?))) or ([dba.t_px].kb= cast(? as numeric(?,?))) or ([dba.t_px].kb= cast(?.? as numeric(?,?)))) using index [dba.t_px].i_px_big
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_big), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kb)    
+3     79004     
+
+===================================================
+    
+Case 2: INTEGER key, NUMERIC bounds between keys, on a key and past the INTEGER range; result = no_parallel_scan     
+
+===================================================
+count(*)    sum( cast(ki as bigint))    
+40501     1599789500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_int) (key range: ([dba.t_px].ki> cast(-?.? as numeric(?,?)) and [dba.t_px].ki<= cast(? as numeric(?,?))), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum( cast([dba.t_px].ki as bigint)) from [dba.t_px] [dba.t_px] where ([dba.t_px].ki> cast(-?.? as numeric(?,?)) and [dba.t_px].ki<= cast(? as numeric(?,?))) using index [dba.t_px].i_px_int
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_int), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum( cast(ki as bigint))    
+40501     1599789500     
+
+===================================================
+count(*)    sum( cast(ki as bigint))    
+40499     1599710500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_int) (key range: ([dba.t_px].ki> cast(-? as numeric(?,?)) and [dba.t_px].ki< cast(? as numeric(?,?))), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum( cast([dba.t_px].ki as bigint)) from [dba.t_px] [dba.t_px] where ([dba.t_px].ki> cast(-? as numeric(?,?)) and [dba.t_px].ki< cast(? as numeric(?,?))) using index [dba.t_px].i_px_int
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_int), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum( cast(ki as bigint))    
+40499     1599710500     
+
+===================================================
+count(*)    sum( cast(ki as bigint))    
+100000     100000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_int) (key range: ([dba.t_px].ki>= cast(-? as numeric(?,?)) and [dba.t_px].ki< cast(?.? as numeric(?,?))), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum( cast([dba.t_px].ki as bigint)) from [dba.t_px] [dba.t_px] where ([dba.t_px].ki>= cast(-? as numeric(?,?)) and [dba.t_px].ki< cast(?.? as numeric(?,?))) using index [dba.t_px].i_px_int
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_int), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum( cast(ki as bigint))    
+100000     100000     
+
+===================================================
+    
+Case 3: NUMERIC(9,0) key with INTEGER and BIGINT bounds, NUMERIC(20,0) key with bounds converted to it; result = no_parallel_scan     
+
+===================================================
+count(*)    sum(kn9)    
+40500     1599790500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_nine) (key range: ([dba.t_px].kn?> ?:?  and [dba.t_px].kn?< cast(? as bigint)), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kn?) from [dba.t_px] [dba.t_px] where ([dba.t_px].kn?> ?:?  and [dba.t_px].kn?< cast(? as bigint)) using index [dba.t_px].i_px_nine
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_nine), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kn9)    
+40500     1599790500     
+
+===================================================
+count(*)    sum(kn9)    
+40501     1599789500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_nine) (key range: ([dba.t_px].kn?> ?:?  and [dba.t_px].kn?<= cast(? as bigint)), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kn?) from [dba.t_px] [dba.t_px] where ([dba.t_px].kn?> ?:?  and [dba.t_px].kn?<= cast(? as bigint)) using index [dba.t_px].i_px_nine
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_nine), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kn9)    
+40501     1599789500     
+
+===================================================
+count(*)    sum(kn9)    
+100000     100000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_nine) (key range: ([dba.t_px].kn?>= cast(-? as bigint) and [dba.t_px].kn?<= ?:? ), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kn?) from [dba.t_px] [dba.t_px] where ([dba.t_px].kn?>= cast(-? as bigint) and [dba.t_px].kn?<= ?:? ) using index [dba.t_px].i_px_nine
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_nine), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kn9)    
+100000     100000     
+
+===================================================
+count(*)    sum(kn)    
+40501     1599789500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_num) (key range: ([dba.t_px].kn> ?:?  and [dba.t_px].kn<= cast(? as bigint)), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kn) from [dba.t_px] [dba.t_px] where ([dba.t_px].kn> ?:?  and [dba.t_px].kn<= cast(? as bigint)) using index [dba.t_px].i_px_num
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_num), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kn)    
+40501     1599789500     
+
+===================================================
+count(*)    sum(kn)    
+40501     1599789500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_num) (key range: ([dba.t_px].kn>= cast(-? as smallint) and [dba.t_px].kn< cast(?.? as numeric(?,?))), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kn) from [dba.t_px] [dba.t_px] where ([dba.t_px].kn>= cast(-? as smallint) and [dba.t_px].kn< cast(?.? as numeric(?,?))) using index [dba.t_px].i_px_num
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_num), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kn)    
+40501     1599789500     
+
+===================================================
+    
+Case 4: BIGINT and NUMERIC keys, DOUBLE and VARCHAR bounds that the comparison converts; result = no_parallel_scan     
+
+===================================================
+count(*)    sum(kb)    
+40501     1599789500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_big) (key range: ([dba.t_px].kb> ?:?  and [dba.t_px].kb< ?:? ), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kb) from [dba.t_px] [dba.t_px] where ([dba.t_px].kb> ?:?  and [dba.t_px].kb< ?:? ) using index [dba.t_px].i_px_big
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_big), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kb)    
+40501     1599789500     
+
+===================================================
+count(*)    sum(kn)    
+40501     1599789500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_num) (key range: ([dba.t_px].kn> ?:?  and [dba.t_px].kn< ?:? ), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kn) from [dba.t_px] [dba.t_px] where ([dba.t_px].kn> ?:?  and [dba.t_px].kn< ?:? ) using index [dba.t_px].i_px_num
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_num), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kn)    
+40501     1599789500     
+
+===================================================
+count(*)    sum(kb)    
+40501     1599789500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_big) (key range: ([dba.t_px].kb>= ?:?  and [dba.t_px].kb<= ?:? ), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kb) from [dba.t_px] [dba.t_px] where ([dba.t_px].kb>= ?:?  and [dba.t_px].kb<= ?:? ) using index [dba.t_px].i_px_big
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_big), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kb)    
+40501     1599789500     
+
+===================================================
+    
+Case 5: host variable bounds through PREPARE and EXECUTE, and a descending scan; result = no_parallel_scan     
+
+===================================================
+0
+===================================================
+count(*)    sum(kb)    
+40501     1599789500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_big) (key range: ([dba.t_px].kb> ?:?  and [dba.t_px].kb< ?:? ), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_px].kb) from [dba.t_px] [dba.t_px] where ([dba.t_px].kb> ?:?  and [dba.t_px].kb< ?:? ) using index [dba.t_px].i_px_big
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_big), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(kb)    
+40501     1599789500     
+
+===================================================
+count(*)    sum(kb)    
+40501     1599789500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_px.i_px_big) (key range: ([dba.t_px].kb> cast(-?.? as numeric(?,?)) and [dba.t_px].kb< cast(?.? as numeric(?,?))), covered: true, desc_index forced: true)
+
+  rewritten query: select /*+ USE_DESC_IDX PARALLEL(?) */ count(*), sum([dba.t_px].kb) from [dba.t_px] [dba.t_px] where ([dba.t_px].kb> cast(-?.? as numeric(?,?)) and [dba.t_px].kb< cast(?.? as numeric(?,?))) using index [dba.t_px].i_px_big
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_px.i_px_big), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kb)    
+40501     1599789500     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
