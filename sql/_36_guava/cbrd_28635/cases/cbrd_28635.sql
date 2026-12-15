@@ -249,6 +249,7 @@ deallocate prepare q_part;
 
 evaluate 'Case 17: a FLOAT host variable above 2^24 compares with a row number rounded to FLOAT (16777219 is 16777220.0)';
 -- 4,100 x 4,100 = 16,810,000 rows: the row numbers pass 2^24 (16,777,216), where a FLOAT stops holding every integer
+-- a cross join of a 4,100-row table costs less than loading that many rows directly
 create table te (ca int);
 insert into te select rownum from db_class x, db_class y limit 4100;
 
