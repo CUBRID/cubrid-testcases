@@ -11,6 +11,12 @@
 ===================================================
 0
 ===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
     
 Case 1: INSERT SELECT from a DISTINCT + ORDER BY view stores the sort order in AUTO_INCREMENT     
 
@@ -219,6 +225,138 @@ Trace Statistics:
                     (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
 
+===================================================
+0
+===================================================
+    
+Case 11: INSERT SELECT that drives a hash join with an ordered view stores the sort order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 12: ROWNUM over a hash join driven by an ordered view follows the sort order     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 13: SUM of a running total kept in a session variable over a view that forwards an ordered view follows the sort order     
+
+===================================================
+0
+===================================================
+sum( cast((@s := @s+c) as bigint))    count(b)    
+900133566     20000     
+
+===================================================
+0
+===================================================
+sum( cast((@s := @s+c) as bigint))    count(b)    
+900133566     20000     
+
+===================================================
+0
+===================================================
+    
+Case 14: trace of the Case 11 shape - the hash join probes the ordered list serially with no exchange queue     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  HASH JOIN (inner join)
+    TABLE SCAN (x)
+    TABLE SCAN (j)
+
+  rewritten query: select /*+ ORDERED USE_HASH(j) */ x.a, x.b from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b), [dba.px_key] j where x.id=j.id
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                          (parallel workers: ?)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+              SCAN (table: dba.px_key), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+    
+Case 15: trace of the Case 5 shape - the plan skips the sort of ORDER BY and the scan of the list is serial     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) (key range: ([dba.px_ord].a>= ?:? ))
+  skip order by: true
+
+  rewritten query: (select [dba.px_ord].a, [dba.px_ord].b, [dba.px_ord].id from [dba.px_ord] [dba.px_ord] where ([dba.px_ord].a>= ?:? ) using index [dba.px_ord].i_ord_a_id(+) order by ?, ? for orderby_num()<= ?:? )
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.a, x.b from (select [dba.px_ord].a, [dba.px_ord].b, [dba.px_ord].id from [dba.px_ord] [dba.px_ord] where ([dba.px_ord].a>= ?:? ) using index [dba.px_ord].i_ord_a_id(+) order by ?, ? for orderby_num()<= ?:? ) x (a, b, id)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
 ===================================================
 0
 ===================================================
