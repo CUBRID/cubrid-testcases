@@ -9,6 +9,8 @@
  *  which opened the lock scope of the statement in the worker and read the counter out of the serial order.
  *  The fix wraps such an operand in a derived table that keeps only its visible columns,
  *  and runs the subqueries of a statement with a click counter below the top select serially.
+ *  The classes that the click counters of a query write are collected when its XASL is generated, so a counter
+ *  below such a wrapper still counts as a write of the query when a function runs it inside a DML statement.
  *
  *  Each case prints the rows of the UNION and then the counters of the table.
  *
@@ -22,6 +24,8 @@
  *    Case 7:  another operand that reads the same row sees the counter in the order of the operands
  *    Case 8:  UNION DISTINCT and DIFFERENCE with a click counter operand
  *    Case 9:  a click counter operand that returns two rows still fails, and the counters stay unchanged
+ *    Case 10: a function that runs a click counter operand on the table that the outer UPDATE changes is refused
+ *             and the counters stay unchanged, while the same function in an UPDATE of another table increments
  */
 
 drop table if exists t_cnt, t_wide;
@@ -31,10 +35,12 @@ insert into t_cnt values (1, 'a', 0, 1), (2, 'b', 0, 2), (3, 'c', 0, 3);
 create table t_wide (id int primary key, c1 int, c2 int, c3 int, c4 int, c5 int, c6 int, c7 int, c8 int, c9 int, c10 int, c11 int, c12 int, c13 int, c14 int, c15 int, c16 int, c17 int, c18 int, c19 int, c20 int, c21 int, c22 int, c23 int, c24 int, c25 int, c26 int, c27 int, c28 int, c29 int, c30 int, c31 int, cnt int);
 insert into t_wide values (1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 0);
 
+-- no ORDER BY on the UNION ALL: a sort over the result takes another path than the operand lists that this case checks
 evaluate 'Case 1: DECR in the second operand returns the rows and decrements the counter';
 (select 'z', 0 from db_root) union all (select nm, decr(cnt) from t_cnt where id = 1);
 select id, cnt from t_cnt order by id;
 
+-- no ORDER BY on the UNION ALL: a sort over the result takes another path than the operand lists that this case checks
 evaluate 'Case 2: INCR in the middle of three operands';
 (select 'y', 0 from db_root) union all (select nm, incr(cnt) from t_cnt where id = 2) union all (select 'z', 0 from db_root);
 select id, cnt from t_cnt order by id;
@@ -60,6 +66,7 @@ select id, cnt from t_wide order by id;
 
 update t_cnt set cnt = 0;
 
+-- no ORDER BY on the UNION ALL: a sort over the result takes another path than the operand lists that this case checks
 evaluate 'Case 7: another operand that reads the same row sees the counter in the order of the operands';
 (select nm, cnt from t_cnt where id = 1) union all (select nm, decr(cnt) from t_cnt where id = 1);
 (select nm, cnt from t_cnt where id = 1) union all (select nm, incr(cnt) from t_cnt where id = 1) union all (select nm, cnt from t_cnt where id = 1);
@@ -75,4 +82,19 @@ evaluate 'Case 9: a click counter operand that returns two rows still fails, and
 (select nm, incr(cnt) from t_cnt where id in (1, 2)) union all (select 'z', 0 from db_root) order by 1;
 select id, cnt from t_cnt order by id;
 
+update t_cnt set cnt = 0;
+create or replace function f_exec (q varchar) return int as begin execute immediate q; return 1; end;
+
+-- the third and fourth statements put the click counter below a wrapper, the third for its hidden ORDER BY column
+evaluate 'Case 10: a function that runs a click counter operand on the table that the outer UPDATE changes is refused, and the counters stay unchanged';
+update t_cnt set cnt = f_exec ('select incr (cnt) from t_cnt where id = 1') where id = 2;
+update t_cnt set cnt = f_exec ('select incr (cnt) from t_cnt where id = 1 union all select 0 from db_root') where id = 2;
+update t_cnt set cnt = f_exec ('select 0 from db_root union all select incr (cnt) from t_cnt where id = 1') where id = 2;
+update t_cnt set cnt = f_exec ('select 0 from db_root union all (select incr (cnt) from t_cnt where id = 1 order by x + 1)') where id = 2;
+select id, cnt from t_cnt order by id;
+update t_wide set cnt = f_exec ('select 0 from db_root union all select incr (cnt) from t_cnt where id = 1') where id = 1;
+select id, cnt from t_cnt order by id;
+select id, cnt from t_wide order by id;
+
+drop function f_exec;
 drop table t_cnt, t_wide;
