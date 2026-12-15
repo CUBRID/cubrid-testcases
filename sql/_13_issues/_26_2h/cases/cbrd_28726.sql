@@ -53,7 +53,8 @@ select id, c from t_func where id in (2, 7) order by id;
 rollback;
 
 evaluate 'Case 4: UPDATE with ORDER BY and LIMIT and a condition on sqrt(d) updates the first two rows in j order';
-update t_func set p = 'x' where i in (3, 2, 7) and sqrt(d) < 7 order by j limit 2;
+--@queryplan
+update t_func set p = 'x' where i in (3, 2, 7) and sqrt(d) < 7 using index i_func_sqrt(+) order by j limit 2;
 select id, p from t_func where p = 'x' order by id;
 rollback;
 autocommit on;

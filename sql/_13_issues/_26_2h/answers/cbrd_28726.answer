@@ -115,6 +115,17 @@ Case 4: UPDATE with ORDER BY and LIMIT and a condition on sqrt(d) updates the fi
 
 ===================================================
 2
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func_sqrt term[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_func,class t_func, ?:?  as [t_func.p],t_func.j from t_func t_func where ((t_func.i= ?:? ) or (t_func.i= ?:? ) or (t_func.i= ?:? )) and ( sqrt(t_func.d)< ?:? ) using index t_func.i_func_sqrt(+) order by ? for orderby_num()<= ?:? 
 ===================================================
 id    p    
 2     x     
