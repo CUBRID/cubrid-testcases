@@ -40,6 +40,8 @@
  *             ORDERBY_NUM and GROUPBY_NUM with a range, BETWEEN, a cast, and a sum, a difference, a product,
  *             a quotient or a negation of host variables - and the forms it does not read - an OR, an expression
  *             of the row number, a column - give the rows the predicate selects
+ *    Case 19: an ordinary IS NULL or EXISTS term ANDed with a row number bound gives the same rows regardless
+ *             of the AND order
  */
 
 drop table if exists t_row, t_grp, t_gs, t_hier, t_big;
@@ -315,5 +317,13 @@ select a, b from t_row order by b, a for not (orderby_num () <= 5) and orderby_n
 select a, b from t_row order by b, a for orderby_num () > 5 and orderby_num () <> 7;
 select a, b from t_row order by b, a for orderby_num () > 5 and orderby_num () * 1 <= 8;
 select a, b from t_row order by b, a for orderby_num () > 5 and a > 3;
+
+evaluate 'Case 19: an ordinary IS NULL or EXISTS term ANDed with a row number bound gives the same rows regardless of the AND order';
+insert into t_row values (21, null, 99);
+select a, b from t_row where b is null and inst_num () > 5 using index pk_t_row_a;
+select a, b from t_row where inst_num () > 5 and b is null using index pk_t_row_a;
+select a, b from t_row order by a for orderby_num () > 5 and b is null;
+select a, b from t_row order by a for b is null and orderby_num () > 5;
+select a from t_row t where inst_num () > 5 and exists (select 1 from t_row s where s.a = t.a) using index pk_t_row_a;
 
 drop table t_row, t_grp;
