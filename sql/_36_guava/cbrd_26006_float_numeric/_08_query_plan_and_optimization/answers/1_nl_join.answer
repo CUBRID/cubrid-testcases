@@ -678,20 +678,20 @@ NL+IDX fp(pos) ps1=ps2     60     4
 NL+IDX fp(pos) ps1=ps2     61     2     
 
 Query plan:
-idx-join (inner join)
-    outer: iscan
-               class: a node[?]
-               index: idx_nl_fp_ps?_gv (covers)
-               cost:  ? card ?
-    inner: iscan
-               class: b node[?]
-               index: idx_nl_fp_ps?_gv term[?] AND term[?] (covers)
-               cost:  ? card ?
+temp(group by)
+    subplan: idx-join (inner join)
+                 outer: sscan
+                            class: a node[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: b node[?]
+                            index: idx_nl_fp_ps?_gv term[?] AND term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
 select 'NL+IDX fp(pos) ps?=ps?', a.gid, count(*) from nl_fp_ps? a, nl_fp_ps? b where a.gid=b.gid and a.v=b.v group by a.gid
-/* ---> skip GROUP BY */
 ===================================================
 0
 ===================================================
@@ -866,20 +866,20 @@ NL+IDX mix fp=fixed     82     1
 NL+IDX mix fp=fixed     83     2     
 
 Query plan:
-idx-join (inner join)
-    outer: iscan
-               class: a node[?]
-               index: idx_nl_mix_fp_gv (covers)
-               cost:  ? card ?
-    inner: iscan
-               class: b node[?]
-               index: idx_nl_mix_fx_gv term[?] AND term[?] (covers)
-               cost:  ? card ?
+temp(group by)
+    subplan: idx-join (inner join)
+                 outer: sscan
+                            class: a node[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: b node[?]
+                            index: idx_nl_mix_fx_gv term[?] AND term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
 select 'NL+IDX mix fp=fixed', a.gid, count(*) from nl_mix_fp a, nl_mix_fx b where a.gid=b.gid and a.v=b.v group by a.gid
-/* ---> skip GROUP BY */
 ===================================================
 0
 ===================================================
