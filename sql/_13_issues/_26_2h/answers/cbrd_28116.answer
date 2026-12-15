@@ -1,0 +1,707 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+400
+===================================================
+0
+===================================================
+0
+===================================================
+400
+===================================================
+0
+===================================================
+0
+===================================================
+400
+===================================================
+0
+===================================================
+8
+===================================================
+0
+===================================================
+400
+===================================================
+0
+===================================================
+    
+Case 1: the issue - correlated MAX on index (g, v) of a NOT NULL column, one key a pass for each outer row     
+
+===================================================
+0
+===================================================
+k    (select max(t.v) from t where t.g=gt.g)    
+1     996     
+2     997     
+3     998     
+4     999     
+5     null     
+6     null     
+7     null     
+8     996     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t.i_t) (key range: [dba.t].g=[dba.gt].g, covered: true)
+
+  rewritten query: (select max([dba.t].v) from [dba.t] [dba.t] where [dba.t].g=[dba.gt].g)
+
+  SORT (order by)
+    TABLE SCAN (dba.gt)
+
+  rewritten query: select [dba.gt].k, (select max([dba.t].v) from [dba.t] [dba.t] where [dba.t].g=[dba.gt].g) from [dba.gt] [dba.gt] order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.gt), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t.i_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+        SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+     
+
+===================================================
+0
+===================================================
+k    (select max(t.v+0) from t where t.g=gt.g)    
+1     996     
+2     997     
+3     998     
+4     999     
+5     null     
+6     null     
+7     null     
+8     996     
+
+===================================================
+    
+Case 2: correlated MIN, and MIN with MAX in one subquery (the scan turns back), on a descending second key     
+
+===================================================
+0
+===================================================
+k    (select min(td.v) from td where td.g=gt.g)    (select max(td.v) from td where td.g=gt.g having min(td.v) is not null )    
+1     -475     495     
+2     -473     497     
+3     -476     499     
+4     null     null     
+5     -477     498     
+6     null     null     
+7     null     null     
+8     -475     495     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.td.i_td) (key range: [dba.td].g=[dba.gt].g, key filter: [dba.td].v is not null , covered: true)
+
+  rewritten query: (select max([dba.td].v) from [dba.td] [dba.td] where [dba.td].v is not null  and [dba.td].g=[dba.gt].g having min([dba.td].v) is not null )
+
+  INDEX SCAN (dba.td.i_td) (key range: [dba.td].g=[dba.gt].g, key filter: [dba.td].v is not null , covered: true)
+
+  rewritten query: (select min([dba.td].v) from [dba.td] [dba.td] where [dba.td].v is not null  and [dba.td].g=[dba.gt].g)
+
+  SORT (order by)
+    TABLE SCAN (dba.gt)
+
+  rewritten query: select [dba.gt].k, (select min([dba.td].v) from [dba.td] [dba.td] where [dba.td].v is not null  and [dba.td].g=[dba.gt].g), (select max([dba.td].v) from [dba.td] [dba.td] where [dba.td].v is not null  and [dba.td].g=[dba.gt].g having min([dba.td].v) is not null ) from [dba.gt] [dba.gt] order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.gt), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.td.i_td), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+        SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.td.i_td), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+        SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+     
+
+===================================================
+0
+===================================================
+k    (select min(td.v+0) from td where td.g=gt.g)    (select max(td.v+0) from td where td.g=gt.g having min(td.v+0) is not null )    
+1     -475     495     
+2     -473     497     
+3     -476     499     
+4     null     null     
+5     -477     498     
+6     null     null     
+7     null     null     
+8     -475     495     
+
+===================================================
+k    (select min(t.v) from t where t.g=gt.g having max(t.v)>=0)    
+1     24     
+2     25     
+3     26     
+4     23     
+5     null     
+6     null     
+7     null     
+8     24     
+
+===================================================
+k    (select min(t.v+0) from t where t.g=gt.g having max(t.v+0)>=0)    
+1     24     
+2     25     
+3     26     
+4     23     
+5     null     
+6     null     
+7     null     
+8     24     
+
+===================================================
+    
+Case 3: a nullable column - leading NULL keys, a group of NULLs only, an outer row whose key is NULL     
+
+===================================================
+0
+===================================================
+k    (select min(tn.v) from tn where tn.g=gt.g)    
+1     -475     
+2     -473     
+3     -476     
+4     null     
+5     -477     
+6     null     
+7     null     
+8     -475     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tn.i_tn) (key range: [dba.tn].g=[dba.gt].g, key filter: [dba.tn].v is not null , covered: true)
+
+  rewritten query: (select min([dba.tn].v) from [dba.tn] [dba.tn] where [dba.tn].v is not null  and [dba.tn].g=[dba.gt].g)
+
+  SORT (order by)
+    TABLE SCAN (dba.gt)
+
+  rewritten query: select [dba.gt].k, (select min([dba.tn].v) from [dba.tn] [dba.tn] where [dba.tn].v is not null  and [dba.tn].g=[dba.gt].g) from [dba.gt] [dba.gt] order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.gt), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.tn.i_tn), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+        SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+     
+
+===================================================
+0
+===================================================
+k    (select min(tn.v+0) from tn where tn.g=gt.g)    
+1     -475     
+2     -473     
+3     -476     
+4     null     
+5     -477     
+6     null     
+7     null     
+8     -475     
+
+===================================================
+k    (select max(tn.v) from tn where tn.g=gt.g)    (select min(tn.v)+max(tn.v) from tn where tn.g=gt.g)    
+1     495     20     
+2     497     24     
+3     499     23     
+4     null     null     
+5     498     21     
+6     null     null     
+7     null     null     
+8     495     20     
+
+===================================================
+k    (select max(tn.v+0) from tn where tn.g=gt.g)    (select min(tn.v+0)+max(tn.v+0) from tn where tn.g=gt.g)    
+1     495     20     
+2     497     24     
+3     499     23     
+4     null     null     
+5     498     21     
+6     null     null     
+7     null     null     
+8     495     20     
+
+===================================================
+    
+Case 4: an index that does not cover the subquery, with a condition on another column     
+
+===================================================
+k    (select min(tn.v) from tn where tn.g=gt.g and tn.pad='x')    (select max(tn.v) from tn where tn.g=gt.g and tn.pad='x')    
+1     -400     495     
+2     -403     497     
+3     -401     499     
+4     null     null     
+5     -402     498     
+6     null     null     
+7     null     null     
+8     -400     495     
+
+===================================================
+k    (select min(tn.v+0) from tn where tn.g=gt.g and tn.pad='x')    (select max(tn.v+0) from tn where tn.g=gt.g and tn.pad='x')    
+1     -400     495     
+2     -403     497     
+3     -401     499     
+4     null     null     
+5     -402     498     
+6     null     null     
+7     null     null     
+8     -400     495     
+
+===================================================
+    
+Case 5: HAVING with MIN and MAX of the same column, also over leading NULL keys     
+
+===================================================
+0
+===================================================
+min(v)    
+-473     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tn.i_tn) (key range: [dba.tn].g= ?:? , key filter: [dba.tn].v is not null , covered: true)
+
+  rewritten query: select min([dba.tn].v) from [dba.tn] [dba.tn] where [dba.tn].v is not null  and [dba.tn].g= ?:?  having min([dba.tn].v)>-?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tn.i_tn), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+0
+===================================================
+min(v+0)    
+-473     
+
+===================================================
+min(v)    
+-473     
+
+===================================================
+min(v+0)    
+-473     
+
+===================================================
+min(v)    max(v)    
+
+===================================================
+min(v+0)    max(v+0)    
+
+===================================================
+max(v)    
+
+===================================================
+max(v+0)    
+
+===================================================
+    
+Case 6: HAVING of a correlated subquery compared with an outer column, in EXISTS and in the select list     
+
+===================================================
+0
+===================================================
+k    (select max(t.v) from t where t.g=gt.g having max(t.v)>gt.x)    
+1     null     
+2     997     
+3     998     
+4     999     
+5     null     
+6     null     
+7     null     
+8     996     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t.i_t) (key range: [dba.t].g=[dba.gt].g, covered: true)
+
+  rewritten query: (select max([dba.t].v) from [dba.t] [dba.t] where [dba.t].g=[dba.gt].g having ([dba.gt].x<max([dba.t].v)))
+
+  SORT (order by)
+    TABLE SCAN (dba.gt)
+
+  rewritten query: select [dba.gt].k, (select max([dba.t].v) from [dba.t] [dba.t] where [dba.t].g=[dba.gt].g having ([dba.gt].x<max([dba.t].v))) from [dba.gt] [dba.gt] order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.gt), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t.i_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+0
+===================================================
+k    (select max(t.v+0) from t where t.g=gt.g having max(t.v+0)>gt.x)    
+1     null     
+2     997     
+3     998     
+4     999     
+5     null     
+6     null     
+7     null     
+8     996     
+
+===================================================
+k    
+2     
+3     
+8     
+
+===================================================
+k    
+2     
+3     
+8     
+
+===================================================
+k    
+2     
+3     
+8     
+
+===================================================
+k    (select max(t.v)+gt.x from t where t.g=gt.g)    
+1     1996     
+2     597     
+3     998     
+4     1449     
+5     null     
+6     null     
+7     null     
+8     497     
+
+===================================================
+k    (select max(t.v+0)+gt.x from t where t.g=gt.g)    
+1     1996     
+2     597     
+3     998     
+4     1449     
+5     null     
+6     null     
+7     null     
+8     497     
+
+===================================================
+    
+Case 7: HAVING with COUNT, SUM or another column - every row is aggregated, no min/max only scan     
+
+===================================================
+0
+===================================================
+min(v)    count(*)    
+-473     80     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tn.i_tn) (key range: [dba.tn].g= ?:? , covered: true)
+
+  rewritten query: select min([dba.tn].v), count(*) from [dba.tn] [dba.tn] where [dba.tn].g= ?:?  having count(*)>count([dba.tn].v)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tn.i_tn), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+min(v)    
+-473     
+
+===================================================
+min(v+0)    
+-473     
+
+===================================================
+max(v)    
+497     
+
+===================================================
+max(v+0)    
+497     
+
+===================================================
+max(v)    
+497     
+
+===================================================
+max(v+0)    
+497     
+
+===================================================
+    
+Case 8: no index holds the column - no NULL filter is added, in a correlated subquery and in a query of one table     
+
+===================================================
+0
+===================================================
+k    (select max(nx.v) from nx where nx.g=gt.g)    
+1     495     
+2     497     
+3     499     
+4     null     
+5     498     
+6     null     
+7     null     
+8     495     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.nx)
+
+  rewritten query: (select max([dba.nx].v) from [dba.nx] [dba.nx] where [dba.nx].g=[dba.gt].g)
+
+  SORT (order by)
+    TABLE SCAN (dba.gt)
+
+  rewritten query: select [dba.gt].k, (select max([dba.nx].v) from [dba.nx] [dba.nx] where [dba.nx].g=[dba.gt].g) from [dba.gt] [dba.gt] order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.gt), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.nx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+     
+
+===================================================
+max(v)    
+497     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.nx)
+
+  rewritten query: select max([dba.nx].v) from [dba.nx] [dba.nx] where [dba.nx].g= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.nx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+k    (select max(nx.v+0) from nx where nx.g=gt.g)    
+1     495     
+2     497     
+3     499     
+4     null     
+5     498     
+6     null     
+7     null     
+8     495     
+
+===================================================
+max(v+0)    
+497     
+
+===================================================
+    
+Case 9: EXISTS over an aggregate without GROUP BY that has HAVING, also as an operand of UNION ALL     
+
+===================================================
+0
+===================================================
+3
+===================================================
+count(*)    
+1     
+
+===================================================
+count(*)    
+1     
+
+===================================================
+count(*)    
+1     
+
+===================================================
+count(*)    
+1     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+count(*)    
+1     
+
+===================================================
+count(*)    
+1     
+
+===================================================
+    
+Case 10: ROWNUM in the WHERE - no NULL filter, which would number other rows, and no min/max only scan     
+
+===================================================
+0
+===================================================
+min(v)    
+null     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tn.i_tn) (key range: [dba.tn].g= ?:? , covered: true)
+
+  rewritten query: select min([dba.tn].v) from [dba.tn] [dba.tn] where (rownum<= ?:? ) and [dba.tn].g= ?:?  using index [dba.tn].i_tn(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tn.i_tn), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+min(v+0)    
+null     
+
+===================================================
+k    (select min(tn.v) from tn where tn.g=gt.g and rownum<=3 using index tn.i_tn(+))    
+1     null     
+2     null     
+3     null     
+4     null     
+5     null     
+6     null     
+7     null     
+8     null     
+
+===================================================
+k    (select min(tn.v+0) from tn where tn.g=gt.g and rownum<=3 using index tn.i_tn(+))    
+1     null     
+2     null     
+3     null     
+4     null     
+5     null     
+6     null     
+7     null     
+8     null     
+
+===================================================
+    
+Case 11: a function index whose key columns come before the function key - the column after it is a key     
+
+===================================================
+0
+===================================================
+0
+===================================================
+400
+===================================================
+0
+===================================================
+0
+===================================================
+max(v)    
+497     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.fx.i_fx) (key range:  abs([dba.fx].g)= ?:? , key filter: [dba.fx].v is not null )
+
+  rewritten query: select max([dba.fx].v) from [dba.fx] [dba.fx] where [dba.fx].v is not null  and  abs([dba.fx].g)= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.fx.i_fx), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, min_max_only: true) (lookup time: ?, rows: ?)
+     
+
+===================================================
+k    (select min(fx.v) from fx where  abs(fx.g)=gt.g)    
+1     -475     
+2     -473     
+3     -476     
+4     null     
+5     -477     
+6     null     
+7     null     
+8     -475     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.fx.i_fx) (key range:  abs([dba.fx].g)=[dba.gt].g, key filter: [dba.fx].v is not null )
+
+  rewritten query: (select min([dba.fx].v) from [dba.fx] [dba.fx] where [dba.fx].v is not null  and  abs([dba.fx].g)=[dba.gt].g)
+
+  SORT (order by)
+    TABLE SCAN (dba.gt)
+
+  rewritten query: select [dba.gt].k, (select min([dba.fx].v) from [dba.fx] [dba.fx] where [dba.fx].v is not null  and  abs([dba.fx].g)=[dba.gt].g) from [dba.gt] [dba.gt] order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.gt), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.fx.i_fx), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, min_max_only: true) (lookup time: ?, rows: ?)
+        SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+     
+
+===================================================
+0
+===================================================
+max(v+0)    
+497     
+
+===================================================
+k    (select min(fx.v+0) from fx where  abs(fx.g)=gt.g)    
+1     -475     
+2     -473     
+3     -476     
+4     null     
+5     -477     
+6     null     
+7     null     
+8     -475     
+
+===================================================
+0
