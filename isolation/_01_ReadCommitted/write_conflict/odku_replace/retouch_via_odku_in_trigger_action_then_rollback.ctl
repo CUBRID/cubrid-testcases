@@ -5,11 +5,15 @@ Reference case: CBRD-27752 (CUBRID/cubrid#8636)
 Author: sionyun
 
 Test Point:
-As in retouch_via_odku_in_trigger_action, a trigger action runs INSERT ... ON DUPLICATE KEY UPDATE on a row that its transaction updated in an earlier statement, while another transaction waits for that row; then the first transaction rolls back: no deadlock, both of its updates of the row are undone, and the waiting UPDATE is kept.
-The INSERT in the trigger action passes the row of its own transaction instead of locking it. The rollback must still undo the change that the trigger action made on that row and release the waiter.
-The read before the rollback shows that the trigger action changed the row. The rollback undoes the whole row with
-the first UPDATE, so the end state cannot tell whether the change of the trigger action alone is undone;
-retouch_via_odku_in_trigger_action_then_rollback_to_savepoint checks that. Without the fix the trigger action waits behind the waiting transaction: a deadlock, before the rollback.
+As in retouch_via_odku_in_trigger_action, a trigger action runs INSERT ... ON DUPLICATE KEY UPDATE on a row that its
+transaction updated in an earlier statement, while another transaction waits for that row; then the first transaction
+rolls back: no deadlock, both of its updates of the row are undone, and the waiting UPDATE is kept.
+The INSERT in the trigger action passes the row of its own transaction instead of locking it. The rollback must still
+undo the change that the trigger action made on that row and release the waiter.
+The read before the rollback shows that the trigger action changed the row. The rollback undoes the whole row with the
+first UPDATE, so the end state cannot tell whether the change of the trigger action alone is undone;
+retouch_via_odku_in_trigger_action_then_rollback_to_savepoint checks that. Without the fix the trigger action waits
+behind the waiting transaction: a deadlock, before the rollback.
 
 NUM_CLIENTS = 2
 C1: UPDATE t27752_t SET v=v+1 WHERE id=1;

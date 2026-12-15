@@ -5,8 +5,12 @@ Reference case: CBRD-27752 (CUBRID/cubrid#8636)
 Author: sionyun
 
 Test Point:
-A transaction inserts a row whose key on a secondary UNIQUE index is the key of a row it updated in an earlier statement, while another transaction waits for that row: the INSERT ends with a unique key violation on that index, and no deadlock.
-The UPDATE gives the row lock back when the statement ends. The unique key check of the secondary index passes the row of its own transaction instead of locking it, as the primary key check does in retouch_insert_same_key_as_own_row. Without the fix the check waits behind the waiting transaction: a deadlock.
+A transaction inserts a row whose key on a secondary UNIQUE index is the key of a row it updated in an earlier
+statement, while another transaction waits for that row: the INSERT ends with a unique key violation on that index, and
+no deadlock.
+The UPDATE gives the row lock back when the statement ends. The unique key check of the secondary index passes the row
+of its own transaction instead of locking it, as the primary key check does in retouch_insert_same_key_as_own_row.
+Without the fix the check waits behind the waiting transaction: a deadlock.
 
 NUM_CLIENTS = 2
 C1: UPDATE t27752_t SET v=v+1 WHERE id=1;

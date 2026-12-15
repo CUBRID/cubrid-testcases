@@ -5,8 +5,10 @@ Reference case: CBRD-27752 (CUBRID/cubrid#8636)
 Author: sionyun
 
 Test Point:
-As in retouch_via_odku_in_trigger_action, but two transactions wait for the row: no deadlock, and all four updates are kept.
-The INSERT in the trigger action passes the row of its own transaction instead of locking it, whatever the number of waiters. Without the fix it waits behind the first waiting transaction: a deadlock.
+As in retouch_via_odku_in_trigger_action, but two transactions wait for the row: no deadlock, and all four updates are
+kept.
+The INSERT in the trigger action passes the row of its own transaction instead of locking it, whatever the number of
+waiters. Without the fix it waits behind the first waiting transaction: a deadlock.
 
 NUM_CLIENTS = 3
 C1: UPDATE t27752_t SET v=v+1 WHERE id=1;
