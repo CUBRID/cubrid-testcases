@@ -113,6 +113,9 @@ insert into t_28649_cap select f_28649_capacity ('t_28649.i_t_28649', 'keys'), f
 
 delete from t_28649 where mod (i, 7) <> 0;
 commit;
+-- 600 rows of 2500 bytes write about 1.5 MB of log, about three vacuum log blocks of 31 pages, so the log moves
+-- past the block that holds the delete and vacuum takes it; p_28649_wait then waits for 570 keys (285 kept rows
+-- of each a) in 10 leaf pages or fewer (54 before the delete, 3 or 4 measured after the merge)
 drop table if exists t_28649_log;
 create table t_28649_log (s varchar(4000));
 insert into t_28649_log select lpad (cast (rownum as varchar), 6, '0') || substr (sha2 (concat (rownum, '0'), 512) || sha2 (concat (rownum, '1'), 512) || sha2 (concat (rownum, '2'), 512) || sha2 (concat (rownum, '3'), 512) || sha2 (concat (rownum, '4'), 512) || sha2 (concat (rownum, '5'), 512) || sha2 (concat (rownum, '6'), 512) || sha2 (concat (rownum, '7'), 512) || sha2 (concat (rownum, '8'), 512) || sha2 (concat (rownum, '9'), 512) || sha2 (concat (rownum, '10'), 512) || sha2 (concat (rownum, '11'), 512) || sha2 (concat (rownum, '12'), 512) || sha2 (concat (rownum, '13'), 512) || sha2 (concat (rownum, '14'), 512) || sha2 (concat (rownum, '15'), 512) || sha2 (concat (rownum, '16'), 512) || sha2 (concat (rownum, '17'), 512) || sha2 (concat (rownum, '18'), 512) || sha2 (concat (rownum, '19'), 512), 1, 2494) from db_class c1, db_class c2 limit 600;
