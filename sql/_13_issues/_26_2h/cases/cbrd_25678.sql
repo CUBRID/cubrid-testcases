@@ -20,7 +20,10 @@
  *    Case 8:  FORMAT of strings with a sign or an exponent - SQL PREPARE / EXECUTE and the driver
  *    Case 9:  FORMAT, the decimals executed again with values of other types (the decimals stay a BIGINT)
  *    Case 10: FORMAT of an expression over a host variable (ABS (?), ? + 1)
- *    Case 11: FIELD with a column of another collation as the search value or a candidate
+ *    Case 11: FIELD with a column of another collation as the search value or a candidate; an earlier commit of the
+ *             fix failed here with -1150 only in a database of ISO-8859-1 (en_US, as the one of CTP); a UTF-8
+ *             database gives the same answer with or without that defect
+ *    Case 12: FIELD with host variables in ORDER BY
  */
 
 drop table if exists t_field_hv;
@@ -142,4 +145,16 @@ $varchar,$b,$varchar,$b
 select c, field('b', c, 'x') as lit1, field(?, c, 'x') as hv1, field(c, 'b', 'x') as lit2, field(c, ?, 'x') as hv2 from t_field_hv_ci order by c;
 
 drop table t_field_hv_ci;
+
+evaluate 'Case 12: FIELD with host variables in ORDER BY';
+insert into t_field_hv values (1, 'b'), (7, 'a');
+select a, s from t_field_hv order by field(s, 'y', 'a', '123'), a;
+prepare st from 'select a, s from t_field_hv order by field(s, ?, ?, ?), a';
+execute st using 'y', 'a', '123';
+deallocate prepare st;
+select a from t_field_hv order by field(a, '7', 123.0, '12'), a;
+prepare st from 'select a from t_field_hv order by field(a, ?, ?, ?), a';
+execute st using '7', 123.0, '12';
+deallocate prepare st;
+
 drop table t_field_hv;
