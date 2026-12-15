@@ -12,7 +12,7 @@
  *  Coverage:
  *    Case 1:  integer-only format of 41 digits and more - the value of the input, not 10^n times of it
  *    Case 2:  scientific notation whose integer part has 26 digits and more - the whole value
- *    Case 3:  fraction of 16 digits and more, format digits over 38, and text in the format - no overflow, no 15-digit padding
+ *    Case 3:  fraction of 16 digits and more, a fraction format no longer limited to 38 digits, and text in the format - no overflow, no 15-digit padding
  *    Case 4:  negative exponent - the point moves by the exponent
  *    Case 5:  exponent of many digits and a long input to a format that starts with quoted text - a value or an overflow error
  *    Case 6:  mantissa integer part past the int range - a format mismatch error
@@ -31,7 +31,7 @@ select to_number('1.5e+253', '9.9eeee') = cast('15' || repeat('0', 252) as numer
 evaluate 'Case 2: an integer part past 254 digits fails with an overflow error';
 select to_number('6.7e+254', '9.9eeee') from db_root;
 
-evaluate 'Case 3: fraction of 16 digits and more, format digits over 38, and text in the format';
+evaluate 'Case 3: fraction of 16 digits and more, a fraction format no longer limited to 38 digits, and text in the format';
 select to_number('0.0000000000000001', '9.9999999999999999'), cast('0.0000000000000001' as numeric) from db_root;
 select to_number('1.5', '999999999.999999999999999'), cast('1.500000000000000' as numeric) from db_root;
 select to_number('1.5e-20', '9.9eeee'), cast('0.000000000000000000015' as numeric) from db_root;
