@@ -39,7 +39,7 @@ MC: wait until C1 ready;
 /* test case */
 C1: update t1 set id=id+1 where sleep(2)=0 and id>0;
 MC: sleep 2;
-C2: update t1 set id=id+2 where id=5;
+C2: update t1 set id=id+3 where id=4;
 C2: select * from t1 order by 1,2;
 MC: wait until C2 ready;
 MC: wait until C1 blocked;
