@@ -460,7 +460,7 @@ Query stmt:
 select /*+ NO_PUSH_PRED */ count(*), min(u.x), max(u.x), sum(u.x) from ((select t_ord.x from t_ord t_ord where (t_ord.id<= ?:? ) union all select t_ord.x from t_ord t_ord where (t_ord.id> ?:? )) order by ? desc ) u (x) where (rownum<= ?:? )
 ===================================================
     
-Case 7: a DISTINCT UNION, INTERSECT or EXCEPT gets no bound when its ORDER BY asks for the order its result already has     
+Case 7: a DISTINCT UNION, INTERSECT or EXCEPT gets the bound, whatever order its ORDER BY asks for     
 
 ===================================================
 count(*)    count(u.a)    sum(u.a)    
@@ -484,7 +484,30 @@ sscan
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-select count(*), count(u.a), sum(u.a) from ((select t_set_l.a from t_set_l t_set_l union select t_set_r.a from t_set_r t_set_r) order by ?) u (a) where (rownum<= ?:? )
+select count(*), count(u.a), sum(u.a) from ((select t_set_l.a from t_set_l t_set_l union select t_set_r.a from t_set_r t_set_r) order by ? for orderby_num()<= ?:? ) u (a) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    
+3     2     3     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), count(u.a), sum(u.a) from ((select t_set_l.a from t_set_l t_set_l union select t_set_r.a from t_set_r t_set_r) order by ?) u (a) where (rownum<= ?:? )
 ===================================================
 count(*)    count(u.a)    sum(u.a)    sum(u.b)    
 3     2     3     80     
@@ -507,7 +530,30 @@ sscan
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-select count(*), count(u.a), sum(u.a), sum(u.b) from ((select t_set_l.a, t_set_l.b from t_set_l t_set_l union select t_set_r.a, t_set_r.b from t_set_r t_set_r) order by ?, ?) u (a, b) where (rownum<= ?:? )
+select count(*), count(u.a), sum(u.a), sum(u.b) from ((select t_set_l.a, t_set_l.b from t_set_l t_set_l union select t_set_r.a, t_set_r.b from t_set_r t_set_r) order by ?, ? for orderby_num()<= ?:? ) u (a, b) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    sum(u.b)    
+3     2     3     80     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a, t_set_l.b from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a, t_set_r.b from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), count(u.a), sum(u.a), sum(u.b) from ((select t_set_l.a, t_set_l.b from t_set_l t_set_l union select t_set_r.a, t_set_r.b from t_set_r t_set_r) order by ?, ?) u (a, b) where (rownum<= ?:? )
 ===================================================
 count(*)    count(u.a)    sum(u.a)    
 2     1     2     
@@ -530,7 +576,30 @@ sscan
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-select count(*), count(u.a), sum(u.a) from ((select t_set_l.a from t_set_l t_set_l intersect select t_set_r.a from t_set_r t_set_r) order by ?) u (a) where (rownum<= ?:? )
+select count(*), count(u.a), sum(u.a) from ((select t_set_l.a from t_set_l t_set_l intersect select t_set_r.a from t_set_r t_set_r) order by ? for orderby_num()<= ?:? ) u (a) where (rownum<= ?:? )
+===================================================
+count(*)    count(u.a)    sum(u.a)    
+2     1     2     
+
+Query plan:
+sscan
+    class: t_set_l node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_l.a from t_set_l t_set_l
+Query plan:
+sscan
+    class: t_set_r node[?]
+    cost:  ? card ?
+Query stmt:
+select t_set_r.a from t_set_r t_set_r
+Query plan:
+sscan
+    class: u node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PUSH_PRED */ count(*), count(u.a), sum(u.a) from ((select t_set_l.a from t_set_l t_set_l intersect select t_set_r.a from t_set_r t_set_r) order by ?) u (a) where (rownum<= ?:? )
 ===================================================
 count(*)    count(u.a)    sum(u.a)    
 3     3     21     

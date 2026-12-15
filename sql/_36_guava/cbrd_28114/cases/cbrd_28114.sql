@@ -18,7 +18,7 @@
  *    Case 4:  an ORDER BY with no index gets the bound and keeps its result
  *    Case 5:  the bound of a prepared statement follows the value of each EXECUTE
  *    Case 6:  a UNION ALL derived table gets the bound
- *    Case 7:  a DISTINCT UNION, INTERSECT or EXCEPT gets no bound when its ORDER BY asks for the order its result already has
+ *    Case 7:  a DISTINCT UNION, INTERSECT or EXCEPT gets the bound, whatever order its ORDER BY asks for
  *    Case 8:  no bound for a derived table with its own LIMIT, another WHERE term, another table in FROM, an OR of ROWNUM terms, a lower bound only, a session variable, or a ROWNUM of its own
  *    Case 9:  no bound for a query with an analytic function, which reads all the rows of the derived table
  */
@@ -76,12 +76,13 @@ evaluate 'Case 6: a UNION ALL derived table gets the bound';
 select count(*), min(u.x), max(u.x), sum(u.x) from ((select x from t_ord where id <= 1000) union all (select x from t_ord where id > 1000) order by 1 desc) u (x) where rownum <= 3;
 select /*+ no_push_pred */ count(*), min(u.x), max(u.x), sum(u.x) from ((select x from t_ord where id <= 1000) union all (select x from t_ord where id > 1000) order by 1 desc) u (x) where rownum <= 3;
 
-evaluate 'Case 7: a DISTINCT UNION, INTERSECT or EXCEPT gets no bound when its ORDER BY asks for the order its result already has';
--- no bound: the result of a DISTINCT set operation is already in this order
+evaluate 'Case 7: a DISTINCT UNION, INTERSECT or EXCEPT gets the bound, whatever order its ORDER BY asks for';
 select count(*), count(u.a), sum(u.a) from ((select a from t_set_l) union (select a from t_set_r) order by 1) u (a) where rownum <= 3;
+select /*+ no_push_pred */ count(*), count(u.a), sum(u.a) from ((select a from t_set_l) union (select a from t_set_r) order by 1) u (a) where rownum <= 3;
 select count(*), count(u.a), sum(u.a), sum(u.b) from ((select a, b from t_set_l) union (select a, b from t_set_r) order by 1, 2) u (a, b) where rownum <= 3;
+select /*+ no_push_pred */ count(*), count(u.a), sum(u.a), sum(u.b) from ((select a, b from t_set_l) union (select a, b from t_set_r) order by 1, 2) u (a, b) where rownum <= 3;
 select count(*), count(u.a), sum(u.a) from ((select a from t_set_l) intersect (select a from t_set_r) order by 1) u (a) where rownum <= 2;
--- a bound: the ORDER BY asks for another order
+select /*+ no_push_pred */ count(*), count(u.a), sum(u.a) from ((select a from t_set_l) intersect (select a from t_set_r) order by 1) u (a) where rownum <= 2;
 select count(*), count(u.a), sum(u.a) from ((select a from t_set_l) union (select a from t_set_r) order by 1 desc) u (a) where rownum <= 3;
 select /*+ no_push_pred */ count(*), count(u.a), sum(u.a) from ((select a from t_set_l) union (select a from t_set_r) order by 1 desc) u (a) where rownum <= 3;
 select count(*), count(u.a), sum(u.a), sum(u.b) from ((select a, b from t_set_l) union (select a, b from t_set_r) order by 2, 1) u (a, b) where rownum <= 3;
