@@ -15,8 +15,8 @@
  *  by their tokens. The page latch timeout itself needs two sessions and is a shell case.
  *
  *  Cases 8 and 10 read a row and then evaluate what may wait for another page or a lock: the
- *  heap step of a bitmap heap scan evaluated its data filter with the row's heap page held, and
- *  a path expression waited for a class lock with the fetched object's page held. A debug
+ *  heap step of a bitmap heap scan evaluated its data filter with the heap page of the row held, and
+ *  a path expression waited for a class lock with the page of the fetched object held. A debug
  *  server checks at those operators that no page is held. Case 9: a scalar subquery that is a
  *  select list item ran when the first row was output, so every worker of a parallel scan ran
  *  it (rows of one result carried different serial values), a worker of a parallel index scan
@@ -40,6 +40,21 @@
  *  the order only when one of the two assigns a session variable the other reads. A subquery of
  *  the select list runs after the derived tables, as before.
  *
+ *  Case 16: an aggregate compiles its argument twice, so a table subquery in its argument has
+ *  two operands. A worker of a parallel heap scan gave the list its leader ran to one operand
+ *  only and evaluated the other, which read an empty list: every IN was false and every ALL
+ *  true. A GROUP BY key and an EXISTS have two operands too. Every operand reads the leader
+ *  list now, also when a later run or a prepared statement reuses the plan.
+ *
+ *  Case 17: a rewrite can remove the names that made a subquery read the scanned table: a
+ *  predicate folded to true, or a column replaced by the constant it equals. Such a subquery
+ *  kept the level of a correlated one, so it was not run before the scan, while its term
+ *  became a key filter and ran it under the leaf. It runs once before the scan now, as a
+ *  subquery that never read the table does. Case 18: when the subquery still reads a block
+ *  beyond its own after the rewrite, it runs when a row reaches it, once for each execution
+ *  of that block, and its term is no key filter, as in case 12. Case 19: each subquery of a
+ *  list takes the level of its own names, whatever the subqueries beside it read.
+ *
  *  Coverage:
  *    Case 1:  table subquery in a key filter (NOT IN, ALL, SOME, NULL, empty set)
  *    Case 2:  a table subquery runs once when no key reaches the key filter
@@ -52,19 +67,27 @@
  *    Case 9:  a scalar subquery that is a select list item runs once for all workers of a parallel scan
  *    Case 10: path expression with a condition and a subquery on the fetched object
  *    Case 11: a select list subquery runs before a serial expression and a variable of its list
- *    Case 12: a table subquery that reads an outer block's table runs when a row reaches it
+ *    Case 12: a table subquery that reads a table of an outer block runs when a row reaches it
  *    Case 13: a stored function in an ON condition and the covering scans of the join
  *    Case 14: a subquery in a key filter of a hash join or merge join input runs before the inputs
  *    Case 15: an uncorrelated WHERE subquery runs before the derived tables of its query block
+ *    Case 16: a table subquery in the argument of an aggregate over a parallel heap scan
+ *    Case 17: a table subquery whose reference to the scanned table a rewrite removes
+ *    Case 18: such a subquery that still reads a block beyond its own
+ *    Case 19: subqueries side by side in a select list, one of them left reading nothing
  */
 
-drop table if exists t_key, t_left, t_right, t_tree, t_big, t_ref, t_obj;
+drop table if exists t_key, t_left, t_right, t_tree, t_big, t_ref, t_obj, t_dbl_in, t_dbl_out;
 drop serial if exists s_cnt;
 drop serial if exists s_bm;
 drop serial if exists s_sel;
 drop serial if exists s_ord;
 drop serial if exists s_lazy;
 drop serial if exists s_join;
+drop serial if exists s_fold;
+drop serial if exists s_same;
+drop serial if exists s_far;
+drop serial if exists s_side;
 
 -- index (a, b, c): a is 1 to 3, b is 1 to 10 for each a, c is 1 for an odd b and 0 for an even b; 30 rows
 create table t_key (a int, b int, c int, d varchar (10));
@@ -90,14 +113,24 @@ insert into t_obj select rownum, 'p' || rownum from db_class limit 10;
 create table t_ref (o t_obj, z int);
 insert into t_ref select t_obj, x from t_obj;
 insert into t_ref values (null, 99);
+-- double columns: the statement of the report; the descending unique index of t_dbl_out holds the column the query reads
+create table t_dbl_in (c double primary key);
+insert into t_dbl_in values (1), (5);
+create table t_dbl_out (c double);
+insert into t_dbl_out values (1), (2), (3);
+create unique index i_dbl_out on t_dbl_out (c desc);
 create serial s_cnt;
 create serial s_bm;
 create serial s_sel;
 create serial s_ord;
 create serial s_lazy;
 create serial s_join;
+create serial s_fold;
+create serial s_same;
+create serial s_far;
+create serial s_side;
 create or replace function f_same (x int) return int as begin return x; end;
-update statistics on t_key, t_left, t_right, t_tree, t_big, t_obj, t_ref with fullscan;
+update statistics on t_key, t_left, t_right, t_tree, t_big, t_obj, t_ref, t_dbl_in, t_dbl_out with fullscan;
 
 
 evaluate 'Case 1: table subquery in a key filter (NOT IN, ALL, SOME, NULL, empty set); result = index ignored';
@@ -249,6 +282,67 @@ select /*+ recompile */ d.x from (select @v_e + 0 as x from db_root) d where d.x
 set @v_c = 0;
 select /*+ recompile */ d.x, (select @v_c from db_root) from (select @v_c := @v_c + 1 as x from db_root) d;
 
+
+
+evaluate 'Case 16: a table subquery in the argument of an aggregate over a parallel heap scan (IN, SOME, ALL, NOT IN, EXISTS, GROUP BY and its key, the cached plan and a prepared statement run again); result = no_parallel_scan';
+set trace on;
+select /*+ recompile parallel(4) */ sum (case when b in (select b from t_big where a <= 10) then 1 else 0 end), count (case when b = some (select b from t_big where a <= 20) then 1 end), sum (case when b > all (select b from t_big where a <= 30) then 1 else 0 end), sum (case when b not in (select b from t_big where a <= 40) then 1 else 0 end) from t_big;
+show trace;
+select /*+ recompile parallel(4) */ b / 250, sum (case when b in (select b from t_big where a <= 10) then 1 else 0 end) from t_big group by b / 250 order by 1;
+show trace;
+-- trace goes off before the queries that no show trace reads: the plan of the query above would stay in the session
+set trace off;
+-- the same text twice without recompile: the second run executes the plan the first one cached
+select /*+ parallel(4) */ sum (case when b in (select b from t_big where a <= 50) then 1 else 0 end) from t_big;
+select /*+ parallel(4) */ sum (case when b in (select b from t_big where a <= 50) then 1 else 0 end) from t_big;
+select /*+ parallel(4) */ case when b in (select b from t_big where a <= 10) then 1 else 0 end k, count(*) from t_big group by k order by k;
+select /*+ parallel(4) */ sum (case when exists (select 1 from t_big where a = 7) then 1 else 0 end), sum (case when exists (select 1 from t_big where a < 0) then 1 else 0 end) from t_big;
+prepare s_in from 'select /*+ parallel(4) */ sum (case when b in (select b from t_big where a <= ?) then 1 else 0 end) from t_big';
+execute s_in using 10;
+execute s_in using 50;
+deallocate prepare s_in;
+select /*+ no_parallel_scan */ sum (case when b in (select /*+ no_parallel_scan */ b from t_big where a <= 10) then 1 else 0 end), count (case when b = some (select /*+ no_parallel_scan */ b from t_big where a <= 20) then 1 end), sum (case when b > all (select /*+ no_parallel_scan */ b from t_big where a <= 30) then 1 else 0 end), sum (case when b not in (select /*+ no_parallel_scan */ b from t_big where a <= 40) then 1 else 0 end) from t_big;
+select /*+ no_parallel_scan */ b / 250, sum (case when b in (select /*+ no_parallel_scan */ b from t_big where a <= 10) then 1 else 0 end) from t_big group by b / 250 order by 1;
+select /*+ no_parallel_scan */ sum (case when b in (select /*+ no_parallel_scan */ b from t_big where a <= 50) then 1 else 0 end) from t_big;
+select /*+ no_parallel_scan */ case when b in (select /*+ no_parallel_scan */ b from t_big where a <= 10) then 1 else 0 end k, count(*) from t_big group by k order by k;
+select /*+ no_parallel_scan */ sum (case when exists (select /*+ no_parallel_scan */ 1 from t_big where a = 7) then 1 else 0 end), sum (case when exists (select /*+ no_parallel_scan */ 1 from t_big where a < 0) then 1 else 0 end) from t_big;
+select /*+ no_parallel_scan */ sum (case when b in (select /*+ no_parallel_scan */ b from t_big where a <= 10) then 1 else 0 end) from t_big;
+
+
+evaluate 'Case 17: a table subquery whose reference to the scanned table a rewrite removes (a predicate folded to true, a column replaced by the constant it equals) runs once before the scan; result = index ignored; no key reaches the term: each serial gives 2 next';
+--@queryplan
+select /*+ recompile */ o.c from t_dbl_out o where (10 / round (o.c)) >= some (select i.c from t_dbl_in i where ('x' is not null) or (o.c in (1, 2))) order by o.c desc;
+select o.c from t_dbl_out o ignore index (i_dbl_out) where (10 / round (o.c)) >= some (select i.c from t_dbl_in i where ('x' is not null) or (o.c in (1, 2))) order by o.c desc;
+--@queryplan
+select /*+ recompile */ a, b from t_key where a >= 2 and b not in (select k.b from t_key k where k.c = 1 and ('x' is not null or t_key.a in (1, 2))) order by a, b;
+select a, b from t_key ignore index (i_key) where a >= 2 and b not in (select k.b from t_key k where k.c = 1 and ('x' is not null or t_key.a in (1, 2))) order by a, b;
+select a, b from t_key where a > 100 and b not in (select s_fold.next_value from db_root where 'x' is not null or t_key.a in (1, 2)) order by a, b;
+select s_fold.next_value from db_root;
+--@queryplan
+select /*+ recompile */ a, b from t_key where a = 2 and b not in (select k.b from t_key k where k.c = 1 and k.a < t_key.a) order by a, b;
+select a, b from t_key ignore index (i_key) where a = 2 and b not in (select k.b from t_key k where k.c = 1 and k.a < t_key.a) order by a, b;
+select a, b from t_key where a = 200 and b not in (select s_same.next_value from db_root where t_key.a > 0) order by a, b;
+select s_same.next_value from db_root;
+
+
+evaluate 'Case 18: such a subquery that still reads a block beyond its own runs when a row reaches it, and its term is no key filter; one row for each row of t_left: the serial gives 4 next; a list for each row of t_left: result = no folded predicate';
+--@queryplan
+select /*+ recompile */ l.a, (select count(*) from t_right r where r.a = l.a and r.b not in (select s_far.next_value + 10 from db_root where l.b >= 0 and ('x' is not null or r.a in (1, 2)))) from t_left l order by 1;
+select s_far.next_value from db_root;
+select l.a, (select count(*) from t_right r where r.a >= l.a and r.b not in (select k.b from t_key k where k.a = 1 and k.b <= l.a and ('x' is not null or r.a in (1, 2)))) from t_left l order by 1;
+select l.a, (select count(*) from t_right r where r.a >= l.a and r.b not in (select k.b from t_key k where k.a = 1 and k.b <= l.a)) from t_left l order by 1;
+
+
+evaluate 'Case 19: subqueries side by side in a select list: two that read t_left run for each of its rows; one a fold left reading nothing runs once between two that read t_left: the serial gives 2 next; in the list of a block run for each row of t_left it runs once too: 4 next; a subquery reading t_left from two blocks below runs for each row before one that reads t_left: 8 next';
+select /*+ recompile */ l.a, (select r.b from t_right r where r.a <= l.a order by r.b desc for orderby_num () = 1), (select count(*) from t_right r where r.a <= l.a) from t_left l order by 1;
+select /*+ recompile */ l.a, (select count(*) from t_right r where r.a <= l.a), (select s_side.next_value from db_root where 'x' is not null or l.a in (1, 2)), (select sum (r.b) from t_right r where r.a >= l.a) from t_left l order by 1;
+select s_side.next_value from db_root;
+select /*+ recompile */ l.a, (select sum (d.x + d.y) from (select (select s_side.next_value from db_root where 'x' is not null or r.a in (1, 2)) x, (select count(*) from t_key k where k.a = r.a and k.b <= 2) y from t_right r where r.a <= l.a) d) from t_left l order by 1;
+select s_side.next_value from db_root;
+select /*+ recompile */ l.a, (select count(*) from t_right r where r.a = l.a and r.b not in (select s_side.next_value + 10 from db_root where l.b >= 0 and ('x' is not null or r.a in (1, 2)))), (select count(*) from t_right r where r.a <= l.a) from t_left l order by 1;
+select s_side.next_value from db_root;
+
+drop variable @v_ord, @v_a, @v_b, @v_e, @v_c;
 drop function f_same;
 drop serial s_cnt;
 drop serial s_bm;
@@ -256,5 +350,9 @@ drop serial s_sel;
 drop serial s_ord;
 drop serial s_lazy;
 drop serial s_join;
+drop serial s_fold;
+drop serial s_same;
+drop serial s_far;
+drop serial s_side;
 drop table t_ref;
-drop table t_key, t_left, t_right, t_tree, t_big, t_obj;
+drop table t_key, t_left, t_right, t_tree, t_big, t_obj, t_dbl_in, t_dbl_out;

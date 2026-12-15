@@ -1,0 +1,132 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: MODIFY CLASS ATTRIBUTE with INVISIBLE and a new type fails and keeps the type     
+
+===================================================
+Error:-495
+===================================================
+attr_name    attr_type    data_type    prec    is_invisible    
+ca     CLASS     STRING     100     NO     
+a     INSTANCE     INTEGER     10     NO     
+b     INSTANCE     INTEGER     10     NO     
+sa     SHARED     STRING     100     NO     
+
+===================================================
+    
+Case 2: CHANGE CLASS ATTRIBUTE with INVISIBLE fails and keeps the name and the type     
+
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+attr_name    attr_type    data_type    prec    is_invisible    
+ca     CLASS     STRING     100     NO     
+a     INSTANCE     INTEGER     10     NO     
+b     INSTANCE     INTEGER     10     NO     
+sa     SHARED     STRING     100     NO     
+
+===================================================
+    
+Case 3: MODIFY CLASS ATTRIBUTE with VISIBLE fails, with the same type and with a new type     
+
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+attr_name    attr_type    data_type    prec    is_invisible    
+ca     CLASS     STRING     100     NO     
+a     INSTANCE     INTEGER     10     NO     
+b     INSTANCE     INTEGER     10     NO     
+sa     SHARED     STRING     100     NO     
+
+===================================================
+    
+Case 4: MODIFY and CHANGE of a SHARED attribute without the SHARED keyword fail with INVISIBLE or VISIBLE     
+
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+attr_name    attr_type    data_type    prec    is_invisible    
+ca     CLASS     STRING     100     NO     
+a     INSTANCE     INTEGER     10     NO     
+b     INSTANCE     INTEGER     10     NO     
+sa     SHARED     STRING     100     NO     
+
+===================================================
+    
+Case 5: CREATE, ADD CLASS ATTRIBUTE, and MODIFY with SHARED fail with INVISIBLE as before     
+
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+class_name    
+
+===================================================
+attr_name    attr_type    data_type    prec    is_invisible    
+ca     CLASS     STRING     100     NO     
+a     INSTANCE     INTEGER     10     NO     
+b     INSTANCE     INTEGER     10     NO     
+sa     SHARED     STRING     100     NO     
+
+===================================================
+    
+Case 6: the value of the class attribute and the table definition are kept     
+
+===================================================
+ca    
+v     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t     CREATE TABLE [t] CLASS ATTRIBUTE ([ca] CHARACTER VARYING(100) VALUE 'v') ([a] INTEGER, [b] INTEGER, [sa] CHARACTER VARYING(100) SHARED 'x') REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 7: MODIFY CLASS ATTRIBUTE without visibility and INVISIBLE or VISIBLE on a normal attribute succeed     
+
+===================================================
+0
+===================================================
+0
+===================================================
+attr_name    attr_type    data_type    prec    is_invisible    
+ca     CLASS     STRING     200     NO     
+a     INSTANCE     INTEGER     10     NO     
+b     INSTANCE     INTEGER     10     YES     
+sa     SHARED     STRING     100     NO     
+
+===================================================
+0
+===================================================
+attr_name    attr_type    data_type    prec    is_invisible    
+ca     CLASS     STRING     200     NO     
+a     INSTANCE     INTEGER     10     NO     
+b     INSTANCE     INTEGER     10     NO     
+sa     SHARED     STRING     100     NO     
+
+===================================================
+ca    
+v     
+
+===================================================
+0

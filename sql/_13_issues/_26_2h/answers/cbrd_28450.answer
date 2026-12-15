@@ -1,0 +1,2083 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+4
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+3
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+1
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+0
+===================================================
+7
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: the flattened tables pwx, pwax, pyx and pyax hold the rows and path values of pw, all pw, py and all py     
+
+===================================================
+a    b    ra    rb    rqa    rqb    
+1     3     1     1     1     10     
+3     3     null     null     null     null     
+5     1     3     2     2     20     
+
+===================================================
+a    b    ra    rb    rqa    rqb    
+1     3     1     1     1     10     
+3     3     null     null     null     null     
+4     4     4     null     null     30     
+5     1     3     2     2     20     
+
+===================================================
+a    b    ra    rb    rqa    rqb    
+null     2     4     null     null     30     
+1     1     3     2     2     20     
+2     1     null     null     null     null     
+3     4     1     1     1     10     
+4     3     null     5     null     null     
+
+===================================================
+a    b    ra    rb    rqa    rqb    
+null     2     4     null     null     30     
+1     1     3     2     2     20     
+2     1     null     null     null     null     
+3     4     1     1     1     10     
+4     3     null     5     null     null     
+5     4     null     null     null     null     
+7     3     3     2     2     20     
+
+===================================================
+    
+Case 2: Jira Q1 keeps the null-padded rows of pw with no hint and with each join hint, and as its ON has no equi-join term every plan is a left outer nested loop     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           during:term[?]
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>? where py.b=coalesce(pw.r.a, ?)+? order by ?, ?, ?, ?
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 outer: sscan
+                            class: py node[?]
+                            cost:  ? card ?
+                 inner: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>? where py.b=coalesce(pw.r.a, ?)+? order by ?, ?, ?, ?
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 outer: sscan
+                            class: py node[?]
+                            cost:  ? card ?
+                 inner: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>? where py.b=coalesce(pw.r.a, ?)+? order by ?, ?, ?, ?
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+    
+Case 3: Jira Q1 with the nested path r.q.a keeps the null-padded rows     
+
+===================================================
+pw_a    pw_rqa    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+5     2     3     4     
+
+===================================================
+pw_a    pw_rqa    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+5     2     3     4     
+
+===================================================
+    
+Case 4: Jira Q2 keeps the null-padded rows with no hint and under each join hint     
+
+===================================================
+td_a    pw_a    tc_a    
+2     null     4     
+2     null     6     
+2     1     3     
+2     3     3     
+2     5     1     
+3     null     4     
+3     null     6     
+3     1     3     
+3     3     3     
+7     null     4     
+7     null     6     
+7     1     3     
+7     3     3     
+7     5     1     
+
+===================================================
+td_a    pw_a    tc_a    
+2     null     4     
+2     null     6     
+2     1     3     
+2     3     3     
+2     5     1     
+3     null     4     
+3     null     6     
+3     1     3     
+3     3     3     
+7     null     4     
+7     null     6     
+7     1     3     
+7     3     3     
+7     5     1     
+
+===================================================
+td_a    pw_a    tc_a    
+2     null     4     
+2     null     6     
+2     1     3     
+2     3     3     
+2     5     1     
+3     null     4     
+3     null     6     
+3     1     3     
+3     3     3     
+7     null     4     
+7     null     6     
+7     1     3     
+7     3     3     
+7     5     1     
+
+===================================================
+td_a    pw_a    tc_a    
+2     null     4     
+2     null     6     
+2     1     3     
+2     3     3     
+2     5     1     
+3     null     4     
+3     null     6     
+3     1     3     
+3     3     3     
+7     null     4     
+7     null     6     
+7     1     3     
+7     3     3     
+7     5     1     
+
+===================================================
+td_a    pw_a    tc_a    
+2     null     4     
+2     null     6     
+2     1     3     
+2     3     3     
+2     5     1     
+3     null     4     
+3     null     6     
+3     1     3     
+3     3     3     
+7     null     4     
+7     null     6     
+7     1     3     
+7     3     3     
+7     5     1     
+
+===================================================
+td_a    pw_a    tc_a    
+2     null     4     
+2     null     6     
+2     1     3     
+2     3     3     
+2     5     1     
+3     null     4     
+3     null     6     
+3     1     3     
+3     3     3     
+7     null     4     
+7     null     6     
+7     1     3     
+7     3     3     
+7     5     1     
+
+===================================================
+td_a    pw_a    tc_a    
+2     null     4     
+2     null     6     
+2     1     3     
+2     3     3     
+2     5     1     
+3     null     4     
+3     null     6     
+3     1     3     
+3     3     3     
+7     null     4     
+7     null     6     
+7     1     3     
+7     3     3     
+7     5     1     
+
+===================================================
+td_a    pw_a    tc_a    
+2     null     4     
+2     null     6     
+2     1     3     
+2     3     3     
+2     5     1     
+3     null     4     
+3     null     6     
+3     1     3     
+3     3     3     
+7     null     4     
+7     null     6     
+7     1     3     
+7     3     3     
+7     5     1     
+
+===================================================
+td_a    pw_a    tc_a    
+2     null     4     
+2     null     6     
+2     1     3     
+2     3     3     
+2     5     1     
+3     null     4     
+3     null     6     
+3     1     3     
+3     3     3     
+7     null     4     
+7     null     6     
+7     1     3     
+7     3     3     
+7     5     1     
+
+===================================================
+td_a    pw_a    tc_a    
+2     null     4     
+2     null     6     
+2     1     3     
+2     3     3     
+2     5     1     
+3     null     4     
+3     null     6     
+3     1     3     
+3     3     3     
+7     null     4     
+7     null     6     
+7     1     3     
+7     3     3     
+7     5     1     
+
+===================================================
+    
+Case 5: other join and other terms on the path of the null-padded side keep the null-padded rows     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     3     4     
+1     1     4     3     
+3     null     1     1     
+3     null     2     1     
+3     null     3     4     
+3     null     4     3     
+5     3     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     3     4     
+1     1     4     3     
+3     null     1     1     
+3     null     2     1     
+3     null     3     4     
+3     null     4     3     
+5     3     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     3     4     
+3     null     2     1     
+3     null     4     3     
+5     3     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     3     4     
+3     null     2     1     
+3     null     4     3     
+5     3     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    td_a    
+null     null     null     2     
+1     1     1     2     
+1     1     2     2     
+3     null     4     3     
+5     3     3     7     
+
+===================================================
+pw_a    pw_ra    py_a    td_a    
+null     null     null     2     
+1     1     1     2     
+1     1     2     2     
+3     null     4     3     
+5     3     3     7     
+
+===================================================
+pw_a    pw_ra    py_a    td_a    
+null     null     null     2     
+null     null     2     2     
+null     null     4     2     
+3     null     3     2     
+
+===================================================
+pw_a    pw_ra    py_a    td_a    
+null     null     null     2     
+null     null     2     2     
+null     null     4     2     
+3     null     3     2     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+    
+Case 6: WHERE filters on the path of the null-padded side are evaluated after the join     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on pw.a=py.a where (pw.r.a is null  or pw.r is null ) order by ?, ?, ?, ?
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+3     null     1     1     
+3     null     2     1     
+3     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+3     null     1     1     
+3     null     2     1     
+3     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_rqa    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_rqa    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+3     null     1     1     
+3     null     2     1     
+3     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+3     null     1     1     
+3     null     2     1     
+3     null     3     4     
+3     null     4     3     
+
+===================================================
+    
+Case 7: a path of the null-padded side under two outer joins keeps the null-padded rows     
+
+===================================================
+pw_a    pw_ra    py_a    tc_a    
+null     null     null     6     
+null     null     4     4     
+1     1     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    tc_a    
+null     null     null     6     
+null     null     4     4     
+1     1     1     1     
+
+===================================================
+pw_a    py_ra    py_a    tc_a    
+null     null     null     6     
+null     null     4     4     
+1     3     1     1     
+3     1     3     3     
+
+===================================================
+pw_a    py_ra    py_a    tc_a    
+null     null     null     6     
+null     null     4     4     
+1     3     1     1     
+3     1     3     3     
+
+===================================================
+pw_a    pw_ra    py_a    tc_a    
+null     null     null     null     
+null     null     2     null     
+1     1     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    tc_a    
+null     null     null     null     
+null     null     2     null     
+1     1     1     1     
+
+===================================================
+    
+Case 8: a path of the null-padded side over a class hierarchy keeps the null-padded rows     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+    
+Case 9: a WHERE filter that reads only the path keeps the null-padded rows under each join method     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     3     4     
+3     null     4     3     
+
+===================================================
+    
+Case 10: EXISTS and NOT EXISTS subqueries that read the path keep the null-padded rows     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     1     1     
+
+===================================================
+    
+Case 11: IN and scalar subqueries over the path keep the null-padded rows, and USE_MERGE raises no error and gets a left outer nested loop     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     1     1     
+1     1     2     1     
+1     1     3     4     
+1     1     4     3     
+3     null     1     1     
+3     null     2     1     
+3     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     1     1     
+1     1     2     1     
+1     1     3     4     
+1     1     4     3     
+3     null     1     1     
+3     null     2     1     
+3     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+5     3     1     1     
+5     3     2     1     
+5     3     3     4     
+5     3     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+5     3     1     1     
+5     3     2     1     
+5     3     3     4     
+5     3     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+5     3     1     1     
+5     3     2     1     
+5     3     3     4     
+5     3     4     3     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: td node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct td.a from td td)
+Query plan:
+temp(order by)
+    subplan: nl-join (cross join)
+                 outer: nl-join (left outer join)
+                            outer: sscan
+                                       class: py node[?]
+                                       cost:  ? card ?
+                            inner: follow
+                                       edge:  pw node[?] r -> pz node[?]
+                                       head:  sscan
+                                                 class: pw node[?]
+                                                 sargs: term[?]
+                                                 cost:  ? card ?
+                                       cost:  ? card ?
+                            during:term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: av? node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>?, (select distinct td.a from td td) av? (av_?) where pw.r.a=av?.av_? order by ?, ?, ?, ?
+===================================================
+pw_a    pw_ra    py_a    py_b    
+5     3     1     1     
+5     3     2     1     
+5     3     3     4     
+5     3     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+5     3     1     1     
+5     3     2     1     
+5     3     3     4     
+5     3     4     3     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: td node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct td.a from td td)
+Query plan:
+temp(order by)
+    subplan: nl-join (cross join)
+                 outer: nl-join (left outer join)
+                            outer: sscan
+                                       class: py node[?]
+                                       cost:  ? card ?
+                            inner: follow
+                                       edge:  pw node[?] r -> pz node[?]
+                                       head:  sscan
+                                                 class: pw node[?]
+                                                 sargs: term[?]
+                                                 cost:  ? card ?
+                                       cost:  ? card ?
+                            during:term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: av? node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>?, (select distinct td.a from td td) av? (av_?) where pw.r.a=av?.av_? order by ?, ?, ?, ?
+===================================================
+pw_a    pw_ra    py_a    py_b    
+5     3     1     1     
+5     3     2     1     
+5     3     3     4     
+5     3     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+
+===================================================
+    
+Case 12: an inline view merged into the outer query keeps the null-padded rows     
+
+===================================================
+v_wa    v_ra    v_ya    v_yb    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+v_wa    v_ra    v_ya    v_yb    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+    
+Case 13: LEFT OUTER JOIN mirrors of the same queries return the same rows as before     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    td_a    
+null     null     null     2     
+null     null     2     2     
+null     null     4     2     
+3     null     3     2     
+
+===================================================
+pw_a    pw_ra    py_a    td_a    
+null     null     null     2     
+null     null     2     2     
+null     null     4     2     
+3     null     3     2     
+
+===================================================
+pw_a    pw_rqa    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+5     2     3     4     
+
+===================================================
+pw_a    pw_rqa    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+5     2     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+5     3     1     1     
+5     3     2     1     
+5     3     3     4     
+5     3     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+5     3     1     1     
+5     3     2     1     
+5     3     3     4     
+5     3     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+3     null     1     1     
+3     null     2     1     
+3     null     3     4     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+3     null     1     1     
+3     null     2     1     
+3     null     3     4     
+3     null     4     3     
+
+===================================================
+    
+Case 14: a path of the preserved side and inner and comma joins return the same rows as before     
+
+===================================================
+pw_a    py_ra    py_a    py_b    
+1     null     2     1     
+3     null     2     1     
+5     null     2     1     
+
+===================================================
+pw_a    py_ra    py_a    py_b    
+1     null     2     1     
+3     null     2     1     
+5     null     2     1     
+
+===================================================
+pw_a    py_ra    py_a    td_a    
+1     3     1     3     
+
+===================================================
+pw_a    py_ra    py_a    td_a    
+1     3     1     3     
+
+===================================================
+pw_a    py_ra    py_a    td_a    
+1     3     1     3     
+
+===================================================
+pw_a    py_ra    py_a    td_a    
+1     3     1     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     4     3     
+
+===================================================
+    
+Case 15: null-rejecting path terms, plain columns, a query without outer join and a path only in the select list return the same rows as before     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     1     1     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     4     3     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           during:term[?]
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>? where py.b=pw.r.a+? order by ?, ?, ?, ?
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     4     3     
+
+===================================================
+pw_a    pw_b    py_a    py_b    
+null     null     null     2     
+5     1     4     3     
+
+===================================================
+pw_a    pw_b    py_a    py_b    
+null     null     null     2     
+5     1     4     3     
+
+===================================================
+pw_a    pw_ra    
+3     null     
+
+===================================================
+pw_a    pw_ra    
+3     null     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+1     1     1     1     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+null     null     2     1     
+null     null     4     3     
+1     1     1     1     
+3     null     3     4     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+5     3     1     1     
+5     3     2     1     
+5     3     3     4     
+5     3     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+5     3     1     1     
+5     3     2     1     
+5     3     3     4     
+5     3     4     3     
+
+===================================================
+    
+Case 16: a null-padded inner join drops the padded rows that fail nvl(py.r.a, 99) = 77 under each join hint     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  py node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: td node[?]
+                                      cost:  ? card ?
+                           inner: temp
+                                      order: UNORDERED
+                                      subplan: idx-join (inner join)
+                                                   outer: sscan
+                                                              class: py node[?]
+                                                              cost:  ? card ?
+                                                   inner: iscan
+                                                              class: tc node[?]
+                                                              index: i_tc_a term[?] (covers)
+                                                              cost:  ? card ?
+                                                   cost:  ? card ?
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select py.a, py.r.a, tc.a, td.a, td.b from py py inner join tc tc on tc.a=py.b right outer join td td on td.b=py.a where nvl(py.r.a, ?)=? order by ?, ?, ?, ?, ?
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  py node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: td node[?]
+                                      cost:  ? card ?
+                           inner: temp
+                                      order: UNORDERED
+                                      subplan: idx-join (inner join)
+                                                   outer: sscan
+                                                              class: py node[?]
+                                                              cost:  ? card ?
+                                                   inner: iscan
+                                                              class: tc node[?]
+                                                              index: i_tc_a term[?] (covers)
+                                                              cost:  ? card ?
+                                                   cost:  ? card ?
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ py.a, py.r.a, tc.a, td.a, td.b from py py inner join tc tc on tc.a=py.b right outer join td td on td.b=py.a where nvl(py.r.a, ?)=? order by ?, ?, ?, ?, ?
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  py node[?] r -> pz node[?]
+                 head:  hash-join (right outer join)
+                           edge:  term[?]
+                           outer: hash-join (inner join)
+                                      edge:  term[?]
+                                      outer: sscan
+                                                 class: py node[?]
+                                                 cost:  ? card ?
+                                      inner: sscan
+                                                 class: tc node[?]
+                                                 cost:  ? card ?
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: td node[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ py.a, py.r.a, tc.a, td.a, td.b from py py inner join tc tc on tc.a=py.b right outer join td td on td.b=py.a where nvl(py.r.a, ?)=? order by ?, ?, ?, ?, ?
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  py node[?] r -> pz node[?]
+                 head:  temp
+                           order: a[?]
+                           subplan: m-join (right outer join)
+                                        edge:  term[?]
+                                        outer: temp
+                                                   order: a[?]
+                                                   subplan: m-join (inner join)
+                                                                edge:  term[?]
+                                                                outer: temp
+                                                                           order: b[?]
+                                                                           subplan: sscan
+                                                                                        class: py node[?]
+                                                                                        cost:  ? card ?
+                                                                           cost:  ? card ?
+                                                                inner: temp
+                                                                           order: a[?]
+                                                                           subplan: sscan
+                                                                                        class: tc node[?]
+                                                                                        cost:  ? card ?
+                                                                           cost:  ? card ?
+                                                                cost:  ? card ?
+                                                   cost:  ? card ?
+                                        inner: temp
+                                                   order: b[?]
+                                                   subplan: sscan
+                                                                class: td node[?]
+                                                                cost:  ? card ?
+                                                   cost:  ? card ?
+                                        cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ py.a, py.r.a, tc.a, td.a, td.b from py py inner join tc tc on tc.a=py.b right outer join td td on td.b=py.a where nvl(py.r.a, ?)=? order by ?, ?, ?, ?, ?
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+    
+Case 17: a null-padded inner join keeps only the row that meets nvl(py.r.a, 99) = 3 under each join and order hint     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+1     3     1     2     1     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+1     3     1     2     1     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+1     3     1     2     1     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+1     3     1     2     1     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+1     3     1     2     1     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+1     3     1     2     1     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+1     3     1     2     1     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+1     3     1     2     1     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+1     3     1     2     1     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+1     3     1     2     1     
+
+===================================================
+    
+Case 18: a null-padded left join drops the padded rows that fail the IS UNKNOWN path term under each join hint     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+    
+Case 19: other path terms over a null-padded join are evaluated after the join     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+null     null     null     3     5     
+null     null     null     7     7     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  py node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: td node[?]
+                                      cost:  ? card ?
+                           inner: temp
+                                      order: UNORDERED
+                                      subplan: idx-join (inner join)
+                                                   outer: sscan
+                                                              class: py node[?]
+                                                              cost:  ? card ?
+                                                   inner: iscan
+                                                              class: tc node[?]
+                                                              index: i_tc_a term[?] (covers)
+                                                              cost:  ? card ?
+                                                   cost:  ? card ?
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select py.a, py.r.a, tc.a, td.a, td.b from py py inner join tc tc on tc.a=py.b right outer join td td on td.b=py.a where coalesce(py.r.a, ?)=? order by ?, ?, ?, ?, ?
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+null     null     null     3     5     
+null     null     null     7     7     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+null     null     null     3     5     
+null     null     null     7     7     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+null     null     null     3     5     
+null     null     null     7     7     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+null     null     null     3     5     
+null     null     null     7     7     
+1     3     1     2     1     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+null     null     null     3     5     
+null     null     null     7     7     
+1     3     1     2     1     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+    
+Case 20: a null-padded join over a class hierarchy evaluates the path term after the join     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  py node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: td node[?]
+                                      cost:  ? card ?
+                           inner: temp
+                                      order: UNORDERED
+                                      subplan: idx-join (inner join)
+                                                   outer: sscan
+                                                              class: py node[?]
+                                                              cost:  ? card ?
+                                                   inner: iscan
+                                                              class: tc node[?]
+                                                              index: i_tc_a term[?] (covers)
+                                                              cost:  ? card ?
+                                                   cost:  ? card ?
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select py.a, py.r.a, tc.a, td.a, td.b from  all py py inner join tc tc on tc.a=py.b right outer join td td on td.b=py.a where nvl(py.r.a, ?)=? order by ?, ?, ?, ?, ?
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+1     3     1     2     1     
+7     3     3     7     7     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+1     3     1     2     1     
+7     3     3     7     7     
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+py_a    py_ra    tc_a    td_a    td_b    
+
+===================================================
+    
+Case 21: LEFT OUTER JOIN with ON 5 is null keeps the rows whose path is NULL     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           outer: sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: td node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.b, td.a from pw pw left outer join td td on ? is null  where (pw.r.b=?) is not true order by ?, ?, ?
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+    
+Case 22: RIGHT OUTER JOIN with ON 5 is null keeps the rows whose path is NULL     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+    
+Case 23: LEFT OUTER JOIN with ON 1 = 0 keeps the rows whose path is NULL     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+    
+Case 24: RIGHT OUTER JOIN with ON 1 = 0 keeps the rows whose path is NULL     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+3     null     null     
+
+===================================================
+    
+Case 25: a false ON of RIGHT OUTER JOIN and an ON 1 = 0 keep the path of the preserved side an outer path in the plan     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           outer: sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: td node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.b, td.a from td td right outer join pw pw on ? is null  where (pw.r.b=?) is not true order by ?, ?, ?
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           outer: sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: td node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.a, pw.r.b, td.a from pw pw left outer join td td on ?=? where (pw.r.b=?) is not true order by ?, ?, ?
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+    
+Case 26: a false ON keeps the rows whose path is NULL for a nested path, a class hierarchy, a second outer join and an ON on the preserved side     
+
+===================================================
+pw_a    pw_rqa    td_a    
+3     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rqa    td_a    
+3     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+4     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+4     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    tc_a    
+1     1     null     1     
+3     null     null     3     
+5     2     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    tc_a    
+1     1     null     1     
+3     null     null     3     
+5     2     null     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+    
+Case 27: ANTI JOIN with a false constant ON conjunct keeps the rows whose path is NULL     
+
+===================================================
+pw_a    
+1     
+3     
+5     
+
+===================================================
+pw_a    
+1     
+3     
+5     
+
+===================================================
+    
+Case 28: LEFT OUTER JOIN with a false constant ON conjunct keeps the rows whose path is NULL     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+3     null     null     
+5     2     null     
+
+===================================================
+    
+Case 29: a null-rejecting path term, ON 1 = 1, an inner join ON 1 = 0, WHERE 1 = 0 and a real ON return the same rows as before     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     null     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     2     
+1     1     3     
+1     1     7     
+3     null     2     
+3     null     3     
+3     null     7     
+5     2     2     
+5     2     3     
+5     2     7     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     2     
+1     1     3     
+1     1     7     
+3     null     2     
+3     null     3     
+3     null     7     
+5     2     2     
+5     2     3     
+5     2     7     
+
+===================================================
+pw_a    pw_rb    td_a    
+
+===================================================
+pw_a    pw_rb    td_a    
+
+===================================================
+pw_a    pw_rb    td_a    
+
+===================================================
+pw_a    pw_rb    td_a    
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     2     
+3     null     2     
+5     2     2     
+
+===================================================
+pw_a    pw_rb    td_a    
+1     1     2     
+3     null     2     
+5     2     2     
+
+===================================================
+    
+Case 30: a prepared Jira Q1 with a host variable in the path term keeps the null-padded rows on each execution     
+
+===================================================
+0
+===================================================
+0
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     4     3     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+1     1     4     3     
+3     null     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 31: Jira Q1 run again from the XASL cache keeps the null-padded rows     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+pw_a    pw_ra    py_a    py_b    
+null     null     null     2     
+1     1     4     3     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
