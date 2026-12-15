@@ -23,6 +23,10 @@
  *    Case 11: a nested view over the join view allows UPDATE of a column of the owner table and
  *             refuses UPDATE of a column of the table the owner can only read
  *    Case 12: a multi-table UPDATE that only reads a view needs no UPDATE on the view
+ *    Case 13: a join view refuses one UPDATE that sets a column of the owner table first and then
+ *             a column of the table the owner can only read
+ *    Case 14: a join view of another user refuses DBA UPDATE of a column of the table the view owner
+ *             can only read
  */
 
 --+ holdcas on;
@@ -162,6 +166,17 @@ evaluate 'Case 12: a multi-table UPDATE that only reads a view needs no UPDATE o
 update dba.t28759_up u, u28759_own.v28759_ro v set u.n = v.hits where u.id = v.id;
 select id, n from dba.t28759_up order by id;
 
+evaluate 'Case 13: a join view refuses one UPDATE that sets a column of the owner table first and then a column of the table the owner can only read';
+update u28759_own.v28759_join set memo = 'q', hits = 1 where id = 1;
+select id, hits from dba.t28759_pt order by id;
+select id, memo from u28759_own.t28759_own order by id;
+
+call login('dba', '') on class db_user;
+evaluate 'Case 14: a join view of another user refuses DBA UPDATE of a column of the table the view owner can only read';
+update u28759_own.v28759_join set hits = 7 where id = 3;
+select id, hits from t28759_pt order by id;
+
+call login('u28759_run', '') on class db_user;
 drop trigger tr28759_a;
 drop trigger tr28759_b;
 drop procedure p28759_dyn;
