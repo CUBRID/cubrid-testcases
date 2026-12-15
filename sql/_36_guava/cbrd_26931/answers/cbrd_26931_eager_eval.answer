@@ -54,7 +54,7 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_empty), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: grouped, cached, backward or record-info scan)
+    SCAN (table: dba.t_empty), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.t_multi), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
@@ -113,18 +113,16 @@ Error:-459
 Error:-459
 ===================================================
     
-Case 8: select-list operand and bare select-list subquery over an empty table; result = no_parallel_scan     
+Case 8: select-list operand and bare select-list subquery over an empty table, -459 for both; result = no_parallel_scan     
 
 ===================================================
 Error:-459
 ===================================================
 Error:-459
 ===================================================
-a    (select c from t_multi)    
-
+Error:-459
 ===================================================
-a    (select /*+ NO_PARALLEL_SCAN */ c from t_multi)    
-
+Error:-459
 ===================================================
     
 Case 9: DELETE and UPDATE that match no row, UPDATE SET and INSERT VALUES; result = no_parallel_scan     
@@ -138,9 +136,9 @@ Error:-459
 ===================================================
 Error:-459
 ===================================================
-0
+Error:-459
 ===================================================
-0
+Error:-459
 ===================================================
 Error:-459
 ===================================================
