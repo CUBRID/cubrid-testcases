@@ -31,6 +31,8 @@
  *    Case 18: ORDERBY_NUM () bound after HAVING groupby_num () BETWEEN counts the groups that HAVING keeps
  *    Case 19: orderby_num () in the select list after HAVING groupby_num () numbers the kept groups from 1
  *    Case 20: groupby_num () in the select list with HAVING groupby_num () and an ORDERBY_NUM () bound
+ *    Case 21: ORDERBY_NUM () bound after HAVING groupby_num () over groups of one row counts the kept groups
+ *    Case 22: guard - a non-constant ORDER BY item after HAVING groupby_num () keeps both bounds
  */
 drop table if exists t_grp;
 
@@ -142,5 +144,21 @@ evaluate 'Case 20: groupby_num () in the select list with HAVING groupby_num () 
 select * from (select b, groupby_num() g from t_hav where a = 1 group by a, b having groupby_num() > 2 order by a for orderby_num() <= 3) x order by b;
 select * from (select b, groupby_num() g from t_hav where a + 0 = 1 group by a, b having groupby_num() > 2 order by a for orderby_num() <= 3) x order by b;
 
+drop table if exists t_key;
+
+create table t_key (id int primary key, a int, b int, c int);
+insert into t_key values (1, 1, 1, 5), (2, 1, 1, 5), (3, 1, 1, 5), (4, 1, 2, 5), (5, 1, 3, 5), (6, 1, 3, 5), (7, 1, 3, 5), (8, 1, 4, 5), (9, 1, 5, 5), (10, 1, 5, 5), (11, 1, 6, 5), (12, 1, 6, 5), (13, 1, 6, 5), (14, 2, 1, 5), (15, 1, 1, 6), (16, 2, 3, 5), (17, 1, 3, 6), (18, 2, 6, 5), (19, 1, 6, 6);
+
+-- GROUP BY the key makes each group one row, and the rows tie in the inner ORDER BY on the constant column a
+evaluate 'Case 21: ORDERBY_NUM () bound after HAVING groupby_num () over groups of one row counts the kept groups; result = 11';
+--@queryplan
+select count(*) from (select a, b, id from t_key where a = 1 and c = 5 group by id having groupby_num() > 1 order by 1 desc for orderby_num() > 1) x;
+select count(*) from (select a, b, id from t_key where a + 0 = 1 and c = 5 group by id having groupby_num() > 1 order by 1 desc for orderby_num() > 1) x;
+
+evaluate 'Case 22: guard - a non-constant ORDER BY item after HAVING groupby_num () keeps both bounds; result = 11 rows';
+--@queryplan
+select a, b, id from t_key where a = 1 and c = 5 group by id having groupby_num() > 1 order by 2 desc, 3 for orderby_num() > 1;
+
 drop table t_grp;
 drop table t_hav;
+drop table t_key;

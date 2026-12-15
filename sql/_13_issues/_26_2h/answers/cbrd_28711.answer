@@ -488,3 +488,72 @@ b    g
 0
 ===================================================
 0
+===================================================
+19
+===================================================
+    
+Case 21: ORDERBY_NUM () bound after HAVING groupby_num () over groups of one row counts the kept groups; result = 11     
+
+===================================================
+count(*)    
+11     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_key node[?]
+                 index: pk_t_key_id 
+                 sargs: term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select ?, t_key.a from t_key t_key where t_key.c= ?:?  and t_key.a= ?:?  group by t_key.id having groupby_num()>? order by ? desc  for orderby_num()> ?:? )
+/* ---> skip GROUP BY */
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from (select ?, t_key.a from t_key t_key where t_key.c= ?:?  and t_key.a= ?:?  group by t_key.id having groupby_num()>? order by ? desc  for orderby_num()> ?:? ) x (?, a)
+===================================================
+count(*)    
+11     
+
+===================================================
+    
+Case 22: guard - a non-constant ORDER BY item after HAVING groupby_num () keeps both bounds; result = 11 rows     
+
+===================================================
+a    b    id    
+1     6     12     
+1     6     13     
+1     5     9     
+1     5     10     
+1     4     8     
+1     3     5     
+1     3     6     
+1     3     7     
+1     2     4     
+1     1     2     
+1     1     3     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_key node[?]
+                 index: pk_t_key_id 
+                 sargs: term[?] AND term[?]
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? desc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key.a, t_key.b, t_key.id from t_key t_key where t_key.c= ?:?  and t_key.a= ?:?  group by t_key.id having groupby_num()>? order by ? desc , ? for orderby_num()> ?:? 
+/* ---> skip GROUP BY */
+===================================================
+0
+===================================================
+0
+===================================================
+0
