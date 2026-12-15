@@ -180,8 +180,9 @@ select tag, v, msg from t28189_log order by seq;
 
 evaluate 'Case 8: the same CALL text by EXECUTE IMMEDIATE and then by a static call - the first is refused and the second returns 7';
 delete from t28189_log;
--- PL/CSQL prepares the static call t28189_out (l_j) as the text CALL T28189_OUT(...), so the dynamic SQL uses
--- that text too: the two calls share one statement text, and the static call must not reuse the refused one.
+-- PL/CSQL prepares the static call t28189_out (l_j) as the text call T28189_OUT(...), so the dynamic SQL uses
+-- that text too: the two calls share one statement text, and the refusal of the dynamic one must not carry over
+-- to the static call.
 -- The function returns -1 when the call is refused. The calls run in a procedure, not in a SELECT, because a
 -- semantic error of a dynamic SQL in a function that a SELECT calls fails the SELECT before WHEN OTHERS.
 create or replace function t28189_f8 (p_n int) return int as
@@ -210,17 +211,31 @@ select tag, v from t28189_log order by seq;
 
 evaluate 'Case 9: the same CALL text by a static call and then by EXECUTE IMMEDIATE - the first returns 7 and the second is refused';
 delete from t28189_log;
--- The reverse order of Case 8: the static call leaves a statement of the shared text that the dynamic SQL must not reuse.
-create or replace procedure t28189_p9 as
-    l_r int;
+-- The reverse order of Case 8: the static call leaves a statement of the shared text that the dynamic SQL must not
+-- reuse. Each call of t28189_r9 is a call of its own, so the statement of the first one is free when the second one
+-- prepares. t28189_r9 writes the variable and, when the call fails, SQLERRM.
+create or replace procedure t28189_r9 (p_n int, p_tag varchar) as
+    l_j int := 3;
+    l_e varchar (1000);
 begin
-    l_r := t28189_f8 (2);
-    insert into t28189_log (tag, v) values ('first', l_r);
-    l_r := t28189_f8 (1);
-    insert into t28189_log (tag, v) values ('second', l_r);
+    if p_n = 1 then
+        execute immediate 'call T28189_OUT(?)' using l_j;
+    else
+        t28189_out (l_j);
+    end if;
+    insert into t28189_log (tag, v) values (p_tag, l_j);
+exception
+    when others then
+        l_e := SQLERRM;
+        insert into t28189_log (tag, v, msg) values (p_tag, l_j, l_e);
+end;
+create or replace procedure t28189_p9 as
+begin
+    t28189_r9 (2, 'first');
+    t28189_r9 (1, 'second');
 end;
 call t28189_p9 ();
-select tag, v from t28189_log order by seq;
+select tag, v, msg from t28189_log order by seq;
 
 drop procedure t28189_p1;
 drop procedure t28189_p2;
@@ -231,6 +246,7 @@ drop procedure t28189_p6;
 drop procedure t28189_p7;
 drop procedure t28189_p8;
 drop procedure t28189_p9;
+drop procedure t28189_r9;
 drop function t28189_f8;
 drop procedure t28189_out;
 drop procedure t28189_inout;
