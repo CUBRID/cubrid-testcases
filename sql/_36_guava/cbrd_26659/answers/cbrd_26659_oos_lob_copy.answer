@@ -1,0 +1,90 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: VARBIT values of 4200 and 3000 bytes beside four BLOB values and one CLOB value read back whole     
+
+===================================================
+1
+===================================================
+1
+===================================================
+id    payload_octets    payload_md5    tag_octets    tag_md5    b1_md5    b2_md5    b3_md5    b4_md5    c1_text    
+1     4200     1e895dba5e680251ad3db6a20449ca21     300     95a13d4df13e9b2c95fb54d06d74ebaf     3afd8284b7e15f5411c699d23ef29db2     b25c4d34076b525f26c5b6d3c8961434     8e56863e2d0836987830ff88e034e8fb     7948691a61ea351b07e0ff513eaf16cc     cbrd-26659-oos-clob-neighbour-1     
+2     3000     a64b7d985873a2ea7374eb2be148b463     300     11ff9da43a6c8cfddf24a2bf4006fbe6     3afd8284b7e15f5411c699d23ef29db2     b25c4d34076b525f26c5b6d3c8961434     8e56863e2d0836987830ff88e034e8fb     7948691a61ea351b07e0ff513eaf16cc     cbrd-26659-oos-clob-neighbour-2     
+
+===================================================
+    
+Case 2: INSERT SELECT copies the rows, and the copy keeps every value after DELETE and DROP TABLE of the source     
+
+===================================================
+2
+===================================================
+2
+===================================================
+source_rows    
+0     
+
+===================================================
+0
+===================================================
+id    payload_octets    payload_md5    tag_octets    tag_md5    b1_md5    b2_md5    b3_md5    b4_md5    c1_text    
+1     4200     1e895dba5e680251ad3db6a20449ca21     300     95a13d4df13e9b2c95fb54d06d74ebaf     3afd8284b7e15f5411c699d23ef29db2     b25c4d34076b525f26c5b6d3c8961434     8e56863e2d0836987830ff88e034e8fb     7948691a61ea351b07e0ff513eaf16cc     cbrd-26659-oos-clob-neighbour-1     
+2     3000     a64b7d985873a2ea7374eb2be148b463     300     11ff9da43a6c8cfddf24a2bf4006fbe6     3afd8284b7e15f5411c699d23ef29db2     b25c4d34076b525f26c5b6d3c8961434     8e56863e2d0836987830ff88e034e8fb     7948691a61ea351b07e0ff513eaf16cc     cbrd-26659-oos-clob-neighbour-2     
+
+===================================================
+    
+Case 3: FORCE_OUTLINE moves the BLOB and CLOB locators out of row in the source and in its INSERT SELECT copy, and the copy reads both values back     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+1
+===================================================
+2
+===================================================
+id    has_oos    
+1     1     
+2     1     
+
+===================================================
+id    has_oos    
+1     1     
+2     1     
+
+===================================================
+id    blob_octets    blob_md5    clob_octets    clob_text    
+1     68     a23b4e996d343df50892f01d848ce203     23     CLOB-A-head-middle-tail     
+2     68     0294c1b35157dfb598b92d17ffd27ea7     23     CLOB-B-HEAD-MIDDLE-TAIL     
+
+===================================================
+    
+Case 4: the copy keeps both LOB values after DELETE and DROP TABLE of the source     
+
+===================================================
+2
+===================================================
+0
+===================================================
+id    blob_octets    blob_md5    clob_octets    clob_text    
+1     68     a23b4e996d343df50892f01d848ce203     23     CLOB-A-head-middle-tail     
+2     68     0294c1b35157dfb598b92d17ffd27ea7     23     CLOB-B-HEAD-MIDDLE-TAIL     
+
+===================================================
+    
+Case 5: DROP TABLE removes the four tables of this file from the catalog     
+
+===================================================
+0
+===================================================
+remaining_tables    
+0     
+

@@ -1,0 +1,669 @@
+===================================================
+0
+===================================================
+0
+===================================================
+300
+===================================================
+0
+===================================================
+400
+===================================================
+0
+===================================================
+120
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: the Jira query, default parallelism     
+
+===================================================
+result    m_c    m_dc    m_sd    m_sb    n_c    n_dc    n_sd    n_sb    
+PASS     25     25     3674     3478     25     25     3674     3478     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        MERGE JOIN (inner join)
+          SORT (temp)
+            MERGE JOIN (inner join)
+              SORT (temp)
+                TABLE SCAN (d)
+              SORT (temp)
+                TABLE SCAN (a)
+          SORT (temp)
+            TABLE SCAN (c)
+      SORT (temp)
+        TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_MERGE */ count(*), count(distinct b.id), sum(d.id), sum(b.id) from [dba.ta] d, [dba.ta] a, [dba.ta] b, [dba.ta] c where a.kb+?=b.kb+? and a.k=c.id and d.k=a.kn)
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (d)
+        TABLE SCAN (a)
+      TABLE SCAN (c)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_NL */ count(*), count(distinct b.id), sum(d.id), sum(b.id) from [dba.ta] d, [dba.ta] a, [dba.ta] b, [dba.ta] c where a.kb+?=b.kb+? and a.k=c.id and d.k=a.kn)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (m)
+    TABLE SCAN (n)
+
+  rewritten query: select case when m.c<=>n.c and m.dc<=>n.dc and m.sd<=>n.sd and m.sb<=>n.sb then 'PASS' else 'FAIL' end, m.c, m.dc, m.sd, m.sb, n.c, n.dc, n.sd, n.sb from (select /*+ USE_MERGE */ count(*) as [c], count(distinct b.id) as [dc], sum(d.id) as [sd], sum(b.id) as [sb] from [dba.ta] d, [dba.ta] a, [dba.ta] b, [dba.ta] c where a.kb+?=b.kb+? and a.k=c.id and d.k=a.kn) m (c, dc, sd, sb), (select /*+ USE_NL */ count(*) as [c], count(distinct b.id) as [dc], sum(d.id) as [sd], sum(b.id) as [sb] from [dba.ta] d, [dba.ta] a, [dba.ta] b, [dba.ta] c where a.kb+?=b.kb+? and a.k=c.id and d.k=a.kn) n (c, dc, sd, sb)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                      MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 2: the Jira query, serial     
+
+===================================================
+result    m_c    m_dc    m_sd    m_sb    n_c    n_dc    n_sd    n_sb    
+PASS     25     25     3674     3478     25     25     3674     3478     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        MERGE JOIN (inner join)
+          SORT (temp)
+            MERGE JOIN (inner join)
+              SORT (temp)
+                TABLE SCAN (d)
+              SORT (temp)
+                TABLE SCAN (a)
+          SORT (temp)
+            TABLE SCAN (c)
+      SORT (temp)
+        TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_MERGE PARALLEL(?) */ count(*), count(distinct b.id), sum(d.id), sum(b.id) from [dba.ta] d, [dba.ta] a, [dba.ta] b, [dba.ta] c where a.kb+?=b.kb+? and a.k=c.id and d.k=a.kn)
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (d)
+        TABLE SCAN (a)
+      TABLE SCAN (c)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_NL */ count(*), count(distinct b.id), sum(d.id), sum(b.id) from [dba.ta] d, [dba.ta] a, [dba.ta] b, [dba.ta] c where a.kb+?=b.kb+? and a.k=c.id and d.k=a.kn)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (m)
+    TABLE SCAN (n)
+
+  rewritten query: select case when m.c<=>n.c and m.dc<=>n.dc and m.sd<=>n.sd and m.sb<=>n.sb then 'PASS' else 'FAIL' end, m.c, m.dc, m.sd, m.sb, n.c, n.dc, n.sd, n.sb from (select /*+ USE_MERGE PARALLEL(?) */ count(*) as [c], count(distinct b.id) as [dc], sum(d.id) as [sd], sum(b.id) as [sb] from [dba.ta] d, [dba.ta] a, [dba.ta] b, [dba.ta] c where a.kb+?=b.kb+? and a.k=c.id and d.k=a.kn) m (c, dc, sd, sb), (select /*+ USE_NL */ count(*) as [c], count(distinct b.id) as [dc], sum(d.id) as [sd], sum(b.id) as [sb] from [dba.ta] d, [dba.ta] a, [dba.ta] b, [dba.ta] c where a.kb+?=b.kb+? and a.k=c.id and d.k=a.kn) n (c, dc, sd, sb)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                      MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 3: outer side is a lower merge join     
+
+===================================================
+result    m_c    m_dc    m_sa    m_sb    m_sc    n_c    n_dc    n_sa    n_sb    n_sc    
+PASS     91     91     13173     13173     14401     91     91     13173     13173     14401     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        MERGE JOIN (inner join)
+          SORT (temp)
+            TABLE SCAN (a)
+          SORT (temp)
+            TABLE SCAN (c)
+      SORT (temp)
+        TABLE SCAN (b)
+
+  rewritten query: (select /*+ ORDERED USE_MERGE */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.k=c.id)
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (a)
+      TABLE SCAN (c)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ ORDERED USE_NL */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.k=c.id)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (m)
+    TABLE SCAN (n)
+
+  rewritten query: select case when m.c<=>n.c and m.dc<=>n.dc and m.sa<=>n.sa and m.sb<=>n.sb and m.sc<=>n.sc then 'PASS' else 'FAIL' end, m.c, m.dc, m.sa, m.sb, m.sc, n.c, n.dc, n.sa, n.sb, n.sc from (select /*+ ORDERED USE_MERGE */ count(*) as [c], count(distinct b.id) as [dc], sum(a.id) as [sa], sum(b.id) as [sb], sum(c.id) as [sc] from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.k=c.id) m (c, dc, sa, sb, sc), (select /*+ ORDERED USE_NL */ count(*) as [c], count(distinct b.id) as [dc], sum(a.id) as [sa], sum(b.id) as [sb], sum(c.id) as [sc] from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.k=c.id) n (c, dc, sa, sb, sc)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 4: different constants on the two sides     
+
+===================================================
+result    m_c    m_dc    m_sa    m_sb    m_sc    n_c    n_dc    n_sa    n_sb    n_sc    
+PASS     8     8     36     2300     1332     8     8     36     2300     1332     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        MERGE JOIN (inner join)
+          SORT (temp)
+            TABLE SCAN (a)
+          SORT (temp)
+            TABLE SCAN (c)
+      SORT (temp)
+        TABLE SCAN (b)
+
+  rewritten query: (select /*+ ORDERED USE_MERGE */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.k=c.id)
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (a)
+      TABLE SCAN (c)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ ORDERED USE_NL */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.k=c.id)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (m)
+    TABLE SCAN (n)
+
+  rewritten query: select case when m.c<=>n.c and m.dc<=>n.dc and m.sa<=>n.sa and m.sb<=>n.sb and m.sc<=>n.sc then 'PASS' else 'FAIL' end, m.c, m.dc, m.sa, m.sb, m.sc, n.c, n.dc, n.sa, n.sb, n.sc from (select /*+ ORDERED USE_MERGE */ count(*) as [c], count(distinct b.id) as [dc], sum(a.id) as [sa], sum(b.id) as [sb], sum(c.id) as [sc] from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.k=c.id) m (c, dc, sa, sb, sc), (select /*+ ORDERED USE_NL */ count(*) as [c], count(distinct b.id) as [dc], sum(a.id) as [sa], sum(b.id) as [sb], sum(c.id) as [sc] from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.k=c.id) n (c, dc, sa, sb, sc)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 5: lower join side as the right operand of the key     
+
+===================================================
+result    m_c    m_dc    m_sa    m_sb    m_sc    n_c    n_dc    n_sa    n_sb    n_sc    
+PASS     91     91     13173     13173     14401     91     91     13173     13173     14401     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        MERGE JOIN (inner join)
+          SORT (temp)
+            TABLE SCAN (a)
+          SORT (temp)
+            TABLE SCAN (c)
+      SORT (temp)
+        TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_MERGE */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] b, [dba.ta] a, [dba.ta] c where b.kb+?=a.kb+? and a.k=c.id)
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (a)
+      TABLE SCAN (c)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_NL */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] b, [dba.ta] a, [dba.ta] c where b.kb+?=a.kb+? and a.k=c.id)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (m)
+    TABLE SCAN (n)
+
+  rewritten query: select case when m.c<=>n.c and m.dc<=>n.dc and m.sa<=>n.sa and m.sb<=>n.sb and m.sc<=>n.sc then 'PASS' else 'FAIL' end, m.c, m.dc, m.sa, m.sb, m.sc, n.c, n.dc, n.sa, n.sb, n.sc from (select /*+ USE_MERGE */ count(*) as [c], count(distinct b.id) as [dc], sum(a.id) as [sa], sum(b.id) as [sb], sum(c.id) as [sc] from [dba.ta] b, [dba.ta] a, [dba.ta] c where b.kb+?=a.kb+? and a.k=c.id) m (c, dc, sa, sb, sc), (select /*+ USE_NL */ count(*) as [c], count(distinct b.id) as [dc], sum(a.id) as [sa], sum(b.id) as [sb], sum(c.id) as [sc] from [dba.ta] b, [dba.ta] a, [dba.ta] c where b.kb+?=a.kb+? and a.k=c.id) n (c, dc, sa, sb, sc)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 6: outer side is a lower hash join     
+
+===================================================
+result    m_c    m_dc    m_sa    m_sb    m_sc    n_c    n_dc    n_sa    n_sb    n_sc    
+PASS     91     91     13173     13173     14401     91     91     13173     13173     14401     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        HASH JOIN (inner join)
+          TABLE SCAN (a)
+          TABLE SCAN (c)
+      SORT (temp)
+        TABLE SCAN (b)
+
+  rewritten query: (select /*+ ORDERED USE_MERGE(b) USE_HASH(c) */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.k=c.id)
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (a)
+      TABLE SCAN (c)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ ORDERED USE_NL */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.k=c.id)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (m)
+    TABLE SCAN (n)
+
+  rewritten query: select case when m.c<=>n.c and m.dc<=>n.dc and m.sa<=>n.sa and m.sb<=>n.sb and m.sc<=>n.sc then 'PASS' else 'FAIL' end, m.c, m.dc, m.sa, m.sb, m.sc, n.c, n.dc, n.sa, n.sb, n.sc from (select /*+ ORDERED USE_MERGE(b) USE_HASH(c) */ count(*) as [c], count(distinct b.id) as [dc], sum(a.id) as [sa], sum(b.id) as [sb], sum(c.id) as [sc] from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.k=c.id) m (c, dc, sa, sb, sc), (select /*+ ORDERED USE_NL */ count(*) as [c], count(distinct b.id) as [dc], sum(a.id) as [sa], sum(b.id) as [sb], sum(c.id) as [sc] from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb+?=b.kb+? and a.k=c.id) n (c, dc, sa, sb, sc)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                SUBQUERY (uncorrelated)
+                  HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                    RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+                    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 7: outer side is a lower LEFT OUTER merge join     
+
+===================================================
+result    m_c    m_dc    m_sb    m_ca    n_c    n_dc    n_sb    n_ca    
+PASS     1200     120     72600     1182     1200     120     72600     1182     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        MERGE JOIN (left outer join)
+          SORT (temp)
+            TABLE SCAN (d)
+          SORT (temp)
+            TABLE SCAN (a)
+      SORT (temp)
+        TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_MERGE */ count(*), count(distinct b.id), sum(b.id), count(a.id) from [dba.tu] d left outer join [dba.ts] a on d.kb=a.id inner join [dba.ts] b on  cast( upper(d.kv) as varchar(?) collate utf?_en_ci)= trim(both  from b.kvci))
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (left outer join)
+      TABLE SCAN (d)
+      TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_NL */ count(*), count(distinct b.id), sum(b.id), count(a.id) from [dba.tu] d left outer join [dba.ts] a on d.kb=a.id inner join [dba.ts] b on  cast( upper(d.kv) as varchar(?) collate utf?_en_ci)= trim(both  from b.kvci))
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (m)
+    TABLE SCAN (n)
+
+  rewritten query: select case when m.c<=>n.c and m.dc<=>n.dc and m.sb<=>n.sb and m.ca<=>n.ca then 'PASS' else 'FAIL' end, m.c, m.dc, m.sb, m.ca, n.c, n.dc, n.sb, n.ca from (select /*+ USE_MERGE */ count(*) as [c], count(distinct b.id) as [dc], sum(b.id) as [sb], count(a.id) as [ca] from [dba.tu] d left outer join [dba.ts] a on d.kb=a.id inner join [dba.ts] b on  cast( upper(d.kv) as varchar(?) collate utf?_en_ci)= trim(both  from b.kvci)) m (c, dc, sb, ca), (select /*+ USE_NL */ count(*) as [c], count(distinct b.id) as [dc], sum(b.id) as [sb], count(a.id) as [ca] from [dba.tu] d left outer join [dba.ts] a on d.kb=a.id inner join [dba.ts] b on  cast( upper(d.kv) as varchar(?) collate utf?_en_ci)= trim(both  from b.kvci)) n (c, dc, sb, ca)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.tu), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.ts), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.ts), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.tu), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ts), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+            SCAN (table: dba.ts), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 8: a cast() key merge join over a lower LEFT OUTER merge join     
+
+===================================================
+result    m_c    m_dc    m_sb    m_cc    n_c    n_dc    n_sb    n_cc    
+PASS     394     59     11780     387     394     59     11780     387     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        MERGE JOIN (left outer join)
+          SORT (temp)
+            TABLE SCAN (a)
+          SORT (temp)
+            TABLE SCAN (c)
+      SORT (temp)
+        TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_MERGE */ count(*), count(distinct b.id), sum(b.id), count(c.id) from [dba.tu] a inner join [dba.ts] b on  cast(a.kb as varchar(?))= cast(b.id as varchar(?)) left outer join [dba.tu] c on a.k=c.id)
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (left outer join)
+      TABLE SCAN (a)
+      TABLE SCAN (c)
+    TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_NL */ count(*), count(distinct b.id), sum(b.id), count(c.id) from [dba.tu] a inner join [dba.ts] b on  cast(a.kb as varchar(?))= cast(b.id as varchar(?)) left outer join [dba.tu] c on a.k=c.id)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (m)
+    TABLE SCAN (n)
+
+  rewritten query: select case when m.c<=>n.c and m.dc<=>n.dc and m.sb<=>n.sb and m.cc<=>n.cc then 'PASS' else 'FAIL' end, m.c, m.dc, m.sb, m.cc, n.c, n.dc, n.sb, n.cc from (select /*+ USE_MERGE */ count(*) as [c], count(distinct b.id) as [dc], sum(b.id) as [sb], count(c.id) as [cc] from [dba.tu] a inner join [dba.ts] b on  cast(a.kb as varchar(?))= cast(b.id as varchar(?)) left outer join [dba.tu] c on a.k=c.id) m (c, dc, sb, cc), (select /*+ USE_NL */ count(*) as [c], count(distinct b.id) as [dc], sum(b.id) as [sb], count(c.id) as [cc] from [dba.tu] a inner join [dba.ts] b on  cast(a.kb as varchar(?))= cast(b.id as varchar(?)) left outer join [dba.tu] c on a.k=c.id) n (c, dc, sb, cc)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.tu), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.tu), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.ts), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.tu), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.tu), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+            SCAN (table: dba.ts), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 9: the expression key merge join is a RIGHT OUTER join     
+
+===================================================
+result    m_c    m_ca    m_da    m_sb    m_sc    n_c    n_ca    n_da    n_sb    n_sc    
+PASS     300     9     9     45150     1395     300     9     9     45150     1395     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (right outer join)
+      SORT (temp)
+        MERGE JOIN (inner join)
+          SORT (temp)
+            TABLE SCAN (a)
+          SORT (temp)
+            TABLE SCAN (c)
+      SORT (temp)
+        TABLE SCAN (b)
+
+  rewritten query: (select /*+ USE_MERGE */ count(*), count(a.id), count(distinct a.id), sum(b.id), sum(c.id) from [dba.ta] a inner join [dba.ta] c on a.k=c.id right outer join [dba.ta] b on a.kb+?=b.kb+?)
+
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (b)
+    SORT (temp)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (a)
+        TABLE SCAN (c)
+
+  rewritten query: (select /*+ USE_NL */ count(*), count(a.id), count(distinct a.id), sum(b.id), sum(c.id) from [dba.ta] a inner join [dba.ta] c on a.k=c.id right outer join [dba.ta] b on a.kb+?=b.kb+?)
+
+  NESTED LOOPS (cross join)
+    TABLE SCAN (m)
+    TABLE SCAN (n)
+
+  rewritten query: select case when m.c<=>n.c and m.ca<=>n.ca and m.da<=>n.da and m.sb<=>n.sb and m.sc<=>n.sc then 'PASS' else 'FAIL' end, m.c, m.ca, m.da, m.sb, m.sc, n.c, n.ca, n.da, n.sb, n.sc from (select /*+ USE_MERGE */ count(*) as [c], count(a.id) as [ca], count(distinct a.id) as [da], sum(b.id) as [sb], sum(c.id) as [sc] from [dba.ta] a inner join [dba.ta] c on a.k=c.id right outer join [dba.ta] b on a.kb+?=b.kb+?) m (c, ca, da, sb, sc), (select /*+ USE_NL */ count(*) as [c], count(a.id) as [ca], count(distinct a.id) as [da], sum(b.id) as [sb], sum(c.id) as [sc] from [dba.ta] a inner join [dba.ta] c on a.k=c.id right outer join [dba.ta] b on a.kb+?=b.kb+?) n (c, ca, da, sb, sc)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MERGELIST
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                MERGELIST
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0

@@ -1,0 +1,198 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     101     6     a7293127fba6de62eb3234a356d290a1     0     
+2     202     6     c630571ff080cabfa1e050dd80b7bb36     0     
+3     303     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+4     404     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+6
+===================================================
+    
+Case 1: MERGE gives row 2 a payload out of row, row 3 a payload in the row, rows 1 and 4 a payload of the same size, and inserts rows 5 and 6     
+
+===================================================
+6
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     111     6     c630571ff080cabfa1e050dd80b7bb36     0     
+2     212     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+3     313     6     a7293127fba6de62eb3234a356d290a1     0     
+4     414     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+5     515     6     a7293127fba6de62eb3234a356d290a1     0     
+6     616     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+    
+Case 2: MERGE that updates note alone keeps the payload of row 1 in the row and the one of row 2 out of row, and inserts rows 7 and 8 with their own payloads     
+
+===================================================
+4
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     121     6     c630571ff080cabfa1e050dd80b7bb36     0     
+2     222     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+3     313     6     a7293127fba6de62eb3234a356d290a1     0     
+4     414     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+5     515     6     a7293127fba6de62eb3234a356d290a1     0     
+6     616     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+7     717     6     c630571ff080cabfa1e050dd80b7bb36     0     
+8     818     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+    
+Case 3: MERGE with DELETE WHERE deletes row 1, whose payload is in the row, and row 2, whose payload is out of row, and keeps the other rows     
+
+===================================================
+2
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+3     313     6     a7293127fba6de62eb3234a356d290a1     0     
+4     414     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+5     515     6     a7293127fba6de62eb3234a356d290a1     0     
+6     616     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+7     717     6     c630571ff080cabfa1e050dd80b7bb36     0     
+8     818     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+    
+Case 4: in a transaction, MERGE moves the payload of row 3 out of row and the one of row 4 into the row and inserts row 10, and ROLLBACK restores the rows of Case 3     
+
+===================================================
+3
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+3     333     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+4     444     6     c630571ff080cabfa1e050dd80b7bb36     0     
+5     515     6     a7293127fba6de62eb3234a356d290a1     0     
+6     616     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+7     717     6     c630571ff080cabfa1e050dd80b7bb36     0     
+8     818     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+10     1010     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+0
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+3     313     6     a7293127fba6de62eb3234a356d290a1     0     
+4     414     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+5     515     6     a7293127fba6de62eb3234a356d290a1     0     
+6     616     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+7     717     6     c630571ff080cabfa1e050dd80b7bb36     0     
+8     818     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+    
+Case 5: ROLLBACK TO SAVEPOINT keeps the MERGE of row 3 before the savepoint, undoes the MERGE of rows 3, 4 and 11 after it, and COMMIT keeps that state     
+
+===================================================
+1
+===================================================
+0
+===================================================
+3
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+3     363     6     c630571ff080cabfa1e050dd80b7bb36     0     
+4     464     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+5     515     6     a7293127fba6de62eb3234a356d290a1     0     
+6     616     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+7     717     6     c630571ff080cabfa1e050dd80b7bb36     0     
+8     818     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+11     1111     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+3     353     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+4     414     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+5     515     6     a7293127fba6de62eb3234a356d290a1     0     
+6     616     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+7     717     6     c630571ff080cabfa1e050dd80b7bb36     0     
+8     818     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+    
+Case 6: a MERGE whose second source row inserts a NULL payload is rejected with an error, and row 3 keeps its 5107-byte payload out of row; result = error     
+
+===================================================
+Error:-631
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+3     353     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+4     414     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+5     515     6     a7293127fba6de62eb3234a356d290a1     0     
+6     616     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+7     717     6     c630571ff080cabfa1e050dd80b7bb36     0     
+8     818     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+    
+Case 7: a MERGE with a 7001-byte payload, longer than the 50000 bits of the column, is rejected with an error and changes no row; result = error     
+
+===================================================
+Error:-427
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+3     353     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+4     414     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+5     515     6     a7293127fba6de62eb3234a356d290a1     0     
+6     616     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+7     717     6     c630571ff080cabfa1e050dd80b7bb36     0     
+8     818     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+    
+Case 8: a MERGE that keeps a 17000-byte FORCE_INLINE value in the row is rejected with an error, and the row keeps its values with no OOS; result = error     
+
+===================================================
+0
+===================================================
+1
+===================================================
+Error:-1397
+===================================================
+id    octet_length(pad)    md5(pad)    octet_length(payload)    md5(payload)    has_oos    
+3     1     3409e388c033669e35c3e7de75186d22     null     null     0     
+
+===================================================
+    
+Case 9: MERGE on a PRIMARY KEY over the payload finds the row of a 5107-byte key out of row and changes its note, and inserts a row with a 6-byte key     
+
+===================================================
+0
+===================================================
+2
+===================================================
+2
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     111     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+2     202     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+3     303     6     a7293127fba6de62eb3234a356d290a1     0     
+
+===================================================
+    
+Case 10: a MERGE that changes a 5107-byte key to the 5407-byte key of another row is rejected with an error and changes no row; result = error     
+
+===================================================
+Error:-670
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     111     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+2     202     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+3     303     6     a7293127fba6de62eb3234a356d290a1     0     
+
+===================================================
+0

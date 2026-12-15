@@ -34,16 +34,13 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      HASHJOIN (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
-        BUILD (time: ?, fetch: ?, ioread: ?, rows: ?, method: memory)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.t_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-        PROBE (time: ?, fetch: ?, ioread: ?, readrows: ?, readkeys: ?, rows: ?)
-              (parallel workers: ?, time: ?..?, readrows: ?..?, readkeys: ?..?, rows: ?..?)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.t_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.t_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -81,89 +78,62 @@ trace
       "fetch_time": ?,
       "ioread": ?,
       "SCAN": {
-        "access": "temp",
-        "temp": {
+        "access": "table (dba.t_p)",
+        "heap": {
           "time": ?,
           "fetch": ?,
           "ioread": ?,
           "readrows": ?,
           "rows": ?
-        }
-      },
-      "SUBQUERY (uncorrelated)": [
-        {
-          "HASHJOIN": {
-            "time": ?,
-            "fetch": ?,
-            "fetch_time": ?,
-            "ioread": ?,
-            "RUNTIME FILTER": {
-              "keys": ?,
-              "rows": ?,
-              "dropped": ?,
-              "off after rows": ?
-            },
-            "build": {
+        },
+        "SCAN": {
+          "access": "hash_probe",
+          "hash_build": ?,
+          "time": ?,
+          "readrows": ?,
+          "readkeys": ?,
+          "rows": ?,
+          "parallel": {
+            "parallel_workers": ?,
+            "time_min": ?,
+            "time_max": ?,
+            "readrows_min": ?,
+            "readrows_max": ?,
+            "rows_min": ?,
+            "rows_max": ?,
+            "input": "exchange queue"
+          }
+        },
+        "SUBQUERY (uncorrelated)": [
+          {
+            "HASH BUILD": {
               "time": ?,
               "fetch": ?,
+              "fetch_time": ?,
               "ioread": ?,
               "rows": ?,
               "method": "memory",
-              "input": {
-                "SELECT": {
-                  "time": ?,
-                  "fetch": ?,
-                  "fetch_time": ?,
-                  "ioread": ?,
-                  "SCAN": {
-                    "access": "table (dba.t_b)",
-                    "heap": {
-                      "time": ?,
-                      "fetch": ?,
-                      "ioread": ?,
-                      "readrows": ?,
-                      "rows": ?
-                    }
-                  }
-                }
-              }
-            },
-            "probe": {
-              "time": ?,
-              "fetch": ?,
-              "ioread": ?,
-              "readrows": ?,
-              "readkeys": ?,
-              "rows": ?,
-              "parallel": {
-                "parallel workers": ?,
-                "time": "?..?",
-                "readrows": "?..?",
-                "readkeys": "?..?",
-                "rows": "?..?"
+              "number": ?,
+              "RUNTIME FILTER": {
+                "keys": ?,
+                "rows": ?,
+                "dropped": ?,
+                "off_after_rows": ?
               },
-              "input": {
-                "SELECT": {
+              "SCAN": {
+                "access": "table (dba.t_b)",
+                "heap": {
                   "time": ?,
                   "fetch": ?,
-                  "fetch_time": ?,
                   "ioread": ?,
-                  "SCAN": {
-                    "access": "table (dba.t_p)",
-                    "heap": {
-                      "time": ?,
-                      "fetch": ?,
-                      "ioread": ?,
-                      "readrows": ?,
-                      "rows": ?
-                    }
-                  }
+                  "readrows": ?,
+                  "rows": ?
                 }
               }
             }
           }
-        }
-      ]
+        ]
+      }
     }
   }
 }     
