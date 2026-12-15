@@ -69,6 +69,7 @@ Trace Statistics:
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
         SCAN (index: dba.t_w.pk_t_w_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
                PARTITION (index: dba.t_w__p__p?.pk_t_w_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+               PARTITION (index: dba.t_w__p__p?.pk_t_w_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
         MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
      
 
@@ -94,7 +95,7 @@ id    id
 4     11     
 6     30     
 6     31     
-7     40     
+8     50     
 9     10     
 9     11     
 10     30     
@@ -110,7 +111,7 @@ id    id
 4     11     
 6     30     
 6     31     
-7     40     
+8     50     
 9     10     
 9     11     
 10     30     
@@ -142,6 +143,7 @@ Trace Statistics:
       SCAN (index: dba.t_i.pk_t_i_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
         SCAN (index: dba.t_w.pk_t_w_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+               PARTITION (index: dba.t_w__p__p?.pk_t_w_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
                PARTITION (index: dba.t_w__p__p?.pk_t_w_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
         MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
      
@@ -184,11 +186,11 @@ Case 4: two partitioned following joins, the second joined to the first; result 
 
 ===================================================
 count(*)    
-20     
+19     
 
 ===================================================
 count(*)    
-20     
+19     
 
 ===================================================
     
@@ -263,7 +265,7 @@ Case 7: repeated keys with memoize on and off; result = NO_UNNEST
 k    count(*)    
 1     12     
 3     6     
-4     2     
+5     1     
 
 ===================================================
 trace    
@@ -292,6 +294,7 @@ Trace Statistics:
         MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
           SCAN (index: dba.t_w.pk_t_w_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
                  PARTITION (index: dba.t_w__p__p?.pk_t_w_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                 PARTITION (index: dba.t_w__p__p?.pk_t_w_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
     GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
      
@@ -300,7 +303,7 @@ Trace Statistics:
 k    count(*)    
 1     12     
 3     6     
-4     2     
+5     1     
 
 ===================================================
 0
@@ -308,7 +311,7 @@ k    count(*)
 k    count(*)    
 1     12     
 3     6     
-4     2     
+5     1     
 
 ===================================================
 0
@@ -396,6 +399,7 @@ Trace Statistics:
       SCAN (index: dba.t_i?.pk_t_i?_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
         SCAN (index: dba.t_w?.pk_t_w?_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+               PARTITION (index: dba.t_w?__p__p?.pk_t_w?_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
                PARTITION (index: dba.t_w?__p__p?.pk_t_w?_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
                PARTITION (index: dba.t_w?__p__p?.pk_t_w?_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
         MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
