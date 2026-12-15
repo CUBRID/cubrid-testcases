@@ -138,14 +138,19 @@ evaluate 'Case 11: a nested call';
 update t set b = f_exec ('call p_exec (''insert into t values (600, 0)'')') where a = 1;
 
 
-evaluate 'Case 12: a statement failure rolls back an allowed write made by a called function';
+evaluate 'Case 12: a statement failure rolls back only its own allowed write, not an earlier committed one';
+autocommit off;
+insert into log_t values (700);
 -- the unique-constraint message below carries a CLASS_OID/OID pair that is not stable across runs, so
 -- only its -670 code is asserted here
 --+ server-message off
 insert into t values (800, f_exec ('insert into log_t values (800)')), (800, f_exec ('insert into log_t values (801)'));
 --+ server-message on
-select count (*) from t where a = 800;
-select count (*) from log_t where x in (800, 801);
+commit;
+select x from log_t where x in (700, 800, 801) order by x;
+delete from log_t where x = 700;
+commit;
+autocommit on;
 
 
 evaluate 'Case 13: rows written by the allowed cases only';

@@ -122,7 +122,7 @@ commit;
 autocommit on;
 
 
-evaluate 'Case 6: a trigger chain carries the first trigger class through to the second trigger''s write';
+evaluate 'Case 6: a trigger chain carries the first trigger class through to the write made by the second trigger';
 create trigger tr_k1 after insert on k1 execute insert into k2 values (1);
 create trigger tr_k2 after insert on k2 execute call p_exec ('insert into k1 values (99)');
 insert into k1 values (1);
