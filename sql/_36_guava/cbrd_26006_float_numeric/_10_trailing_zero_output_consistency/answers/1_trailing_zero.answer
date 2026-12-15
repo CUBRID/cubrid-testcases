@@ -18,7 +18,7 @@ Error:-670
 Error:-670
 ===================================================
     
-Case 3: Trailing zero: base-table form (per insert order) vs covering-index normalization     
+Case 3: Trailing zero: base-table form (per insert order) vs covering-index form (first inserted)     
 
 ===================================================
 0
@@ -54,7 +54,7 @@ Query stmt:
 select /*+ NO_COVERING_IDX */ t?.id, t?.col? from t? t? where (t?.col?> ?:? ) order by ?
 ===================================================
     
-Case 5: Case A covering index scan on col1: normalized (1, 1, 1)     
+Case 5: Case A covering index scan on col1: the form inserted first for every row     
 
 ===================================================
 col1    
@@ -72,7 +72,11 @@ Query stmt:
 select t?.col? from t? t? where (t?.col?> ?:? ) order by ?
 /* ---> skip ORDER BY */
 ===================================================
-3
+0
+===================================================
+0
+===================================================
+0
 ===================================================
 1
 ===================================================
@@ -91,16 +95,20 @@ id    col1
 
 ===================================================
     
-Case 7: Case B covering index scan: normalized (1, 1, 1) regardless of insert order     
+Case 7: Case B covering index scan on a new table: the form inserted first for every row     
 
 ===================================================
 col1    
-1     
-1     
-1     
+1.0     
+1.0     
+1.0     
 
 ===================================================
-3
+0
+===================================================
+0
+===================================================
+0
 ===================================================
 1
 ===================================================
@@ -119,13 +127,13 @@ id    col1
 
 ===================================================
     
-Case 9: Case C covering index scan: normalized (1, 1, 1) regardless of insert order     
+Case 9: Case C covering index scan on a new table: the form inserted first for every row     
 
 ===================================================
 col1    
-1     
-1     
-1     
+1.000     
+1.000     
+1.000     
 
 ===================================================
 0
