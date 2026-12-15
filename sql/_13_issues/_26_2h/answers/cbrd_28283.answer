@@ -536,3 +536,313 @@ Trace Statistics:
 0
 ===================================================
 0
+===================================================
+0
+===================================================
+    
+Case 17: an IN list whose largest value, smallest value or NULL has no row, covering; result = ignore index     
+
+===================================================
+min(cb)    max(cb)    
+1     5     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ))key range: ([dba.ta].cc> ?:? ), covered: true)
+
+  rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? )) and ([dba.ta].cc> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cb_cc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(cb)    max(cb)    
+1     5     
+
+===================================================
+min(cb)    max(cb)    
+5     9     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ))key range: ([dba.ta].cc> ?:? ), covered: true)
+
+  rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? )) and ([dba.ta].cc> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cb_cc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(cb)    max(cb)    
+5     9     
+
+===================================================
+min(cb)    max(cb)    
+5     9     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cb_cc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(cb)    max(cb)    
+1     9     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb=null))key range: ([dba.ta].cc> ?:? ), covered: true)
+
+  rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb=null)) and ([dba.ta].cc> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cb_cc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(cb)    max(cb)    
+1     9     
+
+===================================================
+    
+Case 18: an IN list none of whose values has a row, so MIN and MAX are NULL (control); result = ignore index     
+
+===================================================
+min(cb)    max(cb)    
+null     null     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ))key range: ([dba.ta].cc> ?:? ), covered: true)
+
+  rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? )) and ([dba.ta].cc> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cb_cc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+min(cb)    max(cb)    
+null     null     
+
+===================================================
+    
+Case 19: an OR of ranges open at both ends, not covering; result = ignore index     
+
+===================================================
+min(cb)    max(cb)    
+1     11     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb< ?:? ) or ([dba.ta].cb> ?:? )))
+
+  rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb< ?:? ) or ([dba.ta].cb> ?:? )) and [dba.ta].cd= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cb_cc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, min_max_only: true) (lookup time: ?, rows: ?)
+     
+
+===================================================
+min(cb)    max(cb)    
+1     11     
+
+===================================================
+    
+Case 20: an OR of overlapping ranges with bound values, which the scan merges at run time, not covering; result = ignore index     
+
+===================================================
+0
+===================================================
+min(cb)    max(cb)    
+1     10     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? ) or ([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? ) or ([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? )))
+
+  rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? ) or ([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? ) or ([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? )) and [dba.ta].cd= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cb_cc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, min_max_only: true) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+min(cb)    max(cb)    
+1     10     
+
+===================================================
+    
+Case 21: an IN list out of order with repeated values, not covering; result = ignore index     
+
+===================================================
+min(cb)    max(cb)    
+1     10     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? )))
+
+  rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? )) and [dba.ta].cd= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cb_cc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, min_max_only: true) (lookup time: ?, rows: ?)
+     
+
+===================================================
+min(cb)    max(cb)    
+1     10     
+
+===================================================
+    
+Case 22: MIN alone over an IN list and over an OR of ranges (control); result = ignore index     
+
+===================================================
+min(cb)    
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ))key range: ([dba.ta].cc> ?:? ), covered: true)
+
+  rewritten query: select min([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? )) and ([dba.ta].cc> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cb_cc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(cb)    
+1     
+
+===================================================
+min(cb)    
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? ) or ([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? )))
+
+  rewritten query: select min([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? ) or ([dba.ta].cb>= ?:?  and [dba.ta].cb<= ?:? )) and [dba.ta].cd= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cb_cc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, min_max_only: true) (lookup time: ?, rows: ?)
+     
+
+===================================================
+min(cb)    
+1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 23: an index whose two columns are descending, MIN alone (control), MAX alone, and both, not covering; result = ignore index     
+
+===================================================
+min(cb)    
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.i_ta_cbd_ccd) (key range: (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? )))
+
+  rewritten query: select min([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? )) and [dba.ta].cd= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cbd_ccd), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, min_max_only: true) (lookup time: ?, rows: ?)
+     
+
+===================================================
+min(cb)    
+1     
+
+===================================================
+max(cb)    
+5     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.i_ta_cbd_ccd) (key range: (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? )))
+
+  rewritten query: select max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? )) and [dba.ta].cd= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cbd_ccd), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, min_max_only: true) (lookup time: ?, rows: ?)
+     
+
+===================================================
+max(cb)    
+5     
+
+===================================================
+min(cb)    max(cb)    
+1     11     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.i_ta_cbd_ccd) (key range: (([dba.ta].cb< ?:? ) or ([dba.ta].cb> ?:? )))
+
+  rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb< ?:? ) or ([dba.ta].cb> ?:? )) and [dba.ta].cd= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.i_ta_cbd_ccd), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, min_max_only: true) (lookup time: ?, rows: ?)
+     
+
+===================================================
+min(cb)    max(cb)    
+1     11     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
