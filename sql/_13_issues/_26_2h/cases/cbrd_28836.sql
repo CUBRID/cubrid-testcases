@@ -12,7 +12,7 @@
  *    Case 1: the six operators against TRIM of the column, in the select list
  *    Case 2: the six operators against TRIM of the column, in WHERE
  *    Case 3: a CAST to VARCHAR, a CASE and a VARCHAR on the left, bounds with and without trailing spaces
- *    Case 4: the same range comparisons through an index, a covering index and no index
+ *    Case 4: the same range comparisons through an index, a covering index and no index, with plans
  *    Case 5: BETWEEN and LIKE, unchanged
  *    Case 6: a CHAR literal and a VARCHAR column compared with a CHAR column, unchanged
  *    Case 7: a VARCHAR bind value, whose operators already agreed, unchanged
@@ -48,16 +48,22 @@ select id from t_28836 where c1 >= cast ('ab   ' as varchar) order by id;
 select id from t_28836 where c1 > (case when id > 0 then trim (c1) else 'z' end) order by id;
 select id from t_28836 where cast ('ab' as varchar) < c1 order by id;
 
-evaluate 'Case 4: the same range comparisons through an index, a covering index and no index';
+evaluate 'Case 4: the same range comparisons through an index, a covering index and no index, with plans';
+-- the rows alone do not show which path ran, so each query prints its plan: the three subqueries show a sequential scan,
+-- an index scan on i_t_28836_i, and an index scan on i_t_28836_c marked (covers), and a fall back to a sequential scan shows
+--@queryplan
 select 'lt' op, (select group_concat (id order by id) from t_28836_i where c1 < cast ('ab' || chr(5) as varchar) using index none) no_index,
        (select group_concat (id order by id) from t_28836_i where c1 < cast ('ab' || chr(5) as varchar) using index i_t_28836_i) by_index,
        (select group_concat (id order by id) from t_28836_i where c1 < cast ('ab' || chr(5) as varchar) using index i_t_28836_c) covering;
+--@queryplan
 select 'gt' op, (select group_concat (id order by id) from t_28836_i where c1 > cast ('ab' as varchar) using index none) no_index,
        (select group_concat (id order by id) from t_28836_i where c1 > cast ('ab' as varchar) using index i_t_28836_i) by_index,
        (select group_concat (id order by id) from t_28836_i where c1 > cast ('ab' as varchar) using index i_t_28836_c) covering;
+--@queryplan
 select 'ge le' op, (select group_concat (id order by id) from t_28836_i where c1 >= cast ('ab  ' as varchar) and c1 <= cast ('abc' as varchar) using index none) no_index,
        (select group_concat (id order by id) from t_28836_i where c1 >= cast ('ab  ' as varchar) and c1 <= cast ('abc' as varchar) using index i_t_28836_i) by_index,
        (select group_concat (id order by id) from t_28836_i where c1 >= cast ('ab  ' as varchar) and c1 <= cast ('abc' as varchar) using index i_t_28836_c) covering;
+--@queryplan
 select 'gt lt' op, (select group_concat (id order by id) from t_28836_i where c1 > cast ('ab' as varchar) and c1 < cast ('ab   ' as varchar) using index none) no_index,
        (select group_concat (id order by id) from t_28836_i where c1 > cast ('ab' as varchar) and c1 < cast ('ab   ' as varchar) using index i_t_28836_i) by_index,
        (select group_concat (id order by id) from t_28836_i where c1 > cast ('ab' as varchar) and c1 < cast ('ab   ' as varchar) using index i_t_28836_c) covering;
