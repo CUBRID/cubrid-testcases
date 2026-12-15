@@ -2,8 +2,8 @@
  *  This test case verifies CBRD-28635: Skip predicate evaluation for the rows before the lower bound of a row number predicate
  *
  *  LIMIT m, n becomes the predicate num > m and num <= m + n, on ORDERBY_NUM after ORDER BY, on INST_NUM without
- *  ORDER BY, and on GROUPBY_NUM after GROUP BY. The executor now reads such a predicate's lower bound (num > v or
- *  num >= v) once per execution and returns false for the rows up to it without evaluating the predicate, when
+ *  ORDER BY, and on GROUPBY_NUM after GROUP BY. The executor now reads the lower bound of such a predicate (num > v
+ *  or num >= v) once per execution and returns false for the rows up to it without evaluating the predicate, when
  *  every term compares the row number to a number or NULL: a literal, a host variable, or a sum, difference,
  *  product, quotient, or negation of them (the sum that LIMIT m, n builds is one form). Any other term (a session
  *  variable assignment, a column, an expression of the row number, an OR) falls back to evaluating every row, and
