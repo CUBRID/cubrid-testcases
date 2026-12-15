@@ -73,22 +73,22 @@ id    count(*)    count(c.id)    count(u.id)    sum(u.id)
 trace    
 
 Query Plan:
-  SORT (group by)
+  NESTED LOOPS (left outer join)
     NESTED LOOPS (left outer join)
-      NESTED LOOPS (left outer join)
-        TABLE SCAN (p)
-        TABLE SCAN (c)
-      INDEX SCAN (u.pk_mk_user_id) (key range: ((u.id=p.[owner]) or (u.id=c.writer)), covered: true)
+      INDEX SCAN (p.pk_mk_post_id) ()
+      TABLE SCAN (c)
+    INDEX SCAN (u.pk_mk_user_id) (key range: ((u.id=p.[owner]) or (u.id=c.writer)), covered: true)
+  group by nosort: true
 
   rewritten query: select p.id, count(*), count(c.id), count(u.id), sum(u.id) from [dba.mk_post] p left outer join [dba.mk_comment] c on c.post_id=p.id left outer join [dba.mk_user] u on ((u.id=p.[owner]) or (u.id=c.writer)) group by p.id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.mk_post), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
       SCAN (table: dba.mk_comment), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
         SCAN (index: dba.mk_user.pk_mk_user_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
         MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -452,22 +452,22 @@ id    count(*)    count(u.id)    sum(u.id)
 trace    
 
 Query Plan:
-  SORT (group by)
+  NESTED LOOPS (left outer join)
     NESTED LOOPS (left outer join)
-      NESTED LOOPS (left outer join)
-        TABLE SCAN (p)
-        TABLE SCAN (c)
-      INDEX SCAN (u.pk_mk_user_id) (key range: u.id=p.[owner]+c.writer, covered: true)
+      INDEX SCAN (p.pk_mk_post_id) ()
+      TABLE SCAN (c)
+    INDEX SCAN (u.pk_mk_user_id) (key range: u.id=p.[owner]+c.writer, covered: true)
+  group by nosort: true
 
   rewritten query: select p.id, count(*), count(u.id), sum(u.id) from [dba.mk_post] p left outer join [dba.mk_comment] c on c.post_id=p.id left outer join [dba.mk_user] u on u.id=p.[owner]+c.writer group by p.id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.mk_post), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
       SCAN (table: dba.mk_comment), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
         SCAN (index: dba.mk_user.pk_mk_user_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
         MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -707,23 +707,22 @@ id    count(*)    sum(u.id)
 trace    
 
 Query Plan:
-  SORT (group by)
-    NESTED LOOPS (cross join)
-      NESTED LOOPS (inner join)
-        TABLE SCAN (c)
-        INDEX SCAN (p.pk_mk_post_id) (key range: c.post_id=p.id)
-      TABLE SCAN (u)
+  NESTED LOOPS (cross join)
+    NESTED LOOPS (inner join)
+      INDEX SCAN (p.pk_mk_post_id) ()
+      TABLE SCAN (c)
+    TABLE SCAN (u)
+  group by nosort: true
 
   rewritten query: select p.id, count(*), sum(u.id) from [dba.mk_post] p, [dba.mk_comment] c, [dba.mk_user] u where c.post_id=p.id and ((p.[owner]=u.id+?) or (c.writer=u.id+?)) group by p.id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.mk_comment), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
-      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    SCAN (index: dba.mk_post.pk_mk_post_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      SCAN (table: dba.mk_comment), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
         SCAN (table: dba.mk_user), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
         MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
      
 
 ===================================================
