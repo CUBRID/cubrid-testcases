@@ -66,7 +66,8 @@
  *    Case 21: CONNECT BY inside the derived table keeps the query serial
  *    Case 22: the cached plan of the query runs in parallel again with the same result
  *    Case 23: index skip scan inside the derived table keeps the query serial
- *    Case 24: ORDER BY in index order inside the derived table keeps the query serial
+ *    Case 24: ORDER BY in index order inside the derived table keeps the query serial,
+ *             with no LIMIT (skip order by) and with a LIMIT read by multi-range optimization
  *    Case 25: index loose scan inside the derived table keeps the query serial
  *    Case 26: an index scan that skips the GROUP BY inside the derived table runs in parallel
  *    Case 27: hash join inside the derived table, values only
@@ -100,7 +101,7 @@ create table q27205 (g int, v int);
 insert into q27205 select mod(level, 4), level from db_root connect by level <= 4000;
 create index ix_q27205 on q27205 (g, v);
 
--- the index of l27205 leads with a, which has 10 values, each with 30 values of b, so that an index loose scan can find min(b) for each a
+-- the index of l27205 leads with a, which has 10 values, each with 3 values of b (a, a + 10 and a + 20), so that an index loose scan can find min(b) for each a
 create table l27205 (a int, b int, c int);
 insert into l27205 select mod(level, 10), mod(level, 30), level from db_root connect by level <= 3000;
 create index ix_l27205 on l27205 (a, b, c);
@@ -415,14 +416,27 @@ select /*+ recompile no_parallel_scan */ count(*), sum(d.v)
   from o27205 o, (select /*+ index_ss */ q.v from q27205 q where q.v = o.k + 3000) d
  where o.k <= 300 using index ix_o27205(+);
 
--- unlike Case 15, the ORDER BY of Case 24 follows the index ix_i27205_k2, so the scan returns the rows in that order without a sort
-evaluate 'Case 24: ORDER BY in index order inside the derived table keeps the query serial; parallel = serial';
+-- the first query of Case 24 is the control, an ORDER BY that the index ix_i27205_k2 does not give, so the derived table sorts
+-- the second follows the index, so the plan skips the sort (skip order by), and the third adds LIMIT 2, which the index scan
+-- reads with multi-range optimization (mro) and a key limit
+evaluate 'Case 24: ORDER BY in index order inside the derived table keeps the query serial, without and with LIMIT; parallel = serial';
 set trace on;
+select /*+ recompile parallel(4) */ count(*), sum(d.v), min(d.v), max(d.v)
+  from o27205 o, (select i.v from i27205 i where i.k2 = o.k order by i.v, i.g) d
+ where o.k <= 300 using index ix_o27205(+);
+show trace;
+select /*+ recompile parallel(4) */ count(*), sum(d.v), min(d.v), max(d.v)
+  from o27205 o, (select i.v from i27205 i where i.k2 = o.k order by i.g, i.v) d
+ where o.k <= 300 using index ix_o27205(+);
+show trace;
 select /*+ recompile parallel(4) */ count(*), sum(d.v), min(d.v), max(d.v)
   from o27205 o, (select i.v from i27205 i where i.k2 = o.k order by i.g, i.v limit 2) d
  where o.k <= 300 using index ix_o27205(+);
 show trace;
 set trace off;
+select /*+ recompile no_parallel_scan */ count(*), sum(d.v), min(d.v), max(d.v)
+  from o27205 o, (select i.v from i27205 i where i.k2 = o.k order by i.g, i.v) d
+ where o.k <= 300 using index ix_o27205(+);
 select /*+ recompile no_parallel_scan */ count(*), sum(d.v), min(d.v), max(d.v)
   from o27205 o, (select i.v from i27205 i where i.k2 = o.k order by i.g, i.v limit 2) d
  where o.k <= 300 using index ix_o27205(+);

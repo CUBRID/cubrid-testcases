@@ -1106,10 +1106,69 @@ count(*)    sum(d.v)
 
 ===================================================
     
-Case 24: ORDER BY in index order inside the derived table keeps the query serial; parallel = serial     
+Case 24: ORDER BY in index order inside the derived table keeps the query serial, without and with LIMIT; parallel = serial     
 
 ===================================================
 0
+===================================================
+count(*)    sum(d.v)    min(d.v)    max(d.v)    
+1200     5580600     1     9300     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    INDEX SCAN (i.ix_i?_k?) (key range: i.k?=o.k, covered: true)
+
+  rewritten query: (select i.v, i.g from [dba.i?] i where i.k?=o.k order by ?, ?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.ix_o?) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), min(d.v), max(d.v) from [dba.o?] o, (select i.v, i.g from [dba.i?] i where i.k?=o.k order by ?, ?) d (v, ha_?) where (o.k<= ?:? ) using index o.ix_o?(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.o?.ix_o?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.i?.ix_i?_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+count(*)    sum(d.v)    min(d.v)    max(d.v)    
+1200     5580600     1     9300     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (i.ix_i?_k?) (key range: i.k?=o.k, covered: true)
+  skip order by: true
+
+  rewritten query: (select i.v, i.g from [dba.i?] i where i.k?=o.k order by ?, ?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.ix_o?) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), min(d.v), max(d.v) from [dba.o?] o, (select i.v, i.g from [dba.i?] i where i.k?=o.k order by ?, ?) d (v, ha_?) where (o.k<= ?:? ) using index o.ix_o?(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.o?.ix_o?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.i?.ix_i?_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
 ===================================================
 count(*)    sum(d.v)    min(d.v)    max(d.v)    
 600     990300     1     3300     
@@ -1141,6 +1200,10 @@ Trace Statistics:
 
 ===================================================
 0
+===================================================
+count(*)    sum(d.v)    min(d.v)    max(d.v)    
+1200     5580600     1     9300     
+
 ===================================================
 count(*)    sum(d.v)    min(d.v)    max(d.v)    
 600     990300     1     3300     
