@@ -11,7 +11,7 @@
  *    Case 2:  = with a 40-digit constant on NUMERIC(38,0) returns no rows, as a number and as a string
  *    Case 3:  constants at the bound of NUMERIC(5,2) - the largest values match, a constant that rounds past the bound does not
  *    Case 4:  the other WHERE terms stay in the plan next to the term that does not fit
- *    Case 5:  the same term in join conditions, HAVING, a derived table, UPDATE and DELETE
+ *    Case 5:  the same term in join conditions, HAVING, a derived table, a subquery in WHERE, UPDATE and DELETE
  *    Case 6:  an index scan and a host variable give the same rows as the scans of Case 1 to Case 3
  */
 
@@ -59,13 +59,18 @@ select id, n, m from t_num where n = 1000 and m > 0 order by id;
 --@queryplan
 select id, n, m from t_num where m > 0 and n = 1.5 order by id;
 
-evaluate 'Case 5: the term in join conditions, HAVING, a derived table, UPDATE and DELETE; result = no row changes';
+evaluate 'Case 5: the term in join conditions, HAVING, a derived table, a subquery in WHERE, UPDATE and DELETE; result = no row changes';
 select t_num.id, t_ref.k from t_num join t_ref on t_num.n = t_ref.n and t_ref.n = 1000 order by t_num.id;
 select t_num.id, t_ref.k from t_num left join t_ref on t_num.n = t_ref.n and t_ref.n = 1000 order by t_num.id;
 select t_num.id, t_ref.k from t_num left join t_ref on t_num.n = t_ref.n and t_ref.n = 999.99 order by t_num.id;
 select n, count(*) from t_num group by n having n = 1000 order by n;
 select x.id, x.n from (select id, n from t_num) x where x.n = 1000 order by x.id;
 select t_num.id, x.c from t_num, (select 1000 c from db_root) x where t_num.n = x.c order by t_num.id;
+select id, n from t_num where exists (select 1 from t_ref y where y.n = t_num.n and y.n = 1000) order by id;
+select id, n from t_num where n in (select y.n from t_ref y where y.n = 1000) order by id;
+-- the same subqueries with 999.99, which fits NUMERIC(5,2), so the rewrite takes the term as before
+select id, n from t_num where exists (select 1 from t_ref y where y.n = t_num.n and y.n = 999.99) order by id;
+select id, n from t_num where n in (select y.n from t_ref y where y.n = 999.99) order by id;
 update t_num set m = 0 where n = 1000;
 delete from t_num where n = 1000;
 -- the rows of t_num after the UPDATE and DELETE above

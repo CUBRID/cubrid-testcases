@@ -153,7 +153,7 @@ select t_num.id, t_num.n, t_num.m from t_num t_num where (t_num.m> ?:? ) and t_n
 /* ---> skip ORDER BY */
 ===================================================
     
-Case 5: the term in join conditions, HAVING, a derived table, UPDATE and DELETE; result = no row changes     
+Case 5: the term in join conditions, HAVING, a derived table, a subquery in WHERE, UPDATE and DELETE; result = no row changes     
 
 ===================================================
 id    k    
@@ -180,6 +180,20 @@ id    n
 
 ===================================================
 id    c    
+
+===================================================
+id    n    
+
+===================================================
+id    n    
+
+===================================================
+id    n    
+3     999.99     
+
+===================================================
+id    n    
+3     999.99     
 
 ===================================================
 0
