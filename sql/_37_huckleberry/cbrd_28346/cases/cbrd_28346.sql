@@ -23,6 +23,7 @@ drop table if exists t_gby;
 -- 24,000 rows in about 90 heap pages, past the parallel heap scan threshold of 32 pages under CTP: no_parallel_scan
 -- keeps the serial scan, whose GROUP BY takes the rows in batches
 -- every key repeats within the first 2,000 rows: a hash GROUP BY whose first 2,000 rows are all new groups gives up hashing for a sort
+-- kc changes every 8,001 rows: each k1000 meets three kc values, and the pairs of the two still repeat within the first 2,000 rows
 create table t_gby (id int, k1000 int, kseq int, kn int, v int, n numeric(12,2), s varchar(20) collate utf8_bin,
   ks varchar(16) collate utf8_bin, kl varchar(50) collate utf8_bin, kc char(4) collate utf8_bin);
 insert into t_gby
@@ -30,7 +31,7 @@ insert into t_gby
     case when mod(n, 17) = 0 then null else mod(n, 997) - 300 end,
     case when mod(n, 19) = 0 then null else cast((mod(n * 31, 9973) - 4000) * 0.25 as numeric(12,2)) end,
     'v' || lpad(cast(mod(n * 13, 5003) as varchar), 6, '0'), 'k' || mod(n * 7919, 1500),
-    'a-long-group-key-of-more-than-16-bytes-' || mod(n * 101, 1200), 'c' || mod(n * 7919, 5)
+    'a-long-group-key-of-more-than-16-bytes-' || mod(n * 101, 1200), 'c' || floor(n / 8001)
   from (select level as n from db_root connect by level <= 24000) x;
 create index i_gby_id on t_gby (id);
 
