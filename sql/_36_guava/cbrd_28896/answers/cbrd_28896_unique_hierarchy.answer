@@ -21,6 +21,10 @@
 ===================================================
 0
 ===================================================
+    
+Case 1: every build, of one run or of runs merged by either sorter, gives each class its own rows     
+
+===================================================
 1
 ===================================================
 1
@@ -117,13 +121,26 @@ count(*)
 ===================================================
 0
 ===================================================
-tag    cls    builds    sums    min(cnt)    max(cnt)    
-k     ch     4     1     40000     40000     
-k     gc     4     1     40000     40000     
-k     pa     4     1     40000     40000     
-s     ch     3     1     40000     40000     
-s     gc     3     1     40000     40000     
-s     pa     3     1     40000     40000     
+tag    cfg    cls    cnt    vs_heap    
+k     16M     ch     40000     same     
+k     16M     gc     40000     same     
+k     16M     pa     40000     same     
+k     256K compare     ch     40000     same     
+k     256K compare     gc     40000     same     
+k     256K compare     pa     40000     same     
+k     256K radix     ch     40000     same     
+k     256K radix     gc     40000     same     
+k     256K radix     pa     40000     same     
+s     256K compare     ch     40000     same     
+s     256K compare     gc     40000     same     
+s     256K compare     pa     40000     same     
+s     256K radix     ch     40000     same     
+s     256K radix     gc     40000     same     
+s     256K radix     pa     40000     same     
+
+===================================================
+    
+Case 2: a key that two classes share, or that repeats in one subclass, fails the build and leaves no index     
 
 ===================================================
 1
@@ -141,6 +158,10 @@ count(*)
 
 ===================================================
 1
+===================================================
+    
+Case 3: a lookup through the primary key of the hierarchy finds a row only through its own class     
+
 ===================================================
 0
 ===================================================
@@ -172,6 +193,10 @@ id    k
 200036     110     
 
 ===================================================
+    
+Case 4: the built entries answer for their class: a key of another class is taken, a removed one is free     
+
+===================================================
 Error:-670
 ===================================================
 Error:-670
@@ -199,6 +224,10 @@ pa     40001
 0
 ===================================================
 0
+===================================================
+    
+Case 5: a top class with no row builds the primary key of its subclasses, each row under its class     
+
 ===================================================
 0
 ===================================================
@@ -242,6 +271,10 @@ count(*)
 0
 ===================================================
 0
+===================================================
+    
+Case 6: keys longer than a page in a subclass and in the top class keep the class of their row     
+
 ===================================================
 0
 ===================================================

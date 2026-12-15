@@ -29,6 +29,8 @@ insert into gc select n + 200000, n * 3 + 2, concat ('s', lpad (mod (n * 7919, 1
 
 create table sig (tag varchar(10), cfg varchar(20), cls varchar(10), cnt int, sg bigint);
 
+evaluate 'Case 1: every build, of one run or of runs merged by either sorter, gives each class its own rows';
+
 -- the reference: each class and the hierarchy in key order, with no index
 insert into sig select 'k', 'heap', 'pa', count (*), sum (mod (cast (r as bigint) * id, 1000003))
   from (select rownum as r, id from (select id from pa where k >= 0 using index none order by k) y) x;
@@ -86,10 +88,14 @@ select count (*) from all pa where s >= '' using index u_s;
 drop index u_s on pa;
 set system parameters 'index_sort_method=DEFAULT';
 
--- every build gives each class the rows of the heap in the same order: 1 sum and 40000 rows a class
-select tag, cls, count (*) as builds, count (distinct sg) as sums, min (cnt), max (cnt) from sig group by tag, cls order by tag, cls;
+-- every build gives each class the rows of the heap in the same order: one line a build and a class, which
+-- names the build and the class that differ
+select s.tag, s.cfg, s.cls, s.cnt, case when s.sg = h.sg then 'same' else 'differs' end as vs_heap
+  from sig s, sig h
+  where h.tag = s.tag and h.cls = s.cls and h.cfg = 'heap' and s.cfg <> 'heap'
+  order by s.tag, s.cfg, s.cls;
 
--- a key that two classes share, or that repeats in one subclass, fails the build and leaves no index
+evaluate 'Case 2: a key that two classes share, or that repeats in one subclass, fails the build and leaves no index';
 update gc set k = 3 where id = 240000;
 create unique index u_k on pa (k);
 alter table pa add constraint pk_pa primary key (k);
@@ -98,7 +104,7 @@ create unique index u_k on pa (k);
 select count (*) from db_index where class_name in ('pa', 'ch', 'gc');
 update gc set k = 120002 where id = 240000;
 
--- the primary key of the hierarchy: a lookup finds a row only through its own class
+evaluate 'Case 3: a lookup through the primary key of the hierarchy finds a row only through its own class';
 alter table pa add constraint pk_pa primary key (k);
 select 'pa' as cls, count (*) from pa where k in (3, 4, 5) using index pk_pa
 union all select 'ch', count (*) from ch where k in (3, 4, 5) using index pk_pa
@@ -108,7 +114,7 @@ order by 1;
 select id, k from ch where k between 100 and 110 using index pk_pa order by k;
 select id, k from all pa where k between 100 and 110 using index pk_pa order by k;
 
--- the built entries answer for their class: a key of another class is taken, a removed one is free again
+evaluate 'Case 4: the built entries answer for their class: a key of another class is taken, a removed one is free';
 insert into ch (id, k, s, p, c) values (1, 3, 'x1', 'p', 0);
 insert into pa (id, k, s, p) values (2, 5, 'x2', 'p');
 update gc set k = 4 where k = 5;
@@ -127,6 +133,7 @@ drop table pa;
 drop table sig;
 
 -- a top class with no row: every sort record is of a subclass
+evaluate 'Case 5: a top class with no row builds the primary key of its subclasses, each row under its class';
 drop table if exists e2;
 drop table if exists e1;
 drop table if exists e0;
@@ -152,6 +159,7 @@ drop table e0;
 
 -- keys longer than a page in a subclass: the record is kept outside the run and still carries its class.
 -- A long key is a run of SHA-512 digests, which the string compression cannot shrink below a page.
+evaluate 'Case 6: keys longer than a page in a subclass and in the top class keep the class of their row';
 drop table if exists l1;
 drop table if exists l0;
 drop table if exists nums;
