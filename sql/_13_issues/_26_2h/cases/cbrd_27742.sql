@@ -5,15 +5,23 @@
  *  Before the fix, the compile of a static SQL removed the columns of the derived table that the
  *  outer query does not reference, down to the constant 1, and Cases 14 and 16 keep only a
  *  referenced constant column. Since CBRD-27584 a routine runs its original text, and runs the
- *  printed compiled tree only when a PL/CSQL variable disappears with a removed column, as in
- *  Cases 1, 13, 14, 19 to 21, and 24 to 33. That tree, such as one with z (1), failed to parse at
- *  run time or lost an aggregate, and Case 32 failed at CREATE because only the first of its two
- *  variables disappeared. The other cases keep the scenarios of the issue. The fix keeps the select
- *  list of a static SQL.
+ *  printed compiled tree only when it cannot. Before CBRD-28040 it could not when a PL/CSQL
+ *  variable disappeared with a removed column, as in Cases 1, 13, 14, 19 to 21, and 24 to 33.
+ *  That tree, such as one with z (1), failed to parse at run time or lost an aggregate, and
+ *  Case 32 failed at CREATE because only the first of its two variables disappeared. Since
+ *  CBRD-28040 the routine binds such a variable by its name and runs the original text, so these
+ *  cases check that the result stays the same as the plain SQL. Cases 34 and 35 put the query in
+ *  a WITH clause, with a PL/CSQL variable in the ORDER BY of an IN subquery, and there the routine
+ *  still runs the printed tree, so they check that the tree keeps the select list of the derived
+ *  table. The other cases keep the scenarios of the issue. The fix keeps the select list of a
+ *  static SQL.
  *
- *  Each case calls its routine and then runs its query as plain SQL. Cases 28, 29, and 33 also
- *  select the rows that their DML changed. The output is a row count, because a query that reads a
- *  column of the derived table other than a constant leaves the bug path.
+ *  Each case calls its routine and then runs its query as plain SQL. Cases 28, 29, and 33 run a
+ *  DML statement in a procedure and then select the rows that it left. Case 28 then runs the
+ *  SELECT of its INSERT as plain SQL, and Cases 29 and 33 count, as plain SQL, the rows of the
+ *  table that the EXISTS subquery keeps. Most cases print a row count, because the query over the
+ *  derived table reads none of its columns, or only a constant one, as in the scenarios of the
+ *  issue.
  *
  *  Coverage:
  *    Case 1:  a PL/CSQL variable only in a derived column that the outer query never references
@@ -49,6 +57,8 @@
  *    Case 31: derived table inside a derived table
  *    Case 32: a second PL/CSQL variable after the removed one, bound to WHERE
  *    Case 33: DELETE whose EXISTS subquery reads a derived table
+ *    Case 34: recursive WITH clause, PL/CSQL variable in the ORDER BY of an IN subquery
+ *    Case 35: WITH clause, PL/CSQL variable in the ORDER BY of an IN subquery
  */
 
 drop view if exists v_const, v_having, v_cnt, v_g4, v_gy, v_g;
@@ -408,6 +418,26 @@ call p_c33 (1);
 select c from t_dml_del order by c;
 select count (*) from t_dml_del where exists (select 1 from (select c, max (c) + 1 as y from t2 group by c) z);
 
+evaluate 'Case 34: a recursive WITH over a derived table with unreferenced columns and a PL/CSQL variable in the ORDER BY of an IN subquery reaches 12; result = 12';
+create or replace function f_c34 (v int) return int as
+    n int;
+begin
+    with recursive r (m) as (select count (*) from (select c, max (c) as y from t2 group by c) z where 1 in (select 1 from dual order by 1 + v) union all select m + 1 from r where m < 12) select max (m) into n from r;
+    return n;
+end;
+select f_c34 (1) from db_root;
+with recursive r (m) as (select count (*) from (select c, max (c) as y from t2 group by c) z where 1 in (select 1 from dual order by 1 + 1) union all select m + 1 from r where m < 12) select max (m) from r;
+
+evaluate 'Case 35: a WITH over a derived table with unreferenced columns and a PL/CSQL variable in the ORDER BY of an IN subquery counts 10 rows; result = 10';
+create or replace function f_c35 (v int) return int as
+    n int;
+begin
+    with q as (select count (*) as k from (select c, max (c) as y from t2 group by c) z where 1 in (select 1 from dual order by 1 + v)) select k into n from q;
+    return n;
+end;
+select f_c35 (1) from db_root;
+with q as (select count (*) as k from (select c, max (c) as y from t2 group by c) z where 1 in (select 1 from dual order by 1 + 1)) select k from q;
+
 drop procedure p_c02;
 drop procedure p_c03;
 drop procedure p_c04;
@@ -440,5 +470,7 @@ drop function f_c27;
 drop function f_c30;
 drop function f_c31;
 drop function f_c32;
+drop function f_c34;
+drop function f_c35;
 drop view v_const, v_having, v_cnt, v_g4, v_gy, v_g;
 drop table t_idx, t2, t_empty, t_dml_ins, t_dml_upd, t_dml_del;
