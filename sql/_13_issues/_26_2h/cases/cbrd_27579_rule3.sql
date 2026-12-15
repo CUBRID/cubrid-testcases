@@ -13,9 +13,17 @@
  *    Case 4: static SQL
  *    Case 5: a view, a class hierarchy, a partitioned table and an FK CASCADE child
  *    Case 6: a statement with a constant false condition
- *    Case 7: rows written by the allowed cases only
+ *    Case 7: a top-level INCR SELECT is itself a table of the statement
+ *    Case 8: the table a CTAS reads from
+ *    Case 9: an FK ON DELETE SET NULL child
+ *    Case 10: REPLACE and INSERT ... ON DUPLICATE KEY UPDATE
+ *    Case 11: a nested call
+ *    Case 12: a statement failure rolls back an allowed write made by a called function
+ *    Case 13: rows written by the allowed cases only
  */
 
+-- every rejection below surfaces as the same -889 wrapper code, so the message text is what tells the
+-- cases apart
 --+ server-message on
 
 drop view if exists v_t;
@@ -27,6 +35,11 @@ drop table if exists p_fk;
 drop table if exists sub;
 drop table if exists sup;
 drop table if exists pt;
+drop table if exists cnt_t;
+drop table if exists c_fk_sn;
+drop table if exists p_fk_sn;
+drop table if exists y;
+drop table if exists z;
 
 create table t (a int primary key, b int) dont_reuse_oid;
 insert into t values (1, 0), (2, 0), (3, 0);
@@ -44,10 +57,17 @@ insert into sup values (1, 0);
 insert into sub values (2, 0);
 create table pt (a int, b int) partition by range (a) (partition p0 values less than (10), partition p1 values less than maxvalue);
 insert into pt values (1, 0), (11, 0);
+create table cnt_t (id int, cnt int);
+insert into cnt_t values (1, 0);
+create table p_fk_sn (id int primary key);
+insert into p_fk_sn values (1), (2);
+create table c_fk_sn (id int, pid int, foreign key (pid) references p_fk_sn (id) on delete set null);
+insert into c_fk_sn values (1, 1);
 
 create or replace function f_exec (q varchar) return int as begin execute immediate q; return 1; end;
 create or replace function f_cnt return int as c int; begin select count (*) into c from t; return c; end;
 create or replace function f_ins_t return int as begin insert into t values (300, 0); return 1; end;
+create or replace procedure p_exec (q varchar) as begin execute immediate q; end;
 commit;
 
 
@@ -90,7 +110,45 @@ evaluate 'Case 6: a statement with a constant false condition';
 update t set b = f_exec ('delete from t where 1 = 0') where a = 3;
 
 
-evaluate 'Case 7: rows written by the allowed cases only';
+evaluate 'Case 7: a top-level INCR SELECT is itself a table of the statement';
+select incr (cnt), f_exec ('insert into log_t values (900)') from cnt_t where id = 1;
+select incr (cnt), f_exec ('update cnt_t set cnt = 99 where id = 1') from cnt_t where id = 1;
+select cnt from cnt_t where id = 1;
+
+
+evaluate 'Case 8: the table a CTAS reads from';
+create table y as select a, f_exec ('insert into s values (99)') as c from s;
+create table z as select a, f_exec ('insert into log_t values (901)') as c from s;
+select count (*) from db_class where class_name = 'y';
+select count (*) from db_class where class_name = 'z';
+
+
+evaluate 'Case 9: an FK ON DELETE SET NULL child';
+delete from p_fk_sn where id = f_exec ('insert into c_fk_sn values (2, 1)') + 1;
+
+
+evaluate 'Case 10: REPLACE and INSERT ... ON DUPLICATE KEY UPDATE';
+replace into t values (500, f_exec ('insert into t values (501, 0)'));
+insert into t values (502, 0);
+insert into t values (502, 1) on duplicate key update b = f_exec ('insert into t values (503, 0)');
+insert into t values (502, 1) on duplicate key update b = f_exec ('insert into log_t values (902)');
+
+
+evaluate 'Case 11: a nested call';
+update t set b = f_exec ('call p_exec (''insert into t values (600, 0)'')') where a = 1;
+
+
+evaluate 'Case 12: a statement failure rolls back an allowed write made by a called function';
+-- the unique-constraint message below carries a CLASS_OID/OID pair that is not stable across runs, so
+-- only its -670 code is asserted here
+--+ server-message off
+insert into t values (800, f_exec ('insert into log_t values (800)')), (800, f_exec ('insert into log_t values (801)'));
+--+ server-message on
+select count (*) from t where a = 800;
+select count (*) from log_t where x in (800, 801);
+
+
+evaluate 'Case 13: rows written by the allowed cases only';
 select a, b from t order by a;
 select a from s order by a;
 select x from log_t order by x;
@@ -98,18 +156,26 @@ select a, b from all sup order by a;
 select a, b from pt order by a;
 select id from p_fk order by id;
 select id, pid from c_fk order by id;
+select cnt from cnt_t where id = 1;
+select id, pid from c_fk_sn order by id;
 
 --+ server-message off
 
+drop table if exists y;
+drop table if exists z;
 drop view v_t;
 drop function f_exec;
 drop function f_cnt;
 drop function f_ins_t;
+drop procedure p_exec;
 drop table t;
 drop table s;
 drop table log_t;
 drop table c_fk;
 drop table p_fk;
+drop table c_fk_sn;
+drop table p_fk_sn;
+drop table cnt_t;
 drop table sub;
 drop table sup;
 drop table pt;

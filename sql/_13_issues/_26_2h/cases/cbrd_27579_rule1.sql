@@ -14,19 +14,28 @@
  *    Case 5: TCL and DDL in a procedure called by a trigger action, and in a function in a trigger condition or
  *            a trigger action statement
  *    Case 6: TCL and DDL in a top-level CALL
- *    Case 7: nothing was changed by the refused cases
+ *    Case 7: a rejected COMMIT / ROLLBACK leaves the transaction running, nested inside a CALL, and CTAS
+ *    Case 8: nothing was changed by the refused cases
  */
 
+-- every rejection below surfaces as the same -889 wrapper code, so the message text is what tells the
+-- cases apart
 --+ server-message on
 
 drop table if exists t;
 drop table if exists t_tr;
 drop table if exists t_new;
 drop table if exists t_call;
+drop table if exists t_auto;
+drop table if exists s;
+drop table if exists x;
 
 create table t (a int);
 insert into t values (1), (2);
 create table t_tr (a int);
+create table t_auto (a int);
+create table s (a int);
+insert into s values (1);
 create user u_r1;
 
 create or replace function f_exec (q varchar) return int as begin execute immediate q; return 1; end;
@@ -91,15 +100,35 @@ call p_exec ('commit');
 select count (*) from db_class where class_name = 't_call';
 
 
-evaluate 'Case 7: nothing was changed by the refused cases';
+evaluate 'Case 7: a rejected COMMIT / ROLLBACK leaves the transaction running, nested inside a CALL, and CTAS';
+autocommit off;
+insert into t_auto values (10);
+select f_exec ('commit') from db_root;
+-- the rejected COMMIT did not end the transaction, so this ROLLBACK still undoes the INSERT
+rollback;
+select count (*) from t_auto;
+insert into t_auto values (20);
+select f_exec ('rollback') from db_root;
+-- the rejected ROLLBACK did not end the transaction, so this COMMIT still keeps the INSERT
+commit;
+select count (*) from t_auto;
+autocommit on;
+select f_exec ('call p_exec (''commit'')') from db_root;
+create table x as select a, f_exec ('commit') as c from s;
+select count (*) from db_class where class_name = 'x';
+
+
+evaluate 'Case 8: nothing was changed by the refused cases';
 select a from t order by a;
 select count (*) from t_tr;
 select count (*) from db_class where class_name = 't_new';
 select name from db_user where name like 'U_R1%' order by 1;
 select current_user from db_root;
+select a from t_auto order by a;
 
 --+ server-message off
 
+deallocate prepare s_login;
 drop function f_exec;
 drop function f_exec2;
 drop function f_commit;
@@ -107,5 +136,8 @@ drop procedure p_exec;
 drop table t;
 drop table t_tr;
 drop table t_call;
+drop table t_auto;
+drop table s;
+drop table if exists x;
 drop user u_r1;
 drop variable @v_r1;

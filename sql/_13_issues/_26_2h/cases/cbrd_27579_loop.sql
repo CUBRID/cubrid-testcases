@@ -3,18 +3,21 @@
  *  prepared with last, and is judged by that statement.
  *
  *  PL/CSQL prepares a fixed string in a loop only once and executes the same statement on the
- *  following iterations. A fixed string 'execute <name>' is left out of that, so a name prepared
- *  again in the loop runs the new statement. The string is found even when a block comment,
- *  a -- comment or a // comment comes before EXECUTE.
+ *  following iterations. A fixed string naming EXECUTE and the prepared name is left out of that,
+ *  so a name prepared again in the loop runs the new statement. The string is found even when a
+ *  block comment, a line comment or a double-slash comment comes before EXECUTE.
  *
  *  Coverage:
  *    Case 1: a name prepared again in a loop runs the new statement
  *    Case 2: the second statement is INCR (), and is refused in a function invoked by SELECT
  *    Case 3: a comment before EXECUTE
- *    Case 3-2: a string that starts with many -- comment lines and is not EXECUTE (compiled without a long backtracking)
- *    Case 4: nothing was written
+ *    Case 4: a string that starts with many line-comment lines and is not EXECUTE (compiled without a
+ *            long backtracking)
+ *    Case 5: nothing was written
  */
 
+-- Case 2's rejection surfaces as the same -889 wrapper code as every other rejection in this corpus,
+-- so the message text is what shows it is INCR () that was refused
 --+ server-message on
 
 drop table if exists s;
@@ -99,15 +102,18 @@ evaluate 'Case 3: a comment before EXECUTE';
 select f_comment_execute () from s;
 
 
-evaluate 'Case 3-2: a string that starts with many -- comment lines and is not EXECUTE (compiled without a long backtracking)';
+evaluate 'Case 4: a string that starts with many line-comment lines and is not EXECUTE (compiled without a long backtracking)';
 select f_comment_lines () from s;
 
 
-evaluate 'Case 4: nothing was written';
+evaluate 'Case 5: nothing was written';
 select cnt from cnt_t;
 
 --+ server-message off
 
+deallocate prepare s_loop;
+deallocate prepare s_loop_incr;
+deallocate prepare s_cmt;
 drop function f_reprepare;
 drop function f_reprepare_incr;
 drop function f_comment_execute;

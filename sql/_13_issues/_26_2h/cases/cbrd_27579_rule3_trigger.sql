@@ -15,9 +15,13 @@
  *    Case 4: a statement trigger action CALL writing the trigger class
  *    Case 5: a deferred row trigger (action at COMMIT, condition at the statement, COMMIT in the action,
  *            EXECUTE DEFERRED TRIGGER inside an outer UPDATE)
- *    Case 6: rows written by the allowed cases only
+ *    Case 6: a trigger chain carries the first trigger class through to the second trigger's write
+ *    Case 7: a row trigger on a superclass writing to a subclass
+ *    Case 8: rows written by the allowed cases only
  */
 
+-- every rejection below surfaces as the same -889 wrapper code, so the message text is what tells the
+-- cases apart
 --+ server-message on
 
 drop table if exists t1;
@@ -25,6 +29,10 @@ drop table if exists t2;
 drop table if exists t3;
 drop table if exists t4;
 drop table if exists t5;
+drop table if exists k1;
+drop table if exists k2;
+drop table if exists sub6;
+drop table if exists sup6;
 drop table if exists log_t;
 
 create table t1 (a int);
@@ -35,6 +43,11 @@ insert into t3 values (1);
 create table t4 (a int);
 create table t5 (a int);
 insert into t5 values (1);
+create table k1 (a int);
+create table k2 (a int);
+create table sup6 (a int, b int);
+create table sub6 under sup6;
+insert into sup6 values (1, 0);
 create table log_t (x int);
 
 create or replace function f_exec (q varchar) return int as begin execute immediate q; return 1; end;
@@ -109,13 +122,30 @@ commit;
 autocommit on;
 
 
-evaluate 'Case 6: rows written by the allowed cases only';
+evaluate 'Case 6: a trigger chain carries the first trigger class through to the second trigger''s write';
+create trigger tr_k1 after insert on k1 execute insert into k2 values (1);
+create trigger tr_k2 after insert on k2 execute call p_exec ('insert into k1 values (99)');
+insert into k1 values (1);
+drop trigger tr_k1;
+drop trigger tr_k2;
+
+
+evaluate 'Case 7: a row trigger on a superclass writing to a subclass';
+create trigger tr_sup6 after insert on sup6 execute call p_exec ('insert into sub6 values (2, 0)');
+insert into sup6 values (3, 0);
+drop trigger tr_sup6;
+
+
+evaluate 'Case 8: rows written by the allowed cases only';
 select a from t1 order by a;
 select a from t2 order by a;
 select a from t3 order by a;
 select a from t4 order by a;
 select a from t5 order by a;
 select x from log_t order by x;
+select a from k1 order by a;
+select a from k2 order by a;
+select a, b from all sup6 order by a;
 
 --+ server-message off
 
@@ -128,4 +158,8 @@ drop table t2;
 drop table t3;
 drop table t4;
 drop table t5;
+drop table k1;
+drop table k2;
+drop table sub6;
+drop table sup6;
 drop table log_t;
