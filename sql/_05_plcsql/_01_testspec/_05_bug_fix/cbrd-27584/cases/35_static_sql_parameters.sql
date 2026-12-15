@@ -1,7 +1,7 @@
 -- verified the CBRD-27584
-evaluate 'the rewritten query of a static SQL is lexed again with the parameters of the caller.';
-evaluate 'a text that is lexed differently by no_backslash_escapes, ansi_quotes or default_week_format is printed as the tree,';
-evaluate 'so that the results are those of the creator as before.';
+evaluate 'the rewritten query of a static SQL is the edited original text, parsed again with the parameters of the caller.';
+evaluate 'a text that depends on no_backslash_escapes, ansi_quotes or default_week_format is not printed as the tree,';
+evaluate 'so that the results follow the parameters of the caller, as any other SQL.';
 
 --+ server-message on
 
