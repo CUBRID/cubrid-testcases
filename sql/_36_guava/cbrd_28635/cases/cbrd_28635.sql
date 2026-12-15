@@ -201,7 +201,7 @@ prepare q_div from 'select ca from ta where ca > 0 and inst_num () / 0 > 1 and i
 execute q_div using 25;
 deallocate prepare q_div;
 
--- a term with a side effect is evaluated for every row: the variable adds up the row numbers of all 20 rows (210)
+-- a term with a side effect is evaluated for every row: the variable adds up the row numbers of all 20 rows
 set @c = cast (0 as bigint);
 select ca, cb from ta order by cb, ca for orderby_num () > 18 and (@c := @c + orderby_num ()) > 0;
 select @c;
@@ -248,6 +248,7 @@ execute q_part using 3;
 deallocate prepare q_part;
 
 evaluate 'Case 17: a FLOAT host variable above 2^24 compares with a row number rounded to FLOAT (16777219 is 16777220.0)';
+-- 4,100 x 4,100 = 16,810,000 rows: the row numbers pass 2^24 (16,777,216), where a FLOAT stops holding every integer
 create table te (ca int);
 insert into te select rownum from db_class x, db_class y limit 4100;
 
