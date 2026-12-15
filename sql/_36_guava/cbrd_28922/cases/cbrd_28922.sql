@@ -31,9 +31,10 @@
  *    Case 17: a correlated subquery that opens the same index scan for each outer row
  *    Case 18: key info and node info of indexes with more than one leaf page, and a covering scan
  *    Case 19: a date bound to a session variable, then writes through a VARCHAR key
+ *    Case 20: keys that are equal in the collation before a DDL and differ in the one after it
  */
 
-drop table if exists t28922_near_a, t28922_near_b, t28922_near_c, t28922_near_d, t28922_long, t28922_date, t28922_one, t28922_obj, t28922_ref, t28922_mix;
+drop table if exists t28922_near_a, t28922_near_b, t28922_near_c, t28922_near_d, t28922_long, t28922_date, t28922_coll, t28922_one, t28922_obj, t28922_ref, t28922_mix;
 drop table if exists t28922_again, t28922_name, t28922_alt, t28922_back, t28922_ref_c, t28922_ref_n, t28922_par;
 drop table if exists t28922_ref_p, t28922_hpar, t28922_rng, t28922_dml, t28922_src, t28922_in, t28922_out, t28922_seq;
 
@@ -535,6 +536,29 @@ deallocate prepare st28922_t;
 drop variable @v28922_d, @v28922_t;
 
 
-drop table if exists t28922_near_a, t28922_near_b, t28922_near_c, t28922_near_d, t28922_long, t28922_date, t28922_one, t28922_obj, t28922_ref, t28922_mix;
+evaluate 'Case 20: keys that are equal in the collation before a DDL and differ in the one after it; result = the rows of the twin';
+-- UPDATE changes an index only when the old and the new key differ in the type of the key. 'def' and 'DEF' are equal in
+-- utf8_en_ci and differ in utf8_bin, so a type kept from before the DDL would leave the old key in the index.
+create table t28922_coll (id int primary key, a int, b varchar(10) collate utf8_en_ci, c varchar(10) collate utf8_bin);
+create index i_coll on t28922_coll (a, b);
+insert into t28922_coll values (1, 1, 'abc', 'ghi'), (2, 2, 'def', 'jkl');
+update t28922_coll set b = 'xyz' where id = 1;
+alter table t28922_coll modify b varchar(10) collate utf8_bin;
+update t28922_coll set b = upper(b) where id = 2;
+--@queryplan
+select id, a, b from t28922_coll where a = 2 and b = 'DEF' using index i_coll order by id;
+select id, a, b from t28922_coll where a = 2 and b = 'DEF' using index none order by id;
+-- the same with an index created again under its name: (a, b) with b in utf8_en_ci, then (a, c) with c in utf8_bin
+alter table t28922_coll modify b varchar(10) collate utf8_en_ci;
+update t28922_coll set b = 'pqr' where id = 1;
+drop index i_coll on t28922_coll;
+create index i_coll on t28922_coll (a, c);
+update t28922_coll set c = upper(c) where id = 2;
+--@queryplan
+select id, a, c from t28922_coll where a = 2 and c = 'JKL' using index i_coll order by id;
+select id, a, c from t28922_coll where a = 2 and c = 'JKL' using index none order by id;
+
+
+drop table if exists t28922_near_a, t28922_near_b, t28922_near_c, t28922_near_d, t28922_long, t28922_date, t28922_coll, t28922_one, t28922_obj, t28922_ref, t28922_mix;
 drop table if exists t28922_again, t28922_name, t28922_alt, t28922_back, t28922_ref_c, t28922_ref_n, t28922_par;
 drop table if exists t28922_ref_p, t28922_hpar, t28922_rng, t28922_dml, t28922_src, t28922_in, t28922_out, t28922_seq;
