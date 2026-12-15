@@ -16,7 +16,8 @@
  *    Case 2:  a function index term after a subquery term keeps the term after it - SELECT, EXISTS, UPDATE -
  *             and the optimizer makes a plan for the EXECUTE of both orders - plan
  *    Case 3:  IN (CAST of the partition key, TRIM of a non-key column) stays outside an analytic derived table
- *    Case 4:  elt () of the partition key and a non-key column stays outside an analytic derived table
+ *    Case 4:  elt () of the partition key and a non-key column stays outside an analytic derived table, in both
+ *             orders
  *    Case 5:  a key term is not pushed into a derived table whose analytic function after a subquery column
  *             partitions by another column, in both orders
  *    Case 6:  a partition key term that reads a non-key column through elt () stays outside, in both orders
@@ -103,9 +104,11 @@ select v.* from (select k, s, count (*) over (partition by k) cnt from ta) v
 select v.* from (select k, s, count (*) over (partition by k) cnt from ta) v
  where 'a' in (trim (v.s), cast (v.k as varchar (10))) order by 1, 2;
 
-evaluate 'Case 4: elt () of the key k and the non-key column s stays outside the analytic derived table';
+evaluate 'Case 4: elt () of the key k and the non-key column s stays outside the analytic derived table, in both orders';
 select v.* from (select k, s, count (*) over (partition by k) cnt from ta) v
  where elt (2, cast (v.k as varchar (10)), trim (v.s)) = 'a' order by 1, 2;
+select v.* from (select k, s, count (*) over (partition by k) cnt from ta) v
+ where elt (1, trim (v.s), cast (v.k as varchar (10))) = 'a' order by 1, 2;
 
 evaluate 'Case 5: v.k = 1 is not pushed into a derived table whose 0 + COUNT (*) OVER (PARTITION BY g) follows a subquery column, in both orders';
 create table tc (k int, s varchar (10), g varchar (10));
