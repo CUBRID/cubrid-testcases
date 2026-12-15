@@ -31,12 +31,12 @@ k1000    count(*)    count(v)    sum(v)    avg(v)    min(v)    max(v)
 999     24     22     1209     54.95454545454545     21     90     
 
 ===================================================
-count(*)    sum(c)    sum(cv)    sum(sv)    sum(mn)    sum(mx)    
-1000     24000     22589     4441401     130380     262854     
+count(*)    sum(c)    sum(cv)    sum(sv)    sum(mn)    sum(mx)    sum( cast( crc32( concat_ws(':', k1000, c, cv, sv, mn, mx)) as bigint))    
+1000     24000     22589     4441401     130380     262854     12866837844     
 
 ===================================================
-count(*)    sum(c)    sum(cv)    sum(sv)    sum(mn)    sum(mx)    
-1000     24000     22589     4441401     130380     262854     
+count(*)    sum(c)    sum(cv)    sum(sv)    sum(mn)    sum(mx)    sum( cast( crc32( concat_ws(':', k1000, c, cv, sv, mn, mx)) as bigint))    
+1000     24000     22589     4441401     130380     262854     12866837844     
 
 ===================================================
     
@@ -57,20 +57,20 @@ k1000    sum(n)    avg(n)    min(n)    max(n)    min(s)    max(s)
 3     3664.00     159.30434782608697     -835.25     1387.75     v000325     v004460     
 
 ===================================================
-count(*)    sum(c)    sum(sn)    sum(mn)    sum(mx)    sum( cast( substr(ms, 2) as integer))    
-1000     24000     5514465.75     -927051.75     1419196.50     4635649     
+count(*)    sum(c)    sum(sn)    sum(mn)    sum(mx)    sum( cast( substr(ms, 2) as integer))    sum( cast( crc32( concat_ws(':', k1000, c, sn, mn, mx, ms)) as bigint))    
+1000     24000     5514465.75     -927051.75     1419196.50     4635649     335804878     
 
 ===================================================
-count(*)    sum(c)    sum(sn)    sum(mn)    sum(mx)    sum( cast( substr(ms, 2) as integer))    
-1000     24000     5514465.75     -927051.75     1419196.50     4635649     
+count(*)    sum(c)    sum(sn)    sum(mn)    sum(mx)    sum( cast( substr(ms, 2) as integer))    sum( cast( crc32( concat_ws(':', k1000, c, sn, mn, mx, ms)) as bigint))    
+1000     24000     5514465.75     -927051.75     1419196.50     4635649     335804878     
 
 ===================================================
-count(*)    sum(c)    
-1000     24000     
+count(*)    sum(c)    sum( cast( crc32( concat_ws(':', k1000, c)) as bigint))    
+1000     24000     6390751144     
 
 ===================================================
-count(*)    sum(c)    
-1000     24000     
+count(*)    sum(c)    sum( cast( crc32( concat_ws(':', k1000, c)) as bigint))    
+1000     24000     6390751144     
 
 ===================================================
     
@@ -133,28 +133,28 @@ k1018     16     3313     1261.00
 k1019     16     5567     996.25     
 
 ===================================================
-count(*)    sum(c)    sum(sv)    sum(mx)    
-1500     24000     4441401     1789130.75     
+count(*)    sum(c)    sum(sv)    sum(mx)    sum( cast( crc32( concat_ws(':', ks, c, sv, mx)) as bigint))    
+1500     24000     4441401     1789130.75     27795096995     
 
 ===================================================
-count(*)    sum(c)    sum(sv)    sum(mx)    
-1500     24000     4441401     1789130.75     
+count(*)    sum(c)    sum(sv)    sum(mx)    sum( cast( crc32( concat_ws(':', ks, c, sv, mx)) as bigint))    
+1500     24000     4441401     1789130.75     27795096995     
 
 ===================================================
-count(*)    sum(c)    sum(sv)    sum( cast( substr(ms, 2) as integer))    
-1200     24000     4441401     168231     
+count(*)    sum(c)    sum(sv)    sum( cast( substr(ms, 2) as integer))    sum( cast( crc32( concat_ws(':', kl, c, sv, ms)) as bigint))    
+1200     24000     4441401     168231     -76551615469     
 
 ===================================================
-count(*)    sum(c)    sum(sv)    sum( cast( substr(ms, 2) as integer))    
-1200     24000     4441401     168231     
+count(*)    sum(c)    sum(sv)    sum( cast( substr(ms, 2) as integer))    sum( cast( crc32( concat_ws(':', kl, c, sv, ms)) as bigint))    
+1200     24000     4441401     168231     -76551615469     
 
 ===================================================
-count(*)    sum(c)    sum(sv)    sum(mx)    
-3000     24000     4441401     651471     
+count(*)    sum(c)    sum(sv)    sum(mx)    sum( cast( crc32( concat_ws(':', k1000, kc, c, sv, mx)) as bigint))    
+3000     24000     4441401     651471     27886696527     
 
 ===================================================
-count(*)    sum(c)    sum(sv)    sum(mx)    
-3000     24000     4441401     651471     
+count(*)    sum(c)    sum(sv)    sum(mx)    sum( cast( crc32( concat_ws(':', k1000, kc, c, sv, mx)) as bigint))    
+3000     24000     4441401     651471     27886696527     
 
 ===================================================
     
@@ -175,12 +175,12 @@ null     1846     1738     339130     -998.75
 2     32     30     7054     -907.00     
 
 ===================================================
-count(*)    sum(c)    sum(cv)    sum(sv)    sum(mn)    
-701     24000     22589     4441401     -660241.25     
+count(*)    sum(c)    sum(cv)    sum(sv)    sum(mn)    sum( cast( crc32( concat_ws(':', kn, c, cv, sv, mn)) as bigint))    
+701     24000     22589     4441401     -660241.25     21256660657     
 
 ===================================================
-count(*)    sum(c)    sum(cv)    sum(sv)    sum(mn)    
-701     24000     22589     4441401     -660241.25     
+count(*)    sum(c)    sum(cv)    sum(sv)    sum(mn)    sum( cast( crc32( concat_ws(':', kn, c, cv, sv, mn)) as bigint))    
+701     24000     22589     4441401     -660241.25     21256660657     
 
 ===================================================
     
@@ -205,12 +205,12 @@ kseq    count(*)    sum(v)    avg(v)    max(s)
 4800     1     -228     -228.0     v001814     
 
 ===================================================
-count(*)    sum(c)    sum(sv)    sum( cast( substr(ms, 2) as integer))    
-4801     24000     4441401     12207081     
+count(*)    sum(c)    sum(sv)    sum( cast( substr(ms, 2) as integer))    sum( cast( crc32( concat_ws(':', kseq, c, sv, ms)) as bigint))    
+4801     24000     4441401     12207081     4901363777     
 
 ===================================================
-count(*)    sum(c)    sum(sv)    sum( cast( substr(ms, 2) as integer))    
-4801     24000     4441401     12207081     
+count(*)    sum(c)    sum(sv)    sum( cast( substr(ms, 2) as integer))    sum( cast( crc32( concat_ws(':', kseq, c, sv, ms)) as bigint))    
+4801     24000     4441401     12207081     4901363777     
 
 ===================================================
 0

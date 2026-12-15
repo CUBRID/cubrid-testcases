@@ -7,8 +7,9 @@
  *  more groups than the cache held stay in batches: a chunk numbers its groups and adds each row to its own group.
  *
  *  The change is a speed-up: the results must stay the same. Each batch query is followed by its twin over an index
- *  scan, which never uses the batch, and the two results must match row by row. Each GROUP BY prints a few groups
- *  and sums over all of its groups.
+ *  scan, which never uses the batch, and the two results must match row by row. Each GROUP BY prints a few groups,
+ *  and sums over all of its groups with a CRC32 of each group key and its values, so that values moved to another
+ *  group change the output.
  *
  *  Coverage:
  *    Case 1: an INT key of 1,000 groups whose rows are spread over the table - COUNT, SUM, AVG, MIN and MAX
@@ -38,41 +39,41 @@ create index i_gby_id on t_gby (id);
 evaluate 'Case 1: an INT key of 1,000 groups whose rows are spread over the table';
 select /*+ no_parallel_scan */ k1000, count(*), count(v), sum(v), avg(v), min(v), max(v) from t_gby group by k1000 having k1000 < 4 or k1000 > 996 order by 1;
 select k1000, count(*), count(v), sum(v), avg(v), min(v), max(v) from t_gby force index (i_gby_id) where id > 0 group by k1000 having k1000 < 4 or k1000 > 996 order by 1;
-select count(*), sum(c), sum(cv), sum(sv), sum(mn), sum(mx) from
+select count(*), sum(c), sum(cv), sum(sv), sum(mn), sum(mx), sum(cast(crc32(concat_ws(':', k1000, c, cv, sv, mn, mx)) as bigint)) from
   (select /*+ no_parallel_scan */ k1000, count(*) c, count(v) cv, sum(v) sv, min(v) mn, max(v) mx from t_gby group by k1000) t;
-select count(*), sum(c), sum(cv), sum(sv), sum(mn), sum(mx) from
+select count(*), sum(c), sum(cv), sum(sv), sum(mn), sum(mx), sum(cast(crc32(concat_ws(':', k1000, c, cv, sv, mn, mx)) as bigint)) from
   (select k1000, count(*) c, count(v) cv, sum(v) sv, min(v) mn, max(v) mx from t_gby force index (i_gby_id) where id > 0 group by k1000) t;
 
 evaluate 'Case 2: SUM and AVG of one column, COUNT only, and MIN/MAX of NUMERIC and strings over the same groups';
 select /*+ no_parallel_scan */ k1000, sum(n), avg(n), min(n), max(n), min(s), max(s) from t_gby group by k1000 having k1000 < 4 order by 1;
 select k1000, sum(n), avg(n), min(n), max(n), min(s), max(s) from t_gby force index (i_gby_id) where id > 0 group by k1000 having k1000 < 4 order by 1;
-select count(*), sum(c), sum(sn), sum(mn), sum(mx), sum(cast(substr(ms, 2) as int)) from
+select count(*), sum(c), sum(sn), sum(mn), sum(mx), sum(cast(substr(ms, 2) as int)), sum(cast(crc32(concat_ws(':', k1000, c, sn, mn, mx, ms)) as bigint)) from
   (select /*+ no_parallel_scan */ k1000, count(*) c, sum(n) sn, min(n) mn, max(n) mx, max(s) ms from t_gby group by k1000) t;
-select count(*), sum(c), sum(sn), sum(mn), sum(mx), sum(cast(substr(ms, 2) as int)) from
+select count(*), sum(c), sum(sn), sum(mn), sum(mx), sum(cast(substr(ms, 2) as int)), sum(cast(crc32(concat_ws(':', k1000, c, sn, mn, mx, ms)) as bigint)) from
   (select k1000, count(*) c, sum(n) sn, min(n) mn, max(n) mx, max(s) ms from t_gby force index (i_gby_id) where id > 0 group by k1000) t;
-select count(*), sum(c) from (select /*+ no_parallel_scan */ k1000, count(*) c from t_gby group by k1000) t;
-select count(*), sum(c) from (select k1000, count(*) c from t_gby force index (i_gby_id) where id > 0 group by k1000) t;
+select count(*), sum(c), sum(cast(crc32(concat_ws(':', k1000, c)) as bigint)) from (select /*+ no_parallel_scan */ k1000, count(*) c from t_gby group by k1000) t;
+select count(*), sum(c), sum(cast(crc32(concat_ws(':', k1000, c)) as bigint)) from (select k1000, count(*) c from t_gby force index (i_gby_id) where id > 0 group by k1000) t;
 
 evaluate 'Case 3: VARCHAR keys of up to 16 bytes and longer ones, and a key of two columns';
 select /*+ no_parallel_scan */ ks, count(*), sum(v), max(n) from t_gby group by ks having ks < 'k102' order by 1;
 select ks, count(*), sum(v), max(n) from t_gby force index (i_gby_id) where id > 0 group by ks having ks < 'k102' order by 1;
-select count(*), sum(c), sum(sv), sum(mx) from (select /*+ no_parallel_scan */ ks, count(*) c, sum(v) sv, max(n) mx from t_gby group by ks) t;
-select count(*), sum(c), sum(sv), sum(mx) from (select ks, count(*) c, sum(v) sv, max(n) mx from t_gby force index (i_gby_id) where id > 0 group by ks) t;
-select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)) from (select /*+ no_parallel_scan */ kl, count(*) c, sum(v) sv, min(s) ms from t_gby group by kl) t;
-select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)) from (select kl, count(*) c, sum(v) sv, min(s) ms from t_gby force index (i_gby_id) where id > 0 group by kl) t;
-select count(*), sum(c), sum(sv), sum(mx) from (select /*+ no_parallel_scan */ k1000, kc, count(*) c, sum(v) sv, max(v) mx from t_gby group by k1000, kc) t;
-select count(*), sum(c), sum(sv), sum(mx) from (select k1000, kc, count(*) c, sum(v) sv, max(v) mx from t_gby force index (i_gby_id) where id > 0 group by k1000, kc) t;
+select count(*), sum(c), sum(sv), sum(mx), sum(cast(crc32(concat_ws(':', ks, c, sv, mx)) as bigint)) from (select /*+ no_parallel_scan */ ks, count(*) c, sum(v) sv, max(n) mx from t_gby group by ks) t;
+select count(*), sum(c), sum(sv), sum(mx), sum(cast(crc32(concat_ws(':', ks, c, sv, mx)) as bigint)) from (select ks, count(*) c, sum(v) sv, max(n) mx from t_gby force index (i_gby_id) where id > 0 group by ks) t;
+select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)), sum(cast(crc32(concat_ws(':', kl, c, sv, ms)) as bigint)) from (select /*+ no_parallel_scan */ kl, count(*) c, sum(v) sv, min(s) ms from t_gby group by kl) t;
+select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)), sum(cast(crc32(concat_ws(':', kl, c, sv, ms)) as bigint)) from (select kl, count(*) c, sum(v) sv, min(s) ms from t_gby force index (i_gby_id) where id > 0 group by kl) t;
+select count(*), sum(c), sum(sv), sum(mx), sum(cast(crc32(concat_ws(':', k1000, kc, c, sv, mx)) as bigint)) from (select /*+ no_parallel_scan */ k1000, kc, count(*) c, sum(v) sv, max(v) mx from t_gby group by k1000, kc) t;
+select count(*), sum(c), sum(sv), sum(mx), sum(cast(crc32(concat_ws(':', k1000, kc, c, sv, mx)) as bigint)) from (select k1000, kc, count(*) c, sum(v) sv, max(v) mx from t_gby force index (i_gby_id) where id > 0 group by k1000, kc) t;
 
 evaluate 'Case 4: NULL keys and NULL values';
 select /*+ no_parallel_scan */ kn, count(*), count(v), sum(v), min(n) from t_gby group by kn having kn is null or kn < 3 order by 1;
 select kn, count(*), count(v), sum(v), min(n) from t_gby force index (i_gby_id) where id > 0 group by kn having kn is null or kn < 3 order by 1;
-select count(*), sum(c), sum(cv), sum(sv), sum(mn) from (select /*+ no_parallel_scan */ kn, count(*) c, count(v) cv, sum(v) sv, min(n) mn from t_gby group by kn) t;
-select count(*), sum(c), sum(cv), sum(sv), sum(mn) from (select kn, count(*) c, count(v) cv, sum(v) sv, min(n) mn from t_gby force index (i_gby_id) where id > 0 group by kn) t;
+select count(*), sum(c), sum(cv), sum(sv), sum(mn), sum(cast(crc32(concat_ws(':', kn, c, cv, sv, mn)) as bigint)) from (select /*+ no_parallel_scan */ kn, count(*) c, count(v) cv, sum(v) sv, min(n) mn from t_gby group by kn) t;
+select count(*), sum(c), sum(cv), sum(sv), sum(mn), sum(cast(crc32(concat_ws(':', kn, c, cv, sv, mn)) as bigint)) from (select kn, count(*) c, count(v) cv, sum(v) sv, min(n) mn from t_gby force index (i_gby_id) where id > 0 group by kn) t;
 
 evaluate 'Case 5: keys that grow with the row order, so that every chunk makes new groups';
 select /*+ no_parallel_scan */ kseq, count(*), sum(v), avg(v), max(s) from t_gby group by kseq having kseq < 3 or kseq > 4797 order by 1;
 select kseq, count(*), sum(v), avg(v), max(s) from t_gby force index (i_gby_id) where id > 0 group by kseq having kseq < 3 or kseq > 4797 order by 1;
-select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)) from (select /*+ no_parallel_scan */ kseq, count(*) c, sum(v) sv, max(s) ms from t_gby group by kseq) t;
-select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)) from (select kseq, count(*) c, sum(v) sv, max(s) ms from t_gby force index (i_gby_id) where id > 0 group by kseq) t;
+select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)), sum(cast(crc32(concat_ws(':', kseq, c, sv, ms)) as bigint)) from (select /*+ no_parallel_scan */ kseq, count(*) c, sum(v) sv, max(s) ms from t_gby group by kseq) t;
+select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)), sum(cast(crc32(concat_ws(':', kseq, c, sv, ms)) as bigint)) from (select kseq, count(*) c, sum(v) sv, max(s) ms from t_gby force index (i_gby_id) where id > 0 group by kseq) t;
 
 drop table t_gby;
