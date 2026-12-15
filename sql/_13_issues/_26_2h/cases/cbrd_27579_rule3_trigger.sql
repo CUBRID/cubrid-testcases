@@ -15,7 +15,7 @@
  *    Case 4: a statement trigger action CALL writing the trigger class
  *    Case 5: a deferred row trigger (action at COMMIT, condition at the statement, COMMIT in the action,
  *            EXECUTE DEFERRED TRIGGER inside an outer UPDATE)
- *    Case 6: a trigger chain carries the first trigger class through to the second trigger's write
+ *    Case 6: a trigger chain carries the first trigger class through to the write made by the second trigger
  *    Case 7: a row trigger on a superclass writing to a subclass
  *    Case 8: rows written by the allowed cases only
  */
