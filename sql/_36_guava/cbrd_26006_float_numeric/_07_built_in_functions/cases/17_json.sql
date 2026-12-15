@@ -6,6 +6,7 @@
  *  digits of a DOUBLE, and a JSON number read back as NUMERIC has the digits of that DOUBLE. A Float
  *  NUMERIC of 20 or 40 digits therefore loses digits in JSON. A NUMERIC that is put in as a string keeps
  *  every digit.
+ *  Related issue: CBRD-28916 (a NUMERIC put into JSON loses the digits past 17, Case 1, Case 2, Case 3 and Case 5)
  *
  *  Coverage:
  *    Case 1:  JSON_OBJECT and JSON_ARRAY of NUMERIC values of 2, 20 and 40 digits
