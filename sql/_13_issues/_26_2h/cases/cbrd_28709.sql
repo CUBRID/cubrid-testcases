@@ -26,6 +26,7 @@
  *    Case 9:  a click counter operand that returns two rows still fails, and the counters stay unchanged
  *    Case 10: a function that runs a click counter operand on the table that the outer UPDATE changes is refused
  *             and the counters stay unchanged, while the same function in an UPDATE of another table increments
+ *    Case 11: nested UNION ALL groups with INCR and DECR operands return the rows in the serial order
  */
 
 drop table if exists t_cnt, t_wide;
@@ -95,6 +96,13 @@ select id, cnt from t_cnt order by id;
 update t_wide set cnt = f_exec ('select 0 from db_root union all select incr (cnt) from t_cnt where id = 1') where id = 1;
 select id, cnt from t_cnt order by id;
 select id, cnt from t_wide order by id;
+
+update t_cnt set cnt = 0;
+
+-- no ORDER BY on the UNION ALL: a sort over the result takes another path than the operand lists that this case checks
+evaluate 'Case 11: nested UNION ALL groups with INCR and DECR operands return the rows in the serial order';
+((select 'y', 0 from db_root) union all (select nm, incr(cnt) from t_cnt where id = 3)) union all ((select nm, cnt from t_cnt where id = 3) union all (select nm, decr(cnt) from t_cnt where id = 3));
+select id, cnt from t_cnt order by id;
 
 drop function f_exec;
 drop table t_cnt, t_wide;
