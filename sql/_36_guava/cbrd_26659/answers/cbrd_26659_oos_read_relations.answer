@@ -1,0 +1,587 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+6
+===================================================
+6
+===================================================
+    
+Case 1: under the default policy the 5107-byte values go out of row and the 100-byte value stays in the row, and under FORCE_OUTLINE the 100-byte value goes out of row too     
+
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     0     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     0     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     1     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+    
+Case 2: a heap scan and an index range scan return the full values     
+
+===================================================
+id    octet_length(payload)    md5(payload)    
+1     100     3f491463439dbf5038b2986ecc1298b6     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     5107     df966252cfee34d47005bbcfdbd263d6     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+5     null     null     
+6     0     d41d8cd98f00b204e9800998ecf8427e     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_rr_rows node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_rr_rows.id,  octet_length(t_rr_rows.payload),  md?( cast(t_rr_rows.payload as varchar)) from t_rr_rows t_rr_rows using index none order by ?
+===================================================
+id    octet_length(payload)    md5(payload)    
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     5107     df966252cfee34d47005bbcfdbd263d6     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+1     100     3f491463439dbf5038b2986ecc1298b6     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_rr_rows node[?]
+                 index: t_rr_note term[?]
+                 cost:  ? card ?
+    sort:  ? desc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_rr_rows.id,  octet_length(t_rr_rows.payload),  md?( cast(t_rr_rows.payload as varchar)), t_rr_rows.note from t_rr_rows t_rr_rows where (t_rr_rows.note>= ?:?  and t_rr_rows.note<= ?:? ) using index t_rr_rows.t_rr_note(+) order by ? desc , ?
+===================================================
+    
+Case 3: an EXISTS subquery on the primary key returns id and note of all six rows     
+
+===================================================
+id    note    
+1     11     
+2     22     
+3     33     
+4     44     
+5     55     
+6     66     
+
+===================================================
+    
+Case 4: an equality on the full value returns the rows of B and not the row of C, which differs in the last byte     
+
+===================================================
+id    octet_length(payload)    md5(payload)    
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+
+===================================================
+    
+Case 5: an inner join, a left outer join and a correlated EXISTS on the full value match equal values only     
+
+===================================================
+left_id    right_id    octet_length(a.payload)    md5(a.payload)    
+1     1     100     3f491463439dbf5038b2986ecc1298b6     
+2     2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+2     4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     3     5107     df966252cfee34d47005bbcfdbd263d6     
+4     2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+4     4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+6     6     0     d41d8cd98f00b204e9800998ecf8427e     
+
+===================================================
+left_id    right_id    octet_length(a.payload)    md5(a.payload)    
+1     null     100     3f491463439dbf5038b2986ecc1298b6     
+2     2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     3     5107     df966252cfee34d47005bbcfdbd263d6     
+4     2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+5     null     null     null     
+6     null     0     d41d8cd98f00b204e9800998ecf8427e     
+
+===================================================
+id    octet_length(a.payload)    md5(a.payload)    
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+
+===================================================
+    
+Case 6: a CTE and ORDER BY on the full value with LIMIT return the full values     
+
+===================================================
+id    octet_length(payload)    md5(payload)    
+1     100     3f491463439dbf5038b2986ecc1298b6     
+3     5107     df966252cfee34d47005bbcfdbd263d6     
+5     null     null     
+6     0     d41d8cd98f00b204e9800998ecf8427e     
+
+===================================================
+id    octet_length(payload)    md5(payload)    
+3     5107     df966252cfee34d47005bbcfdbd263d6     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+1     100     3f491463439dbf5038b2986ecc1298b6     
+
+===================================================
+    
+Case 7: GROUP BY, MIN, MAX, COUNT DISTINCT and DISTINCT compare full values     
+
+===================================================
+octet_length(payload)    md5(payload)    count(*)    min(id)    max(id)    sum(note)    
+100     3f491463439dbf5038b2986ecc1298b6     1     1     1     11     
+5107     f05f6d4dcd6495f577b8e3709cd416a4     2     2     4     66     
+5107     df966252cfee34d47005bbcfdbd263d6     1     3     3     33     
+null     null     1     5     5     55     
+0     d41d8cd98f00b204e9800998ecf8427e     1     6     6     66     
+
+===================================================
+octet_length(min(payload))    md5(min(payload))    octet_length(max(payload))    md5(max(payload))    count(payload)    count(distinct payload)    
+0     d41d8cd98f00b204e9800998ecf8427e     5107     df966252cfee34d47005bbcfdbd263d6     5     4     
+
+===================================================
+octet_length(payload)    md5(payload)    
+null     null     
+0     d41d8cd98f00b204e9800998ecf8427e     
+100     3f491463439dbf5038b2986ecc1298b6     
+5107     df966252cfee34d47005bbcfdbd263d6     
+5107     f05f6d4dcd6495f577b8e3709cd416a4     
+
+===================================================
+    
+Case 8: UNION, INTERSECTION and DIFFERENCE, with and without ALL, compare full values     
+
+===================================================
+octet_length(payload)    md5(payload)    
+null     null     
+0     d41d8cd98f00b204e9800998ecf8427e     
+100     3f491463439dbf5038b2986ecc1298b6     
+5107     df966252cfee34d47005bbcfdbd263d6     
+5107     f05f6d4dcd6495f577b8e3709cd416a4     
+
+===================================================
+octet_length(payload)    md5(payload)    
+null     null     
+null     null     
+0     d41d8cd98f00b204e9800998ecf8427e     
+0     d41d8cd98f00b204e9800998ecf8427e     
+100     3f491463439dbf5038b2986ecc1298b6     
+5107     df966252cfee34d47005bbcfdbd263d6     
+5107     df966252cfee34d47005bbcfdbd263d6     
+5107     f05f6d4dcd6495f577b8e3709cd416a4     
+5107     f05f6d4dcd6495f577b8e3709cd416a4     
+5107     f05f6d4dcd6495f577b8e3709cd416a4     
+
+===================================================
+octet_length(payload)    md5(payload)    
+null     null     
+0     d41d8cd98f00b204e9800998ecf8427e     
+5107     df966252cfee34d47005bbcfdbd263d6     
+5107     f05f6d4dcd6495f577b8e3709cd416a4     
+
+===================================================
+octet_length(payload)    md5(payload)    
+null     null     
+0     d41d8cd98f00b204e9800998ecf8427e     
+5107     df966252cfee34d47005bbcfdbd263d6     
+5107     f05f6d4dcd6495f577b8e3709cd416a4     
+
+===================================================
+octet_length(payload)    md5(payload)    
+100     3f491463439dbf5038b2986ecc1298b6     
+
+===================================================
+octet_length(payload)    md5(payload)    
+100     3f491463439dbf5038b2986ecc1298b6     
+5107     f05f6d4dcd6495f577b8e3709cd416a4     
+
+===================================================
+    
+Case 9: COALESCE and a cast to VARCHAR and back return the full values     
+
+===================================================
+id    coalesced_octets    coalesced_md5    cast_back_octets    cast_back_md5    
+1     100     3f491463439dbf5038b2986ecc1298b6     100     3f491463439dbf5038b2986ecc1298b6     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     5107     df966252cfee34d47005bbcfdbd263d6     5107     df966252cfee34d47005bbcfdbd263d6     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+5     0     d41d8cd98f00b204e9800998ecf8427e     null     null     
+6     0     d41d8cd98f00b204e9800998ecf8427e     0     d41d8cd98f00b204e9800998ecf8427e     
+
+===================================================
+    
+Case 10: INSERT SELECT between DEFAULT and FORCE_OUTLINE tables places each copy by the policy of the destination     
+
+===================================================
+0
+===================================================
+6
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     0     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+0
+===================================================
+6
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     1     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+0
+===================================================
+6
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     0     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+0
+===================================================
+6
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     1     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+    
+Case 11: INSERT SELECT of a NULL primary key is rejected with a NOT NULL error and leaves the destination unchanged; result = error     
+
+===================================================
+Error:-631
+===================================================
+Error:-631
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     0     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+    
+Case 12: INSERT SELECT from a table into itself copies each value     
+
+===================================================
+0
+===================================================
+6
+===================================================
+6
+===================================================
+id    octet_length(payload)    md5(payload)    
+1     100     3f491463439dbf5038b2986ecc1298b6     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     5107     df966252cfee34d47005bbcfdbd263d6     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+5     null     null     
+6     0     d41d8cd98f00b204e9800998ecf8427e     
+11     100     3f491463439dbf5038b2986ecc1298b6     
+12     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+13     5107     df966252cfee34d47005bbcfdbd263d6     
+14     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+15     null     null     
+16     0     d41d8cd98f00b204e9800998ecf8427e     
+
+===================================================
+id    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     100     3f491463439dbf5038b2986ecc1298b6     2     0     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     null     null     2     0     
+6     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+11     100     3f491463439dbf5038b2986ecc1298b6     2     0     
+12     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+13     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+14     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+15     null     null     2     0     
+16     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+    
+Case 13: a copy into BIT(40856) columns keeps the 5107-byte values in the row, and a copy into a FORCE_OUTLINE BIT VARYING column moves them out of row     
+
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+id    octet_length(payload)    md5(payload)    record_type    has_oos    
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     0     
+3     5107     df966252cfee34d47005bbcfdbd263d6     2     0     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     0     
+
+===================================================
+id    octet_length(payload)    md5(payload)    record_type    has_oos    
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+
+===================================================
+id    octet_length(payload)    md5(payload)    record_type    has_oos    
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     0     
+3     5107     df966252cfee34d47005bbcfdbd263d6     2     0     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     0     
+
+===================================================
+    
+Case 14: a rolled-back INSERT SELECT leaves no rows and leaves the source values and flags unchanged     
+
+===================================================
+0
+===================================================
+6
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     1     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+0
+===================================================
+count(*)    
+0     
+
+===================================================
+id    octet_length(payload)    md5(payload)    
+1     100     3f491463439dbf5038b2986ecc1298b6     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     5107     df966252cfee34d47005bbcfdbd263d6     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+5     null     null     
+6     0     d41d8cd98f00b204e9800998ecf8427e     
+
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     0     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+0
+===================================================
+    
+Case 15: FORCE_OUTLINE VARCHAR and NCHAR VARYING values larger than the stub go out of row and smaller ones stay in the row     
+
+===================================================
+0
+===================================================
+2
+===================================================
+id    char_length(v)    md5(v)    char_length(n)    md5(n)    md5( concat(v, '!'))    
+1     105     72bc0aac212597f13a0dd7fa37fd3d19     127     2b3b6cf637419ed41fc38cf0b3bc85b1     30cc440b4bd0ac98242962e980cac298     
+2     7     a77ce7d189bde09ea6631791e21a68dc     7     ccbae0be5e98981d94351c3b6ecdbf4f     64c650e83f868f37badaca5826f1c749     
+
+===================================================
+id    char_length(v)    md5(v)    char_length(n)    md5(n)    record_type    has_oos    
+1     105     72bc0aac212597f13a0dd7fa37fd3d19     127     2b3b6cf637419ed41fc38cf0b3bc85b1     2     1     
+2     7     a77ce7d189bde09ea6631791e21a68dc     7     ccbae0be5e98981d94351c3b6ecdbf4f     2     0     
+
+===================================================
+    
+Case 16: after DELETE and DROP TABLE of the source tables, every copy returns its values and keeps its flags     
+
+===================================================
+6
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+id    octet_length(payload)    md5(payload)    
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     5107     df966252cfee34d47005bbcfdbd263d6     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+
+===================================================
+id    octet_length(payload)    md5(payload)    record_type    has_oos    
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+
+===================================================
+id    octet_length(payload)    md5(payload)    
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     5107     df966252cfee34d47005bbcfdbd263d6     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+
+===================================================
+id    octet_length(payload)    md5(payload)    record_type    has_oos    
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     0     
+3     5107     df966252cfee34d47005bbcfdbd263d6     2     0     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     0     
+
+===================================================
+id    octet_length(payload)    md5(payload)    
+1     100     3f491463439dbf5038b2986ecc1298b6     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     5107     df966252cfee34d47005bbcfdbd263d6     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+5     null     null     
+6     0     d41d8cd98f00b204e9800998ecf8427e     
+
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     0     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+id    octet_length(payload)    md5(payload)    
+1     100     3f491463439dbf5038b2986ecc1298b6     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     5107     df966252cfee34d47005bbcfdbd263d6     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+5     null     null     
+6     0     d41d8cd98f00b204e9800998ecf8427e     
+
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     1     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+id    octet_length(payload)    md5(payload)    
+1     100     3f491463439dbf5038b2986ecc1298b6     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     5107     df966252cfee34d47005bbcfdbd263d6     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+5     null     null     
+6     0     d41d8cd98f00b204e9800998ecf8427e     
+
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     0     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+id    octet_length(payload)    md5(payload)    
+1     100     3f491463439dbf5038b2986ecc1298b6     
+2     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+3     5107     df966252cfee34d47005bbcfdbd263d6     
+4     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+5     null     null     
+6     0     d41d8cd98f00b204e9800998ecf8427e     
+
+===================================================
+id    note    octet_length(payload)    md5(payload)    record_type    has_oos    
+1     11     100     3f491463439dbf5038b2986ecc1298b6     2     1     
+2     22     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+3     33     5107     df966252cfee34d47005bbcfdbd263d6     2     1     
+4     44     5107     f05f6d4dcd6495f577b8e3709cd416a4     2     1     
+5     55     null     null     2     0     
+6     66     0     d41d8cd98f00b204e9800998ecf8427e     2     0     
+
+===================================================
+    
+Case 17: after DELETE of the source rows of the copy into itself, the copied rows return their values     
+
+===================================================
+6
+===================================================
+id    octet_length(payload)    md5(payload)    
+11     100     3f491463439dbf5038b2986ecc1298b6     
+12     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+13     5107     df966252cfee34d47005bbcfdbd263d6     
+14     5107     f05f6d4dcd6495f577b8e3709cd416a4     
+15     null     null     
+16     0     d41d8cd98f00b204e9800998ecf8427e     
+
+===================================================
+    
+Case 18: DROP TABLE removes the remaining tables, and no table of this file stays in the catalog     
+
+===================================================
+0
+===================================================
+count(*)    
+0     
+

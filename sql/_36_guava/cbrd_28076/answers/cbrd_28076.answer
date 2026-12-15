@@ -267,7 +267,7 @@ temp(order by)
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-select t.a from t t where ((t.a<>t.b and t.s between  ?:?  ge_lt  ?:? ) or (t.a=t.b and t.s= ?:? )) and (t.s>= ?:?  and t.s<= ?:? ) order by ?
+select t.a from t t where ((t.a<>t.b and t.s between  ?:?  ge_lt  ?:? ) or (t.a=t.b and t.s like  ?:? )) and ((t.s>= ?:?  and t.s< ?:? ) or t.s like  ?:? ) order by ?
 ===================================================
     
 Case 9: a factor that folds to false in an ON condition is kept, so the other terms of the ON condition still drive the index scans     
@@ -613,9 +613,10 @@ Query plan:
 iscan
     class: z node[?]
     index: k?z_ab term[?] (covers)
+    filtr: term[?]
     cost:  ? card ?
 Query stmt:
-(select max(z.b) from k?z z where z.a=y.a)
+(select max(z.b) from k?z z where z.b is not null  and z.a=y.a)
 Query plan:
 temp(distinct)
     subplan: sscan
@@ -629,9 +630,10 @@ Query plan:
 iscan
     class: z node[?]
     index: k?z_ab term[?] (covers)
+    filtr: term[?]
     cost:  ? card ?
 Query stmt:
-(select max(z.b) from k?z z where z.a=y.a)
+(select max(z.b) from k?z z where z.b is not null  and z.a=y.a)
 Query plan:
 hash-join (inner join)
     edge:  term[?]
@@ -647,7 +649,7 @@ hash-join (inner join)
     subqs: ?
     cost:  ? card ?
 Query stmt:
-select count(*), sum(x.id), sum(y.id) from k?x x, k?y y where x.a=y.b and ((y.a in (select distinct z.a from k?z z where (z.d< ?:? )) and x.d<>y.a and (select max(z.b) from k?z z where z.a=y.a)<?) or (y.c between  ?:?  ge_lt  ?:?  and x.d in multiset{?, ?, ?})) and y.a in (select distinct z.a from k?z z where (z.d< ?:? )) and (select max(z.b) from k?z z where z.a=y.a)<? or y.c between  ?:?  ge_lt  ?:?  and x.d<>y.a or y.c between  ?:?  ge_lt  ?:?  and x.d in multiset{?, ?, ?} and (x.d<>y.a or ((x.d= ?:? ) or (x.d= ?:? ) or (x.d= ?:? )))
+select count(*), sum(x.id), sum(y.id) from k?x x, k?y y where x.a=y.b and ((y.a in (select distinct z.a from k?z z where (z.d< ?:? )) and x.d<>y.a and (select max(z.b) from k?z z where z.b is not null  and z.a=y.a)<?) or (y.c between  ?:?  ge_lt  ?:?  and x.d in multiset{?, ?, ?})) and y.a in (select distinct z.a from k?z z where (z.d< ?:? )) and (select max(z.b) from k?z z where z.b is not null  and z.a=y.a)<? or y.c between  ?:?  ge_lt  ?:?  and x.d<>y.a or y.c between  ?:?  ge_lt  ?:?  and x.d in multiset{?, ?, ?} and (x.d<>y.a or ((x.d= ?:? ) or (x.d= ?:? ) or (x.d= ?:? )))
 ===================================================
 count(*)    sum(x.id)    sum(y.id)    
 324     466080     128304     

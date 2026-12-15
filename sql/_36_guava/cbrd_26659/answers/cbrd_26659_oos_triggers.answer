@@ -1,0 +1,300 @@
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: four rows inserted before any trigger keep their values and the payloads of rows 2 to 4 go out of row     
+
+===================================================
+1
+===================================================
+3
+===================================================
+id    payload_octets    payload_md5    tag_md5    has_oos    
+1     3000     4d99190ee568772b70b0244abddbaa00     5f2bad4a0266eaa839079a2b275236f9     0     
+2     4207     5a43433dc26414a3625551ee8fc23cd2     ab072376086d9d5a86b0ea2d56b6bfbc     1     
+3     20003     127967dc901ebb2776d754d2257cadf3     839fb02354e6e9ef73b9756b21aa0d11     1     
+4     33001     ec5759eaa4472233734552dfd216c552     bccf5c627a7d59828fc8f26982cd5950     1     
+
+===================================================
+    
+Case 2: an AFTER UPDATE trigger logs the length and the MD5 of the new values of row 2 whose payload stays out of row     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    payload_octets    payload_md5    tag_md5    has_oos    
+2     4207     5a43433dc26414a3625551ee8fc23cd2     43aa0db7b95dfaefa60c1827b308a100     1     
+
+===================================================
+seq    id    payload_octets    payload_md5    tag_md5    
+1     2     4207     5a43433dc26414a3625551ee8fc23cd2     43aa0db7b95dfaefa60c1827b308a100     
+
+===================================================
+    
+Case 3: a second AFTER UPDATE trigger copies the whole new row 2 into a mirror table where the payload goes out of row     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    payload_octets    payload_md5    tag_md5    has_oos    
+2     4207     5a43433dc26414a3625551ee8fc23cd2     27b46a35fe6e802a41a7137b460ceb6d     1     
+
+===================================================
+seq    id    payload_octets    payload_md5    tag_md5    
+1     2     4207     5a43433dc26414a3625551ee8fc23cd2     43aa0db7b95dfaefa60c1827b308a100     
+2     2     4207     5a43433dc26414a3625551ee8fc23cd2     27b46a35fe6e802a41a7137b460ceb6d     
+
+===================================================
+seq    id    payload_octets    payload_md5    tag_md5    has_oos    
+1     2     4207     5a43433dc26414a3625551ee8fc23cd2     27b46a35fe6e802a41a7137b460ceb6d     1     
+
+===================================================
+    
+Case 4: a BEFORE UPDATE trigger with REJECT refuses an update of row 2 with an error and row 2, the log and the mirror keep their values; result = error     
+
+===================================================
+0
+===================================================
+Error:-517
+===================================================
+id    payload_octets    payload_md5    tag_md5    has_oos    
+2     4207     5a43433dc26414a3625551ee8fc23cd2     27b46a35fe6e802a41a7137b460ceb6d     1     
+
+===================================================
+seq    id    payload_octets    payload_md5    tag_md5    
+1     2     4207     5a43433dc26414a3625551ee8fc23cd2     43aa0db7b95dfaefa60c1827b308a100     
+2     2     4207     5a43433dc26414a3625551ee8fc23cd2     27b46a35fe6e802a41a7137b460ceb6d     
+
+===================================================
+seq    id    payload_octets    payload_md5    tag_md5    has_oos    
+1     2     4207     5a43433dc26414a3625551ee8fc23cd2     27b46a35fe6e802a41a7137b460ceb6d     1     
+
+===================================================
+    
+Case 5: row 1 stays writable while the REJECT trigger exists and both AFTER UPDATE triggers fire for it     
+
+===================================================
+1
+===================================================
+id    payload_octets    payload_md5    tag_md5    has_oos    
+1     3000     4d99190ee568772b70b0244abddbaa00     c4a9a5dbe42d59ca26e33784010bc49a     0     
+
+===================================================
+seq    id    payload_octets    payload_md5    tag_md5    
+1     2     4207     5a43433dc26414a3625551ee8fc23cd2     43aa0db7b95dfaefa60c1827b308a100     
+2     2     4207     5a43433dc26414a3625551ee8fc23cd2     27b46a35fe6e802a41a7137b460ceb6d     
+3     1     3000     4d99190ee568772b70b0244abddbaa00     c4a9a5dbe42d59ca26e33784010bc49a     
+
+===================================================
+seq    id    payload_octets    payload_md5    tag_md5    has_oos    
+1     2     4207     5a43433dc26414a3625551ee8fc23cd2     27b46a35fe6e802a41a7137b460ceb6d     1     
+2     1     3000     4d99190ee568772b70b0244abddbaa00     c4a9a5dbe42d59ca26e33784010bc49a     0     
+
+===================================================
+    
+Case 6: after DROP TRIGGER a new payload of row 2 goes out of row and is logged and mirrored     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    payload_octets    payload_md5    tag_md5    has_oos    
+1     3000     4d99190ee568772b70b0244abddbaa00     c4a9a5dbe42d59ca26e33784010bc49a     0     
+2     4209     378483aa571a3c8e2f12265d34c992ec     697b5cd5ef35b9eeb62c82312669da8b     1     
+3     20003     127967dc901ebb2776d754d2257cadf3     839fb02354e6e9ef73b9756b21aa0d11     1     
+4     33001     ec5759eaa4472233734552dfd216c552     bccf5c627a7d59828fc8f26982cd5950     1     
+
+===================================================
+seq    id    payload_octets    payload_md5    tag_md5    
+1     2     4207     5a43433dc26414a3625551ee8fc23cd2     43aa0db7b95dfaefa60c1827b308a100     
+2     2     4207     5a43433dc26414a3625551ee8fc23cd2     27b46a35fe6e802a41a7137b460ceb6d     
+3     1     3000     4d99190ee568772b70b0244abddbaa00     c4a9a5dbe42d59ca26e33784010bc49a     
+4     2     4209     378483aa571a3c8e2f12265d34c992ec     697b5cd5ef35b9eeb62c82312669da8b     
+
+===================================================
+seq    id    payload_octets    payload_md5    tag_md5    has_oos    
+1     2     4207     5a43433dc26414a3625551ee8fc23cd2     27b46a35fe6e802a41a7137b460ceb6d     1     
+2     1     3000     4d99190ee568772b70b0244abddbaa00     c4a9a5dbe42d59ca26e33784010bc49a     0     
+3     2     4209     378483aa571a3c8e2f12265d34c992ec     697b5cd5ef35b9eeb62c82312669da8b     1     
+
+===================================================
+n_rows    payload_octets_total    distinct_payloads    
+4     60213     4     
+
+===================================================
+    
+Case 7: an AFTER INSERT trigger logs the values of a new row whose payload goes out of row     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    payload_octets    payload_md5    tag_md5    has_oos    
+5     4207     5a43433dc26414a3625551ee8fc23cd2     ae11d3013eb7436bac3c765fc4193ab8     1     
+
+===================================================
+id    payload_octets    payload_md5    tag_md5    
+5     4207     5a43433dc26414a3625551ee8fc23cd2     ae11d3013eb7436bac3c765fc4193ab8     
+
+===================================================
+    
+Case 8: a BEFORE INSERT trigger copies each new row through new and an AFTER INSERT trigger through obj, and the payloads of 5107 and 21011 bytes go out of row in the table and in both copies     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+id    note    payload_octets    payload_md5    has_oos    
+1     101     6     a7293127fba6de62eb3234a356d290a1     0     
+2     202     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+3     303     6     c630571ff080cabfa1e050dd80b7bb36     0     
+4     404     21011     2690db1bd2358f55c1d45ae5d78478da     1     
+
+===================================================
+event    id    note    payload_octets    payload_md5    has_oos    
+after insert     1     101     6     a7293127fba6de62eb3234a356d290a1     0     
+after insert     2     202     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+after insert     3     303     6     c630571ff080cabfa1e050dd80b7bb36     0     
+after insert     4     404     21011     2690db1bd2358f55c1d45ae5d78478da     1     
+before insert     1     101     6     a7293127fba6de62eb3234a356d290a1     0     
+before insert     2     202     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+before insert     3     303     6     c630571ff080cabfa1e050dd80b7bb36     0     
+before insert     4     404     21011     2690db1bd2358f55c1d45ae5d78478da     1     
+
+===================================================
+    
+Case 9: a BEFORE UPDATE trigger copies the old row and an AFTER UPDATE trigger the new row of a four-row UPDATE that moves payloads out of row and into the row     
+
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+id    note    payload_octets    payload_md5    has_oos    
+1     111     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+2     212     6     c630571ff080cabfa1e050dd80b7bb36     0     
+3     313     6     a7293127fba6de62eb3234a356d290a1     0     
+4     414     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+event    id    note    payload_octets    payload_md5    has_oos    
+after update     1     111     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+after update     2     212     6     c630571ff080cabfa1e050dd80b7bb36     0     
+after update     3     313     6     a7293127fba6de62eb3234a356d290a1     0     
+after update     4     414     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+before update     1     101     6     a7293127fba6de62eb3234a356d290a1     0     
+before update     2     202     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+before update     3     303     6     c630571ff080cabfa1e050dd80b7bb36     0     
+before update     4     404     21011     2690db1bd2358f55c1d45ae5d78478da     1     
+
+===================================================
+    
+Case 10: a BEFORE UPDATE trigger with REJECT for row 2 refuses a four-row UPDATE with an error, and the table and the copies keep the rows of Case 9; result = error     
+
+===================================================
+0
+===================================================
+Error:-517
+===================================================
+id    note    payload_octets    payload_md5    has_oos    
+1     111     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+2     212     6     c630571ff080cabfa1e050dd80b7bb36     0     
+3     313     6     a7293127fba6de62eb3234a356d290a1     0     
+4     414     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+event    id    note    payload_octets    payload_md5    has_oos    
+after update     1     111     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+after update     2     212     6     c630571ff080cabfa1e050dd80b7bb36     0     
+after update     3     313     6     a7293127fba6de62eb3234a356d290a1     0     
+after update     4     414     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+before update     1     101     6     a7293127fba6de62eb3234a356d290a1     0     
+before update     2     202     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+before update     3     303     6     c630571ff080cabfa1e050dd80b7bb36     0     
+before update     4     404     21011     2690db1bd2358f55c1d45ae5d78478da     1     
+
+===================================================
+    
+Case 11: a BEFORE DELETE trigger copies each deleted row through obj, and an AFTER STATEMENT DELETE trigger writes one row with a 5407-byte payload out of row     
+
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+n_rows    
+0     
+
+===================================================
+event    id    note    payload_octets    payload_md5    has_oos    
+after statement delete     9     909     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+before delete     1     111     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+before delete     2     212     6     c630571ff080cabfa1e050dd80b7bb36     0     
+before delete     3     313     6     a7293127fba6de62eb3234a356d290a1     0     
+before delete     4     414     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+    
+Case 12: DROP TRIGGER and DROP TABLE remove every trigger and table of the file; result = 0 tables and 0 triggers     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+fixture_tables    
+0     
+
+===================================================
+fixture_triggers    
+0     
+
