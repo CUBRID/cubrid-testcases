@@ -335,3 +335,156 @@ select t_grp.i, t_grp.id, count(*) from t_grp t_grp where t_grp.i= ?:?  group by
 /* ---> skip GROUP BY */
 ===================================================
 0
+===================================================
+0
+===================================================
+7
+===================================================
+    
+Case 17: ORDERBY_NUM () bound after HAVING groupby_num () counts the groups that HAVING keeps; result = 3 rows     
+
+===================================================
+a    b    
+1     3     
+1     4     
+1     5     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: t_hav node[?]
+                              sargs: term[?]
+                              cost:  ? card ?
+                 sort:  ? asc, ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_hav.a, t_hav.b from t_hav t_hav where t_hav.a= ?:?  group by t_hav.a, t_hav.b having groupby_num()>? order by ? for orderby_num()<= ?:? )
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: x node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.a, x.b from (select t_hav.a, t_hav.b from t_hav t_hav where t_hav.a= ?:?  group by t_hav.a, t_hav.b having groupby_num()>? order by ? for orderby_num()<= ?:? ) x (a, b) order by ?
+===================================================
+a    b    
+1     3     
+1     4     
+1     5     
+
+===================================================
+    
+Case 18: ORDERBY_NUM () bound after HAVING groupby_num () BETWEEN counts the groups that HAVING keeps; result = 3 rows     
+
+===================================================
+a    b    
+1     2     
+1     3     
+1     4     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: t_hav node[?]
+                              sargs: term[?]
+                              cost:  ? card ?
+                 sort:  ? asc, ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_hav.a, t_hav.b from t_hav t_hav where t_hav.a= ?:?  group by t_hav.a, t_hav.b having groupby_num() between ? and ? order by ? for orderby_num()<= ?:? )
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: x node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.a, x.b from (select t_hav.a, t_hav.b from t_hav t_hav where t_hav.a= ?:?  group by t_hav.a, t_hav.b having groupby_num() between ? and ? order by ? for orderby_num()<= ?:? ) x (a, b) order by ?
+===================================================
+a    b    
+1     2     
+1     3     
+1     4     
+
+===================================================
+    
+Case 19: orderby_num () in the select list after HAVING groupby_num () numbers the kept groups from 1     
+
+===================================================
+count(*)    min(n)    max(n)    sum(n)    
+3     1     3     6     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: t_hav node[?]
+                              sargs: term[?]
+                              cost:  ? card ?
+                 sort:  ? asc, ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select (orderby_num()), t_hav.a from t_hav t_hav where t_hav.a= ?:?  group by t_hav.a, t_hav.b having groupby_num()>? order by ?)
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(x.n), max(x.n), sum(x.n) from (select (orderby_num()) as [n], t_hav.a from t_hav t_hav where t_hav.a= ?:?  group by t_hav.a, t_hav.b having groupby_num()>? order by ?) x (n, a)
+===================================================
+count(*)    min(n)    max(n)    sum(n)    
+3     1     3     6     
+
+===================================================
+    
+Case 20: groupby_num () in the select list with HAVING groupby_num () and an ORDERBY_NUM () bound     
+
+===================================================
+b    g    
+3     3     
+4     4     
+5     5     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: t_hav node[?]
+                              sargs: term[?]
+                              cost:  ? card ?
+                 sort:  
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_hav.b, groupby_num(), t_hav.a from t_hav t_hav where t_hav.a= ?:?  group by t_hav.a, t_hav.b having groupby_num()>? order by ? for orderby_num()<= ?:? )
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: x node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.b, x.g from (select t_hav.b, groupby_num() as [g], t_hav.a from t_hav t_hav where t_hav.a= ?:?  group by t_hav.a, t_hav.b having groupby_num()>? order by ? for orderby_num()<= ?:? ) x (b, g, ha_?) order by ?
+===================================================
+b    g    
+3     3     
+4     4     
+5     5     
+
+===================================================
+0
+===================================================
+0

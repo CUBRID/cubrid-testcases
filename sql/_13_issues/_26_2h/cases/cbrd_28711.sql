@@ -5,9 +5,10 @@
  *  When that empties the ORDER BY of a GROUP BY query, the LIMIT or ORDERBY_NUM () bound moved to inst_num (),
  *  so it counted rows before grouping instead of groups. The fix moves it to groupby_num () and turns
  *  orderby_num () in the select list into groupby_num (). With DISTINCT, whose numbering neither inst_num ()
- *  nor groupby_num () can take, the last ORDER BY item stays. Each case prints the plan with its rewritten
- *  statement and the rows, and the bug cases are followed by a twin whose WHERE uses i + 0 so that no ORDER BY
- *  item becomes a constant.
+ *  nor groupby_num () can take, the last ORDER BY item stays. It stays as well when HAVING holds groupby_num (),
+ *  because a bound moved to groupby_num () would read the same counter as that HAVING. Each case prints the plan
+ *  with its rewritten statement and the rows, and the bug cases are followed by a twin whose WHERE uses i + 0
+ *  or a + 0 so that no ORDER BY item becomes a constant.
  *
  *  Coverage:
  *    Case 1:  GROUP BY on a constant column with LIMIT offset counts groups
@@ -26,6 +27,10 @@
  *    Case 14: guard - an ascending ORDER BY covered by GROUP BY still moves the bound to groupby_num ()
  *    Case 15: guard - DISTINCT without orderby_num () still drops the whole ORDER BY
  *    Case 16: guard - a non-constant ORDER BY item after the constant one stays
+ *    Case 17: ORDERBY_NUM () bound after HAVING groupby_num () counts the groups that HAVING keeps
+ *    Case 18: ORDERBY_NUM () bound after HAVING groupby_num () BETWEEN counts the groups that HAVING keeps
+ *    Case 19: orderby_num () in the select list after HAVING groupby_num () numbers the kept groups from 1
+ *    Case 20: groupby_num () in the select list with HAVING groupby_num () and an ORDERBY_NUM () bound
  */
 drop table if exists t_grp;
 
@@ -110,4 +115,32 @@ evaluate 'Case 16: guard - a non-constant ORDER BY item after the constant one s
 --@queryplan
 select i, id, count(*) from t_grp where i = 30 group by i, id order by 1 desc, 2 desc limit 1;
 
+drop table if exists t_hav;
+
+create table t_hav (a int, b int);
+insert into t_hav values (1, 1), (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (2, 9);
+
+-- Cases 17 to 20 order only by the constant column a, so the groups tie in the inner ORDER BY; the derived table
+-- keeps the rewritten inner query, and the outer query fixes the order of the rows it prints
+evaluate 'Case 17: ORDERBY_NUM () bound after HAVING groupby_num () counts the groups that HAVING keeps; result = 3 rows';
+--@queryplan
+select * from (select a, b from t_hav where a = 1 group by a, b having groupby_num() > 2 order by a for orderby_num() <= 3) x order by b;
+select * from (select a, b from t_hav where a + 0 = 1 group by a, b having groupby_num() > 2 order by a for orderby_num() <= 3) x order by b;
+
+evaluate 'Case 18: ORDERBY_NUM () bound after HAVING groupby_num () BETWEEN counts the groups that HAVING keeps; result = 3 rows';
+--@queryplan
+select * from (select a, b from t_hav where a = 1 group by a, b having groupby_num() between 2 and 4 order by a for orderby_num() <= 3) x order by b;
+select * from (select a, b from t_hav where a + 0 = 1 group by a, b having groupby_num() between 2 and 4 order by a for orderby_num() <= 3) x order by b;
+
+evaluate 'Case 19: orderby_num () in the select list after HAVING groupby_num () numbers the kept groups from 1';
+--@queryplan
+select count(*), min(n), max(n), sum(n) from (select a, b, orderby_num() n from t_hav where a = 1 group by a, b having groupby_num() > 2 order by a) x;
+select count(*), min(n), max(n), sum(n) from (select a, b, orderby_num() n from t_hav where a + 0 = 1 group by a, b having groupby_num() > 2 order by a) x;
+
+evaluate 'Case 20: groupby_num () in the select list with HAVING groupby_num () and an ORDERBY_NUM () bound';
+--@queryplan
+select * from (select b, groupby_num() g from t_hav where a = 1 group by a, b having groupby_num() > 2 order by a for orderby_num() <= 3) x order by b;
+select * from (select b, groupby_num() g from t_hav where a + 0 = 1 group by a, b having groupby_num() > 2 order by a for orderby_num() <= 3) x order by b;
+
 drop table t_grp;
+drop table t_hav;
