@@ -12,7 +12,8 @@
  *  the main query reads it.
  *
  *  Each query is followed by its twin with NO_MERGE and NO_PUSH_PRED hints, which take neither path, after the
- *  serial is created again: the two must print the same rows and leave the serial at the same value.
+ *  serial is created again: the two must print the same rows and leave the serial at the same value. The
+ *  queries print values that do not depend on the order in which the rows meet NEXT_VALUE.
  *
  *  Coverage:
  *    Case 1:  a generated key put into two columns of a row keeps one value
@@ -21,14 +22,18 @@
  *    Case 4:  a term with NEXT_VALUE on an outer joined derived table is evaluated once per row
  *    Case 5:  a derived table on the preserved side of a LEFT JOIN gives one value per row of it
  *    Case 6:  a derived table with NEXT_VALUE in its WHERE clause is evaluated once per row of it
- *    Case 7:  a filter on a generated key keeps the value that the row returns, with an ORDER BY in the main query
+ *    Case 7:  a filter on a generated key of a derived table kept by NO_MERGE sees the value that the row returns
  *    Case 8:  a generated key put into a select list column and an expression keeps one value
  *    Case 9:  a term with NEXT_VALUE on a DISTINCT derived table is evaluated once per row of it
  *    Case 10: a view with NEXT_VALUE gives one value per row of it
+ *    Case 11: a filter on a generated key of a UNION ALL derived table sees the value that the row returns
+ *    Case 12: a CTE with NEXT_VALUE read twice in a row gives one value per row of it
+ *    Case 13: an UPDATE joined with a derived table puts one generated key into two columns of a row
+ *    Case 14: an aggregate over a derived table with NEXT_VALUE in a scalar subquery reads one value per row of it
  */
 
 drop view if exists v_gen;
-drop table if exists t_src, t_orders, t_keys, t_left, t_right, t_n1, t_n2, t_staging, t_dup;
+drop table if exists t_src, t_orders, t_keys, t_left, t_right, t_n1, t_n2, t_staging, t_dup, t_upd;
 drop serial if exists s_gen;
 
 create table t_src (c int);
@@ -37,17 +42,21 @@ create table t_orders (id int primary key, code varchar (20));
 create table t_keys (id int primary key);
 create table t_left (c1 int);
 insert into t_left values (1), (2), (3);
+-- the same c15 on every row, so that the result of Case 4 does not depend on the order in which the rows meet NEXT_VALUE
 create table t_right (c3 int, c15 int, c4 varchar (10));
-insert into t_right values (1, 1, 'x'), (2, 2, 'x'), (3, 3, 'x');
+insert into t_right values (1, 3, 'x'), (2, 3, 'x'), (3, 3, 'x');
 create table t_n1 (id int primary key, a int);
 insert into t_n1 values (1, 1), (2, 1), (3, 1);
 create table t_n2 (id int primary key, a int);
 insert into t_n2 values (1, 1);
 create table t_staging (name varchar (20));
 insert into t_staging values ('kim'), ('lee'), ('park');
--- two rows for each value of c, so that a DISTINCT derived table has fewer rows than its table
+-- two rows for each value of c, so that a DISTINCT derived table has fewer rows than its table, and no value of c
+-- below the number of its distinct values, so that the result of Case 9 does not depend on the order in which they meet NEXT_VALUE
 create table t_dup (c int);
-insert into t_dup values (1), (1), (2), (2), (3), (3);
+insert into t_dup values (4), (4), (5), (5), (3), (3);
+create table t_upd (id int primary key, v1 int, v2 int);
+insert into t_upd (id) values (1), (2), (3);
 
 evaluate 'Case 1: a generated key put into two columns of a row keeps one value; result = (1, ORD-1) (2, ORD-2) (3, ORD-3)';
 create serial s_gen start with 1 nocache;
@@ -120,28 +129,29 @@ select /*+ NO_PUSH_PRED */ count (*) from t_n1 left join (select /*+ NO_MERGE */
 select s_gen.current_value from db_root;
 drop serial s_gen;
 
-evaluate 'Case 7: a filter on a generated key keeps the value that the row returns, with an ORDER BY in the main query; result = (2, lee) (3, park)';
+-- the NO_MERGE hint keeps the derived table, so that the term on its generated key could be pushed into it
+evaluate 'Case 7: a filter on a generated key of a derived table kept by NO_MERGE sees the value that the row returns; result = 2, 3';
 create serial s_gen start with 1 nocache;
-select v.new_id, v.name from (select /*+ NO_MERGE */ s_gen.next_value new_id, name from t_staging) v where v.new_id > 1 order by v.name;
+select v.new_id from (select /*+ NO_MERGE */ s_gen.next_value new_id, name from t_staging) v where v.new_id > 1 order by 1;
 select s_gen.current_value from db_root;
 drop serial s_gen;
 create serial s_gen start with 1 nocache;
-select /*+ NO_PUSH_PRED */ v.new_id, v.name from (select /*+ NO_MERGE */ s_gen.next_value new_id, name from t_staging) v where v.new_id > 1 order by v.name;
+select /*+ NO_PUSH_PRED */ v.new_id from (select /*+ NO_MERGE */ s_gen.next_value new_id, name from t_staging) v where v.new_id > 1 order by 1;
 select s_gen.current_value from db_root;
 drop serial s_gen;
 
 evaluate 'Case 8: a generated key put into a select list column and an expression keeps one value; result = (1, C-1) (2, C-2) (3, C-3)';
 create serial s_gen start with 1 nocache;
-select v.new_id, 'C-' || v.new_id code, v.name from (select s_gen.next_value new_id, name from t_staging) v order by v.name;
+select v.new_id, 'C-' || v.new_id code from (select s_gen.next_value new_id, name from t_staging) v order by 1;
 select s_gen.current_value from db_root;
 drop serial s_gen;
 create serial s_gen start with 1 nocache;
-select /*+ NO_PUSH_PRED */ v.new_id, 'C-' || v.new_id code, v.name from (select /*+ NO_MERGE */ s_gen.next_value new_id, name from t_staging) v order by v.name;
+select /*+ NO_PUSH_PRED */ v.new_id, 'C-' || v.new_id code from (select /*+ NO_MERGE */ s_gen.next_value new_id, name from t_staging) v order by 1;
 select s_gen.current_value from db_root;
 drop serial s_gen;
 
 -- a term pushed into a DISTINCT derived table goes to its WHERE clause, which reads the six rows of t_dup, not the three distinct rows
-evaluate 'Case 9: a term with NEXT_VALUE on a DISTINCT derived table is evaluated once per row of it; result = 1, 2, 3 and serial 3';
+evaluate 'Case 9: a term with NEXT_VALUE on a DISTINCT derived table is evaluated once per row of it; result = 3, 4, 5 and serial 3';
 create serial s_gen start with 1 nocache;
 select x.c from (select /*+ NO_MERGE */ distinct c from t_dup) x where x.c >= s_gen.next_value order by 1;
 select s_gen.current_value from db_root;
@@ -165,4 +175,48 @@ select s_gen.current_value from db_root;
 drop view v_gen;
 drop serial s_gen;
 
-drop table t_src, t_orders, t_keys, t_left, t_right, t_n1, t_n2, t_staging, t_dup;
+evaluate 'Case 11: a filter on a generated key of a UNION ALL derived table sees the value that the row returns; result = (3, 3) (4, 4) (5, 5) (6, 6) and serial 6';
+create serial s_gen start with 1 nocache;
+select x.v, x.v + 0 v_again from (select s_gen.next_value v from t_src union all select s_gen.next_value v from t_src) x where x.v > 2 order by 1;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+select /*+ NO_PUSH_PRED */ x.v, x.v + 0 v_again from (select /*+ NO_MERGE */ s_gen.next_value v from t_src union all select /*+ NO_MERGE */ s_gen.next_value v from t_src) x where x.v > 2 order by 1;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+evaluate 'Case 12: a CTE with NEXT_VALUE read twice in a row gives one value per row of it; result = (1, 1) (2, 2) (3, 3)';
+create serial s_gen start with 1 nocache;
+with c as (select s_gen.next_value v, c from t_src) select v, v + 0 v_again from c order by 1;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+with c as (select /*+ NO_MERGE */ s_gen.next_value v, c from t_src) select /*+ NO_PUSH_PRED */ v, v + 0 v_again from c order by 1;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+-- the UPDATE has no term on the derived table alone to push, so its twin takes only the NO_MERGE hint
+evaluate 'Case 13: an UPDATE joined with a derived table puts one generated key into two columns of a row; result = 3 rows, sum (v1) = sum (v2) = 6';
+create serial s_gen start with 1 nocache;
+update t_upd, (select id, s_gen.next_value v from t_n1) x set t_upd.v1 = x.v, t_upd.v2 = x.v where t_upd.id = x.id;
+select count (*), sum (v1), sum (v2) from t_upd;
+select s_gen.current_value from db_root;
+update t_upd set v1 = null, v2 = null;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+update t_upd, (select /*+ NO_MERGE */ id, s_gen.next_value v from t_n1) x set t_upd.v1 = x.v, t_upd.v2 = x.v where t_upd.id = x.id;
+select count (*), sum (v1), sum (v2) from t_upd;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+evaluate 'Case 14: an aggregate over a derived table with NEXT_VALUE in a scalar subquery reads one value per row of it; result = 4 and serial 3';
+create serial s_gen start with 1 nocache;
+select (select max (v) + min (v) from (select s_gen.next_value v from t_src) x) max_plus_min from db_root;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+select (select /*+ NO_PUSH_PRED */ max (v) + min (v) from (select /*+ NO_MERGE */ s_gen.next_value v from t_src) x) max_plus_min from db_root;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+drop table t_src, t_orders, t_keys, t_left, t_right, t_n1, t_n2, t_staging, t_dup, t_upd;
