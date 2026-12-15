@@ -170,13 +170,17 @@ select k3, max(v), sum(n), count(v), min(id), upper(max(vci)), upper(min(vci)) f
 
 evaluate 'Case 10: GROUP BY over many groups';
 -- 300 groups fit the key cache of the batch GROUP BY, 600 groups do not and send rows to the row path of the hash table
-select count(*), sum(cnt), sum(mx), sum(mn), sum(cast(substr(mxv, 2) as int)), sum(cast(substr(mnv, 2) as int)), sum(cast(substr(mnc, 2) as int)) from
+select count(*), sum(cnt), sum(mx), sum(mn), sum(cast(substr(mxv, 2) as int)), sum(cast(substr(mnv, 2) as int)), sum(cast(substr(mnc, 2) as int)),
+    sum(k300 * mx), sum(k300 * mn), sum(cast(crc32(k300 || ':' || cnt || ':' || mxv || ':' || mnv || ':' || mnc) as bigint)) from
   (select k300, count(*) cnt, max(n) mx, min(nw) mn, max(v) mxv, min(v) mnv, min(c) mnc from t_grp group by k300) t;
-select count(*), sum(cnt), sum(mx), sum(mn), sum(cast(substr(mxv, 2) as int)), sum(cast(substr(mnv, 2) as int)), sum(cast(substr(mnc, 2) as int)) from
+select count(*), sum(cnt), sum(mx), sum(mn), sum(cast(substr(mxv, 2) as int)), sum(cast(substr(mnv, 2) as int)), sum(cast(substr(mnc, 2) as int)),
+    sum(k300 * mx), sum(k300 * mn), sum(cast(crc32(k300 || ':' || cnt || ':' || mxv || ':' || mnv || ':' || mnc) as bigint)) from
   (select k300, count(*) cnt, max(n) mx, min(nw) mn, max(v) mxv, min(v) mnv, min(c) mnc from t_grp force index (i_grp_id) where id > 0 group by k300) t;
-select count(*), sum(cnt), sum(mx), sum(mn), sum(cast(substr(mxv, 2) as int)), sum(cast(substr(mnv, 2) as int)), sum(cast(substr(mnc, 2) as int)) from
+select count(*), sum(cnt), sum(mx), sum(mn), sum(cast(substr(mxv, 2) as int)), sum(cast(substr(mnv, 2) as int)), sum(cast(substr(mnc, 2) as int)),
+    sum(k600 * mx), sum(k600 * mn), sum(cast(crc32(k600 || ':' || cnt || ':' || mxv || ':' || mnv || ':' || mnc) as bigint)) from
   (select k600, count(*) cnt, max(n) mx, min(nw) mn, max(v) mxv, min(v) mnv, min(c) mnc from t_grp group by k600) t;
-select count(*), sum(cnt), sum(mx), sum(mn), sum(cast(substr(mxv, 2) as int)), sum(cast(substr(mnv, 2) as int)), sum(cast(substr(mnc, 2) as int)) from
+select count(*), sum(cnt), sum(mx), sum(mn), sum(cast(substr(mxv, 2) as int)), sum(cast(substr(mnv, 2) as int)), sum(cast(substr(mnc, 2) as int)),
+    sum(k600 * mx), sum(k600 * mn), sum(cast(crc32(k600 || ':' || cnt || ':' || mxv || ':' || mnv || ':' || mnc) as bigint)) from
   (select k600, count(*) cnt, max(n) mx, min(nw) mn, max(v) mxv, min(v) mnv, min(c) mnc from t_grp force index (i_grp_id) where id > 0 group by k600) t;
 select k300, max(n), min(nw), max(v), min(c), count(*) from t_grp group by k300 having k300 < 10 order by k300;
 select k300, max(n), min(nw), max(v), min(c), count(*) from t_grp force index (i_grp_id) where id > 0 group by k300 having k300 < 10 order by k300;
@@ -190,9 +194,11 @@ evaluate 'Case 11: GROUP BY whose longer MAX strings push the hash table over it
 create table t_evict (id int, k int, s varchar(250) collate utf8_bin, n numeric(12,2));
 insert into t_evict select n, floor(n / 3), 'a' || n, n * 0.01 from (select level as n from db_root connect by level <= 53999) x;
 insert into t_evict select 100000 + n, mod(n, 400), repeat('b', 8 * floor(n / 400)) || mod(n, 400), -n * 0.01 from (select level as n from db_root connect by level <= 12000) x;
-select count(*), sum(cast(len as bigint)), sum(mn), sum(cast(ascii(substr(mx, length(mx))) as bigint)) from
+select count(*), sum(cast(len as bigint)), sum(mn), sum(cast(ascii(substr(mx, length(mx))) as bigint)),
+    sum(cast(k as bigint) * len), sum(k * mn), sum(cast(crc32(k || ':' || mx) as bigint)) from
   (select /*+ no_parallel_scan */ k, length(max(s)) len, min(n) mn, max(s) mx from t_evict group by k) t;
-select count(*), sum(cast(len as bigint)), sum(mn), sum(cast(ascii(substr(mx, length(mx))) as bigint)) from
+select count(*), sum(cast(len as bigint)), sum(mn), sum(cast(ascii(substr(mx, length(mx))) as bigint)),
+    sum(cast(k as bigint) * len), sum(k * mn), sum(cast(crc32(k || ':' || mx) as bigint)) from
   (select /*+ no_parallel_scan */ k, length(max(s || '')) len, min(n) mn, max(s || '') mx from t_evict group by k) t;
 select /*+ no_parallel_scan */ k, length(max(s)), max(s), min(n), count(*) from t_evict group by k having k < 5 order by k;
 select /*+ no_parallel_scan */ k, length(max(s || '')), max(s || ''), min(n), count(*) from t_evict group by k having k < 5 order by k;

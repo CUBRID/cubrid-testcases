@@ -319,20 +319,20 @@ k3    max(v)    sum(n)    count(v)    min(id)    upper(max(vci))    upper(min(vc
 Case 10: GROUP BY over many groups     
 
 ===================================================
-count(*)    sum(cnt)    sum(mx)    sum(mn)    sum( cast( substr(mxv, 2) as integer))    sum( cast( substr(mnv, 2) as integer))    sum( cast( substr(mnc, 2) as integer))    
-300     3000     33262.50     167671.7655     23592212     4711657     3513     
+count(*)    sum(cnt)    sum(mx)    sum(mn)    sum( cast( substr(mxv, 2) as integer))    sum( cast( substr(mnv, 2) as integer))    sum( cast( substr(mnc, 2) as integer))    sum(k300*mx)    sum(k300*mn)    sum( cast( crc32(k300||':'||cnt||':'||mxv||':'||mnv||':'||mnc) as bigint))    
+300     3000     33262.50     167671.7655     23592212     4711657     3513     4991337.50     24264356.1930     -20408654457     
 
 ===================================================
-count(*)    sum(cnt)    sum(mx)    sum(mn)    sum( cast( substr(mxv, 2) as integer))    sum( cast( substr(mnv, 2) as integer))    sum( cast( substr(mnc, 2) as integer))    
-300     3000     33262.50     167671.7655     23592212     4711657     3513     
+count(*)    sum(cnt)    sum(mx)    sum(mn)    sum( cast( substr(mxv, 2) as integer))    sum( cast( substr(mnv, 2) as integer))    sum( cast( substr(mnc, 2) as integer))    sum(k300*mx)    sum(k300*mn)    sum( cast( crc32(k300||':'||cnt||':'||mxv||':'||mnv||':'||mnc) as bigint))    
+300     3000     33262.50     167671.7655     23592212     4711657     3513     4991337.50     24264356.1930     -20408654457     
 
 ===================================================
-count(*)    sum(cnt)    sum(mx)    sum(mn)    sum( cast( substr(mxv, 2) as integer))    sum( cast( substr(mnv, 2) as integer))    sum( cast( substr(mnc, 2) as integer))    
-600     3000     58125.00     953705.3610     42037680     14382627     9843     
+count(*)    sum(cnt)    sum(mx)    sum(mn)    sum( cast( substr(mxv, 2) as integer))    sum( cast( substr(mnv, 2) as integer))    sum( cast( substr(mnc, 2) as integer))    sum(k600*mx)    sum(k600*mn)    sum( cast( crc32(k600||':'||cnt||':'||mxv||':'||mnv||':'||mnc) as bigint))    
+600     3000     58125.00     953705.3610     42037680     14382627     9843     17446475.00     300773394.3320     13436263143     
 
 ===================================================
-count(*)    sum(cnt)    sum(mx)    sum(mn)    sum( cast( substr(mxv, 2) as integer))    sum( cast( substr(mnv, 2) as integer))    sum( cast( substr(mnc, 2) as integer))    
-600     3000     58125.00     953705.3610     42037680     14382627     9843     
+count(*)    sum(cnt)    sum(mx)    sum(mn)    sum( cast( substr(mxv, 2) as integer))    sum( cast( substr(mnv, 2) as integer))    sum( cast( substr(mnc, 2) as integer))    sum(k600*mx)    sum(k600*mn)    sum( cast( crc32(k600||':'||cnt||':'||mxv||':'||mnv||':'||mnc) as bigint))    
+600     3000     58125.00     953705.3610     42037680     14382627     9843     17446475.00     300773394.3320     13436263143     
 
 ===================================================
 k300    max(n)    min(nw)    max(v)    min(c)    count(*)    
@@ -371,12 +371,12 @@ Case 11: GROUP BY whose longer MAX strings push the hash table over its memory b
 ===================================================
 12000
 ===================================================
-count(*)    sum( cast(len as bigint))    sum(mn)    sum( cast( ascii( substr(mx,  char_length(mx))) as bigint))    
-18000     196564     4810134.00     945008     
+count(*)    sum( cast(len as bigint))    sum(mn)    sum( cast( ascii( substr(mx,  char_length(mx))) as bigint))    sum( cast(k as bigint)*len)    sum(k*mn)    sum( cast( crc32(k||':'||mx) as bigint))    
+18000     196564     4810134.00     945008     984738894     58305033154.00     -85298835341     
 
 ===================================================
-count(*)    sum( cast(len as bigint))    sum(mn)    sum( cast( ascii( substr(mx,  char_length(mx))) as bigint))    
-18000     196564     4810134.00     945008     
+count(*)    sum( cast(len as bigint))    sum(mn)    sum( cast( ascii( substr(mx,  char_length(mx))) as bigint))    sum( cast(k as bigint)*len)    sum(k*mn)    sum( cast( crc32(k||':'||mx) as bigint))    
+18000     196564     4810134.00     945008     984738894     58305033154.00     -85298835341     
 
 ===================================================
 k    char_length(max(s))    max(s)    min(n)    count(*)    
