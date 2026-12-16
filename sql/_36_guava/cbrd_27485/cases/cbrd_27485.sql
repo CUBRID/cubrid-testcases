@@ -16,10 +16,12 @@
  *  the inner, so every outer row satisfies EXISTS and none satisfies NOT EXISTS.
  *  Cases 7 to 12 add two outer rows with a NULL k and use inners that hold only some of the
  *  keys, so outer rows also find no match in any partition and the rows per k show
- *  which partitions were probed. Each query of Cases 1 to 4 and 7 to 10, and the last query of
+ *  which partitions were probed. Each untraced query of Cases 1 to 4 and 7 to 10, and the last query of
  *  Case 11, is followed by the same query with parallel(0), and the two result blocks must match.
+ *  The traced queries at the end of Cases 9 and 10 show the join plan and the partitions read,
+ *  and their count is the sum of the rows per k above them.
  *  Case 9 runs an IN subquery, which is unnested into the same semi join. The issue saw no wrong
- *  result for IN, so Case 9 checks that this shape keeps its result.
+ *  result for IN, so Case 9 checks that this shape keeps its result and its semi join.
  *  CTP masks the digits of a trace, so the traces are checked by their lines only. The range
  *  and list partitions are named in letters, the hash partitions keep their names p0 to p3.
  *
@@ -33,8 +35,9 @@
  *    Case 7:  range inner whose first partition is empty and whose keys match only
  *             some outer rows, EXISTS and NOT EXISTS, rows per k
  *    Case 8:  list partitioned inner with matches in its first and last partitions only
- *    Case 9:  IN subquery over the inner of Case 7, rows per k
- *    Case 10: inner with a constant condition on its partition key, rows per k
+ *    Case 9:  IN subquery over the inner of Case 7, rows per k, trace with the semi join
+ *    Case 10: inner with a constant condition on its partition key, rows per k, trace with
+ *             the partitions pm and ph only
  *    Case 11: Cases 3 and 4 with trace on, on the plans cached without trace, and an anti
  *             join whose outer rows find no match in any partition, with trace on
  *    Case 12: the parallel(0) and NO_UNNEST forms take effect
@@ -127,16 +130,26 @@ select /*+ USE_NL */ o.k, count(*) from outer_big o where not exists (select 1 f
 select /*+ USE_NL parallel(0) */ o.k, count(*) from outer_big o where not exists (select 1 from part_list s where s.k = o.k) group by o.k order by o.k;
 
 
-evaluate 'Case 9: IN subquery over the inner of Case 7, rows per k; result = parallel(0)';
+evaluate 'Case 9: IN subquery over the inner of Case 7, rows per k; result = parallel(0), trace = semi join';
 select /*+ USE_NL */ o.k, count(*) from outer_big o where o.k in (select s.k from part_gap s) group by o.k order by o.k;
 select /*+ USE_NL parallel(0) */ o.k, count(*) from outer_big o where o.k in (select s.k from part_gap s) group by o.k order by o.k;
+-- recompile puts the Query Plan text with the semi join into the trace
+set trace on;
+select /*+ recompile USE_NL */ count(*) from outer_big o where o.k in (select s.k from part_gap s);
+show trace;
+set trace off;
 
 
-evaluate 'Case 10: inner with a constant condition on its partition key, rows per k; result = parallel(0)';
+evaluate 'Case 10: inner with a constant condition on its partition key, rows per k; result = parallel(0), trace = partitions pm and ph only';
 select /*+ USE_NL */ o.k, count(*) from outer_big o where exists (select 1 from part_inner_r s where s.k = o.k and s.k >= 2) group by o.k order by o.k;
 select /*+ USE_NL parallel(0) */ o.k, count(*) from outer_big o where exists (select 1 from part_inner_r s where s.k = o.k and s.k >= 2) group by o.k order by o.k;
 select /*+ USE_NL */ o.k, count(*) from outer_big o where not exists (select 1 from part_inner_r s where s.k = o.k and s.k >= 2) group by o.k order by o.k;
 select /*+ USE_NL parallel(0) */ o.k, count(*) from outer_big o where not exists (select 1 from part_inner_r s where s.k = o.k and s.k >= 2) group by o.k order by o.k;
+-- s.k >= 2 prunes the partition pl, which the same join without the condition reads in Case 6
+set trace on;
+select /*+ recompile USE_NL */ count(*) from outer_big o where not exists (select 1 from part_inner_r s where s.k = o.k and s.k >= 2);
+show trace;
+set trace off;
 
 
 evaluate 'Case 11: Cases 3 and 4 with trace on after the runs without trace, and an anti join with unmatched rows with trace on';
