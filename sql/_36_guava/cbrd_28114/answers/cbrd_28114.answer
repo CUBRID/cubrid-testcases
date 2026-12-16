@@ -40,10 +40,10 @@ Query stmt:
 Query plan:
 sscan
     class: v node[?]
-    sargs: term[?]
+    sargs: term[?] AND term[?]
     cost:  ? card ?
 Query stmt:
-select max(v.x) from (select v.x from t_ord v order by ? for orderby_num()<= ?:? ) v (x) where (rownum= ?:? )
+select max(v.x) from (select v.x from t_ord v order by ? for orderby_num()<= ?:? ) v (x) where v.x is not null  and (rownum= ?:? )
 ===================================================
 max(v.x)    
 1     
@@ -60,10 +60,10 @@ Query stmt:
 Query plan:
 sscan
     class: v node[?]
-    sargs: term[?]
+    sargs: term[?] AND term[?]
     cost:  ? card ?
 Query stmt:
-select /*+ NO_PUSH_PRED */ max(v.x) from (select v.x from t_ord v order by ?) v (x) where (rownum= ?:? )
+select /*+ NO_PUSH_PRED */ max(v.x) from (select v.x from t_ord v order by ?) v (x) where v.x is not null  and (rownum= ?:? )
 ===================================================
     
 Case 2: an inline derived table with ROWNUM less or equal gets the bound     
