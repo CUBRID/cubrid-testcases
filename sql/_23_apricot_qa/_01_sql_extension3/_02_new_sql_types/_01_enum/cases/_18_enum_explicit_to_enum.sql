@@ -23,8 +23,8 @@ create table conv(
         col19 multiset,
         col20 list,
         col21 sequence,
-        col22 blob,
-        col23 clob
+        col22 bfile,
+        col23 cfile
 );
 
 
@@ -50,8 +50,8 @@ insert into conv values (
         {1,2,3,4,5},
         {1,2,3,4,5},
         {1,2,3,4,5},
-        bit_to_blob(X'aabbc'),
-        char_to_clob('aabbcc')
+        bit_to_bfile(X'aabbc'),
+        char_to_cfile('aabbcc')
 
 );
 
