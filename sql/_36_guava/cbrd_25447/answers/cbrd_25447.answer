@@ -367,11 +367,11 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.tbl)
 
-  rewritten query: (select /*+ NO_MERGE */ [dba.tbl].cola, [dba.tbl].colb from [dba.tbl] [dba.tbl] order by ?)
+  rewritten query: (select /*+ NO_MERGE */ [dba.tbl].cola, [dba.tbl].colb from [dba.tbl] [dba.tbl] order by ? for orderby_num()<= ?:? )
 
   TABLE SCAN (__t?)
 
-  rewritten query: select [__t?].cola, [__t?].colb from (select /*+ NO_MERGE */ [dba.tbl].cola, [dba.tbl].colb from [dba.tbl] [dba.tbl] order by ?) [__t?] (cola, colb) where (inst_num()<= ?:? )
+  rewritten query: select [__t?].cola, [__t?].colb from (select /*+ NO_MERGE */ [dba.tbl].cola, [dba.tbl].colb from [dba.tbl] [dba.tbl] order by ? for orderby_num()<= ?:? ) [__t?] (cola, colb) where (inst_num()<= ?:? )
 
 
 Trace Statistics:
@@ -380,9 +380,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tbl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, topnsort: true, gather: mergeable list)
         ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
-                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
 
 ===================================================
