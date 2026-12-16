@@ -18,6 +18,7 @@
  *    Case 6:  mantissa integer part past the int range - a format mismatch error
  *    Case 7:  no digit, a second fraction symbol, or no exponent digit - a format mismatch error as in the cast
  *    Case 8:  the same inputs from a column and through a prepared statement - the same results as constants
+ *             an overflow and a format mismatch read from a column keep their own error codes, which a constant does not show
  */
 
 evaluate 'Case 1: integer-only format of 41 digits and more - the value of the input';
@@ -87,5 +88,14 @@ evaluate 'Case 8: an input with no digit fails from a column and through a prepa
 insert into t_num_src values (6, '.', '9.9');
 select id, to_number(s, f) from t_num_src where id = 6;
 execute q_num using '1.5e+', '9.9eeee';
+evaluate 'Case 8: from a column, an overflow error and a format mismatch error have different codes';
+insert into t_num_src values (7, '6.7e+254', '9.9eeee');
+insert into t_num_src values (8, '1.5e+4294967297', '9.9eeee');
+insert into t_num_src values (9, '4294967297.5e+0', '9999999999.9eeee');
+insert into t_num_src values (10, '1.2.', '9.9,');
+select id, to_number(s, f) from t_num_src where id = 7;
+select id, to_number(s, f) from t_num_src where id = 8;
+select id, to_number(s, f) from t_num_src where id = 9;
+select id, to_number(s, f) from t_num_src where id = 10;
 deallocate prepare q_num;
 drop table t_num_src;
