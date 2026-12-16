@@ -12,7 +12,7 @@
  *    Case 1:  CAST of valid strings to Float NUMERIC - blanks, sign, zero padding, leading or trailing point
  *    Case 2:  CAST of strings without a digit - error, the empty and blank-only strings convert to 0
  *    Case 3:  CAST of strings with two or more decimal points - error
- *    Case 4:  CAST of strings with blanks after the sign or a digit after trailing blanks - error
+ *    Case 4:  CAST of strings with blanks after the sign, a digit after trailing blanks, or two signs - error
  *    Case 5:  CAST of strings in exponent form - error
  *    Case 6:  CAST of valid and invalid strings to Fixed NUMERIC(5,2) - valid ones round to scale 2
  *    Case 7:  INSERT of strings into Float and Fixed NUMERIC columns - invalid ones fail, no row is stored
@@ -43,7 +43,7 @@ SELECT CAST('1.2.3' AS NUMERIC);
 SELECT CAST('1....' AS NUMERIC);
 SELECT CAST('..1' AS NUMERIC);
 
-evaluate 'Case 4: CAST of strings with blanks after the sign or a digit after trailing blanks - error';
+evaluate 'Case 4: CAST of strings with blanks after the sign, a digit after trailing blanks, or two signs - error';
 SELECT CAST('+     1' AS NUMERIC);
 SELECT CAST('-     1' AS NUMERIC);
 SELECT CAST('1  2' AS NUMERIC);

@@ -6,7 +6,8 @@
  *  digits of a DOUBLE, and a JSON number read back as NUMERIC has the digits of that DOUBLE. A Float
  *  NUMERIC of 20 or 40 digits therefore loses digits in JSON. A NUMERIC that is put in as a string keeps
  *  every digit.
- *  Related issue: CBRD-28916 (a NUMERIC put into JSON loses the digits past 17, Case 1, Case 2, Case 3 and Case 5)
+ *  Related issue: CBRD-28916 (a JSON number is a DOUBLE, so a NUMERIC put into JSON and a long number read
+ *  from JSON keep only the digits of a DOUBLE, Case 1, Case 2, Case 3 and Case 5)
  *
  *  Coverage:
  *    Case 1:  JSON_OBJECT and JSON_ARRAY of NUMERIC values of 2, 20 and 40 digits
@@ -41,4 +42,4 @@ INSERT INTO t_json (id, v) VALUES (1, 2.5), (2, 12345678901234567890), (3, 12345
 UPDATE t_json SET j = JSON_OBJECT('id', id, 'v', v);
 SELECT id, v, j FROM t_json ORDER BY id;
 
-DROP TABLE t_json;
+DROP TABLE IF EXISTS t_json;

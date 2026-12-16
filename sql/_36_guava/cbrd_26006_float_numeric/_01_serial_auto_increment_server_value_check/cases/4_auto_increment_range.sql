@@ -7,8 +7,8 @@
  *  of p digits. The cases of 2_auto_increment check the column type and serial resets with small values.
  *
  *  Coverage:
- *    Case 1:  NUMERIC AUTO_INCREMENT seeded 3 below the 38-digit maximum - three values, then an error
- *    Case 2:  a 37-digit increment - each value adds 37 digits, the third reaches 38 digits
+ *    Case 1:  NUMERIC AUTO_INCREMENT seeded 2 below the 38-digit maximum - three values, then an error
+ *    Case 2:  a 37-digit increment - each value adds 37 digits, the second and the third are 38 digits
  *    Case 3:  a 20-digit seed and increment on NUMERIC(38,0) - values past the BIGINT range
  *    Case 4:  NUMERIC(5,0) AUTO_INCREMENT stops after 99999, the largest value of 5 digits
  *    Case 5:  a failed INSERT past the maximum stores no row, an explicit 38-digit value fits, a 39-digit one is an error
@@ -19,13 +19,13 @@ DROP TABLE IF EXISTS t_ai_step;
 DROP TABLE IF EXISTS t_ai_big;
 DROP TABLE IF EXISTS t_ai_p5;
 
-evaluate 'Case 1: NUMERIC AUTO_INCREMENT seeded 3 below the 38-digit maximum - three values, then an error';
+evaluate 'Case 1: NUMERIC AUTO_INCREMENT seeded 2 below the 38-digit maximum - three values, then an error';
 CREATE TABLE t_ai_max (id NUMERIC AUTO_INCREMENT(99999999999999999999999999999999999997, 1), v INT);
 INSERT INTO t_ai_max (v) VALUES (1), (2), (3);
 INSERT INTO t_ai_max (v) VALUES (4);
 SELECT id, TYPEOF(id) AS t, v FROM t_ai_max ORDER BY v;
 
-evaluate 'Case 2: a 37-digit increment - each value adds 37 digits, the third reaches 38 digits';
+evaluate 'Case 2: a 37-digit increment - each value adds 37 digits, the second and the third are 38 digits';
 CREATE TABLE t_ai_step (id NUMERIC AUTO_INCREMENT(1, 9999999999999999999999999999999999999), v INT);
 INSERT INTO t_ai_step (v) VALUES (1), (2), (3);
 SELECT id, v FROM t_ai_step ORDER BY v;

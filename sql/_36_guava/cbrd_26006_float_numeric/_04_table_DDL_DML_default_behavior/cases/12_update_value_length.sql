@@ -3,8 +3,9 @@
  *
  *  Values of every length stored in and updated across Float and Fixed NUMERIC columns
  *  A Float and a Fixed NUMERIC value are both stored with a 3-byte header and as many bytes as the digits
- *  of the value need, so the stored length of a row changes when an UPDATE writes a longer or a shorter value. The cases store the extreme values of each type in
- *  columns, grow and shrink them with UPDATE, and read them back through the heap and through an index.
+ *  of the value need, so the stored length of a row changes when an UPDATE writes a longer or a shorter value.
+ *  The cases store the extreme values of each type in columns, grow and shrink them with UPDATE, and read them
+ *  back through the heap and through an index.
  *
  *  Coverage:
  *    Case 1:  INSERT of short values, then UPDATE to the extreme Float values - each value reads back whole

@@ -13,7 +13,7 @@
  *    Case 2:  MEDIAN and PERCENTILE_CONT return DOUBLE, so the median of scale 49 prints as a DOUBLE
  *    Case 3:  PERCENTILE_DISC returns a stored NUMERIC value, picked among distinct values
  *    Case 4:  STDDEV and VARIANCE return DOUBLE
- *    Case 5:  SUM and COUNT OVER a running window keep the scale of the running sum; AVG OVER returns DOUBLE
+ *    Case 5:  SUM OVER a running window keeps the scale of the running sum, beside COUNT OVER; AVG OVER returns DOUBLE
  *    Case 6:  LAG, LEAD, FIRST_VALUE and MAX OVER return each row value in its stored form
  *    Case 7:  GROUP_CONCAT prints each stored form of the values, trailing zeros included
  */
@@ -58,7 +58,7 @@ SELECT STDDEV(v) AS sd, VARIANCE(v) AS var, TYPEOF(STDDEV(v)) AS sd_t, TYPEOF(VA
   FROM t_agg
  WHERE g = 1;
 
-evaluate 'Case 5: SUM and COUNT OVER a running window keep the scale of the running sum; AVG OVER returns DOUBLE';
+evaluate 'Case 5: SUM OVER a running window keeps the scale of the running sum, beside COUNT OVER; AVG OVER returns DOUBLE';
 SELECT id, g, v,
        SUM(v) OVER (PARTITION BY g ORDER BY id) AS run_sum,
        COUNT(v) OVER (PARTITION BY g ORDER BY id) AS run_cnt,
