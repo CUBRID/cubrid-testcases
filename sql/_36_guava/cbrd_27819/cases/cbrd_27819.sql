@@ -4,9 +4,9 @@
  *  TRUNC, FLOOR, CEIL, hashing and reading) and the faster DOUBLE and FLOAT to string
  *  conversion return the values they returned before (Cases 1-5 and 13, correctness
  *  cases that every build passes), but for the one specification change: ROUND and TRUNC
- *  of a NUMERIC to a place far below the BIGINT range return 0 (c4j to c4l), where a
- *  build without the change returned the value unchanged for a place below about -1e14,
- *  and a BIGINT, INTEGER or NUMERIC key compared with a
+ *  of a NUMERIC to a place below about -1e14, also a DOUBLE place past the BIGINT range,
+ *  return 0 (c4j to c4l and c4n), where a build without the change returned the value
+ *  unchanged; and a BIGINT, INTEGER or NUMERIC key compared with a
  *  DOUBLE or FLOAT value the key type cannot hold exactly (beyond 2^53, 2^24, or 17 and
  *  more digits) runs on every access path without an error (Cases 6-12). That comparison
  *  is done in DOUBLE (FLOAT against a FLOAT), so an index scan, pruning, a join method or
@@ -20,7 +20,7 @@
  *    Case 1:  DOUBLE and FLOAT to NUMERIC by CAST and by assignment
  *    Case 2:  SMALLINT, INTEGER, BIGINT and NUMERIC of another scale compared with NUMERIC
  *    Case 3:  NUMERIC add, subtract and multiply
- *    Case 4:  ROUND, TRUNC, FLOOR and CEIL of NUMERIC, and places far below the BIGINT range
+ *    Case 4:  ROUND, TRUNC, FLOOR and CEIL of NUMERIC, and large negative places (below about -1e14)
  *    Case 5:  NUMERIC of every stored size, hash GROUP BY and query cache with NUMERIC binds
  *    Case 6:  BIGINT index, equality and ranges near 2^53 and 2^57, binds
  *    Case 7:  BIGINT index, non-integer and out-of-range DOUBLE bounds
@@ -126,7 +126,7 @@ select 'c4g' q, id, round(n, 2), round(n, -3), trunc(n, 1), trunc(n, -1), floor(
 -- a DOUBLE place past the BIGINT range keeps every digit
 select 'c4h' q, round(cast(1.5 as numeric(2,1)), 1e19), round(cast(-123.45 as numeric(5,2)), 1e300), round(cast(1.5 as numeric(2,1)), 9.3e18);
 select 'c4i' q, id, round(n, 1e19 + id) from t_rd order by id;
--- places far below the BIGINT range, as DOUBLE and BIGINT constants and as a BIGINT column
+-- large negative places: DOUBLE constants, two of them past the BIGINT range, BIGINT constants, and a BIGINT column
 select 'c4j' q, round(cast(1.5 as numeric(2,1)), -1e19), round(cast(-0.5 as numeric(2,1)), -1.5e300), round(cast(123.45 as numeric(5,2)), -1e15), round(cast(123.45 as numeric(5,2)), -200000000000000), round(cast(99999999999999999999999999999999999999 as numeric(38)), cast(-9223372036854775808 as bigint));
 -- TRUNC fails on a DOUBLE place past the BIGINT range on every build, so its places here are BIGINT
 select 'c4k' q, trunc(cast(-123.45 as numeric(5,2)), -1000000000000000), trunc(cast(99999999999999999999999999999999999999 as numeric(38)), -200000000000000), trunc(cast(123.45 as numeric(5,2)), cast(-9223372036854775808 as bigint));
@@ -135,6 +135,8 @@ insert into t_rp values (1, -39), (2, -2147483648), (3, -1000000000000000), (4, 
 select 'c4l' q, r.id, p.id, round(r.n, p.p), trunc(r.n, p.p) from t_rd r, t_rp p where r.id in (1, 2, 6) order by r.id, p.id;
 -- places 37, 38 and 39 digits below the scale, next to the place from which every digit is cleared
 select 'c4m' q, trunc(cast(99999999999999999999999999999999999999 as numeric(38)), -37), trunc(cast(99999999999999999999999999999999999999 as numeric(38)), -38), trunc(cast(99999999999999999999999999999999999999 as numeric(38)), -39), round(cast(49999999999999999999999999999999999999 as numeric(38)), -38), round(cast(49999999999999999999999999999999999999 as numeric(38)), -39);
+-- large negative DOUBLE places computed for each row, past the BIGINT range and within it, the counterpart of c4i
+select 'c4n' q, id, round(n, -1e19 - id), round(n, -2e14 - id) from t_rd order by id;
 
 
 evaluate 'Case 5: NUMERIC of every stored size, hash GROUP BY and query cache with NUMERIC binds';
