@@ -21,11 +21,10 @@
  *  registration, so a NEXTVAL there runs the subqueries serially, and so does a
  *  session variable there, as it does anywhere else in the statement.
  *
- *  The abort needs the two serials on different heap pages and two threads inside
- *  serial updates at the same moment, which a test case cannot arrange. The cases
- *  therefore assert the plan. CTP runs with test_mode=yes, which masks volatile trace
- *  values to '?', and the traces show whether the SUBQUERY or HASHJOIN line carries
- *  parallel workers. Every result is a count that does not depend on the serial values.
+ *  The cases check the plan. CTP runs with test_mode=yes, which masks the digits of a
+ *  trace, and the traces show whether the SUBQUERY line, or the lines under SCAN
+ *  (hash_probe), carry parallel workers. Every result is a count that does not depend on
+ *  the serial values.
  *
  *  Coverage:
  *    Case 1:  PARALLEL_ENABLE function over NEXTVAL in both UNION ALL branches,
@@ -52,7 +51,7 @@
 -- paths they were written for
 set system parameters 'hash_join_runtime_filter=no';
 
-drop table if exists t_u, t_h1, t_h2;
+drop table if exists t_u, t_ha, t_hb;
 drop serial if exists s_a;
 drop serial if exists s_b;
 
@@ -60,11 +59,13 @@ drop serial if exists s_b;
 create table t_u (a int);
 insert into t_u select rownum from db_class c1, db_class c2, db_class c3 limit 10000;
 
--- hash join inputs of 100000 rows each, so the build input spans many pages, only ids 99001 to 100000 match
-create table t_h1 (id int, v int);
-insert into t_h1 select rownum, mod (rownum, 100) from db_class a, db_class b, db_class c, db_class d limit 100000;
-create table t_h2 (id int, v int);
-insert into t_h2 select rownum + 99000, mod (rownum, 100) from db_class a, db_class b, db_class c, db_class d limit 100000;
+-- hash join inputs of 100000 rows on 221 pages each, of which only ids 99001 to 100000 match. CTP runs with
+-- test_mode=yes, which lowers parallel_hash_join_page_threshold to 0 pages, and the build input is larger than the
+-- max_hash_list_scan_size of 256k that Cases 5 and 6 set, so that the join can spill.
+create table t_ha (id int, v int);
+insert into t_ha select rownum, mod (rownum, 100) from db_class a, db_class b, db_class c, db_class d limit 100000;
+create table t_hb (id int, v int);
+insert into t_hb select rownum + 99000, mod (rownum, 100) from db_class a, db_class b, db_class c, db_class d limit 100000;
 
 create or replace function f_pe (x int) return int parallel_enable as
 begin
@@ -79,7 +80,7 @@ end;
 create serial s_a;
 create serial s_b;
 
-update statistics on t_u, t_h1, t_h2 with fullscan;
+update statistics on t_u, t_ha, t_hb with fullscan;
 
 set trace on;
 
@@ -104,19 +105,19 @@ select /*+ recompile */ count(*), count(distinct x) from (select f_pe (a) as x f
 show trace;
 
 
--- a small hash list budget makes the hash join split its input and join the parts in parallel
+-- a small hash list budget makes the hash join spill, so that its probe and its spilled parts can run in parallel
 set system parameters 'max_hash_list_scan_size=256k';
 
 
 evaluate 'Case 5: NEXTVAL in a PARALLEL_ENABLE function argument of a hash join predicate; no parallel workers';
-select /*+ recompile use_hash no_parallel_scan no_parallel_subquery */ count(*) from t_h1 a, t_h2 b where a.id = b.id and a.v + b.v + 0 * f_pe (s_a.nextval) >= 0;
+select /*+ recompile use_hash no_parallel_scan no_parallel_subquery */ count(*) from t_ha a, t_hb b where a.id = b.id and a.v + b.v + 0 * f_pe (s_a.nextval) >= 0;
 show trace;
 
 
 evaluate 'Case 6: hash join predicate with the function over a column, or with NEXTVAL outside the function; parallel workers';
-select /*+ recompile use_hash no_parallel_scan no_parallel_subquery */ count(*) from t_h1 a, t_h2 b where a.id = b.id and a.v + b.v + 0 * f_pe (a.v) >= 0;
+select /*+ recompile use_hash no_parallel_scan no_parallel_subquery */ count(*) from t_ha a, t_hb b where a.id = b.id and a.v + b.v + 0 * f_pe (a.v) >= 0;
 show trace;
-select /*+ recompile use_hash no_parallel_scan no_parallel_subquery */ count(*) from t_h1 a, t_h2 b where a.id = b.id and a.v + b.v + 0 * f_pe (a.v) + 0 * s_a.nextval >= 0;
+select /*+ recompile use_hash no_parallel_scan no_parallel_subquery */ count(*) from t_ha a, t_hb b where a.id = b.id and a.v + b.v + 0 * f_pe (a.v) + 0 * s_a.nextval >= 0;
 show trace;
 
 
@@ -141,7 +142,7 @@ drop function f_pe;
 drop function f_npe;
 drop serial s_a;
 drop serial s_b;
-drop table t_u, t_h1, t_h2;
+drop table t_u, t_ha, t_hb;
 
 -- restore default so it does not leak into later cases
 set system parameters 'hash_join_runtime_filter=default';
