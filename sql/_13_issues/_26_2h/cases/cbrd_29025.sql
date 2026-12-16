@@ -4,15 +4,17 @@
  *
  *  The INSERT clause needs a class to insert into, and such a view is read as a derived table, which has none. The
  *  statement is still refused (merged, it would read and update the rows outside the LIMIT or the range), but now
- *  with "Vclass ... is not updatable". Each case prints the rows of the base table after the statement.
+ *  with "Vclass ... is not updatable" (-494). The answer compares the error code, not the message text; each case
+ *  prints the rows of the base table after the statement, which show that the refused statement changed nothing.
  *
  *  Coverage:
- *    Case 1:  MERGE with UPDATE and INSERT clauses into a LIMIT view is refused with a message
- *    Case 2:  MERGE with an INSERT clause only into a LIMIT view is refused with a message
- *    Case 3:  MERGE with UPDATE and INSERT clauses into an ORDERBY_NUM () range view is refused with a message
+ *    Case 1:  MERGE with UPDATE and INSERT clauses into a LIMIT view is refused with -494
+ *    Case 2:  MERGE with an INSERT clause only into a LIMIT view is refused with -494
+ *    Case 3:  MERGE with UPDATE and INSERT clauses into an ORDERBY_NUM () range view is refused with -494
  *    Case 4:  MERGE with UPDATE ... DELETE WHERE and INSERT clauses into an ORDERBY_NUM () range view is refused
+ *             with -494
  *    Case 5:  MERGE with an INSERT clause into a view over a LIMIT view or over an ORDERBY_NUM () range view is refused
- *             with a message naming the target view
+ *             with -494, leaving the base table unchanged
  *    Case 6:  MERGE with an UPDATE clause only into the same views still runs, on the rows of the view only
  *    Case 7:  a LIMIT view as the source (USING) of MERGE with an INSERT clause still runs
  *    Case 8:  MERGE with UPDATE and INSERT clauses into a view that can be merged still runs
