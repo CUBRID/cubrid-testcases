@@ -10,7 +10,7 @@
  *    Case 1:  NUMERIC AUTO_INCREMENT seeded 2 below the 38-digit maximum - three values, then an error
  *    Case 2:  a 37-digit increment - each value adds 37 digits, the second and the third are 38 digits
  *    Case 3:  a 20-digit seed and increment on NUMERIC(38,0) - values past the BIGINT range
- *    Case 4:  NUMERIC(5,0) AUTO_INCREMENT stops after 99999, the largest value of 5 digits
+ *    Case 4:  NUMERIC(5,0) AUTO_INCREMENT stops after 99999, the largest value of 5 digits (error)
  *    Case 5:  a failed INSERT past the maximum stores no row, an explicit 38-digit value fits, a 39-digit one is an error
  */
 
@@ -35,7 +35,7 @@ CREATE TABLE t_ai_big (id NUMERIC(38,0) AUTO_INCREMENT(12345678901234567890, 100
 INSERT INTO t_ai_big (v) VALUES (1), (2), (3);
 SELECT id, v FROM t_ai_big ORDER BY v;
 
-evaluate 'Case 4: NUMERIC(5,0) AUTO_INCREMENT stops after 99999, the largest value of 5 digits';
+evaluate 'Case 4: NUMERIC(5,0) AUTO_INCREMENT stops after 99999, the largest value of 5 digits (error)';
 CREATE TABLE t_ai_p5 (id NUMERIC(5,0) AUTO_INCREMENT(99998, 1), v INT);
 INSERT INTO t_ai_p5 (v) VALUES (1), (2);
 INSERT INTO t_ai_p5 (v) VALUES (3);

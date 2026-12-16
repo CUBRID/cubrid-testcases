@@ -5,8 +5,8 @@
  *
  *  Coverage:
  *    Case 1:  ADD Fixed NUMERIC(38,0): overflow (MAX+1, MIN-1) (error)
- *    Case 2:  ADD Fixed NUMERIC(38,-84): overflow (MAX+1, MIN-1, MAX+MAX) (error)
- *    Case 3:  ADD Fixed NUMERIC(38,127): overflow (MAX_FRAC+1, MIN_FRAC-1, MAX_FRAC+MAX_FRAC) (error)
+ *    Case 2:  ADD Fixed NUMERIC(38,-84): overflow (MAX+unit, MIN-unit, MAX+MAX, MIN+MIN) (error)
+ *    Case 3:  ADD Fixed NUMERIC(38,127): overflow (MAX_FRAC+unit, MIN_FRAC-unit, MAX_FRAC+MAX_FRAC, MIN_FRAC+MIN_FRAC) (error)
  */
 
 -- ===========================================================================
@@ -34,7 +34,7 @@ AS NUMERIC(38,0));
 -- Section 2: NUMERIC(38,-84)
 -- ===========================================================================
 
-evaluate 'Case 2: ADD Fixed NUMERIC(38,-84): overflow (MAX+1, MIN-1, MAX+MAX) (error)';
+evaluate 'Case 2: ADD Fixed NUMERIC(38,-84): overflow (MAX+unit, MIN-unit, MAX+MAX, MIN+MIN) (error)';
 
 -- MAX + (smallest unit at scale -84) -> overflow
 SELECT CAST(
@@ -69,7 +69,7 @@ AS NUMERIC(38,-84));
 -- Section 3: NUMERIC(38,127)
 -- ===========================================================================
 
-evaluate 'Case 3: ADD Fixed NUMERIC(38,127): overflow (MAX_FRAC+1, MIN_FRAC-1, MAX_FRAC+MAX_FRAC) (error)';
+evaluate 'Case 3: ADD Fixed NUMERIC(38,127): overflow (MAX_FRAC+unit, MIN_FRAC-unit, MAX_FRAC+MAX_FRAC, MIN_FRAC+MIN_FRAC) (error)';
 
 -- MAX_FRAC + (smallest unit at scale 127) -> overflow
 SELECT CAST(

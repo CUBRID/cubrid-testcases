@@ -13,7 +13,7 @@
  *    Case 7:  INSERT 1.1 into NUMERIC
  *    Case 8:  INSERT 1.1 into CHAR(10)
  *    Case 9:  INSERT 1.1 into VARCHAR
- *    Case 10:  INSERT 1.1 into TIME
+ *    Case 10:  INSERT 1.1 into TIME (error)
  *    Case 11:  INSERT 1.1 into DATE (error)
  *    Case 12:  INSERT 1.1 into TIMESTAMP
  *    Case 13:  INSERT 1.1 into DATETIME (error)
@@ -108,12 +108,11 @@ INSERT INTO t9 VALUES (1.1);
 INSERT INTO t9 VALUES (1);
 SELECT * FROM t9 ORDER BY 1;
 
-evaluate 'Case 10: INSERT 1.1 into TIME';
+evaluate 'Case 10: INSERT 1.1 into TIME (error)';
 CREATE TABLE t10 (col1 TIME);
 SHOW CREATE TABLE t10;
 -- Expect error: Cannot coerce 1.1 to type time
 INSERT INTO t10 VALUES (1.1);
--- (Behavior may vary, keep as-is if intentional)
 INSERT INTO t10 VALUES (1);
 SELECT * FROM t10;
 

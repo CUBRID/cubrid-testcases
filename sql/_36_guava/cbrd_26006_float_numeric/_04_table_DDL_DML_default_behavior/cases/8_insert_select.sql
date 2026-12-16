@@ -1,10 +1,10 @@
 /**
  *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
  *
- *  INSERT-SELECT Float↔Fixed
+ *  INSERT-SELECT between Float and Fixed NUMERIC
  *
  *  Coverage:
- *    Case 1:  INSERT-SELECT from Float to Fixed and back: overflow check
+ *    Case 1:  INSERT-SELECT from Fixed NUMERIC(38) to Float, then a 76-digit value into the Float column
  *    Case 2:  INSERT INTO t1 FROM t2
  *    Case 3:  INSERT INTO t1 FROM t2 overflow (error)
  *    Case 4:  INSERT-SELECT with an arithmetic expression coerced into Fixed
@@ -12,9 +12,9 @@
  */
 
 -- ===========================================================================
--- Section 1: INSERT-SELECT Float to Fixed and back
+-- Section 1: INSERT-SELECT Fixed to Float
 -- ===========================================================================
-evaluate 'Case 1: INSERT-SELECT from Float to Fixed and back: overflow check';
+evaluate 'Case 1: INSERT-SELECT from Fixed NUMERIC(38) to Float, then a 76-digit value into the Float column';
 DROP TABLE IF EXISTS t1;
 DROP TABLE IF EXISTS t2;
 CREATE TABLE t1 (col1 NUMERIC(38));

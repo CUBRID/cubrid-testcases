@@ -75,7 +75,7 @@ SELECT id FROM t_parse WHERE x = ' 2.50 ' ORDER BY id;
 SELECT id FROM t_parse WHERE f = '1.2.3';
 SELECT id FROM t_parse WHERE x = '+ 2.5';
 
-evaluate 'Case 9: strings of a VARCHAR column converted at run time by CAST, INSERT ... SELECT, and UPDATE';
+evaluate 'Case 9: strings of a VARCHAR column converted at run time by CAST, INSERT ... SELECT, and UPDATE (error)';
 DROP TABLE IF EXISTS t_src;
 CREATE TABLE t_src (id INT, s VARCHAR(20));
 INSERT INTO t_src VALUES (1, '1.2.3'), (2, ' -1.5 '), (3, '+ 1'), (4, ' 12.345 ');

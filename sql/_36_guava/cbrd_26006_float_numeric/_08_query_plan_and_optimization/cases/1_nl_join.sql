@@ -168,7 +168,6 @@ WHERE a.v = b.v;
 -- ===========================================================================
 -- Section 3: Large scale-mismatch examples (positive scale)
 -- literal length/rounding can make "visually similar" values NOT equal
--- keep your original intent but make it explicit
 -- ===========================================================================
 CREATE TABLE t_ps1 (col1 NUMERIC);
 CREATE TABLE t_ps2 (col2 NUMERIC);
@@ -371,7 +370,7 @@ INSERT INTO nl_fx_ps1 VALUES (38, 93,
   0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012345678901234567890123456789012345678
 );
 
--- same numeric value, with extra trailing zeros in literal (still equal)
+-- id 89 repeats the literal of nl_fx_ps1, and id 93 is the value that id 93 of nl_fx_ps1 rounds to
 INSERT INTO nl_fx_ps2 VALUES (38, 89,
   0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012345678901234567890123456789012345678
 );
@@ -379,7 +378,7 @@ INSERT INTO nl_fx_ps2 VALUES (38, 93,
   0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001234567890123456789012345678901235
 );
 
--- near-miss: last digit different (should not match)
+-- gid 101 has no row in nl_fx_ps1, so it joins no row; its value also differs from gid 38 in the last digit
 INSERT INTO nl_fx_ps2 VALUES (101, 13,
   0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012345678901234567890123456789012345679
 );
@@ -412,7 +411,7 @@ INSERT INTO nl_fx_ps2 VALUES (70, 13,
   0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012345678901234567890123456789012345679
 );
 
--- Expected 7-1/7-2 output (GROUP BY gid,id): (38, 89, 1), (38, 93, 1), (70, 89, 2), (70, 93, 1)
+-- Case 28 and Case 29 count the join rows by gid and id
 
 evaluate 'Case 28: fixed(38,127) ps1=ps2 join counts (nl-join)';
 SELECT 'NL fixed(pos) ps1=ps2' AS tag, a.gid, a.id, COUNT(*) AS join_rows
@@ -435,7 +434,7 @@ ORDER BY a.gid, a.id;
 -- ===========================================================================
 -- Section 8: Mixed join: Float NUMERIC (numeric) <-> Fixed NUMERIC(38,127)
 -- match cases: same value / trailing zeros
--- non-match cases: fp has extra significant digit / fp supports deeper scale (<=252) but fixed rounds to 0
+-- every gid of this section has a matching row on the other side
 -- duplicates + signs
 -- ===========================================================================
 
@@ -471,7 +470,7 @@ INSERT INTO nl_mix_fp VALUES (82, 1,
 );
 INSERT INTO nl_mix_fx VALUES (82, 11, 0);
 
--- gid 83: sign mix + duplicates (match)
+-- gid 83: negative values + duplicates (match)
 INSERT INTO nl_mix_fp VALUES (83, 1,
  -0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012345678901234567890123456789012345678
 );
