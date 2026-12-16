@@ -128,6 +128,15 @@ execute q1 using 9.007199254740992e15;
 --@queryplan
 execute q1 using 9007199254740992;
 deallocate prepare q1;
+--@queryplan
+prepare q1b from 'select /*+ recompile no_eliminate_join */ count(*) from ro o left join ru u on u.b = ?';
+--@queryplan
+execute q1b using 9007199254740992;
+--@queryplan
+execute q1b using 9.007199254740992e15;
+--@queryplan
+execute q1b using 9007199254740992;
+deallocate prepare q1b;
 
 evaluate 'Case 21: a bind value inside the expression on the column side, not a literal; the join is kept';
 --@queryplan
@@ -135,7 +144,11 @@ prepare q2 from 'select /*+ recompile */ count(*) from ro o left join ru u on u.
 --@queryplan
 execute q2 using 0;
 deallocate prepare q2;
-select /*+ recompile no_eliminate_join */ count(*) from ro o left join ru u on u.code + 0 = o.k;
+--@queryplan
+prepare q2b from 'select /*+ recompile no_eliminate_join */ count(*) from ro o left join ru u on u.code + ? = o.k';
+--@queryplan
+execute q2b using 0;
+deallocate prepare q2b;
 
 -- a composite unique key whose comparison converts only the second column
 create table rc (a int, b varchar(10), unique(a, b));
@@ -164,6 +177,15 @@ execute q3 using 9.007199254740992e15;
 --@queryplan
 execute q3 using 9007199254740992;
 deallocate prepare q3;
+--@queryplan
+prepare q3b from 'select /*+ no_eliminate_join */ count(*) from ro o left join ru u on u.b = ?';
+--@queryplan
+execute q3b using 9007199254740992;
+--@queryplan
+execute q3b using 9.007199254740992e15;
+--@queryplan
+execute q3b using 9007199254740992;
+deallocate prepare q3b;
 
 evaluate 'Case 25: same as Case 24, but the first bind (the one that compiles the plan) is double; the join is kept from that first compile';
 --@queryplan
@@ -173,5 +195,12 @@ execute q4 using 9.007199254740992e15;
 --@queryplan
 execute q4 using 9007199254740992;
 deallocate prepare q4;
+--@queryplan
+prepare q4b from 'select /*+ no_eliminate_join */ count(*) from ro o left join ru u on u.b = ?';
+--@queryplan
+execute q4b using 9.007199254740992e15;
+--@queryplan
+execute q4b using 9007199254740992;
+deallocate prepare q4b;
 
 drop table ro, ru, tbl, rn, rk, rt, rq, rc, rw, rv;
