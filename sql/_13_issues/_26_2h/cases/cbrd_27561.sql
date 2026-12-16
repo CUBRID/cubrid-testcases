@@ -25,13 +25,16 @@
  *  latches the page of its serial before it opens the system operation, so two serials on
  *  one page are updated one after the other. The serials of Cases 1 to 8 are on one page,
  *  and these cases check the plan. Without the fix a debug server can still abort in
- *  Case 5, when one hash join worker creates a temp file while another updates the serial. CTP runs with test_mode=yes, which masks the digits of a trace,
- *  and the traces show whether the SUBQUERY line, or the lines under SCAN (hash_probe),
- *  carry parallel workers.
- *  Their results are counts that do not depend on the serial values. Case 9 creates 400
- *  serials between its two, as the issue does, so that they are on different pages, and
- *  a debug server without the fix aborts on it. A release server without the fix can hang
- *  there, because a thread waits forever for rmutex_topop.
+ *  Case 5, when one hash join worker creates a temp file while another updates the serial.
+ *
+ *  CTP runs with test_mode=yes, which masks the digits of a trace, and the traces show
+ *  whether the SUBQUERY line, or the lines under SCAN (hash_probe), carry parallel
+ *  workers. The results of Cases 1 to 8 are counts that do not depend on the serial
+ *  values.
+ *
+ *  Case 9 creates 400 serials between its two, as the issue does, so that they are on
+ *  different pages, and a debug server without the fix aborts on it. A release server
+ *  without the fix can hang there, because a thread waits forever for rmutex_topop.
  *
  *  Coverage:
  *    Case 1:  PARALLEL_ENABLE function over NEXTVAL in both UNION ALL branches,
