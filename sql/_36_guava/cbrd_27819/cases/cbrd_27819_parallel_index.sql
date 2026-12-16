@@ -17,9 +17,9 @@
  *
  *  Coverage:
  *    Case 1:  BIGINT key, NUMERIC bounds between keys, on keys and past the BIGINT range, an IN list
- *    Case 2:  INTEGER key, NUMERIC bounds between keys, on a key and past the INTEGER range
- *    Case 3:  NUMERIC(9,0) key with INTEGER and BIGINT bounds kept as they are, and NUMERIC(20,0)
- *             key with SMALLINT, INTEGER and BIGINT bounds converted to it and a NUMERIC bound
+ *    Case 2:  INTEGER key, NUMERIC bounds between keys, on a key and past the INTEGER range, an IN list
+ *    Case 3:  NUMERIC(9,0) key with INTEGER and BIGINT bounds and an IN list, kept as they are, and
+ *             NUMERIC(20,0) key with SMALLINT, INTEGER and BIGINT bounds converted to it and a NUMERIC bound
  *    Case 4:  BIGINT and NUMERIC keys, DOUBLE and VARCHAR bounds that the comparison converts
  *    Case 5:  host variable bounds through PREPARE and EXECUTE, and a descending scan
  */
@@ -60,7 +60,7 @@ show trace;
 select /*+ no_parallel_scan */ count(*), sum(kb) from t_px where kb in (cast(-1000 as numeric(10,1)), cast(5.5 as numeric(2,1)), cast(4 as numeric(5,0)), cast(80000.0 as numeric(10,1))) using index i_px_big;
 
 
-evaluate 'Case 2: INTEGER key, NUMERIC bounds between keys, on a key and past the INTEGER range; result = no_parallel_scan';
+evaluate 'Case 2: INTEGER key, NUMERIC bounds between keys, on a key and past the INTEGER range, an IN list; result = no_parallel_scan';
 select /*+ parallel(4) */ count(*), sum(cast(ki as bigint)) from t_px where ki > cast(-1000.5 as numeric(10,1)) and ki <= cast(80000 as numeric(10,0)) using index i_px_int;
 show trace;
 select /*+ no_parallel_scan */ count(*), sum(cast(ki as bigint)) from t_px where ki > cast(-1000.5 as numeric(10,1)) and ki <= cast(80000 as numeric(10,0)) using index i_px_int;
@@ -70,9 +70,13 @@ select /*+ no_parallel_scan */ count(*), sum(cast(ki as bigint)) from t_px where
 select /*+ parallel(4) */ count(*), sum(cast(ki as bigint)) from t_px where ki >= cast(-3000000000 as numeric(10,0)) and ki < cast(3000000000.5 as numeric(11,1)) using index i_px_int;
 show trace;
 select /*+ no_parallel_scan */ count(*), sum(cast(ki as bigint)) from t_px where ki >= cast(-3000000000 as numeric(10,0)) and ki < cast(3000000000.5 as numeric(11,1)) using index i_px_int;
+-- equality bounds on keys and one between two keys
+select /*+ parallel(4) */ count(*), sum(cast(ki as bigint)) from t_px where ki in (cast(-1000 as numeric(10,1)), cast(5.5 as numeric(2,1)), cast(4 as numeric(5,0))) using index i_px_int;
+show trace;
+select /*+ no_parallel_scan */ count(*), sum(cast(ki as bigint)) from t_px where ki in (cast(-1000 as numeric(10,1)), cast(5.5 as numeric(2,1)), cast(4 as numeric(5,0))) using index i_px_int;
 
 
-evaluate 'Case 3: NUMERIC(9,0) key with INTEGER and BIGINT bounds, NUMERIC(20,0) key with bounds converted to it; result = no_parallel_scan';
+evaluate 'Case 3: NUMERIC(9,0) key with INTEGER and BIGINT bounds and an IN list, NUMERIC(20,0) key with bounds converted to it; result = no_parallel_scan';
 select /*+ parallel(4) */ count(*), sum(kn9) from t_px where kn9 > -1000 and kn9 < cast(80001 as bigint) using index i_px_nine;
 show trace;
 select /*+ no_parallel_scan */ count(*), sum(kn9) from t_px where kn9 > -1000 and kn9 < cast(80001 as bigint) using index i_px_nine;
@@ -82,6 +86,10 @@ select /*+ no_parallel_scan */ count(*), sum(kn9) from t_px where kn9 > -1001 an
 select /*+ parallel(4) */ count(*), sum(kn9) from t_px where kn9 >= cast(-3000000000 as bigint) and kn9 <= 2147483647 using index i_px_nine;
 show trace;
 select /*+ no_parallel_scan */ count(*), sum(kn9) from t_px where kn9 >= cast(-3000000000 as bigint) and kn9 <= 2147483647 using index i_px_nine;
+-- equality bounds on keys and one between two keys
+select /*+ parallel(4) */ count(*), sum(kn9) from t_px where kn9 in (-1000, 3, 4, 80000, cast(80002 as bigint)) using index i_px_nine;
+show trace;
+select /*+ no_parallel_scan */ count(*), sum(kn9) from t_px where kn9 in (-1000, 3, 4, 80000, cast(80002 as bigint)) using index i_px_nine;
 select /*+ parallel(4) */ count(*), sum(kn) from t_px where kn > -1001 and kn <= cast(80000 as bigint) using index i_px_num;
 show trace;
 select /*+ no_parallel_scan */ count(*), sum(kn) from t_px where kn > -1001 and kn <= cast(80000 as bigint) using index i_px_num;
