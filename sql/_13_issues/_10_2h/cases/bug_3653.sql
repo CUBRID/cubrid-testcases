@@ -16,6 +16,6 @@ select cast(b'2' as int);
 
 
 --[er]
-select cast(cast(cast('abc' as blob) as int) as string);
+select cast(cast(cast('abc' as bfile) as int) as string);
 --[er]
-select cast((cast(char_to_clob(123) as set)) as string);
+select cast((cast(char_to_cfile(123) as set)) as string);
