@@ -9,7 +9,7 @@
  *    Case 3:  class-based tests
  *    Case 4:  Default format NUMERIC(38,0): fractional string is a format mismatch
  *
- *  Related issue: CBRD-28890 (TO_NUMBER with a format of more than 40 digit positions, Case 1)
+ *  Case 1: known wrong result, CBRD-28890 (open)
  */
 
 -- Verify scale/format parsing boundary and overflow behavior.
