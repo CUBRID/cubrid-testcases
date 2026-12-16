@@ -18,11 +18,14 @@
  *  column that a worker left unresolved gets the resolved domain before the lists are
  *  chained.
  *
- *  Every parallel query is followed by the same query with parallel(0), which runs it
+ *  Every parallel query has a twin with parallel(0) in its case, which runs it
  *  serially, and the two result blocks must match. CTP runs with test_mode=yes, which
- *  masks volatile trace values to '?'. The traces show the parallel scan with its
- *  mergeable list gather and the GROUPBY, hash: partial or, under NO_HASH_AGGREGATE,
- *  hash: false.
+ *  masks the digits of a trace. The traces show the parallel scan with its mergeable
+ *  list gather and the GROUPBY: hash: true, hash: partial in Case 4, where the workers
+ *  give up hash aggregation, and hash: false under NO_HASH_AGGREGATE.
+ *
+ *  Since CBRD-27583 (engine PR #8213) the compiler decides these domains, and the code
+ *  that handed them over is gone. The results below must stay the same.
  *
  *  Coverage:
  *    Case 1:  the reported query, hash aggregation
@@ -42,7 +45,9 @@ create table n2 (v int);
 insert into n2 values (0), (1);
 
 -- the reported data: 200000 rows, 20000 in each grp 0..9, flag = 1 on one row of grp 0.
--- Each table below is large enough to be scanned in parallel under test_mode (parallel_scan_page_threshold 32).
+-- t has 441 pages. CTP runs with test_mode=yes, which lowers parallel_scan_page_threshold from 256 to 32 pages, and
+-- each table below has at least the rows of t, so all of them are scanned in parallel. The rows of a group are
+-- spread over the whole table, so each worker reads some of them.
 create table t (grp int, flag int);
 insert into t
 select lo.v, case when lo.v = 0 and d1.v = 9 and d2.v = 9 and d3.v = 9 and d4.v = 9 and hi.v = 1 then 1 else 0 end
