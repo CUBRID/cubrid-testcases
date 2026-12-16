@@ -265,6 +265,31 @@ u_dbo     NO
 u_sql     NO     
 
 ===================================================
+    
+Case 13: CREATE OR REPLACE with PARALLEL_ENABLE over a forbidden body is refused and the existing function keeps its declaration and body     
+
+===================================================
+0
+===================================================
+0
+===================================================
+Error:-1360
+Stored procedure compile error: Stored functions declared with PARALLEL_ENABLE cannot use a feature that calls DB server
+
+===================================================
+Error:-1360
+Stored procedure compile error: Stored functions declared with PARALLEL_ENABLE cannot use DBMS_OUTPUT package
+
+===================================================
+sp_name    is_parallel_enabled    
+r_pure     YES     
+r_sql     NO     
+
+===================================================
+r_sql(1)    r_pure(1)    
+4     2     
+
+===================================================
 0
 ===================================================
 0
