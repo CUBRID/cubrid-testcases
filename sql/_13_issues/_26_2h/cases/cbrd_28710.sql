@@ -31,6 +31,18 @@
  *    Case 13: SUM of a running total kept in a session variable over a view that forwards an ordered view follows the sort order
  *    Case 14: trace of the Case 11 shape - the hash join probes the ordered list serially with no exchange queue
  *    Case 15: trace of the Case 5 shape - the plan skips the sort of ORDER BY and the scan of the list is serial
+ *    Case 16: INSERT SELECT from a GROUP BY view whose ORDER BY the GROUP BY covers stores the group order
+ *    Case 17: INSERT SELECT from the Case 16 view with LIMIT stores the group order
+ *    Case 18: INSERT SELECT from a GROUP BY view that an index scan reads in key order stores the group order
+ *    Case 19: trace of the Case 16 shape - the scan of the list of groups is serial, and without ORDER BY it is parallel
+ *    Case 20: a block with its own ORDER BY scans an ordered list in parallel and returns the same rows
+ *    Case 21: COUNT over INTERSECT and UNION ALL of an ordered view scans the view in parallel and returns the same values
+ *    Case 22: COUNT and SUM over UNION ALL with LIMIT of an ordered view follow the order of the operands
+ *    Case 23: plan of a join driven by an ordered view read in order - a hash join, not a parallel index join
+ *    Case 24: plan of the Case 23 join under COUNT and SUM - the parallel index join stays
+ *
+ *  The query of Case 16 has the ORDER BY that the GROUP BY covers, which the rewrite drops, so its list of groups
+ *  keeps the order of the GROUP BY. Cases 19, 20 and 21 print traces.
  */
 
 drop table if exists px_ord, px_res, px_key;
@@ -147,6 +159,94 @@ insert into px_res (a, b) select x.a, x.b from (select a, id, b from px_ord forc
 show trace;
 
 set trace off;
+
+-- a has 20000 distinct values, so each GROUP BY view below has 20000 groups with column b and a list of a few hundred pages
+evaluate 'Case 16: INSERT SELECT from a GROUP BY view whose ORDER BY the GROUP BY covers stores the group order';
+truncate table px_res;
+insert into px_res (a, b) select x.a, x.b from (select /*+ NO_MERGE */ a, max(b) b from px_ord ignore index (i_ord_a_id) group by a order by a) x;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ x.a, x.b from (select /*+ NO_MERGE */ a, max(b) b from px_ord ignore index (i_ord_a_id) group by a order by a) x;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+
+evaluate 'Case 17: INSERT SELECT from the Case 16 view with LIMIT stores the group order';
+truncate table px_res;
+insert into px_res (a, b) select x.a, x.b from (select /*+ NO_MERGE */ a, max(b) b from px_ord ignore index (i_ord_a_id) group by a order by a limit 15000) x;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ x.a, x.b from (select /*+ NO_MERGE */ a, max(b) b from px_ord ignore index (i_ord_a_id) group by a order by a limit 15000) x;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+
+evaluate 'Case 18: INSERT SELECT from a GROUP BY view that an index scan reads in key order stores the group order';
+truncate table px_res;
+insert into px_res (a, b) select x.a, x.b from (select /*+ NO_MERGE */ a, max(b) b from px_ord force index (i_ord_a_id) where a >= 0 group by a order by a) x;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ x.a, x.b from (select /*+ NO_MERGE */ a, max(b) b from px_ord force index (i_ord_a_id) where a >= 0 group by a order by a) x;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+
+set trace on;
+
+evaluate 'Case 19: trace of the Case 16 shape - the scan of the list of groups is serial, and without ORDER BY it is parallel';
+truncate table px_res;
+insert into px_res (a, b) select x.a, x.b from (select /*+ NO_MERGE */ a, max(b) b from px_ord ignore index (i_ord_a_id) group by a order by a) x;
+show trace;
+truncate table px_res;
+insert into px_res (a, b) select x.a, x.b from (select /*+ NO_MERGE */ a, max(b) b from px_ord ignore index (i_ord_a_id) group by a) x;
+show trace;
+
+evaluate 'Case 20: a block with its own ORDER BY scans an ordered list in parallel and returns the same rows';
+select /*+ recompile */ x.a, x.id from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x order by x.id limit 3;
+show trace;
+
+set trace off;
+
+truncate table px_res;
+insert into px_res (a, b) select x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x order by x.id;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x order by x.id;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+
+set trace on;
+
+evaluate 'Case 21: COUNT over INTERSECT and UNION ALL of an ordered view scans the view in parallel and returns the same values';
+select /*+ recompile */ count(*), sum(id) from (select x.id from (select distinct a, id, b from px_ord order by a, id) x intersect select id from px_key) q;
+show trace;
+select /*+ recompile */ count(*), sum(id) from (select x.id from (select distinct a, id, b from px_ord order by a, id) x union all select id from px_key) u;
+show trace;
+
+set trace off;
+
+select /*+ NO_PARALLEL_SCAN */ count(*), sum(id) from (select /*+ NO_PARALLEL_SCAN */ x.id from (select distinct a, id, b from px_ord order by a, id) x intersect select /*+ NO_PARALLEL_SCAN */ id from px_key) q;
+select /*+ NO_PARALLEL_SCAN */ count(*), sum(id) from (select /*+ NO_PARALLEL_SCAN */ x.id from (select distinct a, id, b from px_ord order by a, id) x union all select /*+ NO_PARALLEL_SCAN */ id from px_key) u;
+
+-- the LIMIT takes the first 1000 rows of UNION ALL, which are the first rows of the ordered view
+evaluate 'Case 22: COUNT and SUM over UNION ALL with LIMIT of an ordered view follow the order of the operands';
+select count(*), sum(id) from (select x.id from (select distinct a, id, b from px_ord order by a, id) x union all select id from px_key limit 1000) u;
+select count(*), sum(id) from (select /*+ NO_PARALLEL_SCAN */ x.id from (select distinct a, id, b from px_ord order by a, id) x union all select /*+ NO_PARALLEL_SCAN */ id from px_key limit 1000) u;
+
+-- the optimizer reads parallel_scan_page_threshold on the client, where it keeps its default of 256 pages under CTP.
+-- 100000 rows of px_drv with a 64-byte column make the estimated list of the ordered view about 500 pages, past it,
+-- and enough rows that the optimizer picked a parallel index join driven by the view before the fix
+create table px_drv (id int primary key, a int, s varchar(64));
+insert into px_drv select rownum, mod(rownum * 7919, 100003), concat(md5(rownum), md5(rownum + 1)) from db_class x, db_class y, db_class z limit 100000;
+update statistics on px_drv;
+create table px_dkey (id int primary key, d int);
+insert into px_dkey select id, mod(id, 10) from px_drv;
+update statistics on px_dkey;
+
+-- ROWNUM reads the rows of the view in order, so the scan of its list is serial whatever the plan
+evaluate 'Case 23: plan of a join driven by an ordered view read in order - a hash join, not a parallel index join';
+--@queryplan
+select count(*), sum(y.d) from (select /*+ NO_MERGE */ x.a, k.d from (select distinct a, id, s from px_drv order by a, id) x, px_dkey k where x.id = k.id and rownum > 0) y;
+
+-- COUNT and SUM read the rows of the view in no order, so the scan of its list stays parallel
+evaluate 'Case 24: plan of the Case 23 join under COUNT and SUM - the parallel index join stays';
+--@queryplan
+select count(*), sum(k.d) from (select distinct a, id, s from px_drv order by a, id) x, px_dkey k where x.id = k.id;
+
+drop table px_dkey, px_drv;
 
 drop variable @s;
 drop table px_res, px_key, px_ord;
