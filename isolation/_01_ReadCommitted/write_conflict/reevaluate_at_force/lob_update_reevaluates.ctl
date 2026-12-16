@@ -12,7 +12,7 @@ force phase row 1 no longer meets v < 50, so C1 skips it and updates 2 rows: 1 1
 Before the fix: C1 locks row 1 at the select phase, C2 waits until C1 commits, and row 1 becomes 101 'new'.
 
 NUM_CLIENTS = 3
-C1: UPDATE t27653_t SET c = CHAR_TO_CLOB('new') WHERE v < 50 AND SLEEP(CASE WHEN id = 2 THEN 5 ELSE 0 END) = 0; -- C1 reads row 1, then sleeps on row 2
+C1: UPDATE t27653_t SET c = CHAR_TO_CFILE('new') WHERE v < 50 AND SLEEP(CASE WHEN id = 2 THEN 5 ELSE 0 END) = 0; -- C1 reads row 1, then sleeps on row 2
 C2: { UPDATE t27653_t SET v = v + 100 WHERE id = 1; COMMIT; }; -- not blocked
 C1: COMMIT;
 */
@@ -31,14 +31,14 @@ C3: set transaction isolation level read committed;
 
 /* preparation */
 C1: DROP TABLE IF EXISTS t27653_t;
-C1: CREATE TABLE t27653_t (id INT PRIMARY KEY, v INT, c CLOB);
-C1: INSERT INTO t27653_t VALUES (1,1,CHAR_TO_CLOB('one')),(2,1,CHAR_TO_CLOB('two')),(3,1,CHAR_TO_CLOB('three'));
+C1: CREATE TABLE t27653_t (id INT PRIMARY KEY, v INT, c CFILE);
+C1: INSERT INTO t27653_t VALUES (1,1,CHAR_TO_CFILE('one')),(2,1,CHAR_TO_CFILE('two')),(3,1,CHAR_TO_CFILE('three'));
 C1: commit work;
 MC: wait until C1 ready;
 
 /* test case */
 /* C1 reads row 1, then sleeps on row 2 */
-C1: UPDATE t27653_t SET c = CHAR_TO_CLOB('new') WHERE v < 50 AND SLEEP(CASE WHEN id = 2 THEN 5 ELSE 0 END) = 0;
+C1: UPDATE t27653_t SET c = CHAR_TO_CFILE('new') WHERE v < 50 AND SLEEP(CASE WHEN id = 2 THEN 5 ELSE 0 END) = 0;
 MC: sleep 2;
 /* C2 updates row 1 that C1 has already read, and commits in the same request */
 C2: {
@@ -53,7 +53,7 @@ MC: wait until C2 ready;
 
 /* expected end state */
 /* expect 1 101 'one', 2 1 'new', 3 1 'new' (before the fix: 1 101 'new') */
-C3: SELECT id, v, CLOB_TO_CHAR(c) FROM t27653_t ORDER BY id;
+C3: SELECT id, v, CFILE_TO_CHAR(c) FROM t27653_t ORDER BY id;
 MC: wait until C3 ready;
 
 /* clean up */
