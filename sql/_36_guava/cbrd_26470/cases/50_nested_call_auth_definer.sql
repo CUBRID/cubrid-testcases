@@ -5,15 +5,16 @@
  *  Background:
  *    - A direct call site checks EXECUTE when it is first reached: checkExecuteAuthorization () ->
  *      CAS callback_handler::check_execute_auth () -> jsp_check_execute_authorization (). Au_user
- *      is then the owner of the calling routine (the definer pushed by
- *      METHOD_CALLBACK_CHANGE_EXEC_RIGHTS), not the session user. In
+ *      is then the owner of the calling routine (the rights the server sends with the callback),
+ *      not the session user. In
  *      u50low -> u50a.a1 -> u50b.b2 -> u50c.c3 the check of c3 is made as U50B. The grant of c3 to
  *      u50low does not matter. When it is revoked from u50b, the call must fail even when u50low has
  *      it (a package member follows the grant on the package).
- *    - When direct calls (rights switched on request of PL, executor::m_exec_rights_depth) and the
- *      SQL path (push/pop in execute () of a new executor) are mixed, the user stack of CAS must
- *      be pushed and popped correctly. After an inner call returns, the outer routine reads its
- *      own table with the rights of its owner.
+ *    - When direct calls (the server switches the rights on request of PL,
+ *      executor::callback_change_exec_rights ()) and the SQL path (a new executor that starts with
+ *      the rights of its routine) are mixed, each callback must carry the rights of the routine
+ *      that sends it. After an inner call returns, the outer routine reads its own table with the
+ *      rights of its owner.
  *
  *  Coverage:
  *    Case 1:  u50low: u50a.a1 (2) (a1 -> u50b.b2 -> u50c.c3, u50low has no grant on b2/c3) succeeds
