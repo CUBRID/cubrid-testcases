@@ -21,10 +21,17 @@
  *  registration, so a NEXTVAL there runs the subqueries serially, and so does a
  *  session variable there, as it does anywhere else in the statement.
  *
- *  The cases check the plan. CTP runs with test_mode=yes, which masks the digits of a
- *  trace, and the traces show whether the SUBQUERY line, or the lines under SCAN
- *  (hash_probe), carry parallel workers. Every result is a count that does not depend on
- *  the serial values.
+ *  Two subqueries collide only when their serials are on different heap pages. NEXTVAL
+ *  latches the page of its serial before it opens the system operation, so two serials on
+ *  one page are updated one after the other. The serials of Cases 1 to 8 are on one page,
+ *  and these cases check the plan. Without the fix a debug server can still abort in
+ *  Case 5, when one hash join worker creates a temp file while another updates the serial. CTP runs with test_mode=yes, which masks the digits of a trace,
+ *  and the traces show whether the SUBQUERY line, or the lines under SCAN (hash_probe),
+ *  carry parallel workers.
+ *  Their results are counts that do not depend on the serial values. Case 9 creates 400
+ *  serials between its two, as the issue does, so that they are on different pages, and
+ *  a debug server without the fix aborts on it. A release server without the fix can hang
+ *  there, because a thread waits forever for rmutex_topop.
  *
  *  Coverage:
  *    Case 1:  PARALLEL_ENABLE function over NEXTVAL in both UNION ALL branches,
@@ -41,6 +48,8 @@
  *             subqueries run serially
  *    Case 8:  a session variable in the argument of a function without
  *             PARALLEL_ENABLE, the subqueries run serially
+ *    Case 9:  the query of Case 1 over two serials on different heap pages, every
+ *             NEXTVAL gives its own value and the server keeps running
  *
  *  A function without PARALLEL_ENABLE inside a UNION ALL branch already keeps that
  *  UNION ALL serial, so Cases 7 and 8 call it in an outer derived table, above a
@@ -54,6 +63,8 @@ set system parameters 'hash_join_runtime_filter=no';
 drop table if exists t_u, t_ha, t_hb;
 drop serial if exists s_a;
 drop serial if exists s_b;
+drop serial if exists s_first;
+drop serial if exists s_last;
 
 -- UNION ALL input, each branch reads 2000 rows
 create table t_u (a int);
@@ -137,6 +148,37 @@ show trace;
 
 set trace off;
 deallocate variable @v;
+
+
+-- p_fill (1) creates the 400 serials between s_first and s_last, and p_fill (0) drops them
+-- it commits each drop, because a transaction that drops hundreds of serials stops a debug server (CBRD-28695)
+create or replace procedure p_fill (is_create int) as
+begin
+  for i in 1 .. 400 loop
+    if is_create = 1 then
+      execute immediate 'create serial s_fill_' || i;
+    else
+      execute immediate 'drop serial if exists s_fill_' || i;
+      commit;
+    end if;
+  end loop;
+end;
+call p_fill (0);
+create serial s_first;
+call p_fill (1);
+create serial s_last;
+
+
+evaluate 'Case 9: PARALLEL_ENABLE function over NEXTVAL of two serials on different heap pages; count = distinct = 4000, max = 102001, current_val = 2000';
+select count(*), count(distinct x), max(x) from (select f_pe (s_first.nextval) as x from t_u where a between 1 and 2000 union all select f_pe (s_last.nextval) + 100000 as x from t_u where a between 2001 and 4000) u;
+-- each serial advanced once for each row of its branch
+select name, current_val from db_serial where name in ('s_first', 's_last') order by name;
+
+
+call p_fill (0);
+drop procedure p_fill;
+drop serial s_first;
+drop serial s_last;
 
 drop function f_pe;
 drop function f_npe;
