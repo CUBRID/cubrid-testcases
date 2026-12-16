@@ -5,10 +5,10 @@
  * Bug: MERGE opens its statement-level system operation before executing its
  * UPDATE / INSERT sub-SELECTs. The GROUP BY that MERGE adds for the duplicate
  * target check abandons hash aggregation (every target OID is unique) and,
- * since CBRD-27177, sorts in parallel. A sort worker that has to create a
- * temporary file (empty temp file cache, e.g. right after server start) calls
- * log_sysop_start on the transaction of the leader and blocks forever on the
- * rmutex_topop the leader holds, while the leader waits for the worker.
+ * since CBRD-27177, sorted in parallel. A sort worker that had to create a
+ * temporary file (empty temp file cache, e.g. right after server start) called
+ * log_sysop_start on the transaction of the leader and blocked forever on the
+ * rmutex_topop the leader held, while the leader waited for the worker.
  *
  * Fix: parallel execution is disabled for the SELECTs MERGE generates and,
  * for anything else that decides a parallel degree while a system operation
@@ -20,7 +20,9 @@
  * The deadlock does not depend on the statement shape, so every case below
  * reproduced it on a freshly started server. A SQL test case cannot restart the
  * server, so a temp file that an earlier test case left behind can hide the hang
- * here. The shell test case cbrd_27492 in cubrid-testcases-private-ex restarts
+ * here. CBRD-27562 later removed the system operation from the creation of a
+ * temporary file, so on a current build this file checks only the results of the
+ * MERGE. The shell test case cbrd_27492 in cubrid-testcases-private-ex restarts
  * the server before each MERGE. The affected-row count and the count of updated
  * rows are the check. They do not show which of the two parts of the fix kept a
  * MERGE serial.
@@ -30,8 +32,7 @@
  *   Case 2: WHEN MATCHED UPDATE and WHEN NOT MATCHED INSERT in one MERGE
  *   Case 3: USING a derived table with ORDER BY (no MERGE flag on the nested
  *           SELECT, its ORDER BY sort is gated at run time)
- *   Case 4: USING a derived table joined with USE_HASH (hash join gated at
- *           run time)
+ *   Case 4: USING a derived table joined with USE_HASH
  */
 drop table if exists t1, t2, t3;
 
