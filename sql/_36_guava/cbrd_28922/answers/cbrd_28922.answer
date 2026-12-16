@@ -291,12 +291,12 @@ id    cast(n as varchar(50))
 5     5.0000000000     
 
 ===================================================
-count(key_key)    min(key_key)    max(key_key)    
-5          Uno     
+min(key_key)    max(key_key)    
+     Uno     
 
 ===================================================
-count(w)    min(w)    max(w)    
-3          Uno     
+min(w)    max(w)    
+     Uno     
 
 ===================================================
 id    e    
@@ -523,6 +523,17 @@ id    a    b    c
 11     11     k11     2.75     
 12     22     Xk12     3.00     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t?_mix node[?]
+                 index: i_bca term[?]
+                 filtr: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?_mix.id, t?_mix.a, t?_mix.b, t?_mix.c from t?_mix t?_mix where (t?_mix.b>= ?:? ) and (t?_mix.c> ?:? ) using index t?_mix.i_bca order by ?
 ===================================================
 id    a    b    c    
 5     5     k5     1.25     
@@ -542,6 +553,16 @@ id    e    c
 11     z     2.75     
 12     z     3.00     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t?_mix node[?]
+                 index: i_ec term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?_mix.id, t?_mix.e, t?_mix.c from t?_mix t?_mix where (t?_mix.c> ?:? ) and t?_mix.e= ?:?  using index t?_mix.i_ec order by ?
 ===================================================
 id    e    c    
 2     z     0.50     

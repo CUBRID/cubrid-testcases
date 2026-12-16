@@ -127,9 +127,10 @@ select id, '[' || c || ']' from t28922_one where c >= '' using index none order 
 --@queryplan
 select id, cast(n as varchar(50)) from t28922_one where n <= 5 using index u_num order by id;
 select id, cast(n as varchar(50)) from t28922_one where n <= 5 using index none order by id;
--- the optimizer reads no index of a utf8_en_ci column, so the key info hint reads the keys of u_word
-select /*+ SELECT_KEY_INFO(u_word) */ count(key_key), min(key_key), max(key_key) from t28922_one;
-select count(w), min(w), max(w) from t28922_one;
+-- the optimizer reads no index of a utf8_en_ci column, so the key info hint reads the keys of u_word. No count of
+-- the keys: the hint also returns the old keys of the UPDATE and the DELETE until vacuum removes them
+select /*+ SELECT_KEY_INFO(u_word) */ min(key_key), max(key_key) from t28922_one;
+select min(w), max(w) from t28922_one;
 --@queryplan
 select id, e from t28922_one where e in ('item_05', 'item_40', 'item_64') using index i_enum order by id;
 select id, e from t28922_one where e in ('item_05', 'item_40', 'item_64') using index none order by id;
@@ -180,8 +181,10 @@ select id, a, b from t28922_mix where a >= 5 and b >= 'A' using index none order
 -- rows 1 and 7 have a NULL b, which no range of b returns
 select id, a, b, c from t28922_mix where a > 0 using index u_ab order by id;
 select id, a, b, c from t28922_mix where a > 0 using index none order by id;
+--@queryplan
 select id, a, b, c from t28922_mix where b >= 'X' and c > 1 using index i_bca order by id;
 select id, a, b, c from t28922_mix where b >= 'X' and c > 1 using index none order by id;
+--@queryplan
 select id, e, c from t28922_mix where e = 'z' and c > 0 using index i_ec order by id;
 select id, e, c from t28922_mix where e = 'z' and c > 0 using index none order by id;
 --@queryplan
