@@ -1,0 +1,295 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+    
+Case 1: derived table - HAVING GROUP_CONCAT sees the rows in the order of the derived table; result = g 1 and 2     
+
+===================================================
+g    
+1     
+2     
+
+Query plan:
+iscan
+    class: t_grp node[?]
+    index: pk_t_grp_id  (desc_index)
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select t_grp.g, t_grp.id from t_grp t_grp order by ? desc )
+/* ---> skip ORDER BY */
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: x node[?]
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.g from (select t_grp.g, t_grp.id from t_grp t_grp order by ? desc ) x (g, id) group by x.g having group_concat(x.id) in set{'?,?', '?,?'} order by ?
+===================================================
+g    
+
+Query plan:
+iscan
+    class: t_grp node[?]
+    index: pk_t_grp_id  (desc_index)
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select t_grp.g, t_grp.id from t_grp t_grp order by ? desc )
+/* ---> skip ORDER BY */
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: x node[?]
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.g from (select t_grp.g, t_grp.id from t_grp t_grp order by ? desc ) x (g, id) group by x.g having group_concat(x.id) in set{'?,?', '?,?'} order by ?
+===================================================
+    
+Case 2: view with ORDER BY - HAVING GROUP_CONCAT sees the rows in the order of the view; result = g 1 and 2     
+
+===================================================
+g    
+1     
+2     
+
+Query plan:
+iscan
+    class: v_grp_desc node[?]
+    index: pk_t_grp_id  (desc_index)
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select v_grp_desc.g, v_grp_desc.id from t_grp v_grp_desc order by ? desc )
+/* ---> skip ORDER BY */
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: v_grp_desc node[?]
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select v_grp_desc.g from (select v_grp_desc.g, v_grp_desc.id from t_grp v_grp_desc order by ? desc ) v_grp_desc (g, id) group by v_grp_desc.g having group_concat(v_grp_desc.id) in set{'?,?', '?,?'} order by ?
+===================================================
+    
+Case 3: CTE with ORDER BY - HAVING GROUP_CONCAT sees the rows in the order of the CTE; result = g 1 and 2     
+
+===================================================
+g    
+1     
+2     
+
+Query plan:
+iscan
+    class: t_grp node[?]
+    index: pk_t_grp_id  (desc_index)
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select t_grp.g, t_grp.id from t_grp t_grp order by ? desc )
+/* ---> skip ORDER BY */
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: c node[?]
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select c.g from (select t_grp.g, t_grp.id from t_grp t_grp order by ? desc ) c (g, id) group by c.g having group_concat(c.id) in set{'?,?', '?,?'} order by ?
+===================================================
+    
+Case 4: two levels of derived tables - the inner ORDER BY is kept; result = g 1 and 2     
+
+===================================================
+g    
+1     
+2     
+
+Query plan:
+iscan
+    class: x node[?]
+    index: pk_t_grp_id  (desc_index)
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select x.g, x.id from t_grp x order by ? desc )
+/* ---> skip ORDER BY */
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: y node[?]
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select y.g from (select x.g, x.id from t_grp x order by ? desc ) y (g, id) group by y.g having group_concat(y.id) in set{'?,?', '?,?'} order by ?
+===================================================
+    
+Case 5: HAVING JSON_ARRAYAGG sees the rows in the order of the derived table; result = g 1     
+
+===================================================
+g    
+1     
+
+Query plan:
+iscan
+    class: t_grp node[?]
+    index: pk_t_grp_id  (desc_index)
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select t_grp.g, t_grp.id from t_grp t_grp order by ? desc )
+/* ---> skip ORDER BY */
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: x node[?]
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.g from (select t_grp.g, t_grp.id from t_grp t_grp order by ? desc ) x (g, id) group by x.g having json_arrayagg(x.id)=json '[?,?]' order by ?
+===================================================
+    
+Case 6: HAVING PERCENTILE_DISC keeps the derived table unmerged with the same result; result = g 1     
+
+===================================================
+g    
+1     
+
+Query plan:
+iscan
+    class: t_grp node[?]
+    index: pk_t_grp_id  (desc_index)
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select t_grp.g, t_grp.id from t_grp t_grp order by ? desc )
+/* ---> skip ORDER BY */
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: x node[?]
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.g from (select t_grp.g, t_grp.id from t_grp t_grp order by ? desc ) x (g, id) group by x.g having percentile_disc( cast(?.? as double)) within group (order by x.id)=? order by ?
+===================================================
+    
+Case 7: HAVING with only COUNT - the derived table is still merged; result = g 1 and 2     
+
+===================================================
+g    
+1     
+2     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: x node[?]
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.g from t_grp x group by x.g having count(x.id)=? order by ?
+===================================================
+    
+Case 8: GROUP_CONCAT in the select list - the plan is the same as before the fix     
+
+===================================================
+g    group_concat(id)    
+1     2,1     
+2     4,3     
+3     5     
+
+Query plan:
+iscan
+    class: t_grp node[?]
+    index: pk_t_grp_id  (desc_index)
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select t_grp.g, t_grp.id from t_grp t_grp order by ? desc )
+/* ---> skip ORDER BY */
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: x node[?]
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.g, group_concat(x.id) from (select t_grp.g, t_grp.id from t_grp t_grp order by ? desc ) x (g, id) group by x.g having count(*)>=? order by ?
+===================================================
+    
+Case 9: GROUP_CONCAT inside a subquery of HAVING - the derived table is still merged; result = g 3     
+
+===================================================
+g    
+3     
+
+Query plan:
+iscan
+    class: c node[?]
+    index: pk_t_grp_id term[?]
+    cost:  ? card ?
+Query stmt:
+(select  cast(group_concat(c.g) as integer) from t_grp c where c.id= ?:? )
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: x node[?]
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.g from t_grp x group by x.g having x.g=(select  cast(group_concat(c.g) as integer) from t_grp c where c.id= ?:? ) order by ?
+===================================================
+0
+===================================================
+0
