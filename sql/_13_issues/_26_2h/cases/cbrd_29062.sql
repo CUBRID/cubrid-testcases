@@ -19,9 +19,16 @@
  *            a row)
  *    Case 5: INTERSECT of an empty SELECT and a VALUES operand: the table gets the type of the set operation
  *            (it kept the type of the empty operand)
+ *    Case 6: a set operation with one empty operand folds to the operand with rows: the table gets no default and
+ *            no NOT NULL from the table of that operand, as its twin (it took them)
+ *    Case 7: a NULL column with rows against an empty BIT VARYING or SEQUENCE column: the table gets the type of
+ *            the other column (CREATE TABLE ... AS SELECT failed with a NULL column type)
+ *    Case 8: a VALUES operand with a NULL against an empty ENUM column: the table gets an ENUM column named null
+ *            (CREATE TABLE ... AS SELECT failed with a NULL column type)
  */
 drop table if exists t29062, u29062, ci29062, bi29062, s29062;
 drop table if exists x29062_1, x29062_2, x29062_3, x29062_4, x29062_5, x29062_6, x29062_7, x29062_8, x29062_9, x29062_10;
+drop table if exists x29062_11, x29062_12, x29062_13, x29062_14, x29062_15, x29062_16, x29062_17, x29062_18, x29062_19, v29062;
 create table t29062 (k int, a int, e enum('x', 'y'));
 insert into t29062 values (1, 1, 'x'), (2, 2, 'y');
 create table u29062 (x int default 7 not null);
@@ -59,5 +66,26 @@ create table x29062_9 as select s c from s29062 where 1 = 2 intersect values (1)
 create table x29062_10 as select s c from s29062 where k < -1000 intersect values (1);
 select class_name, attr_name, data_type, prec from db_attribute where class_name in ('x29062_9', 'x29062_10') order by 1;
 
+evaluate 'Case 6: one empty operand, the other with rows of a column with a default and NOT NULL; result = a nullable column c with no default in all tables';
+create table x29062_11 as select x c from u29062 union all select x c from u29062 where 1 = 2;
+create table x29062_12 as select x c from u29062 where 1 = 2 union all select x c from u29062;
+create table x29062_13 as select x c from u29062 union all select x c from u29062 where x < -1000;
+select class_name, attr_name, data_type, default_value, is_nullable from db_attribute where class_name in ('x29062_11', 'x29062_12', 'x29062_13') order by 1;
+
+evaluate 'Case 7: a NULL column with rows against an empty BIT VARYING or SEQUENCE column; result = a column c of VARBIT, then of SEQUENCE, in each pair of tables';
+create table v29062 (k int, b bit varying(16), q sequence(int));
+insert into v29062 values (1, X'0f', {1, 2});
+create table x29062_14 as select null c from v29062 union all select b c from v29062 where 1 = 2;
+create table x29062_15 as select null c from v29062 union all select b c from v29062 where k < -1000;
+create table x29062_16 as select null c from v29062 union all select q c from v29062 where 1 = 2;
+create table x29062_17 as select null c from v29062 union all select q c from v29062 where k < -1000;
+select class_name, attr_name, data_type from db_attribute where class_name in ('x29062_14', 'x29062_15', 'x29062_16', 'x29062_17') order by 1;
+
+evaluate 'Case 8: a VALUES operand with a NULL against an empty ENUM column; result = a column null of ENUM in both tables';
+create table x29062_18 as values (null) union all select e from t29062 where 1 = 2;
+create table x29062_19 as values (null) union all select e from t29062 where k < -1000;
+select class_name, attr_name, data_type from db_attribute where class_name in ('x29062_18', 'x29062_19') order by 1;
+
 drop table x29062_1, x29062_2, x29062_3, x29062_4, x29062_5, x29062_6, x29062_7, x29062_8, x29062_9, x29062_10;
-drop table t29062, u29062, ci29062, bi29062, s29062;
+drop table x29062_11, x29062_12, x29062_13, x29062_14, x29062_15, x29062_16, x29062_17, x29062_18, x29062_19;
+drop table t29062, u29062, ci29062, bi29062, s29062, v29062;
