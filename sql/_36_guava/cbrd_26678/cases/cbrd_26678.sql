@@ -33,15 +33,14 @@
  *
  *  Table sizing:
  *   btsort_compute_parallel_degree, in src/storage/btree_sort.c, derives the degree from
- *   the number of heap data pages:
- *     threshold = MAX(parallel_index_build_page_threshold, 2)
- *     data_pages < threshold -> serial
- *     degree = MIN(2 + floor(log2(data_pages / threshold)), cap)
- *   where cap is index_build_parallelism, or parallelism when that is negative, capped by
- *   the core count. btsort_check_parallelism then also requires one 64 page sector per
- *   worker.
+ *   the number of heap data pages and sectors (CBRD-28919):
+ *     data_pages < parallel_index_build_page_threshold -> serial
+ *     degree = MIN(request, core count, MAX(2, sectors / 4))
+ *   where a sector holds 64 pages and the request is PARALLEL n of the statement or, as for
+ *   every build here, index_build_parallelism, or parallelism when that is negative.
+ *   btsort_check_parallelism then also requires one sector per worker.
  *
- *   parallel_index_build_page_threshold is PRM_HIDDEN with a default of 2048 and cannot be
+ *   parallel_index_build_page_threshold is PRM_HIDDEN with a default of 256 and cannot be
  *   set from a session, and test_mode does not lower it the way it lowers the scan, hash
  *   join and query sort thresholds. A SQL test can therefore only reach the parallel path
  *   by making the heap large enough. Every table meant to take it carries a bit(16000)
@@ -49,13 +48,13 @@
  *   count changes, so the expected values are the ones the data alone gives. Heap pages
  *   below were measured with cubrid spacedb -p.
  *     tb, main table (50000 rows)      8338 pages -> degree 4
- *     pt, partitioned (100000 rows)    3574 pages per partition -> degree 2
- *     bk and lb (20000 rows)           2862 pages -> degree 2
+ *     pt, partitioned (100000 rows)    3574 pages per partition -> degree 4
+ *     bk and lb (20000 rows)           2862 pages -> degree 4
  *     sm, small (10 rows)                 1 page  -> below the threshold, serial
  *   sm is the one table with no filler, so it is the one that stays on the serial path.
  *
- *   The other fallback, a heap holding fewer sectors than the degree asks for, cannot be
- *   reached at a threshold of 2048: a heap small enough to hold fewer than 4 sectors is
+ *   The other fallback, a heap holding fewer sectors than the 2 workers a parallel build
+ *   takes at least, cannot be reached at a threshold of 256: a heap of one sector is
  *   rejected on the page count first. The shell test covers it, lowering the threshold
  *   to 0 through cubrid.conf, which a SQL test cannot do.
  */
@@ -421,8 +420,7 @@ limit 50000;
 evaluate 'Case 18: CREATE INDEX on a partitioned table, parallel is supported - A/C 2e - both give count 100000 for cola (min ...0001 max ...100000) and for ida (sum 5000050000, min 1, max 100000); one row matches the partition local lookup';
 -- ============================================================
 -- A partitioned table builds one index per partition, so a single partition has to
--- clear the 193 page bar on its own. 100000 rows plus char(120) give about 327 pages
--- (6 sectors) per partition.
+-- clear the page threshold on its own: each holds 3574 pages (see Table sizing).
 drop table if exists pt;
 create table pt (ida int, cola varchar(20), colb int, colc char(120), pad bit(16000))
 partition by range (colb) (
@@ -769,7 +767,7 @@ evaluate 'Case 32: extension - fallback because the heap is below the page thres
 -- ============================================================
 -- When the heap holds fewer data pages than the threshold, btsort_compute_parallel_degree
 -- returns 0 and the build stays single threaded. 10 rows occupy a single data page, far
--- below the default of 2048, so sm is the one table in this file that carries no filler
+-- below the default of 256, so sm is the one table in this file that carries no filler
 -- column. The fallback itself leaves no observable mark, so what is checked is that the
 -- index is still built correctly.
 drop table if exists sm;
@@ -847,7 +845,7 @@ drop table if exists dk;
 -- ============================================================
 evaluate 'Case 35: extension - builds in which every worker produces an empty run - the filter index accepts no row and the indexed column is NULL in every row, so index and heap give count 0 in all four queries';
 -- ============================================================
--- btsort_check_parallelism decides on the number of heap data pages, not on how many rows
+-- btsort_check_parallelism decides on the heap data pages and sectors, not on how many rows
 -- the key expression accepts, so the workers start as usual and each one reaches the end
 -- of its slice with nothing to sort. That is a merge of runs that are all empty, which no
 -- other case here reaches. The all NULL column gets a table of its own: adding and
