@@ -18,7 +18,8 @@
  *    Case 2:  other literals that share digits - 3 and 0.3, 12 and 1.2, 5 and 0.05, and 10, 1.0 and 0.10
  *    Case 3:  zero with four scales - 0, 0.0, 0.00 and 0.000 - keeps each scale
  *    Case 4:  the select list does not reuse the value of n + 1 computed in WHERE for n + 0.1
- *    Case 5:  aggregates, INSERT SELECT, UPDATE and DELETE with the same pairs
+ *    Case 5:  analytic sums, grouped sums and DELETE with the same pairs, and plain aggregates,
+ *             INSERT SELECT and UPDATE, which were right before the fix too
  *    Case 6:  a literal under CAST is not replaced by another literal - no overflow error
  *    Case 7:  the NUMERIC expressions of the issue - a comparison and a 40-digit value
  */
@@ -58,10 +59,16 @@ select id, n + 0.1 from t_num where n > -1 order by id;
 select id, n + 1 from t_num where n > -0.1 order by id;
 
 
-evaluate 'Case 5: aggregates, INSERT SELECT, UPDATE and DELETE with the same pairs';
+evaluate 'Case 5: aggregates, analytic sums, INSERT SELECT, UPDATE and DELETE with the same pairs';
 select sum(n + 1), sum(n - 0.1), avg(n * 0.1), avg(n * 1) from t_num;
 select sum(n + 1), avg(n * 1) from t_num;
 select sum(n - 0.1), avg(n * 0.1) from t_num;
+select id, sum(n + 1) over (), sum(n - 0.1) over () from t_num order by id;
+select id, sum(n + 1) over () from t_num order by id;
+select id, sum(n - 0.1) over () from t_num order by id;
+select sum(n + 1), sum(n - 0.1) from t_num group by id % 2 order by 1;
+select sum(n + 1) from t_num group by id % 2 order by 1;
+select sum(n - 0.1) from t_num group by id % 2 order by 1;
 create table t_dst (id int primary key, a numeric(12,2), b numeric(12,2));
 insert into t_dst select id, n + 1, n - 0.1 from t_num where n + 1 > 0;
 select id, a, b from t_dst order by id;
