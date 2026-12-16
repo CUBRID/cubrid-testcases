@@ -5,13 +5,14 @@
  *  1_nl_join and 2_hash_join check the nested loop join and the hash join. A sort-merge join sorts both
  *  inputs on the join key and matches equal keys, so a Float key of one scale (1, 1.0, 1.000) must match a
  *  Fixed key of another scale (1.00), and keys that differ past 38 digits must not match. The USE_MERGE hint
- *  asks for the merge join, the plan of each query shows it, and an NL join twin counts the same pairs.
+ *  asks for the merge join, the plan of each query shows it, and an NL join twin of each query, whose plan shows
+ *  nl-join, returns the same rows.
  *
  *  Coverage:
  *    Case 1:  merge join of a Float key and a Fixed NUMERIC(10,2) key matches equal values of every scale
  *    Case 2:  merge join of two Float keys matches 40-digit values and values of scale 49, and no near value
  *    Case 3:  merge join of a Fixed NUMERIC(38,0) key and a Float key - the 40-digit value finds no Fixed match
- *    Case 4:  each merge join returns the same count as its nested loop join twin
+ *    Case 4:  the nested loop join twin of each merge join returns the same rows
  */
 
 DROP TABLE IF EXISTS t_mj_f;
@@ -48,18 +49,33 @@ SELECT /*+ USE_MERGE RECOMPILE */ g.id, b.id
   FROM t_mj_g g, t_mj_b b
  WHERE g.k = b.k
  ORDER BY g.id, b.id;
+--@queryplan
 SELECT /*+ USE_MERGE RECOMPILE */ f.id, b.id
   FROM t_mj_f f, t_mj_b b
  WHERE f.k = b.k
  ORDER BY f.id, b.id;
 
-evaluate 'Case 4: each merge join returns the same count as its nested loop join twin';
-SELECT (SELECT /*+ USE_MERGE */ COUNT(*) FROM t_mj_f f, t_mj_x x WHERE f.k = x.k) AS merge_cnt,
-       (SELECT /*+ USE_NL */ COUNT(*) FROM t_mj_f f, t_mj_x x WHERE f.k = x.k) AS nl_cnt;
-SELECT (SELECT /*+ USE_MERGE */ COUNT(*) FROM t_mj_g a, t_mj_g b WHERE a.k = b.k) AS merge_cnt,
-       (SELECT /*+ USE_NL */ COUNT(*) FROM t_mj_g a, t_mj_g b WHERE a.k = b.k) AS nl_cnt;
-SELECT (SELECT /*+ USE_MERGE */ COUNT(*) FROM t_mj_g g, t_mj_b b WHERE g.k = b.k) AS merge_cnt,
-       (SELECT /*+ USE_NL */ COUNT(*) FROM t_mj_g g, t_mj_b b WHERE g.k = b.k) AS nl_cnt;
+evaluate 'Case 4: the nested loop join twin of each merge join returns the same rows';
+--@queryplan
+SELECT /*+ USE_NL RECOMPILE */ f.id, f.k, x.id, x.k
+  FROM t_mj_f f, t_mj_x x
+ WHERE f.k = x.k
+ ORDER BY f.id, x.id;
+--@queryplan
+SELECT /*+ USE_NL RECOMPILE */ a.id, b.id
+  FROM t_mj_g a, t_mj_g b
+ WHERE a.k = b.k
+ ORDER BY a.id, b.id;
+--@queryplan
+SELECT /*+ USE_NL RECOMPILE */ g.id, b.id
+  FROM t_mj_g g, t_mj_b b
+ WHERE g.k = b.k
+ ORDER BY g.id, b.id;
+--@queryplan
+SELECT /*+ USE_NL RECOMPILE */ f.id, b.id
+  FROM t_mj_f f, t_mj_b b
+ WHERE f.k = b.k
+ ORDER BY f.id, b.id;
 
 DROP TABLE IF EXISTS t_mj_f;
 DROP TABLE IF EXISTS t_mj_x;

@@ -12,10 +12,15 @@
  *    Case 2:  a recursive CTE adds 1 to a 40-digit value, and each step rounds to 40 significant digits
  *    Case 3:  a function index on ABS of a Float column finds a 40-digit key and a key of scale 49
  *    Case 4:  CONNECT BY over Float values and a window SUM keeps 40 significant digits
+ *    Case 5:  CONNECT BY on NUMERIC keys - Fixed and Fixed, Float and Fixed, Fixed and Float - finds every child
+ *             whose key equals the parent key at another scale
  */
 
 DROP TABLE IF EXISTS t_fi;
 DROP TABLE IF EXISTS t_cb;
+DROP TABLE IF EXISTS t_cbx;
+DROP TABLE IF EXISTS t_cbm;
+DROP TABLE IF EXISTS t_cbn;
 
 evaluate 'Case 1: a recursive CTE multiplies by 10 past 38 digits up to 10^44 without an error';
 WITH RECURSIVE r (n, v) AS (
@@ -59,5 +64,21 @@ SELECT id, SYS_CONNECT_BY_PATH(CAST(v AS VARCHAR(60)), '/') AS path
 CONNECT BY PRIOR id = pid
  ORDER BY id;
 
+evaluate 'Case 5: CONNECT BY on NUMERIC keys - Fixed and Fixed, Float and Fixed, Fixed and Float';
+-- when one side of PRIOR id = pid is Float NUMERIC and the other a Fixed NUMERIC column, the probe side of the join
+-- takes the precision and scale of the Fixed column, so that an integer key of either scale finds the same child rows
+CREATE TABLE t_cbx (id NUMERIC(10,2), pid NUMERIC(10,2), v NUMERIC);
+INSERT INTO t_cbx VALUES (1, NULL, 1.5), (2, 1, 2.5), (3, 2, 3.5), (4, 1.00, 4.5);
+CREATE TABLE t_cbm (id NUMERIC, pid NUMERIC(10,2), v NUMERIC);
+INSERT INTO t_cbm VALUES (1, NULL, 1.5), (2, 1, 2.5), (3.000, 2, 3.5), (4, 1.00, 4.5), (5.0, 3, 5.5);
+CREATE TABLE t_cbn (id NUMERIC(10,2), pid NUMERIC, v NUMERIC);
+INSERT INTO t_cbn VALUES (1, NULL, 1.5), (2, 1.0, 2.5), (3, 2, 3.5), (4, 1.000, 4.5), (5, 3.00, 5.5);
+SELECT id, pid, LEVEL AS lv FROM t_cbx START WITH pid IS NULL CONNECT BY PRIOR id = pid ORDER BY id;
+SELECT id, pid, LEVEL AS lv FROM t_cbm START WITH pid IS NULL CONNECT BY PRIOR id = pid ORDER BY id;
+SELECT id, pid, LEVEL AS lv FROM t_cbn START WITH pid IS NULL CONNECT BY PRIOR id = pid ORDER BY id;
+
 DROP TABLE t_fi;
 DROP TABLE t_cb;
+DROP TABLE t_cbx;
+DROP TABLE t_cbm;
+DROP TABLE t_cbn;

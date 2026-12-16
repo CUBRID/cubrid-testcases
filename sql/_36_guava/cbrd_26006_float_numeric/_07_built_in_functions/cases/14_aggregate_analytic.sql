@@ -5,16 +5,17 @@
  *  13_sum_avg and 9_min_max check SUM, AVG, MIN and MAX. These cases add the DISTINCT aggregates, which
  *  must treat one value written with another scale as one value, the aggregates that return DOUBLE, the
  *  analytic functions, which keep the scale of each row, and GROUP_CONCAT, which prints each stored form.
- *  Each group holds one value written three ways (1, 1.0, 1.000), a 40-digit value and a value of scale 49.
+ *  Group 1 holds one value written three ways (1, 1.0, 1.000) and 2.5; group 2 holds a 40-digit value, a value
+ *  of scale 49, NULL and -2.
  *
  *  Coverage:
  *    Case 1:  SUM(DISTINCT) and COUNT(DISTINCT) count 1, 1.0 and 1.000 as one value
  *    Case 2:  MEDIAN and PERCENTILE_CONT return DOUBLE, so the median of scale 49 prints as a DOUBLE
  *    Case 3:  PERCENTILE_DISC returns a stored NUMERIC value, picked among distinct values
  *    Case 4:  STDDEV and VARIANCE return DOUBLE
- *    Case 5:  SUM, AVG and COUNT OVER a running window keep the scale of the running sum
+ *    Case 5:  SUM and COUNT OVER a running window keep the scale of the running sum; AVG OVER returns DOUBLE
  *    Case 6:  LAG, LEAD, FIRST_VALUE and MAX OVER return each row value in its stored form
- *    Case 7:  GROUP_CONCAT prints each stored form of the values
+ *    Case 7:  GROUP_CONCAT prints each stored form of the values, trailing zeros included
  */
 
 DROP TABLE IF EXISTS t_agg;
@@ -57,11 +58,13 @@ SELECT STDDEV(v) AS sd, VARIANCE(v) AS var, TYPEOF(STDDEV(v)) AS sd_t, TYPEOF(VA
   FROM t_agg
  WHERE g = 1;
 
-evaluate 'Case 5: SUM, AVG and COUNT OVER a running window keep the scale of the running sum';
+evaluate 'Case 5: SUM and COUNT OVER a running window keep the scale of the running sum; AVG OVER returns DOUBLE';
 SELECT id, g, v,
        SUM(v) OVER (PARTITION BY g ORDER BY id) AS run_sum,
        COUNT(v) OVER (PARTITION BY g ORDER BY id) AS run_cnt,
-       TYPEOF(SUM(v) OVER (PARTITION BY g ORDER BY id)) AS sum_t
+       TYPEOF(SUM(v) OVER (PARTITION BY g ORDER BY id)) AS sum_t,
+       AVG(v) OVER (PARTITION BY g ORDER BY id) AS run_avg,
+       TYPEOF(AVG(v) OVER (PARTITION BY g ORDER BY id)) AS avg_t
   FROM t_agg
  ORDER BY id;
 
@@ -74,12 +77,16 @@ SELECT id, v,
   FROM t_agg
  ORDER BY id;
 
-evaluate 'Case 7: GROUP_CONCAT prints each stored form of the values';
+evaluate 'Case 7: GROUP_CONCAT prints each stored form of the values, trailing zeros included';
 SELECT g, GROUP_CONCAT(v ORDER BY 1 SEPARATOR '|') AS gc
   FROM (SELECT g, v FROM t_agg WHERE g = 2) t
  GROUP BY g;
-SELECT GROUP_CONCAT(CAST(v AS VARCHAR(50)) ORDER BY 1 SEPARATOR '|') AS gc_forms
-  FROM t_agg
- WHERE g = 1;
+-- GROUP_CONCAT orders only by its own argument, so the values are distinct and their order is fixed;
+-- v is concatenated as it is stored, without a CAST
+DROP TABLE IF EXISTS t_gc;
+CREATE TABLE t_gc (v NUMERIC);
+INSERT INTO t_gc VALUES (1.50), (2.000), (30), (0.10);
+SELECT GROUP_CONCAT(v ORDER BY 1 SEPARATOR '|') AS gc_forms FROM t_gc;
 
+DROP TABLE IF EXISTS t_gc;
 DROP TABLE IF EXISTS t_agg;

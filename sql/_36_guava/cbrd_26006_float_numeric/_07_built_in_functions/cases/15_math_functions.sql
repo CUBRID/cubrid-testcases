@@ -9,7 +9,7 @@
  *  Coverage:
  *    Case 1:  SIGN of the smallest and largest Float magnitudes, of 0 written with a scale and of NULL
  *    Case 2:  POWER, SQRT, EXP and LN over NUMERIC arguments return DOUBLE
- *    Case 3:  POWER and SQRT of a 40-digit Float NUMERIC - the DOUBLE keeps 16 significant digits
+ *    Case 3:  POWER and SQRT of a 40-digit Float NUMERIC - the DOUBLE keeps 17 significant digits
  *    Case 4:  TRUNCATE and CEILING return the same values as TRUNC and CEIL
  *    Case 5:  SIGN, ABS and comparisons over a table column of Float and Fixed NUMERIC values
  */
@@ -24,7 +24,7 @@ SELECT POWER(1.5, 2) AS p, SQRT(2.25) AS sq, EXP(0.0) AS e, LN(1.000) AS l;
 SELECT TYPEOF(POWER(CAST(1.5 AS NUMERIC), 2)) AS p_t, TYPEOF(SQRT(CAST(2.25 AS NUMERIC(5,2)))) AS sq_t,
        TYPEOF(EXP(CAST(0 AS NUMERIC))) AS e_t, TYPEOF(LN(CAST(1 AS NUMERIC(38,0)))) AS l_t;
 
-evaluate 'Case 3: POWER and SQRT of a 40-digit Float NUMERIC - the DOUBLE keeps 16 significant digits';
+evaluate 'Case 3: POWER and SQRT of a 40-digit Float NUMERIC - the DOUBLE keeps 17 significant digits';
 SELECT POWER(1234567890123456789012345678901234567890, 1) AS p1, SQRT(1234567890123456789012345678901234567890) AS sq;
 SELECT POWER(10.00, 200) AS p200;
 

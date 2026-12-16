@@ -13,6 +13,7 @@
  *    Case 3:  index on the Float column - range scans across extreme magnitudes return the heap rows in value order
  *    Case 4:  UPDATE back to short values - the rows read back whole and the index finds them by an equal value
  *    Case 5:  heap and index agree - covering and non-covering counts of the same ranges are equal
+ *  Each query of Case 3 to Case 5 prints its plan, which shows the scan of idx_len_f, covering or not.
  */
 
 DROP TABLE IF EXISTS t_len;
@@ -48,20 +49,29 @@ SELECT id, xs, xb, pad FROM t_len ORDER BY id;
 
 evaluate 'Case 3: index on the Float column - range scans across extreme magnitudes return the heap rows in value order';
 -- every bound is a NUMERIC literal, so the scans compare NUMERIC keys, not DOUBLE ones
+--@queryplan
 SELECT /*+ RECOMPILE */ id, f FROM t_len USE INDEX (idx_len_f) WHERE f > -10000000000 ORDER BY f;
+--@queryplan
 SELECT /*+ RECOMPILE */ id FROM t_len USE INDEX (idx_len_f) WHERE f BETWEEN -1 AND 1000000000000000000000000000000 ORDER BY f;
+--@queryplan
 SELECT /*+ RECOMPILE */ id FROM t_len USE INDEX (idx_len_f) WHERE f > 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 ORDER BY f;
+--@queryplan
 SELECT /*+ RECOMPILE */ id FROM t_len USE INDEX (idx_len_f) WHERE f < 0 AND f > -0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 ORDER BY f;
 
 evaluate 'Case 4: UPDATE back to short values - the rows read back whole and the index finds them by an equal value';
 UPDATE t_len SET f = 7, g = 8, xs = NULL, xb = NULL WHERE id IN (1, 2);
 SELECT id, f, g, xs, xb, pad FROM t_len ORDER BY id;
+--@queryplan
 SELECT /*+ RECOMPILE */ id, f FROM t_len USE INDEX (idx_len_f) WHERE f = 7.000 ORDER BY id;
 
 evaluate 'Case 5: heap and index agree - covering and non-covering counts of the same ranges are equal';
+--@queryplan
 SELECT /*+ RECOMPILE */ COUNT(*) FROM t_len USE INDEX (idx_len_f) WHERE f > -10000000000;
-SELECT /*+ NO_COVERING_IDX RECOMPILE */ COUNT(*) FROM t_len WHERE f > -10000000000 AND pad IS NOT NULL;
+--@queryplan
+SELECT /*+ NO_COVERING_IDX RECOMPILE */ COUNT(*) FROM t_len USE INDEX (idx_len_f) WHERE f > -10000000000 AND pad IS NOT NULL;
+--@queryplan
 SELECT /*+ RECOMPILE */ COUNT(*) FROM t_len USE INDEX (idx_len_f) WHERE f >= 7 AND f <= 7.0;
-SELECT /*+ NO_COVERING_IDX RECOMPILE */ COUNT(*) FROM t_len WHERE f >= 7 AND f <= 7.0 AND pad IS NOT NULL;
+--@queryplan
+SELECT /*+ NO_COVERING_IDX RECOMPILE */ COUNT(*) FROM t_len USE INDEX (idx_len_f) WHERE f >= 7 AND f <= 7.0 AND pad IS NOT NULL;
 
 DROP TABLE IF EXISTS t_len;

@@ -5,7 +5,8 @@
  *  A string must hold at least one digit, may start with blanks and one sign right before the first digit,
  *  may hold one decimal point before or after its digits, and may end with blanks only. A string that breaks a rule
  *  is an error, for CAST, for INSERT into a Float or Fixed NUMERIC column, and for a comparison with a NUMERIC
- *  column, so that no wrong value is stored or matched.
+ *  column, so that no wrong value is stored or matched. The empty string and a blank-only string are the exception:
+ *  they convert to 0 (CBRD-27826, Case 2).
  *
  *  Coverage:
  *    Case 1:  CAST of valid strings to Float NUMERIC - blanks, sign, zero padding, leading or trailing point
@@ -16,6 +17,8 @@
  *    Case 6:  CAST of valid and invalid strings to Fixed NUMERIC(5,2) - valid ones round to scale 2
  *    Case 7:  INSERT of strings into Float and Fixed NUMERIC columns - invalid ones fail, no row is stored
  *    Case 8:  comparison of a NUMERIC column with a string - an invalid string is an error, not a match
+ *    Case 9:  strings of a VARCHAR column converted at run time by CAST, INSERT ... SELECT, and UPDATE - invalid ones
+ *             fail, no wrong value is stored
  */
 
 DROP TABLE IF EXISTS t_parse;
@@ -72,4 +75,18 @@ SELECT id FROM t_parse WHERE x = ' 2.50 ' ORDER BY id;
 SELECT id FROM t_parse WHERE f = '1.2.3';
 SELECT id FROM t_parse WHERE x = '+ 2.5';
 
+evaluate 'Case 9: strings of a VARCHAR column converted at run time by CAST, INSERT ... SELECT, and UPDATE';
+DROP TABLE IF EXISTS t_src;
+CREATE TABLE t_src (id INT, s VARCHAR(20));
+INSERT INTO t_src VALUES (1, '1.2.3'), (2, ' -1.5 '), (3, '+ 1'), (4, ' 12.345 ');
+SELECT id, CAST(s AS NUMERIC) AS f FROM t_src WHERE id IN (2, 4) ORDER BY id;
+SELECT CAST(s AS NUMERIC) FROM t_src WHERE id = 1;
+SELECT CAST(s AS NUMERIC(5,2)) FROM t_src WHERE id = 3;
+INSERT INTO t_parse (id, f) SELECT 9, s FROM t_src WHERE id = 1;
+INSERT INTO t_parse (id, f, x) SELECT 10, s, s FROM t_src WHERE id = 4;
+UPDATE t_parse SET f = (SELECT s FROM t_src WHERE id = 3) WHERE id = 1;
+UPDATE t_parse SET x = (SELECT s FROM t_src WHERE id = 2) WHERE id = 1;
+SELECT id, f, x FROM t_parse ORDER BY id;
+
+DROP TABLE IF EXISTS t_src;
 DROP TABLE IF EXISTS t_parse;

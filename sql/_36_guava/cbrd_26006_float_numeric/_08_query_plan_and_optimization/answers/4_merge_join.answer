@@ -130,22 +130,122 @@ id    id
 2     32     
 3     32     
 
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: UNORDERED
+                 subplan: m-join (inner join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: k[?]
+                                         subplan: sscan
+                                                      class: f node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: k[?]
+                                         subplan: sscan
+                                                      class: b node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ f.id, b.id from t_mj_f f, t_mj_b b where f.k=b.k order by ?, ?
 ===================================================
     
-Case 4: each merge join returns the same count as its nested loop join twin     
+Case 4: the nested loop join twin of each merge join returns the same rows     
 
 ===================================================
-merge_cnt    nl_cnt    
-4     4     
+id    k    id    k    
+1     1     11     1.00     
+2     1.0     11     1.00     
+3     1.000     11     1.00     
+4     2.5     12     2.50     
 
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: f node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: x node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ f.id, f.k, x.id, x.k from t_mj_f f, t_mj_x x where f.k=x.k order by ?, ?
 ===================================================
-merge_cnt    nl_cnt    
-4     4     
+id    id    
+21     21     
+22     22     
+23     23     
+24     24     
 
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: a node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: b node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ a.id, b.id from t_mj_g a, t_mj_g b where a.k=b.k order by ?, ?
 ===================================================
-merge_cnt    nl_cnt    
-1     1     
+id    id    
+24     31     
 
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: g node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: b node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ g.id, b.id from t_mj_g g, t_mj_b b where g.k=b.k order by ?, ?
+===================================================
+id    id    
+1     32     
+2     32     
+3     32     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: f node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: b node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ f.id, b.id from t_mj_f f, t_mj_b b where f.k=b.k order by ?, ?
 ===================================================
 0
 ===================================================

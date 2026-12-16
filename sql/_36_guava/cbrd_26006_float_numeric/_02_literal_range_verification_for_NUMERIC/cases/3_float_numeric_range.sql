@@ -14,7 +14,7 @@
  *    Case 8:  234 digits (234,234)
  *    Case 9:  mixed 40 digits (40,15)
  *    Case 10:  mixed 41 digits rounds to (40,15)
- *    Case 11:  mixed 41 digits carries to (26,0)
+ *    Case 11:  mixed 41 digits carries to 10^25 (40,14)
  *    Case 12:  Overflow behavior (error)
  *    Case 13:  254 digits (41,-213) (error)
  *    Case 14:  254 digits (43,-211) (error)
@@ -37,7 +37,7 @@
 -- Exponent form: 1.0 * 10^-252 <= |Value| < 1.0 * 10^254
 -- prec/scale: (1,252) <= (prec,scale) <= (40,-214)
 -- A literal is displayed up to 254 total digits (integer part + '.' + fractional part).
--- If 255+ digits are provided, the output is truncated to the first 254 digits.
+-- For fractional values, the digits after the max scale 252 are rounded off (Case 7, Section 3).
 
 -- ===========================================================================
 -- Section 1: Float NUMERIC range - boundary literal values
@@ -145,7 +145,7 @@ SELECT
   1234567890123456789012345.1234567890123455;
 
 -- rounding carry propagates from the fractional part across the decimal into the integer part
-evaluate 'Case 11: mixed 41 digits carries to (26,0)';
+evaluate 'Case 11: mixed 41 digits carries to 10^25 (40,14)';
 SELECT
   9999999999999999999999999.9999999999999995;
 

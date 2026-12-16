@@ -57,20 +57,56 @@ id    f
 3     1234567890.123456789012345678901234567890     
 1     99999999999999999999999999999999999999990000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000     
 
+Query plan:
+iscan
+    class: t_len node[?]
+    index: idx_len_f term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_len.id, t_len.f from t_len t_len where (t_len.f> ?:? ) using index t_len.idx_len_f order by ?
+/* ---> skip ORDER BY */
 ===================================================
 id    
 2     
 4     
 3     
 
+Query plan:
+iscan
+    class: t_len node[?]
+    index: idx_len_f term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_len.id, t_len.f from t_len t_len where (t_len.f>= ?:?  and t_len.f<= ?:? ) using index t_len.idx_len_f order by ?
+/* ---> skip ORDER BY */
 ===================================================
 id    
 1     
 
+Query plan:
+iscan
+    class: t_len node[?]
+    index: idx_len_f term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_len.id, t_len.f from t_len t_len where (t_len.f> ?:? ) using index t_len.idx_len_f order by ?
+/* ---> skip ORDER BY */
 ===================================================
 id    
 2     
 
+Query plan:
+iscan
+    class: t_len node[?]
+    index: idx_len_f term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_len.id, t_len.f from t_len t_len where (t_len.f> ?:?  and t_len.f< ?:? ) using index t_len.idx_len_f order by ?
+/* ---> skip ORDER BY */
 ===================================================
     
 Case 4: UPDATE back to short values - the rows read back whole and the index finds them by an equal value     
@@ -89,6 +125,16 @@ id    f
 1     7     
 2     7     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_len node[?]
+                 index: idx_len_f term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_len.id, t_len.f from t_len t_len where t_len.f= ?:?  using index t_len.idx_len_f order by ?
 ===================================================
     
 Case 5: heap and index agree - covering and non-covering counts of the same ranges are equal     
@@ -97,17 +143,47 @@ Case 5: heap and index agree - covering and non-covering counts of the same rang
 count(*)    
 4     
 
+Query plan:
+iscan
+    class: t_len node[?]
+    index: idx_len_f term[?] (covers)
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_len t_len where (t_len.f> ?:? ) using index t_len.idx_len_f
 ===================================================
 count(*)    
 4     
 
+Query plan:
+iscan
+    class: t_len node[?]
+    index: idx_len_f term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_COVERING_IDX */ count(*) from t_len t_len where (t_len.f> ?:? ) and t_len.pad is not null  using index t_len.idx_len_f
 ===================================================
 count(*)    
 2     
 
+Query plan:
+iscan
+    class: t_len node[?]
+    index: idx_len_f term[?] (covers)
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_len t_len where (t_len.f>= ?:?  and t_len.f<= ?:? ) using index t_len.idx_len_f
 ===================================================
 count(*)    
 2     
 
+Query plan:
+iscan
+    class: t_len node[?]
+    index: idx_len_f term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_COVERING_IDX */ count(*) from t_len t_len where (t_len.f>= ?:?  and t_len.f<= ?:? ) and t_len.pad is not null  using index t_len.idx_len_f
 ===================================================
 0

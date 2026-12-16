@@ -36,7 +36,9 @@ DROP TABLE IF EXISTS t4;
 -- ===========================================================================
 evaluate 'Case 1: Verify seed and increment values (error)';
 -- a 39-digit seed or increment is out of the range of NUMERIC(38,0)
--- a negative seed or increment is rejected earlier, by the parser, so no range check runs for it
+-- the table option AUTO_INCREMENT = takes an unsigned integer only, so a negative value fails in the parser (-493);
+-- a negative seed or increment of the column form AUTO_INCREMENT(seed, increment) fails in the range check (-495),
+-- as a 39-digit positive one does
 CREATE TABLE t1 (col1 INT AUTO_INCREMENT) AUTO_INCREMENT = 100000000000000000000000000000000000000;
 CREATE TABLE t1 (col1 INT AUTO_INCREMENT) AUTO_INCREMENT = -100000000000000000000000000000000000000;
 CREATE TABLE t1 (col1 INT AUTO_INCREMENT(100000000000000000000000000000000000000, 1));

@@ -65,12 +65,20 @@ SELECT TYPEOF(GREATEST(CAST(1 AS NUMERIC(5,2)), CAST(2 AS NUMERIC(10,4)))) AS gr
 
 evaluate 'Case 7: IN and BETWEEN match values that are equal after 40-digit rounding, across Fixed and Float, and not a 40-digit value';
 -- a literal of 41 or more significant digits rounds to 40 digits before the comparison
-SELECT CASE WHEN CAST(1.5 AS NUMERIC(3,1)) IN (1.50, 1.5000000000000000000000000000000000000000000000000) THEN 'IN' ELSE 'NOT IN' END AS in_fixed;
+-- 1.5, 39 zeros and 1 is 42 significant digits and rounds to 1.5; 1.5, 37 zeros and 1 is 40 digits and stays
+SELECT CASE WHEN CAST(1.5 AS NUMERIC(3,1)) IN (1.50000000000000000000000000000000000000001, 3) THEN 'IN' ELSE 'NOT IN' END AS in_fixed;
+SELECT CASE WHEN CAST(1.5 AS NUMERIC(3,1)) IN (1.500000000000000000000000000000000000001, 3) THEN 'IN' ELSE 'NOT IN' END AS in_fixed_not_rounded;
 SELECT CASE WHEN 2 IN (1.99999999999999999999999999999999999999999, 3) THEN 'IN' ELSE 'NOT IN' END AS in_rounded;
 -- 1 and 39 nines is 40 significant digits, so it stays below 2
 SELECT CASE WHEN 2 IN (1.999999999999999999999999999999999999999, 3) THEN 'IN' ELSE 'NOT IN' END AS in_not_rounded;
-SELECT CASE WHEN CAST(2 AS NUMERIC(5,2)) BETWEEN 1.99999999999999999999999999999999999999999
-            AND 2.0000000000000000000000000000000000000001 THEN 'BETWEEN' ELSE 'NOT BETWEEN' END AS between_t;
+-- the lower bound 2, 39 zeros and 1 is 41 significant digits and rounds to 2, so 2 is between; the 40-digit
+-- lower bound 2, 38 zeros and 1 stays above 2
+SELECT CASE WHEN CAST(2 AS NUMERIC) BETWEEN 2.0000000000000000000000000000000000000001
+            AND 3 THEN 'BETWEEN' ELSE 'NOT BETWEEN' END AS between_t;
+SELECT CASE WHEN CAST(2 AS NUMERIC(5,2)) BETWEEN 2.0000000000000000000000000000000000000001
+            AND 3 THEN 'BETWEEN' ELSE 'NOT BETWEEN' END AS between_fixed;
+SELECT CASE WHEN CAST(2 AS NUMERIC) BETWEEN 2.000000000000000000000000000000000000001
+            AND 3 THEN 'BETWEEN' ELSE 'NOT BETWEEN' END AS between_not_rounded;
 
 evaluate 'Case 8: conditional expressions over table columns of both kinds, with NULL in either column';
 DROP TABLE IF EXISTS t_cond;
