@@ -8,7 +8,7 @@
 0
 ===================================================
     
-Case 1: a committed row deleted after a savepoint and restored keeps its BLOB     
+Case 1: a committed row deleted after a savepoint and restored keeps its BFILE     
 
 ===================================================
 0
@@ -19,13 +19,13 @@ Case 1: a committed row deleted after a savepoint and restored keeps its BLOB
 ===================================================
 0
 ===================================================
-id    blob_to_bit(b)    
+id    bfile_to_bit(b)    
 1     4141     
 2     4242     
 
 ===================================================
     
-Case 2: a row inserted in the same transaction, deleted after a savepoint and restored, keeps its BLOB     
+Case 2: a row inserted in the same transaction, deleted after a savepoint and restored, keeps its BFILE     
 
 ===================================================
 1
@@ -38,7 +38,7 @@ Case 2: a row inserted in the same transaction, deleted after a savepoint and re
 ===================================================
 0
 ===================================================
-id    blob_to_bit(b)    
+id    bfile_to_bit(b)    
 1     4141     
 2     4242     
 3     4343     
@@ -49,7 +49,7 @@ id    blob_to_bit(b)
 0
 ===================================================
     
-Case 3: a BLOB updated after a savepoint and restored keeps its old value     
+Case 3: a BFILE updated after a savepoint and restored keeps its old value     
 
 ===================================================
 0
@@ -60,20 +60,20 @@ Case 3: a BLOB updated after a savepoint and restored keeps its old value
 ===================================================
 0
 ===================================================
-id    blob_to_bit(b)    
+id    bfile_to_bit(b)    
 1     4141     
 2     4242     
 
 ===================================================
     
-Case 4: an UPDATE of two rows that fails on the unique key is rolled back and both rows keep their BLOB     
+Case 4: an UPDATE of two rows that fails on the unique key is rolled back and both rows keep their BFILE     
 
 ===================================================
 Error:-975
 ===================================================
 0
 ===================================================
-id    blob_to_bit(b)    
+id    bfile_to_bit(b)    
 1     4141     
 2     4242     
 
@@ -94,7 +94,7 @@ Case 5: nested savepoints - the rollback to the outer one restores both rows
 ===================================================
 0
 ===================================================
-id    blob_to_bit(b)    
+id    bfile_to_bit(b)    
 1     4141     
 2     4242     
 
@@ -115,7 +115,7 @@ Case 6: nested savepoints - the rollback to the inner one restores only the seco
 ===================================================
 0
 ===================================================
-id    blob_to_bit(b)    
+id    bfile_to_bit(b)    
 2     4242     
 
 ===================================================
@@ -139,13 +139,13 @@ Case 7: two rollbacks to the same savepoint restore both rows
 ===================================================
 0
 ===================================================
-id    blob_to_bit(b)    
+id    bfile_to_bit(b)    
 1     4141     
 2     4242     
 
 ===================================================
     
-Case 8: a row deleted again after the rollback is gone and the other row keeps its BLOB     
+Case 8: a row deleted again after the rollback is gone and the other row keeps its BFILE     
 
 ===================================================
 0
@@ -158,12 +158,12 @@ Case 8: a row deleted again after the rollback is gone and the other row keeps i
 ===================================================
 0
 ===================================================
-id    blob_to_bit(b)    
+id    bfile_to_bit(b)    
 2     4242     
 
 ===================================================
     
-Case 9: the BLOB that an UPDATE on a table with a trigger wrote survives the failure of the next statement     
+Case 9: the BFILE that an UPDATE on a table with a trigger wrote survives the failure of the next statement     
 
 ===================================================
 0
@@ -190,12 +190,12 @@ Error:-670
 ===================================================
 0
 ===================================================
-id    blob_to_bit(b)    
+id    bfile_to_bit(b)    
 1     5a5a     
 
 ===================================================
     
-Case 10: the BLOB that an INSERT on a table with a trigger wrote survives the failure of the next statement     
+Case 10: the BFILE that an INSERT on a table with a trigger wrote survives the failure of the next statement     
 
 ===================================================
 1
@@ -204,7 +204,7 @@ Error:-670
 ===================================================
 0
 ===================================================
-id    blob_to_bit(b)    
+id    bfile_to_bit(b)    
 1     4343     
 
 ===================================================
