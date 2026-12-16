@@ -21,16 +21,18 @@
  *  BY in the dptr (which swaps its list_id for the GROUP BY output list) read the aggregate
  *  operand at a wrong offset from the second outer row on.
  *
- *  Each case after Case 1 runs its query with PARALLEL(4) and then its NO_PARALLEL_SCAN twin,
- *  and prints the values of both, so the two blocks of the answer file must match. Case 10 and
- *  13 insert the rows of both sides into tables and compare the tables. The trace of the
- *  PARALLEL(4) query shows whether the outer scan ran in parallel, except in Case 27, which
- *  prints only the query plan of its serial twin. Every query but the two
- *  PARALLEL(4) runs of Case 22 carries recompile, so that each trace also prints its query
- *  plan, which the trace of a cached plan leaves out. CTP masks the digits of a
- *  trace, so the TC checks only its lines and tokens. Both sides pin the outer index with
- *  "using index ix_o27205(+)" so the pair cannot fall back to two table scans, and the cases
- *  that target the heap scan path pin "using index none" on both sides.
+ *  Each case after Case 1 runs its query with PARALLEL(4) and then its NO_PARALLEL_SCAN
+ *  twin, and prints the values of both, so the two blocks of the answer file must match.
+ *  Case 10 and 13 insert the rows of both sides into tables and compare the tables. The
+ *  trace of the PARALLEL(4) query shows whether the outer scan ran in parallel, except in
+ *  Case 27, which prints only the query plan of its serial twin. Every PARALLEL(4) query
+ *  and every NO_PARALLEL_SCAN twin, except the two PARALLEL(4) runs of Case 22, carries
+ *  recompile, so that each trace also prints its query plan, which the trace of a cached
+ *  plan leaves out. The twins that print no trace carry it too, so that the two queries of
+ *  a pair differ only in the parallel hint. CTP masks the digits of a trace, so the TC
+ *  checks only its lines and tokens. Both sides pin the outer index with "using index
+ *  ix_o27205(+)" so the pair cannot fall back to two table scans, and the cases that target
+ *  the heap scan path pin "using index none" on both sides.
  *
  *  CTP runs with test_mode=yes (parallel_scan_page_threshold 32), and the server compares the
  *  b-tree page count of a parallel index scan with that threshold. That count covers the whole
@@ -71,13 +73,15 @@
  *    Case 25: index loose scan inside the derived table keeps the query serial
  *    Case 26: an index scan that skips the GROUP BY inside the derived table runs in parallel
  *    Case 27: hash join inside the derived table, values only
- *    Case 28: the sort GROUP BY of Case 10 as a correlated derived table
+ *    Case 28: a large sort inside the derived table is planned serial, and the outer scan runs
+ *             in parallel
+ *    Case 29: the sort GROUP BY of Case 10 as a correlated derived table
  *
  *  For i.k2 = o.k the rows of i27205 have v = o.k, o.k + 3000, o.k + 6000 and o.k + 9000.
- *  The GROUP BY mod(i.g, 4) of Case 10 and 28 has a single group whose max(i.v) is o.k + 9000.
- *  In Case 11 d.v = o.k matches the 50 rows of t27205 with t.k = mod(o.k, 10). Case 28 is last
+ *  The GROUP BY mod(i.g, 4) of Case 10 and 29 has a single group whose max(i.v) is o.k + 9000.
+ *  In Case 11 d.v = o.k matches the 50 rows of t27205 with t.k = mod(o.k, 10). Case 29 is last
  *  because a debug build that runs the derived table in parallel without the teardown fix can
- *  abort the server there. A build without the whole fix runs Case 28 serially.
+ *  abort the server there. A build without the whole fix runs Case 29 serially.
  */
 
 drop table if exists o27205, i27205, t27205, q27205, l27205, rp27205, rs27205, rpd27205, rsd27205;
@@ -485,7 +489,28 @@ select /*+ recompile no_parallel_scan */ count(*), sum(d.v)
   from o27205 o, (select /*+ use_hash */ a.v from i27205 a, t27205 b where a.k2 = o.k and b.v = a.g + 1) d
  where o.k <= 300 using index ix_o27205(+);
 
-evaluate 'Case 28: the sort GROUP BY of Case 10 as a correlated derived table; parallel = serial';
+-- the derived table of Case 28 sorts a list of about 12000 rows in about 10 pages, past the parallel sort threshold of 2 pages
+-- (parallel_sort_page_threshold is 0 under CTP, and the server uses at least 2), unlike the sorts of a few rows in the cases above
+-- the first query is the control, the same sort in a derived table that is not correlated, which runs in parallel
+-- its no_parallel_scan keeps only the index scan serial, because the 26 pages of ix_i27205_k2 are close to the parallel scan threshold of 32 pages
+-- the workers do not hand the statistics of an ORDER BY sort to the trace, so the trace of a parallel outer scan has no ORDERBY line
+-- for the derived table, and the twin prints its trace too, where that line has no parallel workers
+evaluate 'Case 28: a large sort inside the derived table is planned serial, and the outer scan runs in parallel; parallel = serial';
+set trace on;
+select /*+ recompile parallel(4) */ count(*), sum(d.v), min(d.v), max(d.v)
+  from (select /*+ no_merge no_parallel_scan parallel(4) */ i.v from i27205 i where i.k2 >= 1 order by i.v, i.g) d;
+show trace;
+select /*+ recompile parallel(4) */ count(*), sum(d.v), min(d.v), max(d.v)
+  from o27205 o, (select /*+ parallel(4) */ i.v from i27205 i where i.k2 >= o.k order by i.v, i.g) d
+ where o.k <= 8 using index ix_o27205(+);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum(d.v), min(d.v), max(d.v)
+  from o27205 o, (select /*+ parallel(4) */ i.v from i27205 i where i.k2 >= o.k order by i.v, i.g) d
+ where o.k <= 8 using index ix_o27205(+);
+show trace;
+set trace off;
+
+evaluate 'Case 29: the sort GROUP BY of Case 10 as a correlated derived table; parallel = serial';
 set trace on;
 select /*+ recompile parallel(4) */ count(*), count(d.mv), sum(d.mv), min(d.mv), max(d.mv)
   from o27205 o, (select /*+ no_hash_aggregate */ max(i.v) mv from i27205 i

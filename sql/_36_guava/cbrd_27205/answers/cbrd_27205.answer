@@ -1366,7 +1366,103 @@ Query stmt:
 select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.v) from o? o, (select /*+ USE_HASH */ a.v from i? a, t? b where a.k?=o.k and b.v=a.g+?) d (v) where (o.k<= ?:? ) using index o.ix_o?(+)
 ===================================================
     
-Case 28: the sort GROUP BY of Case 10 as a correlated derived table; parallel = serial     
+Case 28: a large sort inside the derived table is planned serial, and the outer scan runs in parallel; parallel = serial     
+
+===================================================
+0
+===================================================
+count(*)    sum(d.v)    min(d.v)    max(d.v)    
+12000     72006000     1     12000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    INDEX SCAN (i.ix_i?_k?) (key range: (i.k?>= ?:? ), covered: true)
+
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>= ?:? ) order by ?, ?)
+
+  TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), min(d.v), max(d.v) from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>= ?:? ) order by ?, ?) d (v, ha_?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.i?.ix_i?_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+count(*)    sum(d.v)    min(d.v)    max(d.v)    
+95888     575543664     1     12000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    INDEX SCAN (i.ix_i?_k?) (key range: (i.k?>=o.k), covered: true)
+
+  rewritten query: (select /*+ PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>=o.k) order by ?, ?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.ix_o?) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), min(d.v), max(d.v) from [dba.o?] o, (select /*+ PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>=o.k) order by ?, ?) d (v, ha_?) where (o.k<= ?:? ) using index o.ix_o?(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.o?.ix_o?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.i?.ix_i?_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+count(*)    sum(d.v)    min(d.v)    max(d.v)    
+95888     575543664     1     12000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    INDEX SCAN (i.ix_i?_k?) (key range: (i.k?>=o.k), covered: true)
+
+  rewritten query: (select /*+ PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>=o.k) order by ?, ?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.ix_o?) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.v), min(d.v), max(d.v) from [dba.o?] o, (select /*+ PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>=o.k) order by ?, ?) d (v, ha_?) where (o.k<= ?:? ) using index o.ix_o?(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.o?.ix_o?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.i?.ix_i?_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 29: the sort GROUP BY of Case 10 as a correlated derived table; parallel = serial     
 
 ===================================================
 0
