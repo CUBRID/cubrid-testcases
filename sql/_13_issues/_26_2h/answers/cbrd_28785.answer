@@ -146,12 +146,38 @@ id    n
 
 ===================================================
     
-Case 9: UPDATE and DELETE of a NO_MERGE view; result = id 1 gets 13, id 2 deleted     
+Case 9: UPDATE and DELETE of a NO_MERGE view; result = the view read as a derived table, id 1 gets 13, id 2 deleted     
 
 ===================================================
 1
+Query plan:
+iscan
+    class: v_?_nm node[?]
+    index: pk_t_?_id term[?]
+    cost:  ? card ?
+Query stmt:
+(select /*+ NO_MERGE */ v_?_nm, v_?_nm.n, v_?_nm.id from t_? v_?_nm where v_?_nm.id= ?:? )
+Query plan:
+sscan
+    class: v_?_nm node[?]
+    cost:  ? card ?
+Query stmt:
+select [rowoid_dba.v_?_nm],class [rowoid_dba.v_?_nm], ?:?  as [v_?_nm.n] from (select /*+ NO_MERGE */ v_?_nm, v_?_nm.n, v_?_nm.id from t_? v_?_nm where v_?_nm.id= ?:? ) v_?_nm ([rowoid_dba.v_?_nm], n, id)
 ===================================================
 1
+Query plan:
+iscan
+    class: v_?_nm node[?]
+    index: pk_t_?_id term[?]
+    cost:  ? card ?
+Query stmt:
+(select /*+ NO_MERGE */ v_?_nm, v_?_nm, v_?_nm.id, v_?_nm.n from t_? v_?_nm where v_?_nm.id= ?:? )
+Query plan:
+sscan
+    class: v_?_nm node[?]
+    cost:  ? card ?
+Query stmt:
+select [rowoid_dba.v_?_nm],class [rowoid_dba.v_?_nm] from (select /*+ NO_MERGE */ v_?_nm, v_?_nm, v_?_nm.id, v_?_nm.n from t_? v_?_nm where v_?_nm.id= ?:? ) v_?_nm ([rowoid_dba.v_?_nm], v_?_nm, id, n)
 ===================================================
 id    n    
 1     13     
@@ -165,10 +191,23 @@ id    n
 
 ===================================================
     
-Case 10: INSERT ... SELECT from a NO_MERGE view into a NO_MERGE view; result = ids 101 and 103 to 105 added     
+Case 10: INSERT ... SELECT from a NO_MERGE view into a NO_MERGE view; result = the source view read as a derived table, the target merged, ids 101 and 103 to 105 added     
 
 ===================================================
 4
+Query plan:
+iscan
+    class: v_?_nm node[?]
+    index: pk_t_?_id term[?]
+    cost:  ? card ?
+Query stmt:
+(select /*+ NO_MERGE */ v_?_nm.id, v_?_nm.n from t_? v_?_nm where (v_?_nm.id< ?:? ))
+Query plan:
+sscan
+    class: v_?_nm node[?]
+    cost:  ? card ?
+Query stmt:
+select v_?_nm.id+?, v_?_nm.n from (select /*+ NO_MERGE */ v_?_nm.id, v_?_nm.n from t_? v_?_nm where (v_?_nm.id< ?:? )) v_?_nm (id, n)
 ===================================================
 id    n    
 1     13     

@@ -4,8 +4,8 @@
  *
  *  A derived table cannot be the target of an insert, and an insert does not read rows from its target, so the view
  *  query of the target is merged into the statement whatever its hints. Each case prints the rows of the base table
- *  after the statement. The UPDATE and DELETE cases, which still read the view as a derived table, check that they
- *  are not changed.
+ *  after the statement. The statements that read the view (UPDATE, DELETE, and the source of INSERT ... SELECT) still
+ *  read it as a derived table: Cases 9 and 10 print their plans, which show it.
  *
  *  Coverage:
  *    Case 1:   INSERT VALUES into a NO_MERGE view
@@ -70,12 +70,15 @@ merge into v_28785_nm d using s_28785 s on (d.id = s.id)
   when matched then update set d.n = s.n + 2;
 select id, n from t_28785 order by id;
 
-evaluate 'Case 9: UPDATE and DELETE of a NO_MERGE view; result = id 1 gets 13, id 2 deleted';
+evaluate 'Case 9: UPDATE and DELETE of a NO_MERGE view; result = the view read as a derived table, id 1 gets 13, id 2 deleted';
+--@queryplan
 update v_28785_nm set n = 13 where id = 1;
+--@queryplan
 delete from v_28785_nm where id = 2;
 select id, n from t_28785 order by id;
 
-evaluate 'Case 10: INSERT ... SELECT from a NO_MERGE view into a NO_MERGE view; result = ids 101 and 103 to 105 added';
+evaluate 'Case 10: INSERT ... SELECT from a NO_MERGE view into a NO_MERGE view; result = the source view read as a derived table, the target merged, ids 101 and 103 to 105 added';
+--@queryplan
 insert into v_28785_nm (id, n) select id + 100, n from v_28785_nm where id < 6;
 select id, n from t_28785 order by id;
 
