@@ -3,9 +3,8 @@
  *
  *  FORMAT over NUMERIC values of up to 38 digits and over Float NUMERIC values of 39 or more integer digits
  *  FORMAT groups the integer digits and prints the given number of decimals. A Fixed NUMERIC holds up to 38
- *  digits, while a Float NUMERIC holds 40 significant digits and up to 254 integer digits.
- *  Case 3: known wrong result, CBRD-28898 (open)
- *  Case 4: known wrong result, CBRD-28898 (open)
+ *  digits, while a Float NUMERIC holds 40 significant digits and up to 254 integer digits. FORMAT prints
+ *  every integer digit of a Float NUMERIC of 39 or more integer digits too (CBRD-28898).
  *
  *  Coverage:
  *    Case 1:  FORMAT of Fixed NUMERIC values of up to 38 digits groups every integer digit

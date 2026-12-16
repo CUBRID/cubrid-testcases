@@ -6,7 +6,7 @@
  *  Coverage:
  *    Case 1:  Float NUMERIC range: boundary literal values succeed
  *    Case 2:  254 digits (40,-214)
- *    Case 3:  253 digits (1,-252)
+ *    Case 3:  253 digits (40,-213)
  *    Case 4:  253 digits (44,-209)
  *    Case 5:  252 digits (1,252)
  *    Case 6:  254 digits (43,254)
@@ -37,7 +37,8 @@
 -- Exponent form: 1.0 * 10^-252 <= |Value| < 1.0 * 10^254
 -- prec/scale: (1,252) <= (prec,scale) <= (40,-214)
 -- A literal is displayed up to 254 total digits (integer part + '.' + fractional part).
--- For fractional values, the digits after the max scale 252 are rounded off (Case 7, Section 3).
+-- A fractional value is rounded so that it keeps at most 40 significant digits and at most scale 252.
+-- When both limits are passed, it is rounded at the one that comes first (Case 6, Case 7, Section 3).
 
 -- ===========================================================================
 -- Section 1: Float NUMERIC range - boundary literal values
@@ -58,8 +59,9 @@ EXECUTE st USING
   99999999999999999999999999999999999999990000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000;
 DEALLOCATE PREPARE st;
 
--- 253 digits (1,-252): 1 followed by 252 zeros
-evaluate 'Case 3: 253 digits (1,-252)';
+-- 253 digits (40,-213): 1 followed by 252 zeros
+-- The 40 significant digits are filled first, so the 253-digit integer part makes scale 40 - 253 = -213
+evaluate 'Case 3: 253 digits (40,-213)';
 SELECT
   1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000;
 SELECT
@@ -102,8 +104,8 @@ EXECUTE st USING
 DEALLOCATE PREPARE st;
 
 -- 254 digits (43,254): 211 zeros and 43 nines after the decimal point
--- The 253rd and 254th fractional digits are rounded off at the max scale 252, and the carry
--- runs through all the nines, so the value becomes 10^-211
+-- 40 significant digits end at the 251st fractional digit, before the max scale 252, so the value is
+-- rounded there. The carry runs through all the nines, so the value becomes 10^-211 (precision 40, scale 250)
 evaluate 'Case 6: 254 digits (43,254)';
 SELECT
   0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009999999999999999999999999999999999999999999;
@@ -118,8 +120,9 @@ EXECUTE st USING
 DEALLOCATE PREPARE st;
 
 -- 256 digits (48,256): rounded and displayed
--- 208 zeros and 48 nines after the decimal point: the digits after the max scale 252 are rounded off,
--- and the carry runs through all the nines, so the value becomes 10^-208 (precision 40, scale 247)
+-- 208 zeros and 48 nines after the decimal point: 40 significant digits end at the 248th fractional digit,
+-- before the max scale 252, so the value is rounded there. The carry runs through all the nines, so the
+-- value becomes 10^-208 (precision 40, scale 247)
 evaluate 'Case 7: 256 digits (48,256)';
 SELECT
   0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000999999999999999999999999999999999999999999999999;

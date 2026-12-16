@@ -2,9 +2,8 @@
  *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
  *
  *  Values of every length stored in and updated across Float and Fixed NUMERIC columns
- *  A Float NUMERIC value is stored with a 3-byte header and as many bytes as its digits need, and a Fixed
- *  NUMERIC value with the bytes that its declared precision needs, so the stored length of a row changes
- *  when an UPDATE writes a longer or a shorter value. The cases store the extreme values of each type in
+ *  A Float and a Fixed NUMERIC value are both stored with a 3-byte header and as many bytes as the digits
+ *  of the value need, so the stored length of a row changes when an UPDATE writes a longer or a shorter value. The cases store the extreme values of each type in
  *  columns, grow and shrink them with UPDATE, and read them back through the heap and through an index.
  *
  *  Coverage:
