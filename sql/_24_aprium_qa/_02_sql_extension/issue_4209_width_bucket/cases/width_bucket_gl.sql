@@ -6,7 +6,7 @@ create table wb_gl(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob
+	col5 cfile
 );
 
 
@@ -47,19 +47,19 @@ select col1, width_bucket(col1, 1, 30, 5) b_num from wb_gl group by col1 order b
 select col1, col2, width_bucket(col1, 1, 30, 5) b_num from wb_gl group by col1, col2 order by 1;
 select col2, width_bucket(col2, 500, 506, 5) b_num from wb_gl where col1 > 10 group by col2 order by 1;
 select col1, col3, col2, width_bucket(col2, 500, 506, 5) b_num from wb_gl where col1 > 10 group by col3 order by 1;
-select clob_to_char(new.col5), new.col4, width_bucket(new.col4, '1990-01-01', '2000-12-31', 10) b_num from ( select * from wb_gl order by 1,2,3,4 ) new  group by new.col4 order by 1, 2;
-select clob_to_char(col5), col4, width_bucket(col4, '1990-01-01', '2000-12-31', 10) b_num from ( select * from wb_gl order by 1,2,3,4 ) group by clob_to_char(col5) order by 1, 2;
+select cfile_to_char(new.col5), new.col4, width_bucket(new.col4, '1990-01-01', '2000-12-31', 10) b_num from ( select * from wb_gl order by 1,2,3,4 ) new  group by new.col4 order by 1, 2;
+select cfile_to_char(col5), col4, width_bucket(col4, '1990-01-01', '2000-12-31', 10) b_num from ( select * from wb_gl order by 1,2,3,4 ) group by cfile_to_char(col5) order by 1, 2;
 
 
 --TEST: group by ... having ...
 select col2, col1, width_bucket(col1, -10, 50, 40) b_num from ( select * from wb_gl order by 1,2,3,4 ) group by col1 having col2 > 500;
-select new.col3, new.col4, clob_to_char(new.col5), width_bucket(new.col4, '1990-01-01', '2000-12-31', 30) b_num from ( select * from wb_gl order by 1,2,3,4 ) new group by new.col3, new.col4 having new.col4 < '1995-12-31' order by new.col3, 2, 3, 4;
+select new.col3, new.col4, cfile_to_char(new.col5), width_bucket(new.col4, '1990-01-01', '2000-12-31', 30) b_num from ( select * from wb_gl order by 1,2,3,4 ) new group by new.col3, new.col4 having new.col4 < '1995-12-31' order by new.col3, 2, 3, 4;
 
 
 --TEST: with limit clause
 select col1, width_bucket(col1, 5, 25, 33) b_num from wb_gl order by col1 limit 10;
 select col1, col2, width_bucket(col2, 499, 510, 6) b_num from wb_gl where col1 < 20 order by 1, 2 limit 5;
-select clob_to_char(col5), col4, width_bucket(col4, '1990-01-01', '2000-12-31', 10) b_num from wb_gl order by 1,2 limit 20; 
+select cfile_to_char(col5), col4, width_bucket(col4, '1990-01-01', '2000-12-31', 10) b_num from wb_gl order by 1,2 limit 20; 
 
 
 --TEST: group by + limit
