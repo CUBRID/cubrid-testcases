@@ -17,6 +17,13 @@
  *    Case 6: nested savepoints - the rollback to the inner one restores only the second row
  *    Case 7: two rollbacks to the same savepoint restore both rows
  *    Case 8: a row deleted again after the rollback is gone after the commit, and the other row keeps its BLOB
+ *    Case 9: the BLOB that an UPDATE on a table with a trigger wrote survives the failure of the next statement
+ *    Case 10: the BLOB that an INSERT on a table with a trigger wrote survives the failure of the next statement
+ *
+ *  Case 9 and Case 10: a DML on a table with a trigger and no unique index runs in the client, takes a savepoint,
+ *  and sends its rows to the server later, so no log record follows the savepoint. The next statement fails on
+ *  the primary key of tu. Before the fix, that statement started at the LSA of the savepoint, so its rollback also
+ *  undid the BLOB of the DML, and the commit deleted the file of the committed row.
  */
 
 autocommit off;
@@ -92,7 +99,29 @@ delete from t where id = 1;
 commit;
 select id, blob_to_bit (b) from t order by id;
 
-drop table t;
+evaluate 'Case 9: the BLOB that an UPDATE on a table with a trigger wrote survives the failure of the next statement';
+drop table if exists tu, t_upd, t_ins;
+create table tu (id int primary key);
+insert into tu values (1);
+create table t_upd (id int, b blob);
+create table t_ins (id int, b blob);
+insert into t_upd values (1, bit_to_blob (X'4141'));
+create trigger trg_upd before update on t_upd if new.id < 0 execute reject;
+create trigger trg_ins before insert on t_ins if new.id < 0 execute reject;
+commit;
+update t_upd set b = bit_to_blob (X'5A5A') where id = 1;
+insert into tu values (1);
+commit;
+select id, blob_to_bit (b) from t_upd order by id;
+
+evaluate 'Case 10: the BLOB that an INSERT on a table with a trigger wrote survives the failure of the next statement';
+insert into t_ins values (1, bit_to_blob (X'4343'));
+insert into tu values (1);
+commit;
+select id, blob_to_bit (b) from t_ins order by id;
+
+drop trigger trg_upd, trg_ins;
+drop table t, tu, t_upd, t_ins;
 commit;
 
 autocommit on;
