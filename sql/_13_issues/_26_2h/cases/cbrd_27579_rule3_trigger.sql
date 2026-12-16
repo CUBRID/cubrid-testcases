@@ -20,8 +20,8 @@
  *    Case 8: rows written by the allowed cases only
  */
 
--- every rejection below surfaces as the same -889 wrapper code, so the message text is what tells the
--- cases apart
+-- a rejection below surfaces as -889 for a plain statement, -527 for a trigger condition, or
+-- -528 for a trigger action - the message text, not the code, is what tells the cases apart
 --+ server-message on
 
 drop table if exists t1;

@@ -18,12 +18,13 @@
  *    Case 9: an FK ON DELETE SET NULL child
  *    Case 10: REPLACE and INSERT ... ON DUPLICATE KEY UPDATE
  *    Case 11: a nested call
- *    Case 12: a statement failure rolls back an allowed write made by a called function
+ *    Case 12: a statement failure rolls back only its own allowed write, not an earlier write of
+ *             the same (still uncommitted) transaction
  *    Case 13: rows written by the allowed cases only
  */
 
--- every rejection below surfaces as the same -889 wrapper code, so the message text is what tells the
--- cases apart
+-- a rejection below surfaces as -889 for a plain statement, -527 for a trigger condition, or
+-- -528 for a trigger action - the message text, not the code, is what tells the cases apart
 --+ server-message on
 
 drop view if exists v_t;
@@ -138,7 +139,7 @@ evaluate 'Case 11: a nested call';
 update t set b = f_exec ('call p_exec (''insert into t values (600, 0)'')') where a = 1;
 
 
-evaluate 'Case 12: a statement failure rolls back only its own allowed write, not an earlier committed one';
+evaluate 'Case 12: a statement failure rolls back only its own allowed write, not an earlier write of the same (still uncommitted) transaction';
 autocommit off;
 insert into log_t values (700);
 -- the unique-constraint message below carries a CLASS_OID/OID pair that is not stable across runs, so
