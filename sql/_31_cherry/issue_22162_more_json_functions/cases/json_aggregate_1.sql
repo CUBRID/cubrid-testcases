@@ -4,8 +4,7 @@ CREATE TABLE product (
   id int(11) NOT NULL AUTO_INCREMENT,
   name varchar(120) DEFAULT NULL,
   manufacturer varchar(120) DEFAULT NULL,
-  price int(11) DEFAULT NULL,
-  PRIMARY KEY (id)
+  price int(11) DEFAULT NULL
 );
 INSERT INTO product VALUES (1, 'LED Desk Lamp', 'X', 26),
 (2, 'Laptop', 'Y', 800),(3, 'Grill', 'Z', 300);
@@ -14,8 +13,7 @@ DROP TABLE IF EXISTS t_attribute;
 CREATE TABLE t_attribute (
   id int(11) NOT NULL AUTO_INCREMENT,
   name varchar(120) DEFAULT NULL,
-  description varchar(256) DEFAULT NULL,
-  PRIMARY KEY (id)
+  description varchar(256) DEFAULT NULL
 );
 INSERT INTO t_attribute(id, name) VALUES(1, 'color'),
 (2, 'material'),(3, 'style'),(4, 'bulb_type'),
@@ -26,8 +24,7 @@ DROP TABLE IF EXISTS t_value;
 CREATE TABLE t_value (
   prod_id int(11) NOT NULL,
   attribute_id int(11) NOT NULL,
-  val varchar(200),
-  PRIMARY KEY (prod_id,attribute_id)
+  val varchar(200)
 );
 INSERT INTO t_value VALUES 
 (1, 1, 'black'),(1, 2, 'plastic'),(1, 3, 'classic'),(1, 4, 'LED'),(1, 5, 'Indoor use only'),
