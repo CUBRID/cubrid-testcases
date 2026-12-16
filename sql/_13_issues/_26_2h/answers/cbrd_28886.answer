@@ -1,0 +1,741 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+3
+===================================================
+3
+===================================================
+3
+===================================================
+1
+===================================================
+2
+===================================================
+1
+===================================================
+5
+===================================================
+2
+===================================================
+0
+===================================================
+    
+Case 1: path key read in the select list with a left outer join - merge join plan and rows     
+
+===================================================
+id    r.a    b    c    
+1     1     10     100     
+3     3     30     null     
+5     5     50     500     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: b[?]
+                 subplan: m-join (left outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: b[?]
+                                         subplan: m-join (inner join)
+                                                      edge:  term[?]
+                                                      outer: temp
+                                                                 order: a[?]
+                                                                 subplan: follow
+                                                                              edge:  pw node[?] r -> pz node[?]
+                                                                              head:  sscan
+                                                                                        class: pw node[?]
+                                                                                        cost:  ? card ?
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      inner: temp
+                                                                 order: a[?]
+                                                                 subplan: sscan
+                                                                              class: td node[?]
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: a[?]
+                                         subplan: sscan
+                                                      class: tq node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ pw.id, pw.r.a, td.b, tq.c from pw pw, td td left outer join tq tq on tq.a=td.b where pw.r.a=td.a order by ?
+===================================================
+    
+Case 2: path key read in the select list without an outer join - the trace shows the merge join     
+
+===================================================
+0
+===================================================
+id    r.a    b    
+1     1     10     
+3     3     30     
+5     5     50     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (temp)
+      MERGE JOIN (inner join)
+        SORT (temp)
+          FOLLOW (edge: [dba.pw].r=[dba.pz])
+            TABLE SCAN (dba.pw)
+        SORT (temp)
+          TABLE SCAN (dba.td)
+
+  rewritten query: select /*+ USE_MERGE */ [dba.pw].id, [dba.pw].r.a, [dba.td].b from [dba.pw] [dba.pw], [dba.td] [dba.td] where [dba.pw].r.a=[dba.td].a order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      MERGELIST
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.pw), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.td), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 3: path key on the right side of the join term     
+
+===================================================
+id    r.a    b    c    
+1     1     10     100     
+3     3     30     null     
+5     5     50     500     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: b[?]
+                 subplan: m-join (left outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: b[?]
+                                         subplan: m-join (inner join)
+                                                      edge:  term[?]
+                                                      outer: temp
+                                                                 order: a[?]
+                                                                 subplan: follow
+                                                                              edge:  pw node[?] r -> pz node[?]
+                                                                              head:  sscan
+                                                                                        class: pw node[?]
+                                                                                        cost:  ? card ?
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      inner: temp
+                                                                 order: a[?]
+                                                                 subplan: sscan
+                                                                              class: td node[?]
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: a[?]
+                                         subplan: sscan
+                                                      class: tq node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ pw.id, pw.r.a, td.b, tq.c from pw pw, td td left outer join tq tq on tq.a=td.b where td.a=pw.r.a order by ?
+===================================================
+    
+Case 4: nested path key     
+
+===================================================
+id    r.q.a    r.a    b    c    
+1     1     1     10     100     
+3     3     3     30     null     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: b[?]
+                 subplan: m-join (left outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: b[?]
+                                         subplan: m-join (inner join)
+                                                      edge:  term[?]
+                                                      outer: temp
+                                                                 order: a[?]
+                                                                 subplan: follow
+                                                                              edge:  pz node[?] q -> pq node[?]
+                                                                              head:  follow
+                                                                                        edge:  pw node[?] r -> pz node[?]
+                                                                                        head:  sscan
+                                                                                                  class: pw node[?]
+                                                                                                  cost:  ? card ?
+                                                                                        cost:  ? card ?
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      inner: temp
+                                                                 order: a[?]
+                                                                 subplan: sscan
+                                                                              class: td node[?]
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: a[?]
+                                         subplan: sscan
+                                                      class: tq node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ pw.id, pw.r.q.a, pw.r.a, td.b, tq.c from pw pw, td td left outer join tq tq on tq.a=td.b where pw.r.q.a=td.a order by ?
+===================================================
+    
+Case 5: path read only in a WHERE filter and in ORDER BY     
+
+===================================================
+id    b    c    
+5     50     500     
+3     30     null     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: b[?]
+                 subplan: m-join (left outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: b[?]
+                                         subplan: m-join (inner join)
+                                                      edge:  term[?]
+                                                      outer: temp
+                                                                 order: a[?]
+                                                                 subplan: follow
+                                                                              edge:  pw node[?] r -> pz node[?]
+                                                                              head:  sscan
+                                                                                        class: pw node[?]
+                                                                                        cost:  ? card ?
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      inner: temp
+                                                                 order: a[?]
+                                                                 subplan: sscan
+                                                                              class: td node[?]
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      sargs: term[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: a[?]
+                                         subplan: sscan
+                                                      class: tq node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ pw.id, td.b, tq.c, pw.r.a from pw pw, td td left outer join tq tq on tq.a=td.b where pw.r.a=td.a and pw.r.a+td.b>? order by ? desc 
+===================================================
+    
+Case 6: GROUP BY on the path key     
+
+===================================================
+r.a    count(*)    sum(td.b)    max(tq.c)    
+1     1     10     100     
+3     1     30     null     
+5     1     50     500     
+
+Query plan:
+temp(group by)
+    subplan: temp
+                 order: b[?]
+                 subplan: m-join (left outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: b[?]
+                                         subplan: m-join (inner join)
+                                                      edge:  term[?]
+                                                      outer: temp
+                                                                 order: a[?]
+                                                                 subplan: follow
+                                                                              edge:  pw node[?] r -> pz node[?]
+                                                                              head:  sscan
+                                                                                        class: pw node[?]
+                                                                                        cost:  ? card ?
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      inner: temp
+                                                                 order: a[?]
+                                                                 subplan: sscan
+                                                                              class: td node[?]
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: a[?]
+                                         subplan: sscan
+                                                      class: tq node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ a, count(*), sum(td.b), max(tq.c) from pw pw, td td left outer join tq tq on tq.a=td.b where pw.r.a=td.a group by pw.r.a
+===================================================
+    
+Case 7: path key in a chain of three merge joins - the trace shows the merge joins     
+
+===================================================
+0
+===================================================
+id    r.a    b    c    
+1     1     10     100     
+5     5     50     500     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (temp)
+      MERGE JOIN (inner join)
+        SORT (temp)
+          MERGE JOIN (inner join)
+            SORT (temp)
+              FOLLOW (edge: [dba.pw].r=[dba.pz])
+                TABLE SCAN (dba.pw)
+            SORT (temp)
+              TABLE SCAN (dba.td)
+        SORT (temp)
+          TABLE SCAN (dba.tq)
+
+  rewritten query: select /*+ USE_MERGE */ [dba.pw].id, [dba.pw].r.a, [dba.td].b, [dba.tq].c from [dba.pw] [dba.pw], [dba.td] [dba.td], [dba.tq] [dba.tq] where [dba.pw].r.a=[dba.td].a and [dba.tq].a=[dba.td].b order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      MERGELIST
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            MERGELIST
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.pw), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.td), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.tq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 8: prepared statement executed twice     
+
+===================================================
+0
+===================================================
+id    r.a    b    c    
+3     3     30     null     
+5     5     50     500     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: b[?]
+                 subplan: m-join (left outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: b[?]
+                                         subplan: m-join (inner join)
+                                                      edge:  term[?]
+                                                      outer: temp
+                                                                 order: a[?]
+                                                                 subplan: follow
+                                                                              edge:  pw node[?] r -> pz node[?]
+                                                                              head:  sscan
+                                                                                        class: pw node[?]
+                                                                                        cost:  ? card ?
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      inner: temp
+                                                                 order: a[?]
+                                                                 subplan: sscan
+                                                                              class: td node[?]
+                                                                              sargs: term[?]
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: a[?]
+                                         subplan: sscan
+                                                      class: tq node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ pw.id, pw.r.a, td.b, tq.c from pw pw, td td left outer join tq tq on tq.a=td.b where pw.r.a=td.a and (td.b> ?:? ) order by ?
+===================================================
+id    r.a    b    c    
+1     1     10     100     
+3     3     30     null     
+5     5     50     500     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: b[?]
+                 subplan: m-join (left outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: b[?]
+                                         subplan: m-join (inner join)
+                                                      edge:  term[?]
+                                                      outer: temp
+                                                                 order: a[?]
+                                                                 subplan: follow
+                                                                              edge:  pw node[?] r -> pz node[?]
+                                                                              head:  sscan
+                                                                                        class: pw node[?]
+                                                                                        cost:  ? card ?
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      inner: temp
+                                                                 order: a[?]
+                                                                 subplan: sscan
+                                                                              class: td node[?]
+                                                                              sargs: term[?]
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: a[?]
+                                         subplan: sscan
+                                                      class: tq node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ pw.id, pw.r.a, td.b, tq.c from pw pw, td td left outer join tq tq on tq.a=td.b where pw.r.a=td.a and (td.b> ?:? ) order by ?
+===================================================
+0
+===================================================
+    
+Case 9: path expressions on both sides of the join term     
+
+===================================================
+id    r.a    id    r.b    
+1     1     10     11     
+3     3     30     33     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: UNORDERED
+                 subplan: m-join (inner join)
+                              edge:  pw node[?] r -> pz node[?]
+                              outer: temp
+                                         order: [?]
+                                         subplan: m-join (inner join)
+                                                      edge:  term[?]
+                                                      outer: temp
+                                                                 order: a[?]
+                                                                 subplan: follow
+                                                                              edge:  pv node[?] r -> pz node[?]
+                                                                              head:  sscan
+                                                                                        class: pv node[?]
+                                                                                        cost:  ? card ?
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      inner: temp
+                                                                 order: a[?]
+                                                                 subplan: sscan
+                                                                              class: pz node[?]
+                                                                              cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: r[?]
+                                         subplan: sscan
+                                                      class: pw node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ pw.id, pw.r.a, pv.id, pv.r.b from pw pw, pv pv where pw.r.a=pv.r.a order by ?
+===================================================
+    
+Case 10: path key and column key in one merge join     
+
+===================================================
+id    r.a    a    b    
+1     1     1     10     
+3     3     3     30     
+5     5     5     50     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: id[?]
+                 subplan: m-join (inner join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: id[?]
+                                         subplan: follow
+                                                      edge:  pw node[?] r -> pz node[?]
+                                                      head:  sscan
+                                                                class: pw node[?]
+                                                                cost:  ? card ?
+                                                      sargs: term[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: a[?]
+                                         subplan: sscan
+                                                      class: td node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ pw.id, pw.r.a, td.a, td.b from pw pw, td td where pw.r.a=td.a and pw.id=td.a order by ?
+===================================================
+    
+Case 11: use_hash and use_nl twins of Case 1 return the same rows     
+
+===================================================
+id    r.a    b    c    
+1     1     10     100     
+3     3     30     null     
+5     5     50     500     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (left outer join)
+                 edge:  term[?]
+                 outer: hash-join (inner join)
+                            edge:  term[?]
+                            outer: follow
+                                       edge:  pw node[?] r -> pz node[?]
+                                       head:  sscan
+                                                 class: pw node[?]
+                                                 cost:  ? card ?
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: td node[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: tq node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ pw.id, pw.r.a, td.b, tq.c from pw pw, td td left outer join tq tq on tq.a=td.b where pw.r.a=td.a order by ?
+===================================================
+id    r.a    b    c    
+1     1     10     100     
+3     3     30     null     
+5     5     50     500     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: nl-join (inner join)
+                            edge:  term[?]
+                            outer: follow
+                                       edge:  pw node[?] r -> pz node[?]
+                                       head:  sscan
+                                                 class: pw node[?]
+                                                 cost:  ? card ?
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: td node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: tq node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ pw.id, pw.r.a, td.b, tq.c from pw pw, td td left outer join tq tq on tq.a=td.b where pw.r.a=td.a order by ?
+===================================================
+    
+Case 12: stored function call as a merge join key is still computed as a key expression     
+
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+6
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+id    v    id    v    
+1     10     1     1     
+2     20     2     2     
+6     60     6     6     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: UNORDERED
+                 subplan: m-join (inner join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: phony (term[?])
+                                         subplan: sscan
+                                                      class: sa node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: phony (term[?])
+                                         subplan: sscan
+                                                      class: sb node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ sa.id, sa.v, sb.id, sb.v from sa sa, sb sb where sa.id=f_self(sb.id) order by ?, ?
+===================================================
+id    id    
+2     1     
+6     3     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: UNORDERED
+                 subplan: m-join (inner join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: phony (term[?])
+                                         subplan: sscan
+                                                      class: sa node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: phony (term[?])
+                                         subplan: sscan
+                                                      class: sb node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ sa.id, sb.id from sa sa, sb sb where sa.id=f_twice(sb.id) order by ?, ?
+===================================================
+id    id    
+1     null     
+2     1     
+3     null     
+6     3     
+24     null     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: UNORDERED
+                 subplan: m-join (left outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: phony (term[?])
+                                         subplan: sscan
+                                                      class: sa node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: phony (term[?])
+                                         subplan: sscan
+                                                      class: sb node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ sa.id, sb.id from sa sa left outer join sb sb on sa.id=f_twice(sb.id) order by ?, ?
+===================================================
+0
+===================================================
+0
+===================================================
+0
