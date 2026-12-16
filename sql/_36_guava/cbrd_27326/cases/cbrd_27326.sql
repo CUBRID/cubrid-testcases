@@ -55,9 +55,9 @@
 
 drop table if exists px_thr_hi, px_thr_mid, px_thr_lo;
 
--- 12,000 rows of 548 bytes: 465 heap pages, above the scan threshold of 32 pages under CTP and above the default of 256
--- 5,000 rows of 548 bytes: 193 heap pages, between 32 and 256, parallel under CTP only
--- 500 rows of 548 bytes: 20 heap pages, below 32, serial
+-- px_thr_hi: 12,000 rows of 548 bytes, 465 heap pages, above the scan threshold of 32 pages under CTP and above the default of 256
+-- px_thr_mid: 5,000 rows of 548 bytes, 193 heap pages, between 32 and 256, parallel under CTP only
+-- px_thr_lo: 500 rows of 548 bytes, 20 heap pages, below 32, serial
 create table px_thr_hi  (k int, v int, pad varchar(512));
 create table px_thr_mid (k int, v int, pad varchar(512));
 create table px_thr_lo  (k int, v int, pad varchar(512));
