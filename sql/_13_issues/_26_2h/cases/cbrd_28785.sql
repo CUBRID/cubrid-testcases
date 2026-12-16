@@ -19,9 +19,12 @@
  *    Case 9:   UPDATE and DELETE of a NO_MERGE view
  *    Case 10:  INSERT ... SELECT from a NO_MERGE view into a NO_MERGE view
  *    Case 11:  the same statements into a view without a hint give the same rows
+ *    Case 12:  MERGE with an INSERT clause into a view that cannot be merged for its query, a LIMIT view without a hint
+ *              and an ORDERBY_NUM () range view with NO_MERGE, is still refused: merged, the statement would read
+ *              and update the rows outside the LIMIT or the range
  */
 
-drop view if exists v_28785_m, v_28785_nm, v_28785_qc;
+drop view if exists v_28785_m, v_28785_nm, v_28785_qc, v_28785_l, v_28785_o;
 drop table if exists t_28785, s_28785;
 create table t_28785 (id int primary key, n int) dont_reuse_oid;
 create table s_28785 (id int, n int);
@@ -103,5 +106,17 @@ delete from v_28785_m where id = 2;
 insert into v_28785_m (id, n) select id + 100, n from v_28785_m where id < 6;
 select id, n from t_28785 order by id;
 
+evaluate 'Case 12: MERGE with an INSERT clause into a LIMIT view and an ORDERBY_NUM () range view with NO_MERGE; result = both refused, the rows of Case 11 unchanged';
+create view v_28785_l as select id, n from t_28785 limit 2;
+create view v_28785_o as select /*+ NO_MERGE */ id, n from t_28785 order by id for orderby_num () between 2 and 3;
+merge into v_28785_l d using s_28785 s on (d.id = s.id)
+  when matched then update set d.n = s.n
+  when not matched then insert values (s.id, s.n) where s.n > 0;
+merge into v_28785_o d using s_28785 s on (d.id = s.id)
+  when matched then update set d.n = s.n
+  when not matched then insert values (s.id, s.n);
+select id, n from t_28785 order by id;
+
+drop view v_28785_l, v_28785_o;
 drop view v_28785_m, v_28785_nm, v_28785_qc;
 drop table t_28785, s_28785;
