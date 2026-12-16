@@ -174,5 +174,6 @@ set time zone 'Asia/Seoul';
 drop trigger trg_27607;
 drop trigger trg_27607_def;
 drop table t_cd, t_cur, t_rows, t_trg, t_trg_log, t_ux, t_def, t_dtrg, t_arg;
+drop variable @d_27607, @t_27607, @u_27607, @a_27607;
 
 --+ holdcas off;
