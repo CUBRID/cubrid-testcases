@@ -7,6 +7,7 @@
  *  followed by its twin, whose operands are empty only at execution (a < -1000), which the folding does not see:
  *  the two give the same column titles and rows.
  *
+ *  Coverage:
  *    Case 1: UNION ALL and UNION whose operands are all empty
  *    Case 2: INTERSECT with one empty operand, EXCEPT with an empty left operand
  *    Case 3: operands empty from a constant-false HAVING
@@ -26,8 +27,21 @@
  *             twin (it returned duplicate rows). A collation a column of the other empty operand gives is not taken:
  *             the empty operand keeps its own, as before. With a COLLATE in the operand with rows as well, which its
  *             twin rejects, the set operation compares in that COLLATE, as before
+ *    Case 13: CREATE TABLE ... AS SELECT of a set operation folded to an empty operand gets the columns of its twin -
+ *             a NULL column against an ENUM, a bit string or a collection takes that type (it failed with a NULL
+ *             column type), and an INTERSECT folded to its empty later operand, or a UNION ALL folded to a later
+ *             operand of another table, takes no default value or NOT NULL from the operand left (it failed)
+ *    Case 14: a COLLATE in an empty operand of the collation the other empty operand has already keeps its
+ *             coercibility - the set operation above compares in it, as its twin (it compared in the collation of
+ *             the column of the operand with rows and lost rows)
+ *    Case 15: an empty operand and a VALUES operand of an INTERSECT or EXCEPT that folds to the empty operand get
+ *             the type of the set operation, as its twin (it kept the type of the empty operand). A VALUES operand
+ *             of a type the set operation cannot unite folds as before, with no error
  */
 drop view if exists v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6, v28385_7;
+drop table if exists c28385_5, c28385_6, c28385_7, c28385_8, c28385_9, c28385_10, c28385_11, c28385_12, c28385_13;
+drop table if exists c28385_14, c28385_15, c28385_16, c28385_17, c28385_18, c28385_19, c28385_20, c28385_21, c28385_22;
+drop table if exists e28385, u28385, bi28385_2;
 drop table if exists t28385;
 create table t28385 (a int, s varchar(10));
 insert into t28385 values (1, 'x'), (2, 'y'), (2, 'y');
@@ -139,6 +153,51 @@ select concat (c, '') from ci28385_2 where 1 = 2 union all select c from bi28385
 select concat (c, '') from ci28385_2 where c is null and c is not null union all select c from bi28385 where c is null and c is not null union select concat (c, '') from ci28385_2 order by 1;
 select c from ci28385_3 where 1 = 2 union all select c collate utf8_bin from ci28385_3 where 1 = 2 union select c collate utf8_en_cs from ci28385_3 order by 1;
 
+evaluate 'Case 13: CREATE TABLE ... AS SELECT of a set operation folded to an empty operand; result = the columns of its twin, each pair alike, no default value and NOT NULL';
+create table e28385 (k int, a int not null default 7, e enum ('x', 'y'));
+insert into e28385 values (1, 1, 'x'), (2, 2, 'y');
+create table u28385 (k int, b int default 9);
+insert into u28385 values (1, 1);
+create table c28385_5 as select null c from e28385 where 1 = 2 union all select e c from e28385 where 1 = 2;
+create table c28385_6 as select null c from e28385 where k < -1000 union all select e c from e28385 where k < -1000;
+create table c28385_7 as select null c from e28385 where 1 = 2 union all select cast (x'01' as bit varying (8)) c from e28385 where 1 = 2;
+create table c28385_8 as select null c from e28385 where k < -1000 union all select cast (x'01' as bit varying (8)) c from e28385 where k < -1000;
+create table c28385_9 as select null c from e28385 where 1 = 2 union all select {k} c from e28385 where 1 = 2;
+create table c28385_10 as select null c from e28385 where k < -1000 union all select {k} c from e28385 where k < -1000;
+create table c28385_11 as select 1 c from e28385 intersect select a c from e28385 where 1 = 2;
+create table c28385_12 as select 1 c from e28385 intersect select a c from e28385 where k < -1000;
+create table c28385_13 as select a c from e28385 intersect select b d from u28385 where 1 = 2;
+create table c28385_14 as select a c from e28385 intersect select b d from u28385 where k < -1000;
+create table c28385_15 as select null c from e28385 intersect select a c from e28385 where 1 = 2;
+create table c28385_16 as select null c from e28385 intersect select a c from e28385 where k < -1000;
+create table c28385_17 as select a c from e28385 where 1 = 2 union all select b c from u28385;
+create table c28385_18 as select a c from e28385 where k < -1000 union all select b c from u28385;
+select class_name, attr_name, data_type, is_nullable, default_value from db_attribute where class_name in ('c28385_5', 'c28385_6', 'c28385_7', 'c28385_8', 'c28385_9', 'c28385_10', 'c28385_11', 'c28385_12', 'c28385_13', 'c28385_14', 'c28385_15', 'c28385_16', 'c28385_17', 'c28385_18') order by class_name, def_order;
+show columns from c28385_5;
+show columns from c28385_6;
+select count (*) from c28385_17;
+
+evaluate 'Case 14: a COLLATE of the collation the other empty operand has already; result = A, a, b for each, as its twin';
+-- ci28385_3 holds the rows Case 12 inserted
+create table bi28385_2 (c varchar(10) collate utf8_bin);
+insert into bi28385_2 values ('a'), ('A'), ('b');
+(select c from bi28385_2 where 1 = 2 union all select c collate utf8_bin from ci28385_3 where 1 = 2) union select c from ci28385_3 order by 1;
+(select c from bi28385_2 where c is null and c is not null union all select c collate utf8_bin from ci28385_3 where c is null and c is not null) union select c from ci28385_3 order by 1;
+select c from ci28385_3 except (select c from bi28385_2 where 1 = 2 union all select c collate utf8_bin from ci28385_3 where 1 = 2) order by 1;
+select c from ci28385_3 except (select c from bi28385_2 where c is null and c is not null union all select c collate utf8_bin from ci28385_3 where c is null and c is not null) order by 1;
+
+evaluate 'Case 15: an empty operand and a VALUES operand folded to the empty operand; result = c DOUBLE for each table, as its twin, then no row for the last';
+create table c28385_19 as select s c from t28385 where 1 = 2 intersect values (1);
+create table c28385_20 as select s c from t28385 where a < -1000 intersect values (1);
+create table c28385_21 as select s c from t28385 where 1 = 2 except values (1), (2.5);
+create table c28385_22 as select s c from t28385 where a < -1000 except values (1), (2.5);
+select class_name, attr_name, data_type from db_attribute where class_name in ('c28385_19', 'c28385_20', 'c28385_21', 'c28385_22') order by class_name, def_order;
+-- the set operation cannot unite a VARCHAR column with a collection value
+select s c from t28385 where 1 = 2 intersect values ({1});
+
+drop table c28385_5, c28385_6, c28385_7, c28385_8, c28385_9, c28385_10, c28385_11, c28385_12, c28385_13;
+drop table c28385_14, c28385_15, c28385_16, c28385_17, c28385_18, c28385_19, c28385_20, c28385_21, c28385_22;
+drop table e28385, u28385, bi28385_2;
 drop view v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6, v28385_7;
 drop table c28385_1, c28385_2, c28385_3, c28385_4, d28385, ci28385, ci28385_2, ci28385_3, bi28385;
 drop table t28385;
