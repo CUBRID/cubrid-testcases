@@ -19,10 +19,13 @@
  *    Case 7:  a LIMIT view as the source (USING) of MERGE with an INSERT clause still runs
  *    Case 8:  MERGE with UPDATE and INSERT clauses into a view that can be merged still runs
  *    Case 9:  the same statements prepared with a host variable give the same results
+ *    Case 10: MERGE with UPDATE and INSERT clauses into a UNION ALL view, a view of two queries (ALTER VIEW ... ADD QUERY)
+ *             and a view over the UNION ALL view is refused with -494 (the target is a derived table before
+ *             mq_translate_merge ()); with an UPDATE clause only it still runs
  */
 
-drop view if exists v_29025_vl, v_29025_vo, v_29025_l, v_29025_o, v_29025_m;
-drop table if exists t_29025, s_29025;
+drop view if exists v_29025_vu, v_29025_q, v_29025_u, v_29025_vl, v_29025_vo, v_29025_l, v_29025_o, v_29025_m;
+drop table if exists t_29025, s_29025, u1_29025, u2_29025;
 create table t_29025 (id int primary key, n int) dont_reuse_oid;
 create table s_29025 (id int, n int) dont_reuse_oid;
 insert into t_29025 values (1, 10), (2, 20), (3, 30), (4, 40);
@@ -93,5 +96,28 @@ prepare st from 'merge into v_29025_l d using s_29025 s on (d.id = s.id) when ma
 prepare st from 'merge into v_29025_o d using s_29025 s on (d.id = s.id) when matched then update set d.n = s.n when not matched then insert values (s.id, ?)';
 select id, n from t_29025 order by id;
 
-drop view v_29025_vl, v_29025_vo, v_29025_l, v_29025_o, v_29025_m;
-drop table t_29025, s_29025;
+evaluate 'Case 10: MERGE with UPDATE and INSERT clauses into a UNION ALL view, a view of two queries and a view over the UNION ALL view; error -494, rows unchanged; with an UPDATE clause only, ids 1 and 2 updated';
+create table u1_29025 (id int primary key, n int) dont_reuse_oid;
+create table u2_29025 (id int primary key, n int) dont_reuse_oid;
+insert into u1_29025 values (1, 10);
+insert into u2_29025 values (2, 20);
+create view v_29025_u as select id, n from u1_29025 union all select id, n from u2_29025;
+create view v_29025_vu as select id, n from v_29025_u where id > 0;
+create view v_29025_q as select id, n from u1_29025;
+alter view v_29025_q add query select id, n from u2_29025;
+merge into v_29025_u d using s_29025 s on (d.id = s.id)
+  when matched then update set d.n = s.n
+  when not matched then insert values (s.id, s.n);
+merge into v_29025_vu d using s_29025 s on (d.id = s.id)
+  when matched then update set d.n = s.n
+  when not matched then insert values (s.id, s.n);
+merge into v_29025_q d using s_29025 s on (d.id = s.id)
+  when matched then update set d.n = s.n
+  when not matched then insert values (s.id, s.n);
+select id, n from u1_29025 union all select id, n from u2_29025 order by 1;
+merge into v_29025_u d using s_29025 s on (d.id = s.id)
+  when matched then update set d.n = s.n;
+select id, n from u1_29025 union all select id, n from u2_29025 order by 1;
+
+drop view v_29025_vu, v_29025_q, v_29025_u, v_29025_vl, v_29025_vo, v_29025_l, v_29025_o, v_29025_m;
+drop table t_29025, s_29025, u1_29025, u2_29025;
