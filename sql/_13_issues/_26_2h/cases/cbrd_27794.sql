@@ -3,15 +3,20 @@
  *  condition converts the unique column so that distinct values become equal.
  *
  *  Coverage:
- *    Case 1-8, 15, 19-23: a conversion that can merge distinct values: the join is kept
- *    Case 9-13, 16-18:    an exact conversion that keeps every value distinct: the join
- *                         is eliminated
- *    Case 14:             CBRD-26415 reproduction, a MOD() join condition, unrelated to
- *                         elimination
+ *    Case 1-8, 15, 19, 21-23: a conversion that can merge distinct values: the join is kept
+ *    Case 9-13, 16-18:        an exact conversion that keeps every value distinct: the join
+ *                             is eliminated
+ *    Case 14:                 CBRD-26415 reproduction, a MOD() join condition, unrelated to
+ *                             elimination
+ *    Case 20:                 a host variable compiled with each bind - bigint eliminates the
+ *                             join, double keeps it
+ *    Case 24-25:              a prepared plan compiled once without bind values keeps the
+ *                             join for every bind
  */
 
--- every query here uses /*+ recompile */: Case 20 reuses one PREPAREd statement across binds
--- of different types, and only a fresh compile per execution reflects each bind's actual type
+-- every query except Case 24-25 uses /*+ recompile */: Case 20 reuses one PREPAREd statement
+-- across binds of different types, and only a fresh compile per execution reflects each bind type
+-- Case 24-25 leave recompile out on purpose, to check a plan compiled once and reused
 -- each query pairs with the same query under the NO_ELIMINATE_JOIN hint, except Case 14, which
 -- reproduces CBRD-26415 and does not test elimination
 
@@ -187,7 +192,7 @@ execute q3b using 9.007199254740992e15;
 execute q3b using 9007199254740992;
 deallocate prepare q3b;
 
-evaluate 'Case 25: same as Case 24, but the first bind (the one that compiles the plan) is double; the join is kept from that first compile';
+evaluate 'Case 25: same as Case 24 with the double bind first; the join is kept for every bind';
 --@queryplan
 prepare q4 from 'select count(*) from ro o left join ru u on u.b = ?';
 --@queryplan
