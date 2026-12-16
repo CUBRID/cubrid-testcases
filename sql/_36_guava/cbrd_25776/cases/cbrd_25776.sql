@@ -26,18 +26,12 @@
  * 22 - CTE with LIMIT/OFFSET (row limiting in CTE body)
  *
  * *.1 (create table): show trace is unavailable; inline/materialize is checked via
- * serial (s_orderN.next_value in a CTE column that the outer select reads).
- * The first create table, into tc, keeps only some rows of the CTE: an inlined CTE
- * evaluates next_value for the rows it keeps (false) and a materialized CTE for
- * every row of the CTE (true). 15.1 reads the CTE twice instead, because a CTE
- * with ROWNUM takes no outer condition: inlined, it evaluates next_value once for each reference.
- * A column that the outer select does not read tells nothing since CBRD-28842:
- * a materialized CTE does not compute it either. 17.1 and 21.1 still use one.
- * The second create table, into tb, makes the table for the cases after it.
+ * serial (s_orderN.next_value in CTE, unused in outer select).
+ * current_value=1 -> inlined ('false'); !=1 -> materialized ('true').
  * Other cases use show trace. evaluate tags: [inline:Y|N] at end.
  */
 
-drop table if exists ta, tb, tc;
+drop table if exists ta, tb;
 create table ta (ca int, cb int);
 insert into ta values (1, 1);
 insert into ta values (2, 2);
@@ -54,20 +48,14 @@ set trace on;
 -- ===========================================================================
 
 evaluate '1.1 CTE without hint, create table [inline:Y]';
-create table tc as
-    with cte as (
-        select ca, cb, s_order1.next_value as cc from ta
-)select /*+ recompile */ ca, cb, cc from cte where ca = 1;
-select
-        case when s_order1.current_value=1 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with cte as (
         select ca, cb, s_order1.next_value as cc from ta
 )select /*+ recompile */ ca, cb from cte;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 evaluate '1.2 CTE without hint, select [inline:Y]';
 with cte as (
@@ -118,20 +106,14 @@ drop table tb;
 evaluate '2.1 CTE with inline hint, create table [inline:Y]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with cte as (
-        select /*+ inline */ ca, cb, s_order1.next_value as cc from ta
-)select /*+ recompile */ ca, cb, cc from cte where ca = 1;
-select
-        case when s_order1.current_value=1 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with cte as (
         select /*+ inline */ ca, cb, s_order1.next_value as cc from ta
 )select /*+ recompile */ ca, cb from cte;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 
 evaluate '2.2 CTE with inline hint, select [inline:Y]';
@@ -184,20 +166,14 @@ drop table tb;
 evaluate '3.1 CTE with materialize hint, create table [inline:N]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with cte as (
-        select /*+ materialize */ ca, cb, s_order1.next_value as cc from ta
-)select /*+ recompile */ ca, cb, cc from cte where ca = 1;
-select
-        case when s_order1.current_value=1 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with cte as (
         select /*+ materialize */ ca, cb, s_order1.next_value as cc from ta
 )select /*+ recompile */ ca, cb from cte;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 evaluate '3.2 CTE with materialize hint, select [inline:N]';
 with cte as (
@@ -249,24 +225,16 @@ drop table tb;
 evaluate '4.1 Recursive CTE - self-referencing, create table [inline:N]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with self_ref_cte as (
-        select 1 as ca, s_order1.next_value as cb
-        union all
-        select ca + 1 as ca, s_order1.next_value as cb from self_ref_cte where ca < 10
-)select /*+ recompile */ ca, cb from self_ref_cte where ca = 1;
-select
-        case when s_order1.current_value=1 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with self_ref_cte as (
         select 1 as ca, s_order1.next_value as cb
         union all
         select ca + 1 as ca, s_order1.next_value as cb from self_ref_cte where ca < 10
 )select /*+ recompile */ ca from self_ref_cte;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 evaluate '4.2 Recursive CTE - self-referencing, select [inline:N]';
 with self_ref_cte as (
@@ -327,24 +295,16 @@ drop table tb;
 evaluate '5.1 Recursive CTE - with recursive keyword, create table [inline:N]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with recursive recursive_cte as (
-        select 1 as ca, s_order1.next_value as cb
-        union all
-        select ca + 1 as ca, s_order1.next_value as cb from recursive_cte where ca < 10
-)select /*+ recompile */ ca, cb from recursive_cte where ca = 1;
-select
-        case when s_order1.current_value=1 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with recursive recursive_cte as (
         select 1 as ca, s_order1.next_value as cb
         union all
         select ca + 1 as ca, s_order1.next_value as cb from recursive_cte where ca < 10
 )select /*+ recompile */ ca from recursive_cte;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 
 evaluate '5.2 Recursive CTE - with recursive keyword, select [inline:N]';
@@ -406,11 +366,11 @@ evaluate '6.1 Nested CTE reference - main query using CTE that references anothe
 alter serial s_order1 start with 1;
 alter serial s_order2 start with 1;
 
-create table tc as
+create table tb as
     with
         cte as (select ca, cb, s_order1.next_value as cc from ta),
-        cte_b as (select ca, cb, cc as cc_a, s_order2.next_value as cc from cte)
-    select /*+ recompile */ ca, cb, cc_a, cc from cte_b where ca = 1;
+        cte_b as (select ca, cb, s_order2.next_value as cc from cte)
+    select /*+ recompile */ ca, cb from cte_b;
 select
         case when s_order1.current_value=1 then 'false'
         else 'true'
@@ -419,13 +379,6 @@ select
         case when s_order2.current_value=1 then 'false'
         else 'true'
         end as is_cte_b_materialized;
-drop table tc;
-
-create table tb as
-    with
-        cte as (select ca, cb, s_order1.next_value as cc from ta),
-        cte_b as (select ca, cb, s_order2.next_value as cc from cte)
-    select /*+ recompile */ ca, cb from cte_b;
 
 evaluate '6.2 Nested CTE reference - main query using CTE that references another CTE, select [inline:Y]';
 with
@@ -479,23 +432,6 @@ evaluate '7.1 Nested CTE reference - CTE referencing materialized CTE, create ta
 alter serial s_order1 start with 1;
 alter serial s_order2 start with 1;
 
-create table tc as
-    with
-        cte as (select /*+ materialize */ ca, cb, s_order1.next_value as cc from ta),
-        cte_b as (select /*+ inline */ ca, cb, cc as cc_a, s_order2.next_value as cc from cte)
-    select /*+ recompile */ ca, cb, cc_a, cc from cte_b where ca = 1
-     union all
-    select ca, cb, cc_a, cc from cte_b where ca = 1;
-select
-        case when s_order1.current_value!=3 then 'false'
-        else 'true'
-        end as is_cte_materialized,
-
-        case when s_order2.current_value!=3 then 'false'
-        else 'true'
-        end as is_cte_b_materialized;
-drop table tc;
-
 create table tb as
     with
         cte as (select /*+ materialize */ ca, cb, s_order1.next_value as cc from ta),
@@ -503,6 +439,14 @@ create table tb as
     select /*+ recompile */ ca, cb from cte_b
      union all
     select ca, cb from cte_b;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized,
+
+        case when s_order2.current_value!=3 then 'false'
+        else 'true'
+        end as is_cte_b_materialized;
 
 evaluate '7.2 Nested CTE reference - CTE referencing materialized CTE, select [inline:N]';
 with
@@ -555,26 +499,19 @@ evaluate '8.1 Nested CTE reference - materialized CTE referencing another CTE, c
 alter serial s_order1 start with 1;
 alter serial s_order2 start with 1;
 
-create table tc as
+create table tb as
     with
         cte as (select ca, cb, s_order1.next_value as cc from ta),
-        cte_b as (select /*+ materialize */ ca, cb, cc as cc_a, s_order2.next_value as cc from cte where ca <= 2)
-    select /*+ recompile */ ca, cb, cc_a, cc from cte_b where ca = 1;
+        cte_b as (select /*+ materialize */ ca, cb, s_order2.next_value as cc from cte)
+    select /*+ recompile */ ca, cb from cte_b;
 select
-        case when s_order1.current_value!=3 then 'false'
+        case when s_order1.current_value=1 then 'false'
         else 'true'
         end as is_cte_materialized,
 
         case when s_order2.current_value=1 then 'false'
         else 'true'
         end as is_cte_b_materialized;
-drop table tc;
-
-create table tb as
-    with
-        cte as (select ca, cb, s_order1.next_value as cc from ta),
-        cte_b as (select /*+ materialize */ ca, cb, s_order2.next_value as cc from cte)
-    select /*+ recompile */ ca, cb from cte_b;
 
 evaluate '8.2 Nested CTE reference - materialized CTE referencing another CTE, select [inline:N]';
 with
@@ -629,28 +566,6 @@ alter serial s_order1 start with 1;
 alter serial s_order2 start with 1;
 alter serial s_order3 start with 1;
 
-create table tc as
-    with
-        cte as (select /*+ inline */ ca, cb, s_order1.next_value as cc from ta),
-        cte_b as (select /*+ materialize */ ca, cb, cc as cc_a, s_order2.next_value as cc from cte where ca <= 2),
-        cte_c as (select /*+ inline */ ca, cb, cc_a, cc as cc_b, s_order3.next_value as cc from cte_b)
-    select /*+ recompile */ ca, cb, cc_a, cc_b, cc from cte_c
-        union all
-    select ca, cb, cc_a, cc_b, cc from cte_c;
-select
-        case when s_order1.current_value!=3 then 'false'
-        else 'true'
-        end as is_cte_materialized,
-
-        case when s_order2.current_value!=2 then 'false'
-        else 'true'
-        end as is_cte_b_materialized,
-
-        case when s_order3.current_value!=2 then 'false'
-        else 'true'
-        end as is_cte_c_materialized;
-drop table tc;
-
 create table tb as
     with
         cte as (select /*+ inline */ ca, cb, s_order1.next_value as cc from ta),
@@ -659,6 +574,18 @@ create table tb as
     select /*+ recompile */ ca, cb from cte_c
         union all
     select ca, cb from cte_c;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized,
+
+        case when s_order2.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_b_materialized,
+
+        case when s_order3.current_value!=3 then 'false'
+        else 'true'
+        end as is_cte_c_materialized;
 
 evaluate '9.2 3-level Nested CTE - materialize in middle, select [inline:N]';
 with
@@ -715,20 +642,14 @@ drop table tb;
 evaluate '10.1 Multiple CTE references - materialize processing in main query, create table [inline:N]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with
-        cte as (select ca, cb, s_order1.next_value as cc from ta)
-    select /*+ recompile */ ca, cb, cc from cte where ca = 1 union all select ca, cb, cc from cte where ca = 1;
-select
-        case when s_order1.current_value!=3 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with
         cte as (select ca, cb, s_order1.next_value as cc from ta)
     select /*+ recompile */ ca, cb from cte union all select ca, cb from cte;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 
 evaluate '10.2 Multiple CTE references - materialize processing in main query, select [inline:N]';
@@ -777,20 +698,14 @@ drop table tb;
 evaluate '11.1 Multiple CTE references - forced inlining with inline hint, create table [inline:Y]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with
-        cte as (select /*+ inline */ ca, cb, s_order1.next_value as cc from ta)
-    select /*+ recompile */ ca, cb, cc from cte where ca = 1 union all select ca, cb, cc from cte where ca = 1;
-select
-        case when s_order1.current_value!=3 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with
         cte as (select /*+ inline */ ca, cb, s_order1.next_value as cc from ta)
     select /*+ recompile */ ca, cb from cte union all select ca, cb from cte;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 evaluate '11.2 Multiple CTE references - forced inlining with inline hint, select [inline:Y]';
 with
@@ -838,22 +753,15 @@ evaluate '12.1 Multiple CTE references - multiple references to another CTE in W
 alter serial s_order1 start with 1;
 alter serial s_order2 start with 1;
 
-create table tc as
-    with
-        cte as (select ca, cb, s_order1.next_value as cc from ta),
-        cte_b as (select ca, cb, cc from cte union all select ca, cb, cc from cte)
-   select /*+ recompile */ ca, cb, cc from cte_b where ca = 1;
-select
-        case when s_order1.current_value!=3 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with
         cte as (select ca, cb, s_order1.next_value as cc from ta),
         cte_b as (select ca, cb from cte union all select ca, cb from cte)
    select /*+ recompile */ ca, cb from cte_b;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 evaluate '12.2 Multiple CTE references - multiple references to another CTE in WITH clause, select [inline:N]';
 with
@@ -906,24 +814,16 @@ drop table tb;
 evaluate '13.1 Recursive CTE with recursive keyword + inline hint forced, create table [inline:N]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with recursive recursive_cte as (
-        select /*+ inline */ 1 as ca, s_order1.next_value as cb
-        union all
-        select ca + 1 as ca, s_order1.next_value as cb from recursive_cte where ca < 10
-)select /*+ recompile */ ca, cb from recursive_cte where ca = 1;
-select
-        case when s_order1.current_value=1 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with recursive recursive_cte as (
         select /*+ inline */ 1 as ca, s_order1.next_value as cb
         union all
         select ca + 1 as ca, s_order1.next_value as cb from recursive_cte where ca < 10
 )select /*+ recompile */ ca from recursive_cte;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 evaluate '13.2 Recursive CTE with recursive keyword + inline hint forced, select [inline:N]';
 with recursive recursive_cte as (
@@ -984,24 +884,16 @@ drop table tb;
 evaluate '14.1 Self-referencing CTE without recursive keyword + inline hint forced, create table [inline:N]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with self_ref_cte as (
-        select /*+ inline */ 1 as ca, s_order1.next_value as cb
-        union all
-        select ca + 1 as ca, s_order1.next_value as cb from self_ref_cte where ca < 10
-)select /*+ recompile */ ca, cb from self_ref_cte where ca = 1;
-select
-        case when s_order1.current_value=1 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with self_ref_cte as (
         select /*+ inline */ 1 as ca, s_order1.next_value as cb
         union all
         select ca + 1 as ca, s_order1.next_value as cb from self_ref_cte where ca < 10
 )select /*+ recompile */ ca from self_ref_cte;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 evaluate '14.2 Self-referencing CTE without recursive keyword + inline hint forced, select [inline:N]';
 with self_ref_cte as (
@@ -1064,20 +956,14 @@ drop table tb;
 evaluate '15.1 CTE with ROWNUM + inline hint, create table [inline:Y]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with cte as (
-        select /*+ inline */ rownum as r, ca, cb, s_order1.next_value as cc from ta
-)select /*+ recompile */ r, ca, cb, cc from cte union all select r, ca, cb, cc from cte;
-select
-        case when s_order1.current_value!=3 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with cte as (
         select /*+ inline */ rownum as r, ca, cb, s_order1.next_value as cc from ta
 )select /*+ recompile */ r, ca, cb from cte;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 evaluate '15.2 CTE with ROWNUM + inline hint, select [inline:Y]';
 with cte as (
@@ -1128,20 +1014,14 @@ drop table tb;
 evaluate '16.1 CTE with query_cache + inline hint, create table [inline:N]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with cte as (
-        select /*+ inline query_cache */ ca, cb, s_order1.next_value as cc from ta
-)select /*+ recompile */ ca, cb, cc from cte where ca = 1;
-select
-        case when s_order1.current_value=1 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with cte as (
         select /*+ inline query_cache */ ca, cb, s_order1.next_value as cc from ta
 )select /*+ recompile */ ca, cb from cte;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 evaluate '16.2 CTE with query_cache + inline hint, select [inline:N]';
 with cte as (
@@ -1282,18 +1162,13 @@ set trace on;
 evaluate '18.1 View merge - INLINE pushes predicate to indexed table, create table [inline:Y]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with cte as (select /*+ inline */ ca, cb, cc, cd, s_order1.next_value as ce from tx)
-    select /*+ recompile */ ca, ce from cte where ca <= 100;
-select
-        case when s_order1.current_value!=1000 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with cte as (select /*+ inline */ ca, cb, cc, cd, s_order1.next_value as ce from tx)
     select /*+ recompile */ ca from cte where ca <= 100;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 evaluate '18.2 View merge - INLINE pushes predicate to indexed table, select [inline:Y]';
 with cte as (select /*+ inline */ * from tx)
@@ -1339,24 +1214,16 @@ drop table tx;
 evaluate '19.1 CTE with JOIN, create table [inline:Y]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with cte as (
-        select /*+ inline */ ca, cb, s_order1.next_value as cc from ta where ca > 1
-    )
-    select /*+ recompile */ t1.ca, t1.cb, t1.cc, t2.ca as ca2, t2.cb as cb2
-    from cte t1 inner join ta t2 on t1.ca = t2.ca where t1.ca = 2;
-select
-        case when s_order1.current_value=1 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with cte as (
         select /*+ inline */ ca, cb, s_order1.next_value as cc from ta where ca > 1
     )
     select /*+ recompile */ t1.ca, t1.cb, t2.ca as ca2, t2.cb as cb2
     from cte t1 inner join ta t2 on t1.ca = t2.ca;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 evaluate '19.2 CTE with JOIN, select [inline:Y]';
 with cte as (
@@ -1386,19 +1253,6 @@ drop table tb;
 evaluate '20.1 CTE with GROUP BY and aggregates, create table [inline:Y]';
 alter serial s_order1 start with 1;
 
-create table tc as
-    with cte as (
-        select /*+ inline */ ca, count(*) as cnt, sum(cb) as sum_cb, s_order1.next_value as cc
-        from ta
-        group by ca
-    )
-    select /*+ recompile */ ca, cnt, sum_cb, cc from cte where cnt > 0 and ca = 1;
-select
-        case when s_order1.current_value=1 then 'false'
-        else 'true'
-        end as is_cte_materialized;
-drop table tc;
-
 create table tb as
     with cte as (
         select /*+ inline */ ca, count(*) as cnt, sum(cb) as sum_cb, s_order1.next_value as cc
@@ -1406,6 +1260,10 @@ create table tb as
         group by ca
     )
     select /*+ recompile */ ca, cnt, sum_cb from cte where cnt > 0;
+select
+        case when s_order1.current_value=1 then 'false'
+        else 'true'
+        end as is_cte_materialized;
 
 evaluate '20.2 CTE with GROUP BY and aggregates, select [inline:Y]';
 with cte as (

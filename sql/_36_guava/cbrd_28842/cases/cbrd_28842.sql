@@ -3,8 +3,8 @@
  *
  *  A materialized CTE that no query refers to is no longer run, and a column of a materialized CTE that no query reads is no longer computed.
  *  The trace shows it - the rewritten query holds the CTEs and the columns that are left, and the statistics hold what ran.
- *  In Case 4 to Case 12 the query is run once more with the NO_MERGE hint in the CTE, which keeps every column (Case 16) - the two results must be the same.
- *  Case 13 to Case 15 return another result when a column is removed that must stay.
+ *  In Case 4 to Case 12 the query is run once more with the NO_MERGE hint in the CTE, which keeps every column (Case 17) - the two results must be the same.
+ *  Case 13 to Case 16 return another result when a column is removed that must stay.
  *
  *  Coverage:
  *    Case 1:  the unreferenced CTEs of a WITH RECURSIVE clause are not run
@@ -22,7 +22,8 @@
  *    Case 13: a CTE with DISTINCT keeps every column
  *    Case 14: a CTE with UNION keeps every column
  *    Case 15: a variable assignment in a column that no query reads is still evaluated
- *    Case 16: the NO_MERGE hint in the CTE keeps its columns
+ *    Case 16: a serial NEXT_VALUE in a column that no query reads is still evaluated
+ *    Case 17: the NO_MERGE hint in the CTE keeps its columns
  */
 
 drop table if exists ta, tb;
@@ -30,6 +31,8 @@ create table ta (ca int, cb int, cc int, cd int);
 insert into ta values (1, 10, 100, 1000), (2, 20, 200, 2000), (3, 30, 300, 3000);
 create table tb (ca int, cb int);
 insert into tb values (1, 1), (2, 1), (3, 2);
+drop serial if exists s_a;
+create serial s_a;
 
 set trace on;
 
@@ -158,7 +161,13 @@ select ca from cte_a order by ca;
 select @va as va;
 
 
-evaluate 'Case 16: the NO_MERGE hint in the CTE keeps its columns';
+evaluate 'Case 16: a serial NEXT_VALUE in a column that no query reads is still evaluated';
+with recursive cte_a as (select ca, s_a.next_value as cv from ta)
+select ca from cte_a order by ca;
+select s_a.current_value as cur;
+
+
+evaluate 'Case 17: the NO_MERGE hint in the CTE keeps its columns';
 with recursive cte_a as (select /*+ no_merge */ ca, cb from ta)
 select ca from cte_a order by ca;
 show trace;
@@ -166,4 +175,5 @@ show trace;
 
 set trace off;
 drop variable @va;
+drop serial s_a;
 drop table ta, tb;
