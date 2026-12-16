@@ -23,6 +23,16 @@
 ===================================================
 0
 ===================================================
+200000
+===================================================
+0
+===================================================
+200000
+===================================================
+200000
+===================================================
+0
+===================================================
 0
 ===================================================
     
@@ -253,6 +263,194 @@ grp    count(*)    mx
 7     20000     null     
 8     20000     null     
 9     20000     555     
+
+===================================================
+    
+Case 6: many rows of one group have a non-NULL operand, hash and sort; result = parallel(0)     
+
+===================================================
+0
+===================================================
+grp    count(*)    mx    sm    
+0     20000     555     1000     
+1     20000     null     null     
+2     20000     null     null     
+3     20000     null     null     
+4     20000     null     null     
+5     20000     null     null     
+6     20000     null     null     
+7     20000     null     null     
+8     20000     null     null     
+9     20000     null     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.tm)
+
+  rewritten query: select [dba.tm].grp, count(*), max(case when [dba.tm].flag=? then ? end), sum(case when [dba.tm].flag=? then ? end) from [dba.tm] [dba.tm] group by [dba.tm].grp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tm), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+grp    count(*)    mx    sm    
+0     20000     555     1000     
+1     20000     null     null     
+2     20000     null     null     
+3     20000     null     null     
+4     20000     null     null     
+5     20000     null     null     
+6     20000     null     null     
+7     20000     null     null     
+8     20000     null     null     
+9     20000     null     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.tm)
+
+  rewritten query: select /*+ NO_HASH_AGGREGATE */ [dba.tm].grp, count(*), max(case when [dba.tm].flag=? then ? end), sum(case when [dba.tm].flag=? then ? end) from [dba.tm] [dba.tm] group by [dba.tm].grp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tm), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: false, sort: true, page: ?, ioread: ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+grp    count(*)    mx    sm    
+0     20000     555     1000     
+1     20000     null     null     
+2     20000     null     null     
+3     20000     null     null     
+4     20000     null     null     
+5     20000     null     null     
+6     20000     null     null     
+7     20000     null     null     
+8     20000     null     null     
+9     20000     null     null     
+
+===================================================
+grp    count(*)    mx    sm    
+0     20000     555     1000     
+1     20000     null     null     
+2     20000     null     null     
+3     20000     null     null     
+4     20000     null     null     
+5     20000     null     null     
+6     20000     null     null     
+7     20000     null     null     
+8     20000     null     null     
+9     20000     null     null     
+
+===================================================
+    
+Case 7: the reported rows plus as many rows again in another group, hash and sort; result = parallel(0)     
+
+===================================================
+0
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     220000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.tg)
+
+  rewritten query: select [dba.tg].grp, count(*), max(case when [dba.tg].flag=? then ? end) from [dba.tg] [dba.tg] group by [dba.tg].grp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     220000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.tg)
+
+  rewritten query: select /*+ NO_HASH_AGGREGATE */ [dba.tg].grp, count(*), max(case when [dba.tg].flag=? then ? end) from [dba.tg] [dba.tg] group by [dba.tg].grp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: false, sort: true, page: ?, ioread: ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     220000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     220000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
 
 ===================================================
 0
