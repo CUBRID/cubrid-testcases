@@ -1,4 +1,4 @@
-create table foo(a int, b blob);
+create table foo(a int, b bfile);
 update foo set a=a+2 order by b;
 
 
