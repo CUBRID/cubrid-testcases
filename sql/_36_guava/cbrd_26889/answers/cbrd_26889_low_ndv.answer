@@ -1,0 +1,113 @@
+===================================================
+0
+===================================================
+0
+===================================================
+10
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+k    count(*)    
+0     10     
+1     4997     
+2     4997     
+3     4998     
+4     4998     
+
+===================================================
+    
+Case 1: low NDV, no histogram, the default penalty - the selective query keeps the index scan     
+
+===================================================
+id    
+0     
+1     
+2     
+3     
+4     
+5     
+6     
+7     
+8     
+9     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: ln_t node[?]
+                 index: i_ln_t_k term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ln_t.id from ln_t ln_t where ln_t.k= ?:?  for update of ln_t order by ?
+===================================================
+    
+Case 2: Case 1 with cost_heap_fetch_per_oid = 20, the penalty before the fix - full scan     
+
+===================================================
+0
+===================================================
+id    
+0     
+1     
+2     
+3     
+4     
+5     
+6     
+7     
+8     
+9     
+
+Query plan:
+Cost parameters: cost_seq_page ?, cost_random_page ?, cost_cpu_tuples_per_page ?, cost_effective_cache_pages ?, cost_heap_fetch_per_oid ?
+temp(order by)
+    subplan: sscan
+                 class: ln_t node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ln_t.id from ln_t ln_t where ln_t.k= ?:?  for update of ln_t order by ?
+===================================================
+    
+Case 3: Case 2 after statistics with a histogram - the estimate is exact and the index scan comes back     
+
+===================================================
+0
+===================================================
+id    
+0     
+1     
+2     
+3     
+4     
+5     
+6     
+7     
+8     
+9     
+
+Query plan:
+Cost parameters: cost_seq_page ?, cost_random_page ?, cost_cpu_tuples_per_page ?, cost_effective_cache_pages ?, cost_heap_fetch_per_oid ?
+temp(order by)
+    subplan: iscan
+                 class: ln_t node[?]
+                 index: i_ln_t_k term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ln_t.id from ln_t ln_t where ln_t.k= ?:?  for update of ln_t order by ?
+===================================================
+0
+===================================================
+0
