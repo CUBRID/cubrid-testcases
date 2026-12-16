@@ -793,7 +793,7 @@ idx-join (left outer join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select count(*) from rw o left outer join rc u on o.k?= cast(u.b as double)+ cast(? as double) and u.a=o.k
+select count(*) from rw o left outer join rc u on o.kv= cast(u.b as double)+ cast(? as double) and u.a=o.k
 ===================================================
 count(*)    
 2     
@@ -810,14 +810,14 @@ idx-join (left outer join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ NO_ELIMINATE_JOIN */ count(*) from rw o left outer join rc u on o.k?= cast(u.b as double)+ cast(? as double) and u.a=o.k
+select /*+ NO_ELIMINATE_JOIN */ count(*) from rw o left outer join rc u on o.kv= cast(u.b as double)+ cast(? as double) and u.a=o.k
 ===================================================
 0
 ===================================================
 3
 ===================================================
     
-Case 23: varchar unique compared with a date column, three string forms of one date; the join is kept     
+Case 23: varchar unique compared with a datetime column, three string forms of one date; the join is kept     
 
 ===================================================
 count(*)    
@@ -853,5 +853,101 @@ nl-join (left outer join)
     cost:  ? card ?
 Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from rq o left outer join rv u on o.kdt= cast(u.dte as datetime)
+===================================================
+    
+Case 24: same as Case 20 but without recompile, so the plan compiles once; the join still stays kept on every bind     
+
+===================================================
+0
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+count(*)    
+4     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+0
+===================================================
+    
+Case 25: same as Case 24, but the first bind (the one that compiles the plan) is double; the join is kept from that first compile     
+
+===================================================
+0
+===================================================
+count(*)    
+4     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+0
 ===================================================
 0

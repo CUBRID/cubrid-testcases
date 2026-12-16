@@ -139,18 +139,39 @@ select /*+ recompile no_eliminate_join */ count(*) from ro o left join ru u on u
 
 -- a composite unique key whose comparison converts only the second column
 create table rc (a int, b varchar(10), unique(a, b));
-create table rw (k int, k2 int);
+create table rw (k int, kv int);
 insert into rc values (1, '7'), (1, '07');
 insert into rw values (1, 7);
 evaluate 'Case 22: a composite unique key whose comparison converts only one column; the join is kept';
-select /*+ recompile */ count(*) from rw o left join rc u on u.a = o.k and u.b + 0 = o.k2;
-select /*+ recompile no_eliminate_join */ count(*) from rw o left join rc u on u.a = o.k and u.b + 0 = o.k2;
+select /*+ recompile */ count(*) from rw o left join rc u on u.a = o.k and u.b + 0 = o.kv;
+select /*+ recompile no_eliminate_join */ count(*) from rw o left join rc u on u.a = o.k and u.b + 0 = o.kv;
 
--- Case 1-3 convert a number; this converts a date instead
+-- Case 1-3 convert a number; this converts a datetime instead
 create table rv (dte varchar(10) unique);
 insert into rv values ('2020-01-01'), ('2020-1-1'), ('01/01/2020');
-evaluate 'Case 23: varchar unique compared with a date column, three string forms of one date; the join is kept';
+evaluate 'Case 23: varchar unique compared with a datetime column, three string forms of one date; the join is kept';
 select /*+ recompile */ count(*) from rq o left join rv u on u.dte = o.kdt;
 select /*+ recompile no_eliminate_join */ count(*) from rq o left join rv u on u.dte = o.kdt;
+
+-- Case 20 forces a fresh compile every execution; this reuses one compiled plan instead
+evaluate 'Case 24: same as Case 20 but without recompile, so the plan compiles once; the join still stays kept on every bind';
+--@queryplan
+prepare q3 from 'select count(*) from ro o left join ru u on u.b = ?';
+--@queryplan
+execute q3 using 9007199254740992;
+--@queryplan
+execute q3 using 9.007199254740992e15;
+--@queryplan
+execute q3 using 9007199254740992;
+deallocate prepare q3;
+
+evaluate 'Case 25: same as Case 24, but the first bind (the one that compiles the plan) is double; the join is kept from that first compile';
+--@queryplan
+prepare q4 from 'select count(*) from ro o left join ru u on u.b = ?';
+--@queryplan
+execute q4 using 9.007199254740992e15;
+--@queryplan
+execute q4 using 9007199254740992;
+deallocate prepare q4;
 
 drop table ro, ru, tbl, rn, rk, rt, rq, rc, rw, rv;
