@@ -17,7 +17,7 @@
  *
  *  A view on a REUSE_OID table is not updatable, so the base tables use DONT_REUSE_OID.
  *  Time and user DEFAULTs print as derived values, not as the values themselves.
- *  Case 16 is last because it stopped the client of a debug build before the fix.
+ *  Case 17 is last because it stopped the client of a debug build before the fix.
  *
  *  Coverage:
  *    Case 1:  the base table is dropped and created again with another DEFAULT - an omitted column takes the new one
@@ -35,11 +35,12 @@
  *    Case 13: CREATE TABLE ... AS SELECT from a view takes the DEFAULT that the view column takes
  *    Case 14: a PL/CSQL procedure with a quoted view name runs ON DUPLICATE KEY UPDATE on the view
  *    Case 15: a view of several queries takes the DEFAULT of its leftmost query
- *    Case 16: a time DEFAULT of a base column that the view leaves out, with a trigger on the base table
+ *    Case 16: DEFAULT(col) of a view on a view after the view in the middle changes
+ *    Case 17: a time DEFAULT of a base column that the view leaves out, with a trigger on the base table
  */
 
-drop view if exists v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_n, v_w, v_x, v_na, v_nb, v_nc, v_nd, v_ne, v_nf, v_wa, v_wb, v_xa, v_xb, v_la, v_lb, v_cs, v_cso, v_cy, v_cz, v_cd, v_pk, v_ua, v_ub, v_uc, v_ud, v_hid, v_hid2;
-drop table if exists t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_n, t_w, t_x, t_nn, t_ww, t_xx, t_ll, t_cs, c_cs, c_cso, c_cn, c_cx, t_cy, c_cy, c_cz, c_cd, t_pk, t_pk_src, t_u1, t_u2, c_ua, t_hid, t_hid_log;
+drop view if exists v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_n, v_w, v_x, v_na, v_nb, v_nc, v_nd, v_ne, v_nf, v_wa, v_wb, v_xa, v_xb, v_la, v_lb, v_cs, v_cso, v_cy, v_cz, v_cd, v_pk, v_ua, v_ub, v_uc, v_ud, v_hid, v_hid2, v_pc2, v_pc;
+drop table if exists t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_n, t_w, t_x, t_nn, t_ww, t_xx, t_ll, t_cs, c_cs, c_cso, c_cn, c_cx, t_cy, c_cy, c_cz, c_cd, t_pk, t_pk_src, t_u1, t_u2, c_ua, t_hid, t_hid_log, t_pc;
 
 
 evaluate 'Case 1: the base table is dropped and created again with another DEFAULT - an omitted column takes the new one';
@@ -356,7 +357,20 @@ create table c_ua as select * from v_ua where 0 = 1;
 show columns in c_ua;
 
 
-evaluate 'Case 16: a time DEFAULT of a base column that the view leaves out, with a trigger on the base table';
+evaluate 'Case 16: DEFAULT(col) of a view on a view after the view in the middle changes';
+-- the same query run again takes the DEFAULT the view in the middle has now, not the one of the plan cached before
+create table t_pc (a int default 1, b int, c int default 3) dont_reuse_oid;
+create view v_pc (a int default 100, b int, c int) as select a, b, c from t_pc;
+create view v_pc2 as select c, a, b from v_pc;
+insert into t_pc values (0, 1, 0);
+select default (a), default (c) from v_pc2 where b = 1;
+create or replace view v_pc as select c as a, b, a as c from t_pc;
+select default (a), default (c) from v_pc2 where b = 1;
+alter view v_pc alter column a set default 555;
+select default (a), default (c) from v_pc2 where b = 1;
+
+
+evaluate 'Case 17: a time DEFAULT of a base column that the view leaves out, with a trigger on the base table';
 create table t_hid (a int default 15, ts datetime default sysdatetime, b int) dont_reuse_oid;
 create table t_hid_log (n int);
 create view v_hid as select a, b from t_hid;
@@ -373,5 +387,5 @@ drop procedure p_26988_sel, p_26988_val;
 drop trigger tr_t_tr;
 drop trigger tr_t_ct;
 drop trigger tr_t_hid;
-drop view v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_n, v_w, v_x, v_na, v_nb, v_nc, v_nd, v_ne, v_nf, v_wa, v_wb, v_xa, v_xb, v_la, v_lb, v_cs, v_cso, v_cy, v_cz, v_cd, v_pk, v_ua, v_ub, v_uc, v_ud, v_hid, v_hid2;
-drop table t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_n, t_w, t_x, t_nn, t_ww, t_xx, t_ll, t_cs, c_cs, c_cso, c_cn, t_cy, c_cd, t_pk, t_pk_src, t_u1, t_u2, c_ua, t_hid, t_hid_log;
+drop view v_re, v_t, v_ex, v_own, v_up, v_mid, v_top, v_tr, v_ou, v_c1, v_c2, v_c1t, v_c2t, v_x1, v_x2, v_n, v_w, v_x, v_na, v_nb, v_nc, v_nd, v_ne, v_nf, v_wa, v_wb, v_xa, v_xb, v_la, v_lb, v_cs, v_cso, v_cy, v_cz, v_cd, v_pk, v_ua, v_ub, v_uc, v_ud, v_hid, v_hid2, v_pc2, v_pc;
+drop table t_re, t_t, t_ex, t_own, t_tr, t_tr_log, t_ou, t_c, t_ct, t_ct_log, t_n, t_w, t_x, t_nn, t_ww, t_xx, t_ll, t_cs, c_cs, c_cso, c_cn, t_cy, c_cd, t_pk, t_pk_src, t_u1, t_u2, c_ua, t_hid, t_hid_log, t_pc;
