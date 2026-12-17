@@ -1,0 +1,149 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+30000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: one CAST bound reads the histogram; result = the plan of the string constant, a full scan     
+
+===================================================
+sum(cp)    
+346342200     
+
+Query plan:
+sscan
+    class: t_cast node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select sum(t_cast.cp) from t_cast t_cast where (t_cast.cb>= cast('?-?-? ?:?:?' as datetime))
+===================================================
+sum(cp)    
+346342200     
+
+Query plan:
+sscan
+    class: t_cast node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select sum(t_cast.cp) from t_cast t_cast where (t_cast.cb>= ?:? )
+===================================================
+    
+Case 2: BETWEEN two CASTs reads the histogram; result = a full scan     
+
+===================================================
+sum(cp)    
+408256200     
+
+Query plan:
+sscan
+    class: t_cast node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select sum(t_cast.cp) from t_cast t_cast where (t_cast.cb>= cast('?-?-? ?:?:?' as datetime) and t_cast.cb<= cast('?-?-? ?:?:?' as datetime))
+===================================================
+    
+Case 3: a CAST of a string to INT reads the histogram; result = a full scan     
+
+===================================================
+sum(cp)    
+384023997     
+
+Query plan:
+sscan
+    class: t_cast node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select sum(t_cast.cp) from t_cast t_cast where (t_cast.cc>= cast('?' as integer))
+===================================================
+    
+Case 4: a join filtered by a CAST bound that keeps every row; result = t_cast read by a full scan     
+
+===================================================
+sum(t_cast.cp+t_dim.cd)    
+600030000     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: t_dim node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: t_cast node[?]
+               index: i_cast_cc term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select sum(t_cast.cp+t_dim.cd) from t_cast t_cast, t_dim t_dim where t_cast.cc=t_dim.ca and (t_cast.cb>= cast('?-?-? ?:?:?' as datetime))
+===================================================
+    
+Case 5: a join with a view that keeps the bound as a CAST; result = t_cast read by a full scan     
+
+===================================================
+sum(v_cast.cp+t_dim.cd)    
+600030000     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: t_dim node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: v_cast node[?]
+               index: i_cast_cc term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select sum(v_cast.cp+t_dim.cd) from t_cast v_cast, t_dim t_dim where (v_cast.cc=t_dim.ca) and (v_cast.cb>= cast('?-?-? ?:?:?' as datetime))
+===================================================
+    
+Case 6: an equality with a CAST reads the frequent values; result = a full scan     
+
+===================================================
+sum(kp)    
+40504500     
+
+Query plan:
+sscan
+    class: t_skew node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select sum(t_skew.kp) from t_skew t_skew where t_skew.k= cast('?' as integer)
+===================================================
+    
+Case 7: a CAST that cannot be computed; result = error at run time, as before     
+
+===================================================
+Error:-181
+===================================================
+0
+===================================================
+0
