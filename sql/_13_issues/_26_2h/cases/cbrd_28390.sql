@@ -1,6 +1,6 @@
 /**
- *  This test case verifies CBRD-28390: a subquery that the workers of a parallel scan run again
- *  reads the CTE result the leader made, not the empty copy of the worker (0 rows or NULL before).
+ *  This test case verifies CBRD-28390: [parallel query] A subquery that the workers of a parallel
+ *  scan run again reads an empty CTE result. Fixed: the workers read the result the leader made.
  *
  *  Each PARALLEL(4) query is followed by show trace (parallel workers line and CTE node) and by
  *  its PARALLEL(0) twin, which must print the same result. Every non-recursive CTE is read at least
