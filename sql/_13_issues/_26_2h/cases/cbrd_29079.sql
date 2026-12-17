@@ -80,6 +80,8 @@ evaluate 'Case 6: TRUNC and ROUND of DOUBLE and MONETARY to negative places give
 select trunc(100001e0, -5) t_dbl, trunc(123e0, -400) t_far, trunc(-299999e0, -5) t_neg, trunc(1234.5678e0, 2) t_pos from db_root;
 select round(100001e0, -5) r_dbl, round(150001e0, -5) r_up, round(123e0, -400) r_far, round(1234.5678e0, 2) r_pos from db_root;
 select trunc(cast(100001 as monetary), -5) t_mon, round(cast(150001 as monetary), -5) r_mon from db_root;
+-- past 10^22 the power of ten is not exact: a value that is already a multiple of the place stays as it is
+select trunc(5e24, -24) t_big, round(5e24, -24) r_big from db_root;
 
 evaluate 'Case 7: INSERT ... SELECT COUNT(*) or MAX ... ON DUPLICATE KEY UPDATE c = b keeps b where the index answers the aggregate';
 drop table if exists t_agg_src, t_agg_dst;
