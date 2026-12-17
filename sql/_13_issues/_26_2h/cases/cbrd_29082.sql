@@ -6,8 +6,8 @@
  *  allowed."). MERGE with an INSERT clause only took the view as its first query: the ON condition did not see the
  *  rows of the other queries, so a row already in the view through them was inserted again into the first class.
  *  Now the statement is refused with "Vclass ... is not updatable" (-494). The answer compares the error code, not the
- *  message text; each case prints the rows of the base tables after the statement, which show that the refused
- *  statement changed nothing.
+ *  message text, and every semantic error of the parser is -494. So each case prints the rows of the base tables
+ *  after the statement, which show that the refused statement changed nothing.
  *
  *  Coverage:
  *    Case 1: MERGE with an INSERT clause only into a UNION ALL view is refused with -494, rows unchanged
@@ -20,10 +20,13 @@
  *    Case 5: INSERT into the same views is refused as before
  *    Case 6: MERGE with an UPDATE clause only into the UNION ALL view and the view of two queries still runs
  *    Case 7: MERGE with an INSERT clause only into a view of one query still runs
- *    Case 8: the Case 1 statement prepared with a host variable is refused with -494
+ *    Case 8: the Case 1 statement prepared with a host variable is refused with -494 (at prepare)
+ *    Case 9: MERGE with an INSERT clause only into a UNION, an INTERSECT and a DIFFERENCE view is refused with -494
+ *            (before the fix: -494 too, but "INSERT is not authorized on ..." for INTERSECT and DIFFERENCE)
+ *    Case 10: MERGE with an UPDATE and an INSERT clause into the UNION ALL view is refused with -494 (CBRD-29025)
  */
 
-drop view if exists v_29082_vq, v_29082_vu, v_29082_q, v_29082_u, v_29082_1;
+drop view if exists v_29082_d, v_29082_i, v_29082_ud, v_29082_vq, v_29082_vu, v_29082_q, v_29082_u, v_29082_1;
 drop table if exists u1_29082, u2_29082, s_29082;
 create table u1_29082 (id int primary key, n int) dont_reuse_oid;
 create table u2_29082 (id int primary key, n int) dont_reuse_oid;
@@ -37,6 +40,9 @@ alter view v_29082_q add query select id, n from u2_29082;
 create view v_29082_vu as select id, n from v_29082_u where id > 0;
 create view v_29082_vq as select id, n from v_29082_q;
 create view v_29082_1 as select id, n from u1_29082 where id < 100;
+create view v_29082_ud as select id, n from u1_29082 union select id, n from u2_29082;
+create view v_29082_i as select id, n from u1_29082 intersect select id, n from u2_29082;
+create view v_29082_d as select id, n from u1_29082 difference select id, n from u2_29082;
 
 evaluate 'Case 1: MERGE with an INSERT clause only into a UNION ALL view; error -494, rows unchanged';
 merge into v_29082_u d using s_29082 s on (d.id = s.id)
@@ -88,5 +94,20 @@ evaluate 'Case 8: the Case 1 statement prepared with a host variable; error -494
 prepare st from 'merge into v_29082_u d using s_29082 s on (d.id = s.id) when not matched then insert values (s.id, ?)';
 select 'u1' t, id, n from u1_29082 union all select 'u2' t, id, n from u2_29082 order by 1, 2;
 
-drop view v_29082_vq, v_29082_vu, v_29082_q, v_29082_u, v_29082_1;
+evaluate 'Case 9: MERGE with an INSERT clause only into a UNION, an INTERSECT and a DIFFERENCE view; error -494 three times, rows unchanged';
+merge into v_29082_ud d using s_29082 s on (d.id = s.id)
+  when not matched then insert values (s.id, s.n);
+merge into v_29082_i d using s_29082 s on (d.id = s.id)
+  when not matched then insert values (s.id, s.n);
+merge into v_29082_d d using s_29082 s on (d.id = s.id)
+  when not matched then insert values (s.id, s.n);
+select 'u1' t, id, n from u1_29082 union all select 'u2' t, id, n from u2_29082 order by 1, 2;
+
+evaluate 'Case 10: MERGE with an UPDATE and an INSERT clause into the UNION ALL view; error -494, rows unchanged';
+merge into v_29082_u d using s_29082 s on (d.id = s.id)
+  when matched then update set d.n = s.n
+  when not matched then insert values (s.id, s.n);
+select 'u1' t, id, n from u1_29082 union all select 'u2' t, id, n from u2_29082 order by 1, 2;
+
+drop view v_29082_d, v_29082_i, v_29082_ud, v_29082_vq, v_29082_vu, v_29082_q, v_29082_u, v_29082_1;
 drop table u1_29082, u2_29082, s_29082;
