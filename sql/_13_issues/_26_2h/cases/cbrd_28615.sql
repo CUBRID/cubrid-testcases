@@ -10,9 +10,11 @@
  *  reads the clock, for statements and trigger actions alike.
  *
  *  An INSERT runs on the client with the INSERT_EXECUTION_MODE(0) hint or when its target
- *  has a trigger. A table used as a column domain needs DONT_REUSE_OID. The current time
- *  changes from run to run, so the cases print whether each clock DEFAULT is NULL and
- *  whether it lies within ten minutes before the current time, not the values.
+ *  has a trigger. A table used as a column domain needs DONT_REUSE_OID. The outer tables
+ *  of Cases 1 to 9 have no clock DEFAULT: one would mark the top statement by itself and
+ *  hide the bug. The current time changes from run to run, so the cases print whether
+ *  each clock DEFAULT is NULL and whether it lies within ten minutes before the current
+ *  time, not the values.
  *
  *  Coverage:
  *    Case 1:  a nested INSERT that runs on the server succeeds (control)
@@ -28,11 +30,13 @@
  *    Case 11: the rows that one statement inserts on the client get the same statement time
  */
 
-drop table if exists t_top, t_no, t_nd, t_src;
+drop table if exists t_top, t_no, t_out, t_nd, t_src;
 create table t_nd (id int, dt datetime default sys_datetime, ts timestamp default sys_timestamp, d date default sys_date, u bigint default unix_timestamp()) dont_reuse_oid;
-create table t_no (id int, x t_nd, odt datetime default sys_datetime) dont_reuse_oid;
+create table t_no (id int, x t_nd) dont_reuse_oid;
 create table t_top (id int, m t_no);
 create table t_src (id int);
+-- unlike t_no, t_out has a clock DEFAULT of its own, for Case 11
+create table t_out (id int, y t_nd, odt datetime default sys_datetime);
 
 evaluate 'Case 1: a nested INSERT that runs on the server succeeds (control)';
 insert into t_no (id, x) values (1, (insert into t_nd (id) values (1)));
@@ -76,10 +80,11 @@ select id, dt is null, ts is null, d is null, u is null,
        (sys_datetime - dt) between 0 and 600000, (sys_timestamp - ts) between 0 and 600,
        (sys_date - d) between 0 and 1, (unix_timestamp () - u) between 0 and 600
   from t_nd order by id;
-select id, odt is null, (sys_datetime - odt) between 0 and 600000 from t_no order by id;
+select id, x.id from t_no order by id;
 
--- in Cases 3 and 5 the hint makes the whole statement run on the client
+-- the hint makes the whole statement run on the client
 evaluate 'Case 11: the rows that one statement inserts on the client get the same statement time';
-select n.id, n.odt = n.x.dt from t_no n where n.id in (3, 5) order by n.id;
+insert /*+ INSERT_EXECUTION_MODE(0) */ into t_out (id, y) values (11, (insert into t_nd (id) values (11)));
+select o.id, o.odt is null, o.odt = o.y.dt from t_out o order by o.id;
 
-drop table t_top, t_no, t_nd, t_src;
+drop table t_top, t_no, t_out, t_nd, t_src;
