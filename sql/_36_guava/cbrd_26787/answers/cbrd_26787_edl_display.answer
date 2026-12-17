@@ -1,0 +1,197 @@
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: an IMMUTABLE expression folds to its value - INSERT stores the value     
+
+===================================================
+0
+===================================================
+1
+===================================================
+1
+===================================================
+id    a    b    c    d    e    f    g    h    
+1     2     31     7     abcd     a     -3     1     01234567-89AB-CDEF-0123-456789ABCDEF     
+2     2     31     7     abcd     a     -3     1     01234567-89AB-CDEF-0123-456789ABCDEF     
+
+===================================================
+attr_name    default_value    
+a     (1+1)     
+b     (7 div 2*10+ mod(7, 3))     
+c     (greatest(1, 5, 3)+least(4, 2))     
+d     (concat('ab', elt(2, 'x', 'cd')))     
+e     (nullif('a', 'b'))     
+f     (-5+2)     
+g     (10 mod 3)     
+h     (uuid_format(X'0123456789abcdef0123456789abcdef'))     
+
+===================================================
+    
+Case 2: an IMMUTABLE expression that folds to NULL is a NULL DEFAULT     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    a    b    a is null    b is null    
+1     null     null     1     1     
+
+===================================================
+attr_name    default_value    
+a     (1+null)     
+b     (nullif(3, 3))     
+
+===================================================
+    
+Case 3: SHOW CREATE TABLE shows the text of each kind of DEFAULT     
+
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_edl_show     CREATE TABLE [t_edl_show] ([id] INTEGER NOT NULL, [e] INTEGER DEFAULT (1+1), [s] BIGINT DEFAULT (unix_timestamp()+2), [r] CHARACTER VARYING(10) DEFAULT (regexp_replace('abc', 'b', 'x')), [w] DATETIME DEFAULT (SYS_DATETIME), [v] CHARACTER VARYING(64) DEFAULT (concat( sys_guid() , '')), [n] INTEGER DEFAULT 5, [z] INTEGER,  CONSTRAINT [pk_t_edl_show_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 4: SHOW COLUMNS, db_attribute and information_schema show the same text     
+
+===================================================
+Field    Type    Null    Key    Default    Extra    
+id     INTEGER     NO     PRI     null          
+e     INTEGER     YES          (1+1)          
+s     BIGINT     YES          (unix_timestamp()+2)          
+r     VARCHAR(10)     YES          (regexp_replace('abc', 'b', 'x'))          
+w     DATETIME     YES          (SYS_DATETIME)          
+v     VARCHAR(64)     YES          (concat( sys_guid() , ''))          
+n     INTEGER     YES          5          
+z     INTEGER     YES          null          
+
+===================================================
+attr_name    default_value    
+id     null     
+e     (1+1)     
+s     (unix_timestamp()+2)     
+r     (regexp_replace('abc', 'b', 'x'))     
+w     (SYS_DATETIME)     
+v     (concat( sys_guid() , ''))     
+n     5     
+z     null     
+
+===================================================
+column_name    column_default    
+id     null     
+e     (1+1)     
+s     (unix_timestamp()+2)     
+r     (regexp_replace('abc', 'b', 'x'))     
+w     (SYS_DATETIME)     
+v     (concat( sys_guid() , ''))     
+n     5     
+z     null     
+
+===================================================
+    
+Case 5: a signed number is a literal with or without parentheses     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    a    b    c    e    
+1     -5     -9223372036854775808     -1500.0     -5     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_edl_sign     CREATE TABLE [t_edl_sign] ([id] INTEGER NOT NULL, [a] INTEGER DEFAULT -5, [b] BIGINT DEFAULT -9223372036854775808, [c] DOUBLE DEFAULT -1.500000e+03, [e] INTEGER DEFAULT -5,  CONSTRAINT [pk_t_edl_sign_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 6: CHANGE and MODIFY without a DEFAULT clause keep an expression DEFAULT     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_edl_keep     CREATE TABLE [t_edl_keep] ([id] INTEGER AUTO_INCREMENT (1, 1) NOT NULL, [a2] INTEGER DEFAULT (1+1), [b2] BIGINT DEFAULT (unix_timestamp()+2), [c2] DATETIME DEFAULT (SYS_DATETIME), [d2] INTEGER DEFAULT 5, [g2] CHARACTER VARYING(64) DEFAULT (concat( sys_guid() , '')), [m] NUMERIC(20,0) DEFAULT (unix_timestamp()+2),  CONSTRAINT [pk_t_edl_keep_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 7: AUTO_INCREMENT replaces an expression DEFAULT     
+
+===================================================
+0
+===================================================
+0
+===================================================
+attr_name    default_value    
+id     null     
+s     AUTO_INCREMENT     
+
+===================================================
+2
+===================================================
+id    s    
+1     1     
+2     2     
+
+===================================================
+    
+Case 8: a subquery, a column and an aggregate are refused in a DEFAULT     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 9: a parenthesized function call in a select list keeps its parentheses balanced in the column name     
+
+===================================================
+(regexp_replace('abc', 'b', 'x'))    regexp_replace('abc', 'b', 'x')    (greatest(1, 2))    
+axc     axc     2     
+
+===================================================
+    
+Case 10: a CAST and a COLLATE fold to their value and keep their text, with balanced parentheses     
+
+===================================================
+0
+===================================================
+attr_name    default_value    
+a     (cast('abcdef' as varchar(3)))     
+b     ((('a'||'b')) collate utf8_en_ci)     
+c     (( concat('a', 'b')) collate utf8_en_ci)     
+d     (nullif( cast('a' as varchar(10) collate utf8_en_ci), 'A'))     
+
+===================================================
+1
+===================================================
+id    a    b    c    d    d_select    
+1     abc     ab     ab     null     null     
+
+===================================================
+0
+===================================================
+0
