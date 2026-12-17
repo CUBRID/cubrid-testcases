@@ -16,14 +16,14 @@
  *    Case 4:  nested path key
  *    Case 5:  path read only in a WHERE filter and in ORDER BY
  *    Case 6:  GROUP BY on the path key
- *    Case 7:  path key in a chain of three merge joins - the trace shows the merge joins
+ *    Case 7:  path key in a chain of two merge joins over three tables - the trace shows both merge joins
  *    Case 8:  prepared statement executed twice
  *    Case 9:  path expressions on both sides of the join term
- *    Case 10: path key and column key in one merge join
+ *    Case 10: path key and column key in one merge join - the trace shows the merge join
  *    Case 11: use_hash and use_nl twins of Case 1 return the same rows
  *    Case 12: stored function call as a merge join key is still computed as a key expression
  */
-drop table if exists pw, td, tq, pz, pq, pv, sa, sb;
+drop table if exists pw, td, tq, tk, pz, pq, pv, sa, sb;
 
 create table pq (a int, b int) dont_reuse_oid;
 create table pz (a int, b int, q pq) dont_reuse_oid;
@@ -40,7 +40,12 @@ insert into pv select a * 10, pz from pz where a <> 5;
 insert into pv values (70, null);
 insert into td values (1, 10), (3, 30), (5, 50), (7, 70), (9, 90);
 insert into tq values (10, 100), (50, 500);
-update statistics on pq, pz, pw, pv, td, tq;
+-- tk holds 16 rows over 4 id values: with 5 rows or fewer the optimizer merges on pw.id alone and fetches pw.r after the merge, so the path term is no merge key
+create table tk (a int, id int);
+insert into tk values (1, 1), (3, 3), (5, 4), (7, 7);
+insert into tk select a + 10, id from tk;
+insert into tk select a + 20, id from tk;
+update statistics on pq, pz, pw, pv, td, tq, tk;
 
 -- every merge join query below is fixed by the use_merge hint, and recompile keeps a cached plan out of the check
 evaluate 'Case 1: path key read in the select list with a left outer join - merge join plan and rows';
@@ -70,7 +75,7 @@ evaluate 'Case 6: GROUP BY on the path key';
 --@queryplan
 select /*+ recompile use_merge */ pw.r.a, count(*), sum(td.b), max(tq.c) from pw, td left outer join tq on tq.a = td.b where pw.r.a = td.a group by pw.r.a order by 1;
 
-evaluate 'Case 7: path key in a chain of three merge joins - the trace shows the merge joins';
+evaluate 'Case 7: path key in a chain of two merge joins over three tables - the trace shows both merge joins';
 set trace on;
 select /*+ recompile use_merge */ pw.id, pw.r.a, td.b, tq.c from pw, td, tq where pw.r.a = td.a and tq.a = td.b order by 1;
 show trace;
@@ -88,9 +93,13 @@ evaluate 'Case 9: path expressions on both sides of the join term';
 --@queryplan
 select /*+ recompile use_merge */ pw.id, pw.r.a, pv.id, pv.r.b from pw, pv where pw.r.a = pv.r.a order by 1;
 
-evaluate 'Case 10: path key and column key in one merge join';
+-- tk.a stays out of the select list: with it, the query ran as a merge join even before the fix
+evaluate 'Case 10: path key and column key in one merge join - the trace shows the merge join';
+set trace on;
 --@queryplan
-select /*+ recompile use_merge */ pw.id, pw.r.a, td.a, td.b from pw, td where pw.r.a = td.a and pw.id = td.a order by 1;
+select /*+ recompile use_merge */ pw.id, pw.r.a, tk.id from pw, tk where pw.r.a = tk.a and pw.id = tk.id order by 1;
+show trace;
+set trace off;
 
 evaluate 'Case 11: use_hash and use_nl twins of Case 1 return the same rows';
 --@queryplan
@@ -116,4 +125,4 @@ select /*+ recompile use_merge */ sa.id, sb.id from sa left outer join sb on sa.
 
 drop function f_self;
 drop function f_twice;
-drop table pw, pv, td, tq, pz, pq, sa, sb;
+drop table pw, pv, td, tq, tk, pz, pq, sa, sb;
