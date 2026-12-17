@@ -17,8 +17,8 @@
  *    Case 6:  a BIT VARYING column %type as a parameter type is refused as an unsupported argument type
  *    Case 7:  a JSON column %type as a parameter type is refused as an unsupported argument type
  *    Case 8:  an ENUM column %type as a parameter type is refused as an unsupported argument type
- *    Case 9:  a BLOB column %type as a parameter type is refused as an unsupported argument type
- *    Case 10: a CLOB column %type as a parameter type is refused as an unsupported argument type
+ *    Case 9:  a BFILE column %type as a parameter type is refused as an unsupported argument type
+ *    Case 10: a CFILE column %type as a parameter type is refused as an unsupported argument type
  *    Case 11: a SET column %type as a parameter type fails to compile as an unsupported type
  *    Case 12: a MULTISET column %type as a parameter type fails to compile as an unsupported type
  *    Case 13: a SEQUENCE column %type as a parameter type fails to compile as an unsupported type
@@ -41,8 +41,8 @@ create table type_unsupport (
    T_BITVARYING BIT VARYING(64) default 0xaa,
    T_JSON JSON,
    T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-   T_BLOB BLOB,
-   T_CLOB CLOB,
+   T_BFILE BFILE,
+   T_CFILE CFILE,
    T_SET SET default {'c','c','c','b','b','a'},
    T_MULTISET MULTISET default {'c','c','c','b','b','a'},
    T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -105,17 +105,17 @@ begin
 end;
 
 
-evaluate 'Case 9: a BLOB column %type as a parameter type is refused as an unsupported argument type';
-create or replace procedure type_unsupport(  v_BLOB               dba.type_unsupport.T_BLOB%type ) as
+evaluate 'Case 9: a BFILE column %type as a parameter type is refused as an unsupported argument type';
+create or replace procedure type_unsupport(  v_BFILE               dba.type_unsupport.T_BFILE%type ) as
 begin 
-   dbms_output.put_line('v_BLOB         ' || v_BLOB        );
+   dbms_output.put_line('v_BFILE         ' || v_BFILE        );
 end;
 
 
-evaluate 'Case 10: a CLOB column %type as a parameter type is refused as an unsupported argument type';
-create or replace procedure type_unsupport( v_CLOB               dba.type_unsupport.T_CLOB%type ) as
+evaluate 'Case 10: a CFILE column %type as a parameter type is refused as an unsupported argument type';
+create or replace procedure type_unsupport( v_CFILE               dba.type_unsupport.T_CFILE%type ) as
 begin 
-   dbms_output.put_line('v_CLOB         ' || v_CLOB        );
+   dbms_output.put_line('v_CFILE         ' || v_CFILE        );
 end;
 
 

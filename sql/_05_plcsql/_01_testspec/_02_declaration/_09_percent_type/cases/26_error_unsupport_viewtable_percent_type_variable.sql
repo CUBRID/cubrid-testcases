@@ -23,9 +23,9 @@
  *    Case 12: a variable of BIT VARYING view column %type fails to compile as an unsupported type
  *    Case 13: a variable of JSON view column %type fails to compile as an unsupported type
  *    Case 14: a variable of ENUM view column %type fails to compile as an unsupported type
- *    Case 15: a variable of BLOB view column %type assigned a typed literal fails to compile
- *    Case 16: a variable of BLOB view column %type fails to compile as an unsupported type
- *    Case 17: a variable of CLOB view column %type fails to compile as an unsupported type
+ *    Case 15: a variable of BFILE view column %type assigned a typed literal fails to compile
+ *    Case 16: a variable of BFILE view column %type fails to compile as an unsupported type
+ *    Case 17: a variable of CFILE view column %type fails to compile as an unsupported type
  *    Case 18: a variable of SET view column %type fails to compile as an unsupported type
  *    Case 19: a variable of MULTISET view column %type fails to compile as an unsupported type
  *    Case 20: a variable of SEQUENCE view column %type fails to compile as an unsupported type
@@ -49,8 +49,8 @@ create table unsupport (
    T_BITVARYING BIT VARYING(64) default 0xaa,
    T_JSON JSON,
    T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-   T_BLOB BLOB,
-   T_CLOB CLOB,
+   T_BFILE BFILE,
+   T_CFILE CFILE,
    T_SET SET default {'c','c','c','b','b','a'},
    T_MULTISET MULTISET default {'c','c','c','b','b','a'},
    T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -173,28 +173,28 @@ begin
    dbms_output.put_line('v_ENUM         ' || v_ENUM        );
 end;
 
-evaluate 'Case 15: a variable of BLOB view column %type assigned a typed literal fails to compile';
+evaluate 'Case 15: a variable of BFILE view column %type assigned a typed literal fails to compile';
 create or replace procedure type_unsupport as
-   v_BLOB               dba.type_unsupport.T_BLOB%type;
+   v_BFILE               dba.type_unsupport.T_BFILE%type;
 begin 
-   v_BLOB           := BIT_TO_BLOB(X'000100') ;
-   dbms_output.put_line('v_BLOB         ' || v_BLOB        );
+   v_BFILE           := BIT_TO_BFILE(X'000100') ;
+   dbms_output.put_line('v_BFILE         ' || v_BFILE        );
 end;
 
-evaluate 'Case 16: a variable of BLOB view column %type fails to compile as an unsupported type';
+evaluate 'Case 16: a variable of BFILE view column %type fails to compile as an unsupported type';
 create or replace procedure type_unsupport as
-   v_BLOB               dba.type_unsupport.T_BLOB%type;
+   v_BFILE               dba.type_unsupport.T_BFILE%type;
 begin 
-   v_BLOB           := BIT_TO_BLOB('000100') ;
-   dbms_output.put_line('v_BLOB         ' || v_BLOB        );
+   v_BFILE           := BIT_TO_BFILE('000100') ;
+   dbms_output.put_line('v_BFILE         ' || v_BFILE        );
 end;
 
-evaluate 'Case 17: a variable of CLOB view column %type fails to compile as an unsupported type';
+evaluate 'Case 17: a variable of CFILE view column %type fails to compile as an unsupported type';
 create or replace procedure type_unsupport as
-   v_CLOB               dba.type_unsupport.T_CLOB%type;
+   v_CFILE               dba.type_unsupport.T_CFILE%type;
 begin 
-   v_CLOB           := CHAR_TO_CLOB('This is a Cat');
-   dbms_output.put_line('v_CLOB         ' || v_CLOB        );
+   v_CFILE           := CHAR_TO_CFILE('This is a Cat');
+   dbms_output.put_line('v_CFILE         ' || v_CFILE        );
 end;
 
 evaluate 'Case 18: a variable of SET view column %type fails to compile as an unsupported type';

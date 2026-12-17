@@ -20,9 +20,9 @@
  *    Case 12:  a BIT VARYING %type variable assigned a string fails: BIT VARYING is not supported
  *    Case 13:  a JSON %type variable fails: JSON is not supported
  *    Case 14:  an ENUM %type variable fails: ENUM is not supported
- *    Case 15:  a BLOB %type variable assigned BIT_TO_BLOB of a bit string literal fails to compile on the literal
- *    Case 16:  a BLOB %type variable assigned a string fails: BLOB is not supported
- *    Case 17:  a CLOB %type variable fails: CLOB is not supported
+ *    Case 15:  a BFILE %type variable assigned BIT_TO_BFILE of a bit string literal fails to compile on the literal
+ *    Case 16:  a BFILE %type variable assigned a string fails: BFILE is not supported
+ *    Case 17:  a CFILE %type variable fails: CFILE is not supported
  *    Case 18:  a SET %type variable fails: SET is not supported
  *    Case 19:  a MULTISET %type variable fails: MULTISET is not supported
  *    Case 20:  a SEQUENCE %type variable fails: SEQUENCE is not supported
@@ -42,8 +42,8 @@ create table type_unsupport (
    T_BITVARYING BIT VARYING(64) default 0xaa,
    T_JSON JSON,
    T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-   T_BLOB BLOB,
-   T_CLOB CLOB,
+   T_BFILE BFILE,
+   T_CFILE CFILE,
    T_SET SET default {'c','c','c','b','b','a'},
    T_MULTISET MULTISET default {'c','c','c','b','b','a'},
    T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -164,28 +164,28 @@ begin
    dbms_output.put_line('v_ENUM         ' || v_ENUM        );
 end;
 
-evaluate 'Case 15: a BLOB %type variable assigned BIT_TO_BLOB of a bit string literal fails to compile on the literal; result = Error:-1360';
+evaluate 'Case 15: a BFILE %type variable assigned BIT_TO_BFILE of a bit string literal fails to compile on the literal; result = Error:-1360';
 create or replace procedure type_unsupport as
-   v_BLOB               dba.type_unsupport.T_BLOB%type;
+   v_BFILE               dba.type_unsupport.T_BFILE%type;
 begin 
-   v_BLOB           := BIT_TO_BLOB(X'000100') ;
-   dbms_output.put_line('v_BLOB         ' || v_BLOB        );
+   v_BFILE           := BIT_TO_BFILE(X'000100') ;
+   dbms_output.put_line('v_BFILE         ' || v_BFILE        );
 end;
 
-evaluate 'Case 16: a BLOB %type variable assigned a string fails: BLOB is not supported; result = Error:-1360';
+evaluate 'Case 16: a BFILE %type variable assigned a string fails: BFILE is not supported; result = Error:-1360';
 create or replace procedure type_unsupport as
-   v_BLOB               dba.type_unsupport.T_BLOB%type;
+   v_BFILE               dba.type_unsupport.T_BFILE%type;
 begin 
-   v_BLOB           := BIT_TO_BLOB('000100') ;
-   dbms_output.put_line('v_BLOB         ' || v_BLOB        );
+   v_BFILE           := BIT_TO_BFILE('000100') ;
+   dbms_output.put_line('v_BFILE         ' || v_BFILE        );
 end;
 
-evaluate 'Case 17: a CLOB %type variable fails: CLOB is not supported; result = Error:-1360';
+evaluate 'Case 17: a CFILE %type variable fails: CFILE is not supported; result = Error:-1360';
 create or replace procedure type_unsupport as
-   v_CLOB               dba.type_unsupport.T_CLOB%type;
+   v_CFILE               dba.type_unsupport.T_CFILE%type;
 begin 
-   v_CLOB           := CHAR_TO_CLOB('This is a Cat');
-   dbms_output.put_line('v_CLOB         ' || v_CLOB        );
+   v_CFILE           := CHAR_TO_CFILE('This is a Cat');
+   dbms_output.put_line('v_CFILE         ' || v_CFILE        );
 end;
 
 evaluate 'Case 18: a SET %type variable fails: SET is not supported; result = Error:-1360';

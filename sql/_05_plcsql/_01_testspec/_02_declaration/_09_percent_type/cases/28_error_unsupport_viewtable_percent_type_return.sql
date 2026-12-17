@@ -17,8 +17,8 @@
  *    Case 6:  a BIT VARYING view column %type as a return type is refused as an unsupported return type
  *    Case 7:  a JSON view column %type as a return type is refused as an unsupported return type
  *    Case 8:  an ENUM view column %type as a return type is refused as an unsupported return type
- *    Case 9:  a BLOB view column %type as a return type is refused as an unsupported return type
- *    Case 10: a CLOB view column %type as a return type is refused as an unsupported return type
+ *    Case 9:  a BFILE view column %type as a return type is refused as an unsupported return type
+ *    Case 10: a CFILE view column %type as a return type is refused as an unsupported return type
  *    Case 11: a SET view column %type as a return type fails to compile as an unsupported type
  *    Case 12: a MULTISET view column %type as a return type fails to compile as an unsupported type
  *    Case 13: a SEQUENCE view column %type as a return type fails to compile as an unsupported type
@@ -42,8 +42,8 @@ create table unsupport (
    T_BITVARYING BIT VARYING(64) default 0xaa,
    T_JSON JSON,
    T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-   T_BLOB BLOB,
-   T_CLOB CLOB,
+   T_BFILE BFILE,
+   T_CFILE CFILE,
    T_SET SET default {'c','c','c','b','b','a'},
    T_MULTISET MULTISET default {'c','c','c','b','b','a'},
    T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -114,17 +114,17 @@ begin
 end;
 
 
-evaluate 'Case 9: a BLOB view column %type as a return type is refused as an unsupported return type';
-create or replace function type_unsupport_return() return dba.type_unsupport.T_BLOB%type  as
+evaluate 'Case 9: a BFILE view column %type as a return type is refused as an unsupported return type';
+create or replace function type_unsupport_return() return dba.type_unsupport.T_BFILE%type  as
 begin 
-   return BIT_TO_BLOB(X'000100') ;
+   return BIT_TO_BFILE(X'000100') ;
 end;
 
 
-evaluate 'Case 10: a CLOB view column %type as a return type is refused as an unsupported return type';
-create or replace function type_unsupport_return() return dba.type_unsupport.T_CLOB%type  as
+evaluate 'Case 10: a CFILE view column %type as a return type is refused as an unsupported return type';
+create or replace function type_unsupport_return() return dba.type_unsupport.T_CFILE%type  as
 begin 
-   return CHAR_TO_CLOB('This is a Cat');
+   return CHAR_TO_CFILE('This is a Cat');
 end;
 
 
