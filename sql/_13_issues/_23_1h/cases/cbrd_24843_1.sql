@@ -1,34 +1,43 @@
-/* ----------------------------------------
+/**
+ *  This test case verifies CBRD-24843: eliminate joins must not occur unless all columns of
+ *  the primary key and foreign key are used as join predicates.
  *
- * test case 35:
+ *  t_child has the foreign key (p_a, p_b) that references the primary key (a, b) of t_parent.
+ *  The optimizer may drop t_parent from the join only when the join predicates match both
+ *  key columns pair by pair. Each case runs the same join in ANSI syntax and in comma syntax,
+ *  and the trace shows whether t_parent was eliminated - an eliminated join prints a rewritten
+ *  query on t_child alone with is not null filters on p_a and p_b.
  *
- * 1. 'c.p_b = p.b' is missing [x]
- * 2. 'c.p_a = p.a' is missing [x]
- * 3. 'c.p_b = p.b' is missing but 'c.p_a = p.a' is redundant [x]
- * 4. 'c.p_a = p.a' and 'c.p_b = p.b' are redundant [o]
- * 5. 'c.p_a = p.a and c.p_b = p.a' is a mixed match [x]
- * 6. 'c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.a' is a mixed match [x]
- *
- * ---------------------------------------- */
+ *  Coverage:
+ *    Case 1:  c.p_b = p.b is missing, t_parent stays in the join
+ *    Case 2:  c.p_a = p.a is missing, t_parent stays in the join
+ *    Case 3:  c.p_b = p.b is missing and c.p_a = p.a is repeated, t_parent stays in the join
+ *    Case 4:  c.p_a = p.a and c.p_b = p.b are both given, repeated, t_parent is eliminated
+ *    Case 5:  c.p_a = p.a and c.p_b = p.a is a mixed match, t_parent stays in the join
+ *    Case 6:  a full match plus the mixed term c.p_b = p.a, t_parent stays in the join
+ */
 
 drop table if exists t_child;
 drop table if exists t_parent;
 create table t_parent (a int, b int, c int, primary key (a, b));
 create table t_child (a int auto_increment primary key, b int);
-alter table t_child add column p_a int; /* null */
-alter table t_child add column p_b int; /* null */
+alter table t_child add column p_a int;
+alter table t_child add column p_b int;
 alter table t_child add constraint foreign key (p_a, p_b) references t_parent (a, b);
+-- 9 child rows: 3 with only p_a set, 3 with only p_b set, and 3 with both set
 insert into t_parent values (1, 1, 1), (2, 2, 2), (3, 3, 3);
 insert into t_child select null, (b * -1), a, NULL from t_parent;
 insert into t_child select null, (b * -1) * 10, NULL, b from t_parent;
 insert into t_child select null, (b * -1) * 100, a, b from t_parent;
 update statistics on t_child, t_parent with fullscan;
 
+-- every query sorts by c.b, which is unique and has no index, so the row order does not
+-- depend on the join plan and the scan and join plan of the query stays as without the sort
 set trace on;
 
 
-/* 1. 'c.p_b = p.b' is missing */
-/* ansi‑style */
+evaluate 'Case 1: c.p_b = p.b is missing, t_parent stays in the join';
+-- ANSI join syntax
 select /*+ recompile */
     c.*
 from
@@ -38,6 +47,7 @@ order by
     c.b;
 show trace;
 
+-- comma join syntax
 select /*+ recompile */
     c.*
 from
@@ -50,8 +60,8 @@ order by
 show trace;
 
 
-/* 2. 'c.p_a = p.a' is missing */
-/* ansi‑style */
+evaluate 'Case 2: c.p_a = p.a is missing, t_parent stays in the join';
+-- ANSI join syntax
 select /*+ recompile */
     c.*
 from
@@ -61,6 +71,7 @@ order by
     c.b;
 show trace;
 
+-- comma join syntax
 select /*+ recompile */
     c.*
 from
@@ -73,8 +84,8 @@ order by
 show trace;
 
 
-/* 3. 'c.p_b = p.b' is missing but 'c.p_a = p.a' is redundant */
-/* ansi‑style */
+evaluate 'Case 3: c.p_b = p.b is missing and c.p_a = p.a is repeated, t_parent stays in the join';
+-- ANSI join syntax
 select /*+ recompile */
     c.*
 from
@@ -84,6 +95,7 @@ order by
     c.b;
 show trace;
 
+-- comma join syntax
 select /*+ recompile */
     c.*
 from
@@ -96,8 +108,8 @@ order by
 show trace;
 
 
-/* 4. 'c.p_a = p.a' and 'c.p_b = p.b' are redundant */
-/* ansi‑style */
+evaluate 'Case 4: c.p_a = p.a and c.p_b = p.b are both given, repeated, t_parent is eliminated';
+-- ANSI join syntax
 select /*+ recompile */
     c.*
 from
@@ -107,6 +119,7 @@ order by
     c.b;
 show trace;
 
+-- comma join syntax
 select /*+ recompile */
     c.*
 from
@@ -119,8 +132,8 @@ order by
 show trace;
 
 
-/* 5. 'c.p_a = p.a and c.p_b = p.a' is a mixed match */
-/* ansi‑style */
+evaluate 'Case 5: c.p_a = p.a and c.p_b = p.a is a mixed match, t_parent stays in the join';
+-- ANSI join syntax
 select /*+ recompile */
     c.*
 from
@@ -130,6 +143,7 @@ order by
     c.b;
 show trace;
 
+-- comma join syntax
 select /*+ recompile */
     c.*
 from
@@ -142,8 +156,8 @@ order by
 show trace;
 
 
-/* 6. 'c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.a' is a mixed match */
-/* ansi‑style */
+evaluate 'Case 6: a full match plus the mixed term c.p_b = p.a, t_parent stays in the join';
+-- ANSI join syntax
 select /*+ recompile */
     c.*
 from
@@ -153,6 +167,7 @@ order by
     c.b;
 show trace;
 
+-- comma join syntax
 select /*+ recompile */
     c.*
 from
@@ -168,4 +183,3 @@ show trace;
 set trace off;
 drop table if exists t_child;
 drop table if exists t_parent;
-
