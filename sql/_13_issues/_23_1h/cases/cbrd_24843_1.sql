@@ -33,7 +33,9 @@ select /*+ recompile */
     c.*
 from
     t_parent as p
-    inner join t_child as c on c.p_a = p.a;
+    inner join t_child as c on c.p_a = p.a
+order by
+    c.b;
 show trace;
 
 select /*+ recompile */
@@ -42,7 +44,9 @@ from
     t_child as c,
     t_parent as p
 where
-    c.p_a = p.a;
+    c.p_a = p.a
+order by
+    c.b;
 show trace;
 
 
@@ -52,7 +56,9 @@ select /*+ recompile */
     c.*
 from
     t_parent as p
-    inner join t_child as c on c.p_b = p.b;
+    inner join t_child as c on c.p_b = p.b
+order by
+    c.b;
 show trace;
 
 select /*+ recompile */
@@ -61,7 +67,9 @@ from
     t_child as c,
     t_parent as p
 where
-    c.p_b = p.b;
+    c.p_b = p.b
+order by
+    c.b;
 show trace;
 
 
@@ -71,7 +79,9 @@ select /*+ recompile */
     c.*
 from
     t_parent as p
-    inner join t_child as c on c.p_a = p.a and c.p_a = p.a;
+    inner join t_child as c on c.p_a = p.a and c.p_a = p.a
+order by
+    c.b;
 show trace;
 
 select /*+ recompile */
@@ -80,7 +90,9 @@ from
     t_child as c,
     t_parent as p
 where
-    c.p_a = p.a and c.p_a = p.a;
+    c.p_a = p.a and c.p_a = p.a
+order by
+    c.b;
 show trace;
 
 
@@ -90,7 +102,9 @@ select /*+ recompile */
     c.*
 from
     t_parent as p
-    inner join t_child as c on c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.b;
+    inner join t_child as c on c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.b
+order by
+    c.b;
 show trace;
 
 select /*+ recompile */
@@ -99,7 +113,9 @@ from
     t_child as c,
     t_parent as p
 where
-    c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.b;
+    c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.b
+order by
+    c.b;
 show trace;
 
 
@@ -109,7 +125,9 @@ select /*+ recompile */
     c.*
 from
     t_parent as p
-    inner join t_child as c on c.p_a = p.a and c.p_b = p.a;
+    inner join t_child as c on c.p_a = p.a and c.p_b = p.a
+order by
+    c.b;
 show trace;
 
 select /*+ recompile */
@@ -118,7 +136,9 @@ from
     t_child as c,
     t_parent as p
 where
-    c.p_a = p.a and c.p_b = p.a;
+    c.p_a = p.a and c.p_b = p.a
+order by
+    c.b;
 show trace;
 
 
@@ -128,7 +148,9 @@ select /*+ recompile */
     c.*
 from
     t_parent as p
-    inner join t_child as c on c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.a;
+    inner join t_child as c on c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.a
+order by
+    c.b;
 show trace;
 
 select /*+ recompile */
@@ -137,7 +159,9 @@ from
     t_child as c,
     t_parent as p
 where
-    c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.a;
+    c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.a
+order by
+    c.b;
 show trace;
 
 
