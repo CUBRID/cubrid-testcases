@@ -12,6 +12,10 @@
  *  each bound statement again, so these cases take the preparing-again path. Switching to a remembered variant needs
  *  one statement executed again and is covered by the shell case cbrd_27740 of cubrid-testcases-private-ex.
  *
+ *  Cases 9 to 12 run the first execution of Case 1 with one change each - the host variable in an ON
+ *  clause, a second target that the WHERE clause references, a row trigger on tb, and a transaction
+ *  that is rolled back. Case 13 runs it with tb empty.
+ *
  *  Coverage:
  *    Case 1:  the first execution of a DELETE prepared without a value deletes the ta row and all rows of tb
  *    Case 2:  a second execution of the same prepared DELETE deletes all rows of tb again
@@ -21,6 +25,11 @@
  *    Case 6:  control - a literal instead of a host variable empties tb
  *    Case 7:  control - a DELETE whose targets the WHERE clause all references splits nothing and leaves tb
  *    Case 8:  control - a join that matches nothing deletes nothing from tb
+ *    Case 9:  the host variable in the ON clause of an inner join, with tb in a CROSS JOIN, empties tb
+ *    Case 10: three targets, ta and tc in the WHERE clause and tb outside it - tb is emptied and the ta and tc rows go
+ *    Case 11: with a BEFORE DELETE row trigger on tb, tb is emptied and the trigger fires once per deleted tb row
+ *    Case 12: without auto-commit the split-off DELETE of tb is part of the transaction - ROLLBACK brings back tb and ta
+ *    Case 13: with tb empty the join matches nothing, so the DELETE removes no row of ta either
  */
 
 -- ta has 10,000 rows: cb is 1 in 9 of every 10 rows and equals ca in the rest. tc holds every even ca and
@@ -247,5 +256,146 @@ insert into td (ca) with recursive cte (n) as (select 1 union all select n + 1 f
 update statistics on ta, tb, tc, td with fullscan;
 delete ta, tb from ta, tc, tb where ta.ca = tc.ca and ta.cb = 123456;
 select 'tb=' || count(*) from tb;
+
+evaluate 'Case 9: the host variable in the ON clause of an inner join, tb joined by CROSS JOIN; result = tb=0, ta_cb19=0';
+drop table if exists ta, tb, tc, td;
+create table ta (ca int, cb int);
+create table tb (ca int);
+create table tc (ca int);
+create table td (ca int);
+create index i_ta_cb on ta (cb);
+create index i_ta_ca on ta (ca);
+create index i_tc_ca on tc (ca);
+insert into ta (ca, cb)
+  with recursive
+    cte1 (n) as (select 1 union all select n + 1 from cte1 where n < 100),
+    cte2 (n) as (select 1 union all select n + 1 from cte2 where n < 100)
+  select (cte1.n - 1) * 100 + cte2.n, case when mod ((cte1.n - 1) * 100 + cte2.n, 10) < 9 then 1 else (cte1.n - 1) * 100 + cte2.n end
+    from cte1, cte2;
+insert into tc select ca from ta where mod (ca, 2) = 0 or mod (ca, 10) = 9;
+insert into tb (ca) with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 10) select n from cte;
+insert into td (ca) with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 7) select n from cte;
+update statistics on ta, tb, tc, td with fullscan;
+prepare s from 'delete ta, tb from ta inner join tc on ta.ca = tc.ca and ta.cb = ? cross join tb';
+execute s using 19;
+select 'tb=' || count(*) from tb;
+select 'ta_cb19=' || count(*) from ta where cb = 19;
+deallocate prepare s;
+
+evaluate 'Case 10: three targets, ta and tc in the WHERE clause and tb outside it; result = tb=0, ta_cb19=0, tc_19=0';
+drop table if exists ta, tb, tc, td;
+create table ta (ca int, cb int);
+create table tb (ca int);
+create table tc (ca int);
+create table td (ca int);
+create index i_ta_cb on ta (cb);
+create index i_ta_ca on ta (ca);
+create index i_tc_ca on tc (ca);
+insert into ta (ca, cb)
+  with recursive
+    cte1 (n) as (select 1 union all select n + 1 from cte1 where n < 100),
+    cte2 (n) as (select 1 union all select n + 1 from cte2 where n < 100)
+  select (cte1.n - 1) * 100 + cte2.n, case when mod ((cte1.n - 1) * 100 + cte2.n, 10) < 9 then 1 else (cte1.n - 1) * 100 + cte2.n end
+    from cte1, cte2;
+insert into tc select ca from ta where mod (ca, 2) = 0 or mod (ca, 10) = 9;
+insert into tb (ca) with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 10) select n from cte;
+insert into td (ca) with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 7) select n from cte;
+update statistics on ta, tb, tc, td with fullscan;
+prepare s from 'delete ta, tc, tb from ta, tc, tb where ta.ca = tc.ca and ta.cb = ?';
+execute s using 19;
+select 'tb=' || count(*) from tb;
+select 'ta_cb19=' || count(*) from ta where cb = 19;
+select 'tc_19=' || count(*) from tc where ca = 19;
+deallocate prepare s;
+
+evaluate 'Case 11: a BEFORE DELETE row trigger on tb fires once per deleted tb row; result = tb=0, tb_log=10';
+drop table if exists ta, tb, tc, td;
+create table ta (ca int, cb int);
+create table tb (ca int);
+create table tc (ca int);
+create table td (ca int);
+create index i_ta_cb on ta (cb);
+create index i_ta_ca on ta (ca);
+create index i_tc_ca on tc (ca);
+insert into ta (ca, cb)
+  with recursive
+    cte1 (n) as (select 1 union all select n + 1 from cte1 where n < 100),
+    cte2 (n) as (select 1 union all select n + 1 from cte2 where n < 100)
+  select (cte1.n - 1) * 100 + cte2.n, case when mod ((cte1.n - 1) * 100 + cte2.n, 10) < 9 then 1 else (cte1.n - 1) * 100 + cte2.n end
+    from cte1, cte2;
+insert into tc select ca from ta where mod (ca, 2) = 0 or mod (ca, 10) = 9;
+insert into tb (ca) with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 10) select n from cte;
+insert into td (ca) with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 7) select n from cte;
+update statistics on ta, tb, tc, td with fullscan;
+drop table if exists tb_log;
+create table tb_log (ca int);
+-- by the engine code, a row trigger on tb makes the split-off DELETE of tb delete its rows one by one through the
+-- client instead of on the server; tb_log keeps one row per deleted tb row
+create trigger trg_tb_del before delete on tb execute insert into tb_log values (obj.ca);
+prepare s from 'delete ta, tb from ta, tc, tb where ta.ca = tc.ca and ta.cb = ?';
+execute s using 19;
+select 'tb=' || count(*) from tb;
+select 'tb_log=' || count(*) from tb_log;
+deallocate prepare s;
+drop trigger trg_tb_del;
+drop table tb_log;
+
+evaluate 'Case 12: the DELETE in a transaction without auto-commit, then ROLLBACK; result = tb=0, ta_cb19=0, then tb_after_rollback=10, ta_cb19_after_rollback=1';
+drop table if exists ta, tb, tc, td;
+create table ta (ca int, cb int);
+create table tb (ca int);
+create table tc (ca int);
+create table td (ca int);
+create index i_ta_cb on ta (cb);
+create index i_ta_ca on ta (ca);
+create index i_tc_ca on tc (ca);
+insert into ta (ca, cb)
+  with recursive
+    cte1 (n) as (select 1 union all select n + 1 from cte1 where n < 100),
+    cte2 (n) as (select 1 union all select n + 1 from cte2 where n < 100)
+  select (cte1.n - 1) * 100 + cte2.n, case when mod ((cte1.n - 1) * 100 + cte2.n, 10) < 9 then 1 else (cte1.n - 1) * 100 + cte2.n end
+    from cte1, cte2;
+insert into tc select ca from ta where mod (ca, 2) = 0 or mod (ca, 10) = 9;
+insert into tb (ca) with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 10) select n from cte;
+insert into td (ca) with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 7) select n from cte;
+update statistics on ta, tb, tc, td with fullscan;
+-- CTP runs a file with auto-commit on: this case turns it off so that ROLLBACK undoes the DELETE, and turns it
+-- back on at its end
+autocommit off;
+prepare s from 'delete ta, tb from ta, tc, tb where ta.ca = tc.ca and ta.cb = ?';
+execute s using 19;
+select 'tb=' || count(*) from tb;
+select 'ta_cb19=' || count(*) from ta where cb = 19;
+rollback;
+select 'tb_after_rollback=' || count(*) from tb;
+select 'ta_cb19_after_rollback=' || count(*) from ta where cb = 19;
+deallocate prepare s;
+autocommit on;
+
+evaluate 'Case 13: tb empty, so the join matches nothing and the DELETE removes nothing; result = tb=0 before the DELETE, ta_cb19=1 after it';
+drop table if exists ta, tb, tc, td;
+create table ta (ca int, cb int);
+create table tb (ca int);
+create table tc (ca int);
+create table td (ca int);
+create index i_ta_cb on ta (cb);
+create index i_ta_ca on ta (ca);
+create index i_tc_ca on tc (ca);
+insert into ta (ca, cb)
+  with recursive
+    cte1 (n) as (select 1 union all select n + 1 from cte1 where n < 100),
+    cte2 (n) as (select 1 union all select n + 1 from cte2 where n < 100)
+  select (cte1.n - 1) * 100 + cte2.n, case when mod ((cte1.n - 1) * 100 + cte2.n, 10) < 9 then 1 else (cte1.n - 1) * 100 + cte2.n end
+    from cte1, cte2;
+insert into tc select ca from ta where mod (ca, 2) = 0 or mod (ca, 10) = 9;
+-- unlike the other cases tb gets no rows: a split-off target with no rows means the original join
+-- matches nothing, and the DELETE of ta must not run either
+insert into td (ca) with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 7) select n from cte;
+update statistics on ta, tb, tc, td with fullscan;
+select 'tb=' || count(*) from tb;
+prepare s from 'delete ta, tb from ta, tc, tb where ta.ca = tc.ca and ta.cb = ?';
+execute s using 19;
+select 'ta_cb19=' || count(*) from ta where cb = 19;
+deallocate prepare s;
 
 drop table if exists ta, tb, tc, td;

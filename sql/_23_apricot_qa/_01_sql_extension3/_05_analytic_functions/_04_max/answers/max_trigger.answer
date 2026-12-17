@@ -70,7 +70,7 @@ f00000     bcd0     999
 f00000     cde0     999     
 
 ===================================================
-col2    blob_to_bit(col3)    maximum    
+col2    bfile_to_bit(col3)    maximum    
 abc0     00     f00000     
 abc0     10     f00000     
 abc0     12     f00000     
@@ -93,7 +93,7 @@ cde0     17     f00000
 cde0     80     f00000     
 
 ===================================================
-blob_to_bit(col3)    clob_to_char(col4)    maximum    
+bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 00     cubrid     cde0     
 10     cubrid     cde0     
 13     mysql     cde0     
@@ -108,7 +108,7 @@ blob_to_bit(col3)    clob_to_char(col4)    maximum
 40     cubrid     cde0     
 
 ===================================================
-clob_to_char(col4)    col1    maximum    
+cfile_to_char(col4)    col1    maximum    
 cubrid     300000     mysql     
 cubrid     900000     mysql     
 cubrid     900000     mysql     
@@ -158,7 +158,7 @@ id    str    maximum
 20     INSERTED                 20     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 300000     abc0     10     mysql     90     
 300000     abc0     90     cubrid     90     
 300000     cde0     11     mysql     90     
@@ -181,7 +181,7 @@ f00000     bcd0     14     mysql     19
 f00000     cde0     17     mysql     19     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 300000     abc0     10     mysql     999     
 300000     abc0     90     cubrid     999     
 900000     abc0     60     cubrid     999     
@@ -206,7 +206,7 @@ f00000     cde0     17     mysql     888
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 b00000     abc0     00     cubrid     b00000     
 300000     abc0     10     mysql     b00000     
 b00000     bcd0     10     cubrid     b00000     
@@ -231,7 +231,7 @@ b00000     abc0     40     cubrid     b00000
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 300000     abc0     90     cubrid     cde0     
 900000     abc0     60     cubrid     cde0     
 900000     abc0     70     cubrid     cde0     
@@ -323,7 +323,7 @@ f00000     mysql
 f00000     mysql     
 
 ===================================================
-col2    blob_to_bit(col3)    maximum    
+col2    bfile_to_bit(col3)    maximum    
 abc0     00     00     
 abc0     10     10     
 abc0     12     12     
@@ -346,7 +346,7 @@ cde0     17     90
 cde0     80     90     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 300000     cde0     11     mysql     666     
 300000     abc0     10     mysql     666     
 300000     abc0     90     cubrid     987     
@@ -369,7 +369,7 @@ f00000     abc0     18     mysql     999
 f00000     abc0     19     mysql     999     
 
 ===================================================
-blob_to_bit(col3)    maximum    
+bfile_to_bit(col3)    maximum    
 00     f00000     
 10     300000     
 10     f00000     
@@ -392,7 +392,7 @@ blob_to_bit(col3)    maximum
 90     f00000     
 
 ===================================================
-clob_to_char(col4)    maximum    
+cfile_to_char(col4)    maximum    
 cubrid     cde0     
 cubrid     cde0     
 cubrid     cde0     
@@ -417,7 +417,7 @@ mysql     cde0
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 b00000     abc0     00     cubrid     333     
 300000     abc0     10     mysql     555     
 b00000     bcd0     10     cubrid     555     
@@ -442,7 +442,7 @@ b00000     abc0     40     cubrid     999
 ===================================================
 Error:-494
 ===================================================
-col1    maximum    col2    clob_to_char(col4)    
+col1    maximum    col2    cfile_to_char(col4)    
 b00000     888     abc0     cubrid     
 b00000     888     abc0     cubrid     
 b00000     888     abc0     cubrid     
@@ -469,7 +469,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    maximum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    maximum    
 300000     cde0     11     mysql     666     
 300000     abc0     10     mysql     666     
 300000     abc0     90     cubrid     987     
@@ -515,7 +515,7 @@ id    str    maximum
 20     INSERTED                 20     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    max(col1) over (partition by col1 order by 1, 2,  blob_to_bit(col3))    
+col1    col2    bfile_to_bit(col3)    max(col1) over (partition by col1 order by 1, 2,  bfile_to_bit(col3))    
 300000     abc0     10     300000     
 300000     abc0     90     300000     
 300000     cde0     11     300000     
@@ -538,7 +538,7 @@ f00000     bcd0     14     f00000
 f00000     cde0     17     f00000     
 
 ===================================================
-col2    clob_to_char(col4)    col1    max(col2) over (partition by col2 order by col2,  clob_to_char(col4), col1 desc )    
+col2    cfile_to_char(col4)    col1    max(col2) over (partition by col2 order by col2,  cfile_to_char(col4), col1 desc )    
 abc0     cubrid     b00000     abc0     
 abc0     cubrid     b00000     abc0     
 abc0     cubrid     b00000     abc0     
@@ -561,7 +561,7 @@ cde0     mysql     f00000     cde0
 cde0     mysql     300000     cde0     
 
 ===================================================
-blob_to_bit(col3)    maximum    col2    
+bfile_to_bit(col3)    maximum    col2    
 00     333     abc0     
 10     123     bcd0     
 10     555     abc0     
@@ -584,7 +584,7 @@ blob_to_bit(col3)    maximum    col2
 90     987     abc0     
 
 ===================================================
-clob_to_char(col4)    col1    maximum    
+cfile_to_char(col4)    col1    maximum    
 cubrid     b00000     cubrid     
 cubrid     b00000     cubrid     
 cubrid     b00000     cubrid     
