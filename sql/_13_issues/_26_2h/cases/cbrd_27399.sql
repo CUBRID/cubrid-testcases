@@ -10,8 +10,8 @@
  *
  *  Coverage:
  *    Case 1:  the reported procedure, a cursor over the recursive CTE, prints all rows
- *    Case 2:  the same query with SELECT INTO in a function returns all rows
- *    Case 3:  an anchor with its own ORDER BY and LIMIT in parentheses, without a derived table
+ *    Case 2:  SELECT INTO over the same recursive CTE in a function returns all rows
+ *    Case 3:  an anchor with its own ORDER BY and LIMIT in parentheses, which pick one of three rows of a table
  *    Case 4:  PL variables in the anchor derived table and in the recursive part, including zero iterations
  *    Case 5:  the recursive CTE in INSERT, in a DELETE subquery and in an UPDATE subquery of procedures, with the table read after each
  *    Case 6:  an anchor derived table over three rows of a table, in a CTE with two columns
@@ -52,7 +52,7 @@ end;
 create or replace function f_rec_paren return varchar as
   v_s varchar(100);
 begin
-  with recursive R(n) as ((select 1 from dual order by 1 limit 1) union all select n + 1 from R where n < 3)
+  with recursive R(n) as ((select a from t_rec_src order by a limit 1) union all select n + 1 from R where n < 3)
   select group_concat(n order by n) into v_s from R;
   return v_s;
 end;
@@ -100,7 +100,7 @@ with recursive R(n) as (select c from (select 1 as c from dual order by 1) union
 
 evaluate 'Case 3: an anchor with ORDER BY and LIMIT in parentheses returns all rows, as the query outside of the function; result = 1,2,3';
 select f_rec_paren() from db_root;
-with recursive R(n) as ((select 1 from dual order by 1 limit 1) union all select n + 1 from R where n < 3) select group_concat(n order by n) from R;
+with recursive R(n) as ((select a from t_rec_src order by a limit 1) union all select n + 1 from R where n < 3) select group_concat(n order by n) from R;
 
 evaluate 'Case 4: PL variables in the anchor and the recursive part, as the queries outside of the function; result = 1,2,3 and 2,3,4,5 and 4 (zero iterations)';
 select f_rec_var(1, 3), f_rec_var(2, 5), f_rec_var(4, 1) from db_root;
