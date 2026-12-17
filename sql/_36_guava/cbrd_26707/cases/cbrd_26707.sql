@@ -346,3 +346,4 @@ set trace off;
 
 drop function sp_f;
 drop table if exists ta, tb;
+drop variable @v;
