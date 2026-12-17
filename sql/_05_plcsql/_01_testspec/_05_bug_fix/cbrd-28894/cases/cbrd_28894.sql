@@ -6,7 +6,8 @@
  *  runtime, like a view spec. The printer must put a set operand with its own ORDER BY or LIMIT and the
  *  non-recursive part of a recursive CTE with its own ORDER BY or LIMIT in parentheses, and must not print
  *  hidden columns as columns of a part of a recursive CTE. In each routine the predicate
- *  1 IN (SELECT 1 FROM DUAL ORDER BY 1 + v) makes the static SQL take the tree print.
+ *  1 IN (SELECT 1 FROM DUAL LIMIT v) makes the static SQL take the tree print: a PL/CSQL variable in LIMIT
+ *  has no position in the original text, so the text edits can not replace it.
  *  Each case compares the routine result with the expected result in its label.
  *
  *  Coverage:
@@ -38,7 +39,7 @@ end;
 create or replace function f_28894_g_rm (w int, v int) return int as
     v_s int;
 begin
-    select sum (x) into v_s from (select 1 x from dual where 1 >= w and 1 in (select 1 from dual order by 1 + v)
+    select sum (x) into v_s from (select 1 x from dual where 1 >= w and 1 in (select 1 from dual limit v)
                                   union all (select 2 from dual union all select 3 from dual order by 1 limit 1)) t;
     return v_s;
 end;
@@ -50,9 +51,9 @@ create or replace function f_28894_sc (v int) return varchar as
     b int;
 begin
     select (select 3 from dual union all select 2 from dual order by 1 limit 1) into a
-      from dual where 1 in (select 1 from dual order by 1 + v);
+      from dual where 1 in (select 1 from dual limit v);
     select count (*) into b from dual
-     where 1 in (select 1 from dual order by 1 + v)
+     where 1 in (select 1 from dual limit v)
        and 2 = (select 2 from dual union select 3 from dual order by 1 limit 1);
     return a || ', ' || b;
 end;
@@ -66,7 +67,7 @@ create or replace function f_28894_rec (v int) return varchar as
 begin
     open sr for
         with recursive r (n) as (
-            select c from (select 1 as c from dual order by 1) where 1 in (select 1 from dual order by 1 + v)
+            select c from (select 1 as c from dual order by 1) where 1 in (select 1 from dual limit v)
             union all
             select n + 1 from r where n < 3
         )
@@ -86,7 +87,7 @@ create or replace function f_28894_rm_sum (w int, v int) return int as
     v_s int;
 begin
     with recursive r (n) as (
-        select c from (select 1 as c from dual order by 1) where c >= w and c in (select 1 from dual order by 1 + v)
+        select c from (select 1 as c from dual order by 1) where c >= w and c in (select 1 from dual limit v)
         union all select n + 1 from r where n < 3)
     select sum (n) into v_s from r;
     return v_s;
@@ -98,7 +99,7 @@ create or replace function f_28894_rm_lim (v int) return varchar as
     v_l varchar (100);
 begin
     with recursive r (n) as (
-        (select i from t28894 where 1 in (select 1 from dual order by 1 + v) order by s desc limit 1)
+        (select i from t28894 where 1 in (select 1 from dual limit v) order by s desc limit 1)
         union all select n + 1 from r where n < 3)
     select group_concat (n order by n) into v_l from r;
     return v_l;
@@ -109,7 +110,7 @@ evaluate 'Case 6: DISTINCT with LIMIT and without ORDER BY in a derived table; r
 create or replace function f_28894_dl (v int) return int as
     n int;
 begin
-    select count (*) into n from (select distinct i from t28894 where 1 in (select 1 from dual order by 1 + v) limit 2) x;
+    select count (*) into n from (select distinct i from t28894 where 1 in (select 1 from dual limit v) limit 2) x;
     return n;
 end;
 select f_28894_dl (7) from db_root;
@@ -120,7 +121,7 @@ create or replace function f_28894_rm (v int) return varchar as
 begin
     with recursive r (n) as (select 1 from dual
                              union all select n + d from r, (select 1 as d from dual order by 1) x
-                             where n < 3 and d in (select 1 from dual order by 1 + v))
+                             where n < 3 and d in (select 1 from dual limit v))
     select group_concat (n order by n) into v_s from r;
     return v_s;
 end;
@@ -131,7 +132,7 @@ create or replace function f_28894_rm2 (v int) return varchar as
     v_s varchar (100);
 begin
     with recursive r (n) as (select c from (select i as c from t28894 order by s limit 1) x
-                             where 1 in (select 1 from dual order by 1 + v)
+                             where 1 in (select 1 from dual limit v)
                              union all select n + 1 from r where n < 5)
     select group_concat (n order by n) into v_s from r;
     return v_s;
@@ -144,7 +145,7 @@ create or replace function f_28894_obn (v int) return varchar as
     v_s varchar (100);
 begin
     with recursive r (n, m) as (
-        (select orderby_num (), i from t28894 where 1 in (select 1 from dual order by 1 + v) order by s)
+        (select orderby_num (), i from t28894 where 1 in (select 1 from dual limit v) order by s)
         union all select n + 10, m from r where n < 10)
     select group_concat (n || ':' || m order by 1) into v_s from r where n < 10;
     return v_s;
