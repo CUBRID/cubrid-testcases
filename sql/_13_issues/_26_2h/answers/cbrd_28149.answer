@@ -1,0 +1,121 @@
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+    
+Case 1: RAND (5) in the select list; result = 20000, 20000 and 20000     
+
+===================================================
+count(*)    count(distinct r)    
+20000     20000     
+
+===================================================
+count(*)    
+20000     
+
+===================================================
+    
+Case 2: RANDOM (5) and DRANDOM (5) in the select list; result = 20000 and 20000     
+
+===================================================
+count(*)    
+20000     
+
+===================================================
+count(*)    
+20000     
+
+===================================================
+    
+Case 3: DRAND (5) in the WHERE clause; result = the same count twice     
+
+===================================================
+count(*)    
+9930     
+
+===================================================
+count(*)    
+9930     
+
+===================================================
+    
+Case 4: DRAND (5) in a join term of a hash join; result = the same count twice     
+
+===================================================
+count(*)    
+10939     
+
+===================================================
+count(*)    
+10939     
+
+===================================================
+0
+===================================================
+    
+Case 5: the scan with RAND (5) in its select list has no parallel workers line     
+
+===================================================
+id    rand(5)    
+3753     1127084414     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.t_?].id,  rand(?) from [dba.t_?] [dba.t_?] where [dba.t_?].k= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 6: RAND (id) and DRAND () keep the parallel workers line     
+
+===================================================
+id    rand(id)    
+3753     626834280     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.t_?].id,  rand([dba.t_?].id) from [dba.t_?] [dba.t_?] where [dba.t_?].k= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+id    floor( drand())    
+3753     0.0     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.t_?].id,  floor( drand()) from [dba.t_?] [dba.t_?] where [dba.t_?].k= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+0
