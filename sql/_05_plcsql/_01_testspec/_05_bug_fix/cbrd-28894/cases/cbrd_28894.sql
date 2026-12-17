@@ -94,13 +94,13 @@ begin
 end;
 select f_28894_rm_sum (0, 7) from db_root;
 
-evaluate 'Case 5: the non-recursive part ordered by a column it does not select, with LIMIT; result = 1,2,3';
+evaluate 'Case 5: the non-recursive part ordered by a column it does not select, with LIMIT; result = 3,4,5';
 create or replace function f_28894_rm_lim (v int) return varchar as
     v_l varchar (100);
 begin
     with recursive r (n) as (
-        (select i from t28894 where 1 in (select 1 from dual limit v) order by s desc limit 1)
-        union all select n + 1 from r where n < 3)
+        (select i from t28894 where 1 in (select 1 from dual limit v) order by s limit 1)
+        union all select n + 1 from r where n < 5)
     select group_concat (n order by n) into v_l from r;
     return v_l;
 end;
@@ -152,14 +152,14 @@ begin
 end;
 select f_28894_obn (7) from db_root;
 
-evaluate 'Case 10: a view on a recursive CTE whose non-recursive part has ORDER BY and LIMIT; result = 1, 2, 3';
+evaluate 'Case 10: a view on a recursive CTE whose non-recursive part has ORDER BY and LIMIT; result = 1, 2, 3, then 3, 4, 5';
 drop view if exists v28894;
 create view v28894 as
     with recursive r (n) as ((select 1 from dual order by 1 limit 1) union all select n + 1 from r where n < 3)
     select n from r;
 select * from v28894 order by 1;
 create or replace view v28894 as
-    with recursive r (n) as ((select i from t28894 order by s desc limit 1) union all select n + 1 from r where n < 3)
+    with recursive r (n) as ((select i from t28894 order by s limit 1) union all select n + 1 from r where n < 5)
     select n from r;
 select * from v28894 order by 1;
 
