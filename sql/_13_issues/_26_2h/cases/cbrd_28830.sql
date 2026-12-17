@@ -23,7 +23,9 @@
  *    Case 4:  ROWNUM right under a logical operator in searched CASE, simple CASE, DECODE and IF,
  *             two logical operators down, and in CASE in an argument of NVL
  *    Case 5:  ORDERBY_NUM () and GROUPBY_NUM () right under a logical operator in CASE
- *    Case 6:  a comparison of the number itself still stops the scan with the same rows
+ *    Case 6:  a comparison of the number itself still stops the scan: for ROWNUM and INST_NUM (), a row
+ *             after the stop divides by zero when it is read; for ORDERBY_NUM () and GROUPBY_NUM (),
+ *             the rows only
  *    Case 7:  a number in ELT in a subquery counts the rows of the subquery
  *    Case 8:  ROWNUM, ORDERBY_NUM () and GROUPBY_NUM () in a logical operand of IS TRUE, IS FALSE,
  *             IS NOT TRUE, XOR, = and <=>
@@ -70,8 +72,12 @@ select a from t1 group by a having case when groupby_num () in (1, 3, 5) then 'x
 
 
 evaluate 'Case 6: a comparison of the number itself';
-select a from t1 where rownum <= 3;
-select a from t1 where inst_num () between 2 and 4;
+-- 10 / (a - 5) divides by zero for the row 5, so a scan that does not stop at the first false row fails
+select a from t1 where mod (rownum, 2) = 1 and 10 / (a - 5) <> 0;
+select a from t1 where rownum <= 3 and 10 / (a - 5) <> 0;
+select a from t1 where inst_num () between 2 and 3 and 10 / (a - 5) <> 0;
+select a from t1 where rownum = 1 and 10 / (a - 5) <> 0;
+-- the condition on ORDERBY_NUM () or GROUPBY_NUM () is checked on the rows only
 select a from t1 order by a for orderby_num () <= 3;
 select a from t1 group by a having groupby_num () <= 2;
 
