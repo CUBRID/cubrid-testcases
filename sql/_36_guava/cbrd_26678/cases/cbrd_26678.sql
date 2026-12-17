@@ -33,12 +33,12 @@
  *
  *  Table sizing:
  *   btsort_compute_parallel_degree, in src/storage/btree_sort.c, derives the degree from
- *   the number of heap data pages and sectors (CBRD-28919):
+ *   the number of heap data pages (CBRD-28919):
  *     data_pages < parallel_index_build_page_threshold -> serial
- *     degree = MIN(request, core count, MAX(2, sectors / 4))
- *   where a sector holds 64 pages and the request is PARALLEL n of the statement or, as for
- *   every build here, index_build_parallelism, or parallelism when that is negative.
- *   btsort_check_parallelism then also requires one sector per worker.
+ *     degree = MIN(request, core count, MAX(2, data_pages / 256))
+ *   where the request is PARALLEL n of the statement or, as for every build here,
+ *   index_build_parallelism, or parallelism when that is negative.
+ *   btsort_check_parallelism then also requires one 64 page sector per worker.
  *
  *   parallel_index_build_page_threshold is PRM_HIDDEN with a default of 256 and cannot be
  *   set from a session, and test_mode does not lower it the way it lowers the scan, hash

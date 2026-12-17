@@ -28,8 +28,8 @@ drop table if exists d;
 
 create table tu (id int not null, k int not null, w char(200) not null, f char(200));
 
--- 100,000 rows: 3,125 heap pages in 49 sectors, over the 256 pages from which a build goes parallel and over the 16
--- sectors that 4 workers take. Each key ends in or is a CHAR(200), so a sort record takes about 230 bytes: 23 MB
+-- 100,000 rows: 3,125 heap pages, over the 256 from which a build goes parallel and over the 1,024 that 4 workers
+-- take. Each key ends in or is a CHAR(200), so a sort record takes about 230 bytes: 23 MB
 -- in all, and 5.7 MB for each of 4 workers, over the 4 MB from which a run is split.
 -- k is unique, and f takes 50 values scattered over the rows
 insert into tu

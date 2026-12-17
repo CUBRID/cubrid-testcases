@@ -23,8 +23,8 @@
 
 drop table if exists t, pt, sub_t, sup_t, tx;
 
--- 60,000 rows of about 230 bytes: 1,053 heap pages in 17 sectors, over the 256 pages from which a build goes parallel,
--- and enough for 4 workers, one for every 4 sectors. k is unique and scattered over the rows
+-- 60,000 rows of about 230 bytes: 1,053 heap pages, over the 256 pages from which a build goes parallel, and enough for
+-- 4 workers, one for every 256 pages. k is unique and scattered over the rows
 create table t (id int not null, k int, g int, s varchar(20), pad char(200));
 insert into t
   select n, mod (n * 7919, 1000003), mod (n, 7), concat ('Key', lpad (mod (n * 31, 60013), 6, '0')), 'x'

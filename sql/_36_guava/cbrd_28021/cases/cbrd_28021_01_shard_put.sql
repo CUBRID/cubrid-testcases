@@ -1,8 +1,8 @@
 -- CBRD-28021: with the default settings a logged parallel index build puts its leaves with the shard workers
 --
--- s holds 150000 rows of about 300 bytes: its heap takes about 3,200 data pages in 50 sectors, over the 256 pages of
--- parallel_index_build_page_threshold, so a build takes 4 workers, the default of parallelism (a worker needs 4
--- sectors: CBRD-28919), or 3 where the machine has 3 cores, and each worker puts the leaves of one key range (2 cores
+-- s holds 150000 rows of about 300 bytes: its heap takes about 3,200 data pages, over the 256 of
+-- parallel_index_build_page_threshold, so a build takes 4 workers, the default of parallelism (a worker needs 256
+-- pages: CBRD-28919), or 3 where the machine has 3 cores, and each worker puts the leaves of one key range (2 cores
 -- or fewer: the build sorts serially, and reads the same). Each index is
 -- built with index_build_parallel_leaf on (the shard put) and off (the merge of the main thread), and both builds
 -- must read back the same rows in the same order: the count and a position-weighted sum of the ids, by tag, give
