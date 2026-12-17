@@ -212,6 +212,9 @@ from t28839_a a where a.v > 0 order by a.v desc, a.id desc limit 5;
 select a.id, a.v, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a where a.v > 0 order by a.v, a.id limit 1, 4;
 
+-- the index of Case 16 would let the block skip its sort, and the item would not be evaluated after it
+drop index i28839_a_v on t28839_a;
+
 -- rows 1 to 3 and 6 have the same k and differ in c2, which the output item of the block reads and nothing else does.
 -- The subquery of the item reads only the outer table in the first two statements, so the item stays at the row. In
 -- the third it reads a column of the block, so the item is evaluated after the sort
