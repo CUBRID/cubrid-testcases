@@ -40,7 +40,7 @@ evaluate 'Case 2: format mismatch / overflow (error)';
 -- Expect format mismatch error
 SELECT TO_NUMBER('999999999999999999999999999999999999999');
 
--- Expect numeric overflow (scale/precision overflow)
+-- A fraction of 16 digits returns the value, as the cast of the same string does
 SELECT TO_NUMBER('0.0000000000000001','9.9999999999999999');
 
 
