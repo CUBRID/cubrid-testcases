@@ -10,11 +10,16 @@
  *  merge workers, and the ORDERBY sort of each input runs in parallel too. This TC
  *  checks neither.
  *
- *  Each case runs the merge join with PARALLEL(4) and the trace, then its twin with
+ *  Cases 1 to 8 run the merge join with PARALLEL(4) and the trace, then its twin with
  *  NO_PARALLEL_SCAN, which differs only in that hint, and then the same query with
  *  USE_NL in place of USE_MERGE, as the acceptance criteria of the issue ask. The trace
  *  shows a parallel workers line under the SCAN line of each merge input, and the three
- *  results must be equal.
+ *  results must be equal. In Case 8 the SCAN line of the correlated subquery has no such
+ *  line.
+ *  Case 9 runs two merge joins with PARALLEL(4) and the trace, then the NO_PARALLEL_SCAN
+ *  twin of each, and no USE_NL query. The trace shows the parallel workers line under the
+ *  inputs of the first join, a range scan, and not under those of the second, an index
+ *  skip scan. The four results must be equal.
  *  CTP masks the numbers of a trace, so only its lines and their shape are checked.
  *
  *  Coverage:
@@ -196,6 +201,8 @@ where a.k = b.k and a.k between 300 and 89700 and b.k between 300 and 89700
 
 -- The first query of Case 9 is the positive control: with a range on s, i_mj_sk is a plain range scan.
 -- The second query has a range on k only, and INDEX_SS turns it into an index skip scan.
+-- The Query Plan of a trace does not name an index skip scan. It shows in the key range of i_mj_sk,
+-- which holds only k, the second column of the index, while the control has s in its key range.
 evaluate 'Case 9: index skip scans in both merge inputs stay serial while a range scan of the same index runs in parallel; twins = no_parallel_scan';
 set trace on;
 select /*+ USE_MERGE PARALLEL(4) NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.k as bigint) + b.k)
