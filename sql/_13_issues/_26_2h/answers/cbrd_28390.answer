@@ -1,0 +1,498 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+300000
+===================================================
+0
+===================================================
+300000
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: IN subquery under OR run again by the workers of a parallel scan (expected the same as PARALLEL(0))     
+
+===================================================
+count(*)    sum(t.x)    
+300000     14399278     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_u)
+
+  rewritten query: select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] group by [dba.t_?_u].k
+
+  SORT (distinct)
+    TABLE SCAN (b)
+
+  rewritten query: (select distinct b.k from [dba.c] b)
+
+  HASH JOIN (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (a)
+
+  rewritten query: with c(k, s) as (select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] group by [dba.t_?_u].k)select /*+ PARALLEL(?) */ count(*), sum(t.x) from [dba.t_?_t] t, [dba.c] a where t.k=a.k and (t.k in (select distinct b.k from [dba.c] b) or (t.x= ?:? ))
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+count(*)    sum(t.x)    
+300000     14399278     
+
+===================================================
+    
+Case 2: scalar subquery in a condition pushed into the input of a hash join (expected the same as PARALLEL(0))     
+
+===================================================
+count(*)    sum(t.x)    
+259792     14158024     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_u)
+
+  rewritten query: select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] group by [dba.t_?_u].k
+
+  TABLE SCAN (b)
+
+  rewritten query: (select min(b.s)/? from [dba.c] b)
+
+  HASH JOIN (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (a)
+
+  rewritten query: with c(k, s) as (select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] group by [dba.t_?_u].k)select /*+ PARALLEL(?) */ count(*), sum(t.x) from [dba.t_?_t] t, [dba.c] a where t.k=a.k and (t.x>=(select min(b.s)/? from [dba.c] b))
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum(t.x)    
+259792     14158024     
+
+===================================================
+    
+Case 3: scalar subquery alone in the select list run by the workers of a parallel scan (expected no NULL)     
+
+===================================================
+k    sq    s    
+0     13304     13205     
+0     13304     13205     
+0     13304     13205     
+1     13304     13168     
+1     13304     13168     
+1     13304     13168     
+2     13304     13201     
+2     13304     13201     
+2     13304     13201     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_u)
+
+  rewritten query: select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] group by [dba.t_?_u].k
+
+  TABLE SCAN (b)
+
+  rewritten query: (select max(b.s) from [dba.c] b)
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (t)
+      TABLE SCAN (a)
+
+  rewritten query: with c(k, s) as (select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] group by [dba.t_?_u].k)select /*+ PARALLEL(?) */ t.k, (select max(b.s) from [dba.c] b), a.s from [dba.t_?_t] t, [dba.c] a where t.k=a.k and (t.k< ?:? ) and t.x= ?:?  order by ?, ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+k    sq    s    
+0     13304     13205     
+0     13304     13205     
+0     13304     13205     
+1     13304     13168     
+1     13304     13168     
+1     13304     13168     
+2     13304     13201     
+2     13304     13201     
+2     13304     13201     
+
+===================================================
+    
+Case 4: recursive CTE read by a join and by an IN subquery under OR run again by the workers (expected the same as PARALLEL(0))     
+
+===================================================
+count(*)    sum(t.x)    
+42900     2059132     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select ? from dual dual
+
+  TABLE SCAN (dba.r)
+
+  rewritten query: select [dba.r].n+? from [dba.r] [dba.r] where ([dba.r].n< ?:? )
+
+  SORT (distinct)
+    TABLE SCAN (dba.r)
+
+  rewritten query: (select distinct [dba.r].n from [dba.r] [dba.r])
+
+  HASH JOIN (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (a)
+
+  rewritten query: with recursive r(n) as (select ? from dual dual union all select [dba.r].n+? from [dba.r] [dba.r] where ([dba.r].n< ?:? ))select /*+ PARALLEL(?) */ count(*), sum(t.x) from [dba.t_?_t] t, [dba.r] a where t.k=a.n and (t.k in (select distinct [dba.r].n from [dba.r] [dba.r]) or (t.x= ?:? ))
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      CTE (recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+count(*)    sum(t.x)    
+42900     2059132     
+
+===================================================
+    
+Case 5: two CTEs, each read by a hash join and by its own IN subquery under OR (expected the same as PARALLEL(0))     
+
+===================================================
+count(*)    sum(t.x)    
+4800     230460     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_u)
+
+  rewritten query: select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] where ([dba.t_?_u].k< ?:? ) group by [dba.t_?_u].k
+
+  SORT (group by)
+    TABLE SCAN (dba.t_?_u)
+
+  rewritten query: select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] where ([dba.t_?_u].k>= ?:? ) group by [dba.t_?_u].k
+
+  SORT (distinct)
+    TABLE SCAN (b)
+
+  rewritten query: (select distinct b.k from [dba.c?] b where (b.s> ?:? ))
+
+  SORT (distinct)
+    TABLE SCAN (e)
+
+  rewritten query: (select distinct e.k from [dba.c?] e where  mod(e.k, ?)=?)
+
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      TABLE SCAN (t)
+      TABLE SCAN (a)
+    TABLE SCAN (d)
+
+  rewritten query: with c?(k, s) as (select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] where ([dba.t_?_u].k< ?:? ) group by [dba.t_?_u].k), c?(k, s) as (select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] where ([dba.t_?_u].k>= ?:? ) group by [dba.t_?_u].k)select /*+ USE_HASH PARALLEL(?) */ count(*), sum(t.x) from [dba.t_?_t] t, [dba.c?] a, [dba.c?] d where t.k=a.k and t.k=d.k and (t.k in (select distinct b.k from [dba.c?] b where (b.s> ?:? )) or (t.x= ?:? )) and (t.k in (select distinct e.k from [dba.c?] e where  mod(e.k, ?)=?) or (t.x= ?:? ))
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+count(*)    sum(t.x)    
+4800     230460     
+
+===================================================
+    
+Case 6: NOT IN subquery under OR run again by the workers (expected the same as PARALLEL(0), not every row)     
+
+===================================================
+count(*)    sum(t.x)    
+260400     12498537     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_u)
+
+  rewritten query: select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] group by [dba.t_?_u].k
+
+  SORT (distinct)
+    TABLE SCAN (b)
+
+  rewritten query: (select distinct b.k from [dba.c] b where (b.s> ?:? ))
+
+  HASH JOIN (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (a)
+
+  rewritten query: with c(k, s) as (select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] group by [dba.t_?_u].k)select /*+ PARALLEL(?) */ count(*), sum(t.x) from [dba.t_?_t] t, [dba.c] a where t.k=a.k and (t.k not in (select distinct b.k from [dba.c] b where (b.s> ?:? )) or (t.x= ?:? ))
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+count(*)    sum(t.x)    
+260400     12498537     
+
+===================================================
+    
+Case 7: WITH clause inside a derived table whose scan runs in parallel (expected the same as PARALLEL(0))     
+
+===================================================
+cnt    sx    
+39600     1900741     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_?_u)
+
+  rewritten query: select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] group by [dba.t_?_u].k
+
+  SORT (distinct)
+    TABLE SCAN (b)
+
+  rewritten query: (select distinct b.k from [dba.c] b where (b.s> ?:? ))
+
+  HASH JOIN (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (a)
+
+  rewritten query: (with c(k, s) as (select [dba.t_?_u].k, sum([dba.t_?_u].y) from [dba.t_?_u] [dba.t_?_u] group by [dba.t_?_u].k)select /*+ PARALLEL(?) */ count(*), sum(t.x) from [dba.t_?_t] t, [dba.c] a where t.k=a.k and (t.k in (select distinct b.k from [dba.c] b where (b.s> ?:? )) or (t.x= ?:? )))
+
+  TABLE SCAN (d)
+
+  rewritten query: select d.cnt, d.sx from (with c(k, s) as (select [dba.t_?_u].k, sum([dba.t_?_u].y) as [s] from [dba.t_?_u] [dba.t_?_u] group by [dba.t_?_u].k)select /*+ PARALLEL(?) */ count(*) as [cnt], sum(t.x) as [sx] from [dba.t_?_t] t, [dba.c] a where t.k=a.k and (t.k in (select distinct b.k from [dba.c] b where (b.s> ?:? )) or (t.x= ?:? ))) d (cnt, sx)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_?_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.t_?_u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+              GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+                      (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+cnt    sx    
+39600     1900741     
+
+===================================================
+    
+Case 8: the same statement again without recompile, also after the CTE input changes (expected the same result twice, then the same as PARALLEL(0))     
+
+===================================================
+count(*)    sum(t.x)    
+39600     1900741     
+
+===================================================
+count(*)    sum(t.x)    
+39600     1900741     
+
+===================================================
+15000
+===================================================
+count(*)    sum(t.x)    
+52200     2505477     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?_u)
+
+  rewritten query: select [dba.t_?_u],class [dba.t_?_u],[dba.t_?_u].y+? as [t_?_u.y] from [dba.t_?_u] [dba.t_?_u] where ([dba.t_?_u].k< ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?_u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+count(*)    sum(t.x)    
+52200     2505477     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
