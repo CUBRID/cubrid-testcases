@@ -2,7 +2,7 @@ create table t(i int) partition by hash(i) partitions 3;
 
 insert into t select rownum from db_class limit 10;
 create unique index u_t_i on t(i);
-select * from t;
+select * from t order by 1;
 alter table t remove partitioning;
 
 drop table t;
