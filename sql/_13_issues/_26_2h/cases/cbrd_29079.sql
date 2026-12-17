@@ -4,7 +4,9 @@
  *  Before the fix, TRUNC of a SMALLINT or INTEGER cut through a double and gave 99999 for 100001,
  *  a CASE the expression compiler skipped let the next column draw the serial first, a parallel
  *  BUILDVALUE left a scanned column NULL, a partition scanned in parallel row by row projected
- *  the last value of the serial partition, and WITH n BUCKETS quietly took another count. Each case runs a twin that skips the path.
+ *  the last value of the serial partition, WITH n BUCKETS quietly took another count, TRUNC and ROUND
+ *  of a DOUBLE to -5 places gave 99999.99999999999 and ROUND to -400 places gave NaN, and an
+ *  aggregate answered from the index left the scanned column of ON DUPLICATE KEY UPDATE NULL. Each case runs a twin that skips the path.
  *
  *  Coverage:
  *    Case 1:  TRUNC of SMALLINT and INTEGER to negative places matches the BIGINT result
@@ -12,6 +14,8 @@
  *    Case 3:  INSERT ... SELECT MAX ... ON DUPLICATE KEY UPDATE c = b keeps b under a parallel scan
  *    Case 4:  a partition scanned in parallel row by row projects its own a + 1
  *    Case 5:  WITH n BUCKETS rejects 0, 8388608 and a BIGINT literal, and takes 300
+ *    Case 6:  TRUNC and ROUND of DOUBLE and MONETARY to negative places give the exact multiple of the power of ten
+ *    Case 7:  INSERT ... SELECT COUNT(*) or MAX ... ON DUPLICATE KEY UPDATE c = b keeps b where the index answers the aggregate
  */
 
 evaluate 'Case 1: TRUNC of SMALLINT and INTEGER to negative places matches the BIGINT result';
@@ -72,6 +76,24 @@ update statistics on t_big with fullscan, 8388608 buckets;
 update statistics on t_big with fullscan, 4294967296 buckets;
 update statistics on t_big with fullscan, 300 buckets;
 
+evaluate 'Case 6: TRUNC and ROUND of DOUBLE and MONETARY to negative places give the exact multiple of the power of ten';
+select trunc(100001e0, -5) t_dbl, trunc(123e0, -400) t_far, trunc(-299999e0, -5) t_neg, trunc(1234.5678e0, 2) t_pos from db_root;
+select round(100001e0, -5) r_dbl, round(150001e0, -5) r_up, round(123e0, -400) r_far, round(1234.5678e0, 2) r_pos from db_root;
+select trunc(cast(100001 as monetary), -5) t_mon, round(cast(150001 as monetary), -5) r_mon from db_root;
+
+evaluate 'Case 7: INSERT ... SELECT COUNT(*) or MAX ... ON DUPLICATE KEY UPDATE c = b keeps b where the index answers the aggregate';
+drop table if exists t_agg_src, t_agg_dst;
+-- the primary key lets COUNT(*) and MAX(id) be answered from the index without the row loop
+create table t_agg_src (id int primary key, b int);
+insert into t_agg_src values (1, 7), (2, 7), (3, 7);
+create table t_agg_dst (k int primary key, c int);
+insert into t_agg_dst values (3, -1);
+insert into t_agg_dst (k) select count(*) from t_agg_src on duplicate key update c = b;
+select k, c from t_agg_dst order by k;
+update t_agg_dst set c = -1;
+insert into t_agg_dst (k) select max(id) from t_agg_src on duplicate key update c = b;
+select k, c from t_agg_dst order by k;
+
 drop function f_ident;
-drop table t_ser, t_big, t_odku, t_part;
+drop table t_ser, t_big, t_odku, t_part, t_agg_src, t_agg_dst;
 drop serial s_order;
