@@ -6,12 +6,13 @@
  *     is NULL, so the fix lets an ORDER BY or GROUP BY skip a sort when ANY key column of a plain
  *     composite index is proven NOT NULL: by the schema (even for a key column that the query
  *     does not reference), by an IS NOT NULL term, or by a term that rejects NULL. Before the fix
- *     only the sorted column itself was checked. Filter, function and prefix indexes still check
- *     only the first key column. The fix also resolves CBRD-27467, the descending scans.
+ *     only the sorted column itself was checked. The fix also resolves CBRD-27467, the
+ *     descending scans.
  *  B. qo_check_nullable_op () - an operator that can be TRUE for a NULL operand must prove
- *     nothing. The fix classifies = ALL and NOT IN with a subquery, a host variable or an empty
- *     set, NOT EXISTS, IS NOT, IS UNKNOWN and the NULL-safe equality as nullable, and both the
- *     sort skip and the reduction of a LEFT OUTER JOIN to an INNER JOIN use that classification.
+ *     nothing. The fix classifies = ALL and NOT IN with a subquery or an empty set, NOT IN with
+ *     a host variable, NOT EXISTS, IS NOT, IS UNKNOWN and the NULL-safe equality as nullable, and
+ *     both the sort skip and the reduction of a LEFT OUTER JOIN to an INNER JOIN use that
+ *     classification.
  *     Before the fix such a term proved the column NOT NULL, so an ORDER BY or GROUP BY skip
  *     lost the row whose index key is all NULL, and a LEFT OUTER JOIN lost its padding rows.
  *
