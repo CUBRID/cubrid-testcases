@@ -1,0 +1,246 @@
+===================================================
+0
+===================================================
+0
+===================================================
+50000
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: a range on the primary key with LIMIT scans the index; result = 3 rows from the start of the range     
+
+===================================================
+k    n    
+user0000010001     10001     
+user0000010002     10002     
+user0000010003     10003     
+
+Query plan:
+iscan
+    class: t_user node[?]
+    index: pk_t_user_k term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_user.k, t_user.n from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? )
+===================================================
+    
+Case 2: a LIMIT with an offset scans the index; result = 3 rows after the first 10 of the range     
+
+===================================================
+k    n    
+user0000010011     10011     
+user0000010012     10012     
+user0000010013     10013     
+
+Query plan:
+iscan
+    class: t_user node[?]
+    index: pk_t_user_k term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_user.k, t_user.n from t_user t_user where (t_user.k>= ?:? ) and (inst_num()> ?:?  and inst_num()<= ?:? )
+===================================================
+    
+Case 3: a LIMIT of 1000 rows scans the index; result = 1000 rows, the first of the range     
+
+===================================================
+count(*)    min(n)    max(n)    
+1000     10001     11000     
+
+Query plan:
+iscan
+    class: t_user node[?]
+    index: pk_t_user_k term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select /*+ NO_MERGE */ t_user.n, t_user.v from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? ))
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(x.n), max(x.n) from (select /*+ NO_MERGE */ t_user.n, t_user.v from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? )) x (n, v)
+===================================================
+    
+Case 4: a range on a secondary index with LIMIT scans that index; result = 3 rows from the start of the range     
+
+===================================================
+k    n    
+user0000010001     10001     
+user0000010002     10002     
+user0000010003     10003     
+
+Query plan:
+iscan
+    class: t_user node[?]
+    index: i_user_n term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_user.k, t_user.n from t_user t_user where (t_user.n> ?:? ) and (inst_num()<= ?:? )
+===================================================
+    
+Case 5: each arm of a UNION ALL with its own LIMIT scans the index; result = 2 rows of each arm     
+
+===================================================
+k    n    
+user0000010001     10001     
+user0000010002     10002     
+user0000020001     20001     
+user0000020002     20002     
+
+Query plan:
+iscan
+    class: t_user node[?]
+    index: pk_t_user_k term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_user.k, t_user.n from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? )
+Query plan:
+iscan
+    class: t_user node[?]
+    index: pk_t_user_k term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_user.k, t_user.n from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? )
+===================================================
+    
+Case 6: a prepared range with a bound LIMIT scans the index; result = 3 rows, then 2 rows     
+
+===================================================
+0
+===================================================
+0
+===================================================
+k    n    
+user0000010001     10001     
+user0000010002     10002     
+user0000010003     10003     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_user.pk_t_user_k) (key range: ([dba.t_user].k>= ?:? ))
+
+  rewritten query: select [dba.t_user].k, [dba.t_user].n from [dba.t_user] [dba.t_user] where ([dba.t_user].k>= ?:? ) and (inst_num()<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_user.pk_t_user_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+k    n    
+user0000020001     20001     
+user0000020002     20002     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_user.pk_t_user_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 7: a prepared range whose first bound LIMIT takes most of the range scans the table; result = 35000 rows     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+35000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_user)
+
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.t_user].n, [dba.t_user].v from [dba.t_user] [dba.t_user] where ([dba.t_user].k>= ?:? ) and (inst_num()<= ?:? ))
+
+  TABLE SCAN (y)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.t_user].n, [dba.t_user].v from [dba.t_user] [dba.t_user] where ([dba.t_user].k>= ?:? ) and (inst_num()<= ?:? )) y (n, v)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_user), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 8: guard - a filter left to the heap row keeps the sequential scan; result = 0 rows     
+
+===================================================
+k    n    
+
+Query plan:
+sscan
+    class: t_user node[?]
+    sargs: term[?] AND term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+select t_user.k, t_user.n from t_user t_user where (t_user.k>= ?:? ) and  instr(t_user.v, 'z', ?)>? and (inst_num()<= ?:? )
+===================================================
+    
+Case 9: guard - a LIMIT that takes most of the range keeps the sequential scan; result = 35000 rows     
+
+===================================================
+count(*)    
+35000     
+
+Query plan:
+sscan
+    class: t_user node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select /*+ NO_MERGE */ t_user.n, t_user.v from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? ))
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from (select /*+ NO_MERGE */ t_user.n, t_user.v from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? )) x (n, v)
+===================================================
+    
+Case 10: guard - the same range without LIMIT keeps the sequential scan; result = 40000 rows     
+
+===================================================
+count(v)    
+40000     
+
+Query plan:
+sscan
+    class: t_user node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_user.v) from t_user t_user where (t_user.k>= ?:? )
+===================================================
+0
