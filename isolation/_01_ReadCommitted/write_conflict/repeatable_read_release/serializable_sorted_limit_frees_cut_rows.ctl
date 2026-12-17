@@ -5,10 +5,10 @@ Reference case: CBRD-28025 (CUBRID/cubrid#8652)
 Author: sionyun
 
 Test Point:
-As in rr_sorted_limit_frees_cut_rows, under SERIALIZABLE: an UPDATE ... ORDER BY v DESC, id DESC LIMIT 1 sorts
-before LIMIT and locks the rows it reads, but changes one.  The locks of the rows LIMIT cut go back when the statement ends: another transaction
-updates such a row and commits, and the first transaction gets the serialization error when it later updates that
-row.  Before CBRD-28025 the other transaction times out on the row lock and the first one updates the row.
+As in rr_sorted_limit_frees_cut_rows, under SERIALIZABLE: an UPDATE ... ORDER BY v DESC, id DESC LIMIT 1 sorts before
+LIMIT and locks the rows it reads, but changes one. The locks of the rows LIMIT cut go back when the statement ends:
+another transaction updates such a row and commits, and the first transaction gets the serialization error when it later
+updates that row. Before CBRD-28025 the other transaction times out on the row lock and the first one updates the row.
 
 NUM_CLIENTS = 2
 C1: UPDATE t28025_t SET v=v+1 WHERE v>=0 ORDER BY v DESC, id DESC LIMIT 1;
