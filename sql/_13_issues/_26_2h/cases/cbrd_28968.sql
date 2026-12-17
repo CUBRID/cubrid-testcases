@@ -3,9 +3,10 @@
  *  VARCHAR wrote past the end of the four-entry list of such types while checking the arguments
  *
  *  The check keeps at most four unsupported types to name in the error message, but once the list was full the loop
- *  went on and wrote the fifth type past the end of the list, on the stack. The error that came back was then wrong
- *  (for example "Cannot coerce multiset{1} to type varchar." instead of naming the types). Now the check stops when the
- *  list is full and the error names the first four unsupported types.
+ *  went on and wrote the fifth type past the end of the list, on the stack. The count then went past four, so none of
+ *  the error cases (one to four types) matched and a later, wrong error came back (for example "Cannot coerce
+ *  multiset{1} to type varchar." instead of naming the types). Now the check stops when the list is full and the error
+ *  names the first four unsupported types, in the order of the type numbers.
  *
  *  Every case runs the query with EXECUTE IMMEDIATE in f_28968 (), which returns the error message up to its first
  *  period, so the answer compares the message text and not only the error code. Case 7 does the same with host
@@ -19,7 +20,8 @@
  *    Case 4:  four, two and one unsupported types are still named as before
  *    Case 5:  unsupported types from table columns (BIT, BIT VARYING, JSON, SET, MULTISET, LIST, BLOB, CLOB)
  *    Case 6:  ELT () over supported types still runs
- *    Case 7:  the same statements prepared with host variables; the failed prepare also names the first four
+ *    Case 7:  the same statements prepared with host variables: through f_28968_hv () the error names the first four,
+ *             and a direct PREPARE fails with the same error code (-494), compared by code only
  */
 
 drop table if exists t_28968;
