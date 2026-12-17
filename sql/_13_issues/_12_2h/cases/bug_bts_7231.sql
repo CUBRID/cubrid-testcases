@@ -1,14 +1,14 @@
---TEST: [Analytic Functions] The select results of blob and clob columns are incorrect when they are selected together with row_number() analytic function.
+--TEST: [Analytic Functions] The select results of bfile and cfile columns are incorrect when they are selected together with row_number() analytic function.
 
 --+ holdcas on;
 
-create table foo(col1 blob, col2 clob);
+create table foo(col1 bfile, col2 cfile);
 insert into foo values(B'1011', 'aaa');
 insert into foo values(B'1100', 'bbb');
 insert into foo values(B'1111', 'ccc');
 
-select blob_to_bit(col1), clob_to_char(col2) from foo order by 1;
-select blob_to_bit(col1), clob_to_char(col2), row_number() over() row_num from foo order by 1;
+select bfile_to_bit(col1), cfile_to_char(col2) from foo order by 1;
+select bfile_to_bit(col1), cfile_to_char(col2), row_number() over() row_num from foo order by 1;
 
 drop table foo;
 
