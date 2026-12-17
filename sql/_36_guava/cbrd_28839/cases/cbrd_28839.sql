@@ -14,6 +14,8 @@
  *  evaluates the subquery after the sort is not the GROUP BY block but the outer block of the derived table
  *  the statement is rewritten to. Case 16 returns the same rows without the change. It guards the block
  *  whose sort is skipped, which hands the rows its scan wrote to the evaluation after the sort as they are.
+ *  Case 17 also returns the same rows without the change. It guards the correlated subquery result cache, which
+ *  must not give a row the result of another row that differs only in a column the output item reads.
  *
  *  Coverage:
  *    Case 1:  ORDER BY ... LIMIT returns its rows, the failing row is outside the limit
@@ -35,9 +37,11 @@
  *    Case 15: GROUP BY with ORDER BY and a limit, the subquery runs for the groups the limit leaves
  *    Case 16: an index gives the sort order and the ORDER BY is skipped, the failing row is not reached or
  *             is before the offset
+ *    Case 17: the block as a correlated subquery, an outer column is read by its output item only, with a
+ *             subquery in the item that reads the outer block only and with one that reads the block
  */
 
-drop table if exists t28839_a, t28839_b, t28839_r;
+drop table if exists t28839_a, t28839_b, t28839_r, t28839_k;
 
 create table t28839_a (id int primary key, v int, g int, s varchar(20), d datetime, n numeric(10,2), nn int);
 create table t28839_b (id int primary key, a_id int, w int, x varchar(10));
@@ -208,4 +212,25 @@ from t28839_a a where a.v > 0 order by a.v desc, a.id desc limit 5;
 select a.id, a.v, (select b.w from t28839_b b where b.a_id = a.id and b.id not between 101 and 1000) as w
 from t28839_a a where a.v > 0 order by a.v, a.id limit 1, 4;
 
-drop table if exists t28839_a, t28839_b, t28839_r;
+-- rows 1 to 3 and 6 have the same k and differ in c2, which the output item of the block reads and nothing else does.
+-- The subquery of the item reads only the outer table in the first two statements, so the item stays at the row. In
+-- the third it reads a column of the block, so the item is evaluated after the sort
+create table t28839_k (id int primary key, k int, c2 int);
+insert into t28839_k values (1, 2, 100), (2, 2, 200), (3, 2, 200), (4, 3, 100), (5, 3, null), (6, 2, 100);
+evaluate 'Case 17: the block as a correlated subquery, an outer column is read by its output item only';
+select o.id, o.k, o.c2,
+       (select (select count(*) from t28839_b b where b.a_id > o.k) + o.c2
+        from t28839_a a where a.g = o.k order by a.v limit 1) as w
+from t28839_k o order by o.id;
+
+select o.id, o.k, o.c2,
+       (select (select count(*) from t28839_b b where b.a_id > o.k and b.w > o.c2)
+        from t28839_a a where a.g = o.k order by a.v limit 1) as w
+from t28839_k o order by o.id;
+
+select o.id, o.k, o.c2,
+       (select (select count(*) from t28839_b b where b.a_id > a.id) + o.c2
+        from t28839_a a where a.g = o.k order by a.v limit 1) as w
+from t28839_k o order by o.id;
+
+drop table if exists t28839_a, t28839_b, t28839_r, t28839_k;
