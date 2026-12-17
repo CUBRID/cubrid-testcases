@@ -36,3 +36,4 @@ insert into uuid_replace_t(k, v) values (1, 100) on duplicate key update v = 100
 select (u <> @u1_before) uuid_changed from uuid_replace_t where k = 1;
 select count(*) total, count(distinct u) uniq from uuid_replace_t;
 drop table uuid_replace_t;
+drop variable @u1_before, @u2_before, @u3_before;
