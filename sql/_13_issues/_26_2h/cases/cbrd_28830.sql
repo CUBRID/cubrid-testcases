@@ -14,7 +14,8 @@
  *  not in a subquery, and in the operands of logical type of a logical operator.
  *
  *  elt (n, 'x', 'y', 'x', 'y', 'x', 'y') = 'x' is true for an odd n only, as mod (n, 2) = 1, so every
- *  case on the rows 1 to 6 returns 1, 3 and 5, except Cases 6 and 7.
+ *  case on the rows 1 to 6 returns 1, 3 and 5, except Cases 6 and 7 and the rows that DELETE leaves in
+ *  Case 10.
  *
  *  Coverage:
  *    Case 1:  ROWNUM and INST_NUM () in an argument of ELT, also with a term on a column by AND
@@ -29,6 +30,8 @@
  *    Case 7:  a number in ELT in a subquery counts the rows of the subquery
  *    Case 8:  ROWNUM, ORDERBY_NUM () and GROUPBY_NUM () in a logical operand of IS TRUE, IS FALSE,
  *             IS NOT TRUE, XOR, = and <=>
+ *    Case 9:  ROWNUM in an argument of a stored function, below the argument itself
+ *    Case 10: ROWNUM in an argument of ELT in UPDATE and DELETE, and over a derived table and a view
  */
 drop table if exists t1;
 
@@ -99,6 +102,34 @@ select a from t1 order by a for orderby_num () in (1, 3) xor orderby_num () = 5;
 select a from t1 order by a for (orderby_num () in (1, 3, 5)) is true;
 select a from t1 group by a having groupby_num () in (1, 3) xor groupby_num () = 5;
 select a from t1 group by a having (groupby_num () in (1, 3, 5)) is true;
+
+
+evaluate 'Case 9: ROWNUM in an argument of a stored function';
+create or replace function f_28830_id (n int) return int as begin return n; end;
+create or replace function f_28830_s (s varchar) return varchar as begin return s; end;
+select a from t1 where mod (f_28830_id (rownum), 2) = 1;
+select a from t1 where f_28830_id (rownum in (1, 3, 5)) = 1;
+select a from t1 where f_28830_s (elt (rownum, 'x', 'y', 'x', 'y', 'x', 'y')) = 'x';
+select a from t1 where f_28830_s (case when rownum in (1, 3, 5) then 'x' else 'y' end) = 'x';
+drop function f_28830_id;
+drop function f_28830_s;
+
+
+evaluate 'Case 10: ROWNUM in an argument of ELT in UPDATE and DELETE, and over a derived table and a view';
+drop table if exists t2;
+create table t2 (a int, b int);
+insert into t2 values (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0);
+update t2 set b = 1 where elt (rownum, 'x', 'y', 'x', 'y', 'x', 'y') = 'x';
+select a from t2 where b = 1 order by a;
+-- the rows 2, 4 and 6 are left
+delete from t2 where elt (rownum, 'x', 'y', 'x', 'y', 'x', 'y') = 'x';
+select a from t2 order by a;
+drop table t2;
+select a from (select a from t1 order by a) v where elt (rownum, 'x', 'y', 'x', 'y', 'x', 'y') = 'x';
+drop view if exists v_28830;
+create view v_28830 as select a from t1;
+select a from v_28830 where case when rownum in (1, 3, 5) then 'x' else 'y' end = 'x';
+drop view v_28830;
 
 
 drop table t1;
