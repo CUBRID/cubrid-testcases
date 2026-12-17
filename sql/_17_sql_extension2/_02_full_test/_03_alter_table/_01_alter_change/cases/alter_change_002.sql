@@ -72,9 +72,9 @@ alter table coo change col16 ppp multiset;
 select col16 from coo order by 1;
 alter table coo change col17 qqq sequence;
 select col17 from coo order by 1;
-alter table coo change col18 rrr blob;
+alter table coo change col18 rrr bfile;
 select col18 from coo order by 1;
-alter table coo change col19 sss clob;
+alter table coo change col19 sss cfile;
 select col19 from coo order by 1;
 
 alter table coo change col20 sss varchar;
