@@ -480,6 +480,42 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+    
+Case 15: NUMERIC(18,2) and INT plus a decimal literal, a coefficient past 2^53 - hash list scan finds the pair, and the trace shows the hash list scan     
+
+===================================================
+res    
+PASS     
+
+===================================================
+count(*)    
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_numeric_host_variable)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_numeric_host_variable].ca, ?.?+ cast([dba.t_numeric_host_variable].ca as numeric) from [dba.t_numeric_host_variable] [dba.t_numeric_host_variable] where ([dba.t_numeric_host_variable].ca>= ?:? ))
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (x)
+    TABLE SCAN (y)
+
+  rewritten query: select /*+ ORDERED PARALLEL(?) */ count(*) from [dba.t_numeric_host_variable] x, (select /*+ NO_MERGE */ [dba.t_numeric_host_variable].ca, ?.?+ cast([dba.t_numeric_host_variable].ca as numeric) from [dba.t_numeric_host_variable] [dba.t_numeric_host_variable] where ([dba.t_numeric_host_variable].ca>= ?:? )) y (ca, cf) where x.cb=y.cf
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_numeric_host_variable), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_numeric_host_variable), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
 0
 ===================================================
 0

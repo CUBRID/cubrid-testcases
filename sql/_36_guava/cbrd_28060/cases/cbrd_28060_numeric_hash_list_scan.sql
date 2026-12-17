@@ -10,9 +10,9 @@
  *  Each case counts the rows of the query and of its NO_HASH_LIST_SCAN twin, and prints PASS when both equal the
  *  expected count.
  *
- *  Cases 10 to 14 hold edge values that only NUMERIC has: a negative scale, two float NUMERIC keys of up to 32 integer
- *  digits, and a host variable that makes a coefficient pass 2^53. They follow the hash list scan and CONNECT BY cases
- *  that every exact number pair shares.
+ *  Cases 10 to 15 hold edge values that only NUMERIC has: a negative scale, two float NUMERIC keys of up to 32 integer
+ *  digits, and a host variable or a decimal literal that makes a coefficient pass 2^53. They follow the hash list scan
+ *  and CONNECT BY cases that every exact number pair shares.
  *
  *  Coverage:
  *    Case 1:  NUMERIC(20,5) and a float NUMERIC of scale 39 (cb / 1) - hash list scan finds every pair
@@ -32,6 +32,8 @@
  *             every pair
  *    Case 13: NUMERIC(18,2) and INT plus a host variable, a coefficient past 2^53 - hash list scan finds the pair
  *    Case 14: trace - Case 10 runs as a hash join and a hash list scan, Cases 11 to 13 as a hash list scan
+ *    Case 15: NUMERIC(18,2) and INT plus a decimal literal, a coefficient past 2^53 - hash list scan finds the pair, and
+ *             the trace shows the hash list scan
  */
 
 set trace on;
@@ -324,6 +326,25 @@ prepare st_hash from 'select /*+ ordered parallel(0) */ count(*) from t_numeric_
 execute st_hash using 753980177740969.0;
 show trace;
 deallocate prepare st_hash;
+
+evaluate 'Case 15: NUMERIC(18,2) and INT plus a decimal literal, a coefficient past 2^53 - hash list scan finds the pair, and the trace shows the hash list scan';
+-- Case 13 with the value written as a literal in the query instead of a host variable
+select case when a.c = b.c and a.c = 1 then 'PASS' else 'FAIL' end res
+from
+  (select /*+ ordered parallel(0) */ count(*) c
+   from t_numeric_host_variable x,
+     (select /*+ NO_MERGE */ ca, 753980177740969.0 + ca as cf from t_numeric_host_variable where ca >= 1) y
+   where x.cb = y.cf) a,
+  (select /*+ ordered parallel(0) NO_HASH_LIST_SCAN */ count(*) c
+   from t_numeric_host_variable x,
+     (select /*+ NO_MERGE */ ca, 753980177740969.0 + ca as cf from t_numeric_host_variable where ca >= 1) y
+   where x.cb = y.cf) b;
+
+select /*+ ordered parallel(0) */ count(*)
+from t_numeric_host_variable x,
+  (select /*+ NO_MERGE */ ca, 753980177740969.0 + ca as cf from t_numeric_host_variable where ca >= 1) y
+where x.cb = y.cf;
+show trace;
 
 -- cleanup
 drop table if exists
