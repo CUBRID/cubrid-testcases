@@ -119,11 +119,11 @@ drop table  t1,t2;
 
 
 drop table if exists t1,t2;
-create table t1(id1 int, col2 clob);
+create table t1(id1 int, col2 cfile);
 insert into t1 values(1, 'cubrid'), (2, 'mysql'), (3, 'abc');
-create table t2(col1 clob, id2 int);
+create table t2(col1 cfile, id2 int);
 insert into t2 values('aa', 1), ('mysql', 2);
- update t1 m1 left outer join t2 on clob_to_char(t2.col1)=clob_to_char(m1.col2) set t2.col1=char_to_clob('updated2'), t2.id2=m1.id1;
+ update t1 m1 left outer join t2 on cfile_to_char(t2.col1)=cfile_to_char(m1.col2) set t2.col1=char_to_cfile('updated2'), t2.id2=m1.id1;
 drop table  t1,t2;
 
 
