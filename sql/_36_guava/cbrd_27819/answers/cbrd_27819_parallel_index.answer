@@ -498,6 +498,112 @@ count(*)    sum(kb)
 ===================================================
 0
 ===================================================
+    
+Case 6: SMALLINT key with NUMERIC bounds and an IN list, NUMERIC(4,0) key with SMALLINT bounds and an IN list; result = no_parallel_scan     
+
+===================================================
+0
+===================================================
+0
+===================================================
+99990
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum( cast(ks as bigint))    
+45005     157517500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_ps.i_ps_short) (key range: ([dba.t_ps].ks> cast(-?.? as numeric(?,?)) and [dba.t_ps].ks< cast(?.? as numeric(?,?))), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum( cast([dba.t_ps].ks as bigint)) from [dba.t_ps] [dba.t_ps] where ([dba.t_ps].ks> cast(-?.? as numeric(?,?)) and [dba.t_ps].ks< cast(?.? as numeric(?,?))) using index [dba.t_ps].i_ps_short
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_ps.i_ps_short), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum( cast(ks as bigint))    
+45005     157517500     
+
+===================================================
+count(*)    sum( cast(ks as bigint))    
+10     -4980     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_ps.i_ps_short) (key range: (([dba.t_ps].ks= cast(-? as numeric(?,?))) or ([dba.t_ps].ks= cast(?.? as numeric(?,?))) or ([dba.t_ps].ks= cast(? as numeric(?,?)))), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum( cast([dba.t_ps].ks as bigint)) from [dba.t_ps] [dba.t_ps] where (([dba.t_ps].ks= cast(-? as numeric(?,?))) or ([dba.t_ps].ks= cast(?.? as numeric(?,?))) or ([dba.t_ps].ks= cast(? as numeric(?,?)))) using index [dba.t_ps].i_ps_short
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_ps.i_ps_short), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum( cast(ks as bigint))    
+10     -4980     
+
+===================================================
+count(*)    sum(kn4)    
+45000     157522500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_ps.i_ps_four) (key range: ([dba.t_ps].kn?> cast(-? as smallint) and [dba.t_ps].kn?<= cast(? as smallint)), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_ps].kn?) from [dba.t_ps] [dba.t_ps] where ([dba.t_ps].kn?> cast(-? as smallint) and [dba.t_ps].kn?<= cast(? as smallint)) using index [dba.t_ps].i_ps_four
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_ps.i_ps_four), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kn4)    
+45000     157522500     
+
+===================================================
+count(*)    sum(kn4)    
+15     45010     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_ps.i_ps_four) (key range: (([dba.t_ps].kn?= cast(-? as smallint)) or ([dba.t_ps].kn?= cast(? as smallint)) or ([dba.t_ps].kn?= cast(? as smallint))), covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_ps].kn?) from [dba.t_ps] [dba.t_ps] where (([dba.t_ps].kn?= cast(-? as smallint)) or ([dba.t_ps].kn?= cast(? as smallint)) or ([dba.t_ps].kn?= cast(? as smallint))) using index [dba.t_ps].i_ps_four
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_ps.i_ps_four), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+     
+
+===================================================
+count(*)    sum(kn4)    
+15     45010     
+
+===================================================
+0
+===================================================
 0
 ===================================================
 0
