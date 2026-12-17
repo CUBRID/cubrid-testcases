@@ -59,6 +59,129 @@ c1
 2     
 
 ===================================================
+    
+Case 3: views whose ON folds to a condition on the inner table only keep the ON condition as written     
+
+===================================================
+0
+===================================================
+0
+===================================================
+vclass_name    vclass_def    
+v5     select [dba.t1].[c1] from [dba.t1] [dba.t1] semi join [dba.t2] [dba.t2] on ([dba.t1].[c1]=[dba.t2].[c1] or 1=1) and [dba.t2].[c1]=1     
+v6     select [dba.t1].[c1] from [dba.t1] [dba.t1] anti join [dba.t2] [dba.t2] on ([dba.t1].[c1]=[dba.t2].[c1] or 1=1) and [dba.t2].[c1]=2     
+
+===================================================
+c1    
+1     
+2     
+
+===================================================
+c1    
+1     
+2     
+
+===================================================
+    
+Case 4: a SEMI JOIN and an ANTI JOIN in a CTE and in an operand of UNION ALL keep the ON condition as written     
+
+===================================================
+0
+===================================================
+0
+===================================================
+vclass_name    vclass_def    
+v7     with [cte1]([c1]) as (select [dba.t1].[c1] from [dba.t1] [dba.t1] semi join [dba.t2] [dba.t2] on [dba.t1].[c1]=[dba.t2].[c1] or 1=1), [cte2]([c1]) as (select [dba.t1].[c1] from [dba.t1] [dba.t1] anti join [dba.t3] [dba.t3] on [dba.t1].[c1]=[dba.t3].[c1] or 1=1)select [dba.cte1].[c1] from [dba.cte1] [dba.cte1] inner join [dba.cte2] [dba.cte2] on [dba.cte1].[c1]=[dba.cte2].[c1]     
+v8     select [dba.t1].[c1] from [dba.t1] [dba.t1] semi join [dba.t2] [dba.t2] on [dba.t1].[c1]=[dba.t2].[c1] or 1=1     
+v8     select [dba.t1].[c1]+10 from [dba.t1] [dba.t1] anti join [dba.t3] [dba.t3] on [dba.t1].[c1]=[dba.t3].[c1] or 1=1     
+
+===================================================
+c1    
+1     
+2     
+
+===================================================
+c1    
+1     
+2     
+11     
+12     
+
+===================================================
+    
+Case 5: ALTER VIEW with ADD QUERY and CHANGE QUERY keeps the ON condition as written     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+vclass_def    
+select [dba.t1].[c1] from [dba.t1] [dba.t1] semi join [dba.t2] [dba.t2] on [dba.t1].[c1]=[dba.t2].[c1] or 1=1     
+select [dba.t1].[c1]+10 from [dba.t1] [dba.t1] anti join [dba.t2] [dba.t2] on [dba.t1].[c1]=[dba.t2].[c1] and 1=0     
+
+===================================================
+c1    
+1     
+2     
+11     
+12     
+
+===================================================
+    
+Case 6: trigger actions with a SEMI JOIN and an ANTI JOIN keep the ON condition as written and run     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+name    action_definition    
+tr1     insert into [dba.t5] ([c1]) select [dba.t1].[c1] from [dba.t1] [dba.t1] semi join [dba.t2] [dba.t2] on [dba.t1].[c1]=[dba.t2].[c1] or 1=1     
+tr2     insert into [dba.t5] ([c1]) select [dba.t1].[c1]+10 from [dba.t1] [dba.t1] anti join [dba.t2] [dba.t2] on [dba.t1].[c1]=[dba.t2].[c1] and 1=0     
+
+===================================================
+1
+===================================================
+c1    
+1     
+2     
+11     
+12     
+
+===================================================
+    
+Case 7: WIDTH_BUCKET and a session variable assignment in the ON condition of a query that is not stored     
+
+===================================================
+c1    
+1     
+
+===================================================
+c1    
+2     
+
+===================================================
+0
+===================================================
+c1    
+1     
+
+===================================================
+c1    
+2     
+
+===================================================
+0
+===================================================
+0
+===================================================
 0
 ===================================================
 0

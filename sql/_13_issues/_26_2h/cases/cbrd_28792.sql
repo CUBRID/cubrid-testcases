@@ -2,23 +2,28 @@
  *  This test case verifies CBRD-28792: a view holding a SEMI / ANTI JOIN whose ON condition folds to a constant
  *  cannot be read
  *
- *  CREATE VIEW stores the query printed after the semantic check, and each query of the view checks that text
- *  again. The semantic check passed ON t1.c1 = t2.c1 OR 1 = 1, which reads the outer table, but its constant folding
- *  turned the ON condition into a constant, so the view stored ON 1=1 and every query of the view failed because the
- *  ON condition no longer read the outer table. In a derived table the folded true value was also cut, and the join
- *  was stored without ON. The semantic check now keeps the ON condition of a SEMI or ANTI JOIN as written, so the
- *  view stores the ON condition that passed the check. The cases check the stored definition and the rows of each
- *  view.
+ *  A view and a trigger store their query printed after the semantic check, and each use checks that text again. The
+ *  semantic check passed ON t1.c1 = t2.c1 OR 1 = 1, which reads the outer table, but its constant folding turned the
+ *  ON condition into a constant, so the view stored ON 1=1 and every query of the view failed because the ON condition
+ *  no longer read the outer table. In a nested SELECT the folded true value was also cut, and the join was stored
+ *  without ON. A view and a trigger now store the ON condition of a SEMI or ANTI JOIN as written. Case 1 to Case 6
+ *  check the stored text and the rows it returns. Case 7 checks queries that are not stored, whose ON condition holds
+ *  an expression that must not be computed before the query runs.
  *
  *  Coverage:
  *    Case 1:  views whose SEMI JOIN ON folds to true and whose ANTI JOIN ON folds to false keep the ON condition
  *             as written and return all rows
  *    Case 2:  a SEMI JOIN and an ANTI JOIN in a derived table, with an ON that folds to true, keep the ON
  *             condition as written and return all rows
+ *    Case 3:  views whose ON folds to a condition on the inner table only keep the ON condition as written
+ *    Case 4:  a SEMI JOIN and an ANTI JOIN in a CTE and in an operand of UNION ALL keep the ON condition as written
+ *    Case 5:  ALTER VIEW with ADD QUERY and CHANGE QUERY keeps the ON condition as written
+ *    Case 6:  trigger actions with a SEMI JOIN and an ANTI JOIN keep the ON condition as written and run
+ *    Case 7:  WIDTH_BUCKET and a session variable assignment in the ON condition of a query that is not stored
  */
 
-drop view if exists v1, v2, v3, v4;
-drop table if exists t1, t2, t3;
+drop view if exists v1, v2, v3, v4, v5, v6, v7, v8, v9;
+drop table if exists t1, t2, t3, t4, t5;
 
 create table t1 (c1 int);
 insert into t1 values (1), (2);
@@ -44,5 +49,49 @@ select c1 from v3 order by 1;
 select c1 from v4 order by 1;
 
 
-drop view v1, v2, v3, v4;
-drop table t1, t2, t3;
+evaluate 'Case 3: views whose ON folds to a condition on the inner table only keep the ON condition as written';
+create view v5 as select t1.c1 from t1 semi join t2 on (t1.c1 = t2.c1 or 1 = 1) and t2.c1 = 1;
+create view v6 as select t1.c1 from t1 anti join t2 on (t1.c1 = t2.c1 or 1 = 1) and t2.c1 = 2;
+select vclass_name, vclass_def from db_vclass where vclass_name in ('v5', 'v6') order by 1;
+select c1 from v5 order by 1;
+select c1 from v6 order by 1;
+
+
+evaluate 'Case 4: a SEMI JOIN and an ANTI JOIN in a CTE and in an operand of UNION ALL keep the ON condition as written';
+create view v7 as with cte1 as (select t1.c1 from t1 semi join t2 on t1.c1 = t2.c1 or 1 = 1), cte2 as (select t1.c1 from t1 anti join t3 on t1.c1 = t3.c1 or 1 = 1) select cte1.c1 from cte1 inner join cte2 on cte1.c1 = cte2.c1;
+create view v8 as select t1.c1 from t1 semi join t2 on t1.c1 = t2.c1 or 1 = 1 union all select t1.c1 + 10 from t1 anti join t3 on t1.c1 = t3.c1 or 1 = 1;
+select vclass_name, vclass_def from db_vclass where vclass_name in ('v7', 'v8') order by 1, 2;
+select c1 from v7 order by 1;
+select c1 from v8 order by 1;
+
+
+evaluate 'Case 5: ALTER VIEW with ADD QUERY and CHANGE QUERY keeps the ON condition as written';
+create view v9 as select c1 from t3;
+alter view v9 add query select t1.c1 from t1 semi join t2 on t1.c1 = t2.c1 or 1 = 1;
+alter view v9 change query 1 select t1.c1 + 10 from t1 anti join t2 on t1.c1 = t2.c1 and 1 = 0;
+select vclass_def from db_vclass where vclass_name = 'v9' order by 1;
+select c1 from v9 order by 1;
+
+
+evaluate 'Case 6: trigger actions with a SEMI JOIN and an ANTI JOIN keep the ON condition as written and run';
+create table t4 (c1 int);
+create table t5 (c1 int);
+create trigger tr1 after insert on t4 execute insert into t5 select t1.c1 from t1 semi join t2 on t1.c1 = t2.c1 or 1 = 1;
+create trigger tr2 after insert on t4 execute insert into t5 select t1.c1 + 10 from t1 anti join t2 on t1.c1 = t2.c1 and 1 = 0;
+select name, action_definition from _db_trigger where name in ('tr1', 'tr2') order by 1;
+insert into t4 values (1);
+select c1 from t5 order by 1;
+
+
+evaluate 'Case 7: WIDTH_BUCKET and a session variable assignment in the ON condition of a query that is not stored';
+select t1.c1 from t1 semi join t2 on t1.c1 = t2.c1 and width_bucket(t2.c1, 0, 4, 2) = 1;
+select t1.c1 from t1 anti join t2 on t1.c1 = t2.c1 and width_bucket(t2.c1, 0, 4, 2) = 1;
+set @v1 = 0;
+select t1.c1 from t1 semi join t2 on t1.c1 = t2.c1 and (@v1 := @v1 + 1) > 0;
+select t1.c1 from t1 anti join t2 on t1.c1 = t2.c1 and (@v1 := @v1 + 1) > 0;
+
+
+drop variable @v1;
+drop trigger tr1, tr2;
+drop view v1, v2, v3, v4, v5, v6, v7, v8, v9;
+drop table t1, t2, t3, t4, t5;
