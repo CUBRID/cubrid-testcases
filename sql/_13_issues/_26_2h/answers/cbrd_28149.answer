@@ -53,10 +53,54 @@ count(*)
 10939     
 
 ===================================================
+    
+Case 5: DRAND (5) in the key filter of the nested-loop inner; result = the same count twice     
+
+===================================================
+count(b.id)    
+16893     
+
+===================================================
+count(b.id)    
+16893     
+
+===================================================
+    
+Case 6: DRAND (5) in the key range of the nested-loop inner; result = the same count twice     
+
+===================================================
+count(b.id)    
+19857     
+
+===================================================
+count(b.id)    
+19857     
+
+===================================================
+    
+Case 7: DRAND (5) in a correlated subquery; result = the same count twice, then 20000 and 20000 twice     
+
+===================================================
+count(*)    
+10092     
+
+===================================================
+count(*)    
+10092     
+
+===================================================
+count(*)    count(distinct x)    
+20000     20000     
+
+===================================================
+count(*)    count(distinct x)    
+20000     20000     
+
+===================================================
 0
 ===================================================
     
-Case 5: the scan with RAND (5) in its select list has no parallel workers line     
+Case 8: the scan with RAND (5) in its select list has no parallel workers line     
 
 ===================================================
 id    rand(5)    
@@ -77,7 +121,7 @@ Trace Statistics:
 
 ===================================================
     
-Case 6: RAND (id) and DRAND () keep the parallel workers line     
+Case 9: RAND (id) and DRAND () keep the parallel workers line     
 
 ===================================================
 id    rand(id)    
@@ -114,6 +158,40 @@ Trace Statistics:
     SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
          (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
      
+
+===================================================
+    
+Case 10: DRAND (5) in an uncorrelated subquery; result = the same count twice, the first with a parallel workers line     
+
+===================================================
+count(*)    
+9048     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (c.pk_t_?_id) (key range: (c.id< ?:? ), covered: true)
+
+  rewritten query: (select avg( drand(?))* cast(? as double) from [dba.t_?] c where (c.id< ?:? ))
+
+  TABLE SCAN (a)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*) from [dba.t_?] a where (a.k<(select avg( drand(?))* cast(? as double) from [dba.t_?] c where (c.id< ?:? )))
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_?.pk_t_?_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+count(*)    
+9048     
 
 ===================================================
 0

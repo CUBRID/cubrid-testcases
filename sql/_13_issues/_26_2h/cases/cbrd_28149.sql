@@ -5,8 +5,10 @@
  *  A call such as RAND (5) keeps one generator and the rows take its sequence one after another. Each worker of
  *  a parallel scan or a parallel hash join evaluates its own copy of the plan, so before the fix each copy seeded
  *  a generator of its own and the workers gave out the same values again: the rows held duplicate values and the
- *  result differed from the serial one, without an error. The fix keeps a block with such a call from running in
- *  parallel. A call that reseeds on every row, such as RAND (id), and a call without a seed do not keep a
+ *  result differed from the serial one, without an error. The same happens to a call that a worker evaluates at
+ *  every outer row: in the key filter or key range of a nested-loop inner scan, or in a correlated subquery. The
+ *  fix keeps a block with such a call from running in parallel. An uncorrelated subquery runs once for the block,
+ *  so a call in it does not keep the block serial. A call that reseeds on every row, such as RAND (id), and a call without a seed do not keep a
  *  generator and still run in parallel.
  *
  *  The cases compare each query under PARALLEL (4) with the same query under NO_PARALLEL_SCAN, and the trace
@@ -17,9 +19,15 @@
  *    Case 2:  RANDOM (5) and DRANDOM (5) in the select list: the same as Case 1
  *    Case 3:  DRAND (5) in the WHERE clause: as many rows as the serial scan
  *    Case 4:  DRAND (5) in a join term of a hash join: as many rows as the serial hash join
- *    Case 5:  the scan with RAND (5) in its select list runs serially
- *    Case 6:  (control) RAND (id), which reseeds on every row, and DRAND (), which has no seed, still run in
+ *    Case 5:  DRAND (5) in the ON condition of a LEFT JOIN, in the key filter of a covering index scan of the
+ *             nested-loop inner: as many matched rows as the serial join
+ *    Case 6:  DRAND (5) in the key range of the nested-loop inner: as many matched rows as the serial join
+ *    Case 7:  DRAND (5) in a correlated subquery of the WHERE clause and of the select list: the serial results
+ *    Case 8:  the scan with RAND (5) in its select list runs serially
+ *    Case 9:  (control) RAND (id), which reseeds on every row, and DRAND (), which has no seed, still run in
  *             parallel
+ *    Case 10: (control) DRAND (5) in an uncorrelated subquery: the serial result, and the outer scan still runs
+ *             in parallel
  */
 
 drop table if exists t_28149;
@@ -61,18 +69,52 @@ select /*+ USE_HASH NO_PARALLEL_HASH_JOIN NO_PARALLEL_SCAN */ count (*)
   from t_28149 a, t_28149 b
   where a.k = b.id - 1 and a.id * drand (5) < b.id * 0.5;
 
+evaluate 'Case 5: DRAND (5) in the key filter of the nested-loop inner; result = the same count twice';
+-- count (b.id) reads only b.id, so the inner scan covers the index and the ON term becomes its key filter
+select /*+ ORDERED USE_NL PARALLEL(4) */ count (b.id)
+  from t_28149 a left join t_28149 b on b.id = a.id and b.id * drand (5) < 10000;
+select /*+ ORDERED USE_NL NO_PARALLEL_SCAN */ count (b.id)
+  from t_28149 a left join t_28149 b on b.id = a.id and b.id * drand (5) < 10000;
+
+evaluate 'Case 6: DRAND (5) in the key range of the nested-loop inner; result = the same count twice';
+select /*+ ORDERED USE_NL PARALLEL(4) */ count (b.id)
+  from t_28149 a left join t_28149 b on b.id = floor (a.id * drand (5));
+select /*+ ORDERED USE_NL NO_PARALLEL_SCAN */ count (b.id)
+  from t_28149 a left join t_28149 b on b.id = floor (a.id * drand (5));
+
+evaluate 'Case 7: DRAND (5) in a correlated subquery; result = the same count twice, then 20000 and 20000 twice';
+select /*+ PARALLEL(4) */ count (*)
+  from t_28149 a
+  where a.k < (select max (drand (5)) * 20000 from t_28149 c where c.id = a.id);
+select /*+ NO_PARALLEL_SCAN */ count (*)
+  from t_28149 a
+  where a.k < (select max (drand (5)) * 20000 from t_28149 c where c.id = a.id);
+select count (*), count (distinct x)
+  from (select /*+ PARALLEL(4) */ (select drand (5) from t_28149 c where c.id = a.id) x from t_28149 a) t;
+select count (*), count (distinct x)
+  from (select /*+ NO_PARALLEL_SCAN */ (select drand (5) from t_28149 c where c.id = a.id) x from t_28149 a) t;
+
 -- the trace stays on until the end of the file: show trace prints the plan and the scans of the query before it
 set trace on;
 
-evaluate 'Case 5: the scan with RAND (5) in its select list has no parallel workers line';
+evaluate 'Case 8: the scan with RAND (5) in its select list has no parallel workers line';
 select /*+ PARALLEL(4) */ id, rand (5) from t_28149 where k = 7;
 show trace;
 
-evaluate 'Case 6: RAND (id) and DRAND () keep the parallel workers line';
+evaluate 'Case 9: RAND (id) and DRAND () keep the parallel workers line';
 select /*+ PARALLEL(4) */ id, rand (id) from t_28149 where k = 7;
 show trace;
 select /*+ PARALLEL(4) */ id, floor (drand ()) from t_28149 where k = 7;
 show trace;
+
+evaluate 'Case 10: DRAND (5) in an uncorrelated subquery; result = the same count twice, the first with a parallel workers line';
+select /*+ PARALLEL(4) */ count (*)
+  from t_28149 a
+  where a.k < (select avg (drand (5)) * 20000 from t_28149 c where c.id < 10);
+show trace;
+select /*+ NO_PARALLEL_SCAN */ count (*)
+  from t_28149 a
+  where a.k < (select avg (drand (5)) * 20000 from t_28149 c where c.id < 10);
 
 set trace off;
 
