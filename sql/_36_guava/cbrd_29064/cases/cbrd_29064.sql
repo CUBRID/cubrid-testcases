@@ -17,7 +17,8 @@
  *    Case 5:  MODIFY that changes only COMMENT, DEFAULT or ON UPDATE keeps it
  *    Case 6:  MODIFY that changes the type, the precision or the ENUM members drops it
  *    Case 7:  MODIFY that changes the STORAGE policy and the precision together drops it
- *    Case 8:  CHANGE that renames the column drops the histogram of the old name
+ *    Case 8:  CHANGE that renames the column, or changes the letter case of its name
+ *             and its type, drops the histogram of the old name
  *    Case 9:  MODIFY that adds NOT NULL drops it, and a refused one keeps it
  *    Case 10: an ALTER with two MODIFY clauses keeps or drops each histogram by its own clause
  *    Case 11: DROP COLUMN drops it
@@ -41,6 +42,7 @@ create table t_29064 (
   c_enum enum ('red', 'green', 'blue'),
   c_mix varchar(100),
   c_old int,
+  c_case int,
   c_notnull int,
   c_nulls int,
   c_multi_keep int,
@@ -52,7 +54,7 @@ insert into t_29064
   select rownum, 's' || mod (rownum, 50), 's' || mod (rownum, 40), mod (rownum, 30), mod (rownum, 20),
     mod (rownum, 10), mod (rownum, 11), datetime '2026-01-01 00:00:00' + mod (rownum, 12) * 1000,
     mod (rownum, 13), 'p' || mod (rownum, 14), mod (rownum, 3) + 1, 'm' || mod (rownum, 15),
-    mod (rownum, 16), mod (rownum, 17), case when mod (rownum, 5) = 0 then null else mod (rownum, 18) end,
+    mod (rownum, 16), mod (rownum, 24), mod (rownum, 17), case when mod (rownum, 5) = 0 then null else mod (rownum, 18) end,
     mod (rownum, 19), mod (rownum, 21), mod (rownum, 22), mod (rownum, 23)
   from db_class x, db_class y limit 1000;
 update statistics on t_29064;
@@ -99,13 +101,15 @@ evaluate 'Case 7: MODIFY that changes the STORAGE policy and the precision toget
 alter table t_29064 modify column c_mix varchar(150) storage force_outline;
 select class_name, attr_name from db_histogram where class_name = 't_29064' order by 1, 2;
 
-evaluate 'Case 8: CHANGE that renames the column drops the histogram of the old name';
+evaluate 'Case 8: CHANGE that renames the column, or changes the letter case of its name and its type, drops the histogram of the old name';
 alter table t_29064 change column c_old c_new int;
+alter table t_29064 change column c_case C_CASE bigint;
 select class_name, attr_name from db_histogram where class_name = 't_29064' order by 1, 2;
 
 evaluate 'Case 9: MODIFY that adds NOT NULL drops it, and a refused one keeps it; result = the ALTER of c_nulls fails on its NULL values';
 alter table t_29064 modify column c_notnull int not null;
--- c_nulls holds NULL in every fifth row
+-- c_nulls holds NULL in every fifth row, and alter_table_change_type_strict is yes by default,
+-- so NOT NULL is refused on c_nulls instead of filling its NULL values with a default
 alter table t_29064 modify column c_nulls int not null;
 select class_name, attr_name from db_histogram where class_name = 't_29064' order by 1, 2;
 
