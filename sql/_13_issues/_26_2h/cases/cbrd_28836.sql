@@ -16,6 +16,8 @@
  *    Case 5: BETWEEN and LIKE, unchanged
  *    Case 6: a CHAR literal and a VARCHAR column compared with a CHAR column, unchanged
  *    Case 7: a VARCHAR bind value, whose operators already agreed, unchanged
+ *    Case 8: a CHAR literal condition and a VARCHAR condition on the same column, with AND and OR, give the
+ *            rows of the two conditions evaluated apart, with and without the index
  */
 drop table if exists t_28836, t_28836_i;
 
@@ -85,5 +87,16 @@ $varchar, $ab
 select id from t_28836 where c1 > ? order by id;
 $varchar, $ab
 select id from t_28836_i where c1 >= ? using index i_t_28836_i order by id;
+
+evaluate 'Case 8: a CHAR literal condition and a VARCHAR condition on the same column, with and without the index';
+-- the CHAR literal ignores trailing spaces and the VARCHAR counts them, so the two bounds must not be merged into one range
+select group_concat (id order by id) from t_28836_i where c1 <= 'ab' and c1 >= cast ('ab  ' as varchar) using index i_t_28836_i(+);
+select group_concat (id order by id) from t_28836_i where c1 <= 'ab' and c1 >= cast ('ab  ' as varchar) using index none;
+select group_concat (id order by id) from t_28836_i where c1 = 'ab' or c1 < cast ('ab  ' as varchar) using index i_t_28836_i(+);
+select group_concat (id order by id) from t_28836_i where c1 = 'ab' or c1 < cast ('ab  ' as varchar) using index none;
+select group_concat (id order by id) from t_28836_i where c1 <= 'ab' or c1 >= cast ('ab  ' as varchar) using index i_t_28836_i(+);
+select group_concat (id order by id) from t_28836_i where c1 <= 'ab' or c1 >= cast ('ab  ' as varchar) using index none;
+select group_concat (id order by id) from t_28836_i where c1 <= 'ab' and c1 > trim ('ab ') using index i_t_28836_i(+);
+select group_concat (id order by id) from t_28836_i where c1 <= 'ab' and c1 > trim ('ab ') using index none;
 
 drop table t_28836, t_28836_i;
