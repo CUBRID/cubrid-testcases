@@ -19,9 +19,10 @@
  *    Case 5: keys that grow with the row order, so that every chunk makes new groups
  *    Case 6: more groups than the hash table holds - it evicts groups the batch has indexed, a stretch at a time
  *    Case 7: a case-insensitive key spelled two ways - one group, its rows under either spelling
+ *    Case 8: long keys of more groups than the batch index holds - the index starts over and the batch goes on
  */
 
-drop table if exists t_gby, t_evict, t_ci;
+drop table if exists t_gby, t_evict, t_ci, t_long;
 
 -- 24,000 rows in about 90 heap pages, past the parallel heap scan threshold of 32 pages under CTP: no_parallel_scan
 -- keeps the serial scan, whose GROUP BY takes the rows in batches
@@ -108,4 +109,16 @@ select lower(kci), min(cast(kci as varchar(20) collate utf8_bin)), count(*), sum
 select count(*), sum(c), sum(sv), sum(cast(crc32(concat_ws(':', lower(kci), c, sv)) as bigint)) from (select /*+ no_parallel_scan */ kci, count(*) c, sum(v) sv from t_ci group by kci) t;
 select count(*), sum(c), sum(sv), sum(cast(crc32(concat_ws(':', lower(kci), c, sv)) as bigint)) from (select kci, count(*) c, sum(v) sv from t_ci force index (i_ci_id) where id > 0 group by kci) t;
 
-drop table t_gby, t_evict, t_ci;
+evaluate 'Case 8: long keys of more groups than the batch index holds - the index starts over and the batch goes on';
+-- 15,000 rows in about 160 heap pages: 5,000 keys of 126 characters, each on three rows in a row; the index keeps such
+-- keys within half of max_agg_hash_size (2M by default), about 4,000 of them, and then starts over with the keys to come
+create table t_long (kl varchar(140) collate utf8_bin, v int);
+insert into t_long
+  select lpad(cast(floor((n - 1) / 3) as varchar), 126, 'k'), mod(n, 997) - 300
+  from (select level as n from db_root connect by level <= 15000) x;
+select count(*), sum(c), sum(sv), sum(cast(crc32(concat_ws(':', kl, c, sv)) as bigint)) from
+  (select /*+ no_parallel_scan */ kl, count(*) c, sum(v) sv from t_long group by kl) t;
+select count(*), sum(c), sum(sv), sum(cast(crc32(concat_ws(':', kl, c, sv)) as bigint)) from
+  (select /*+ no_parallel_scan no_hash_aggregate */ kl, count(*) c, sum(v) sv from t_long group by kl) t;
+
+drop table t_gby, t_evict, t_ci, t_long;
