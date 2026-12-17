@@ -44,10 +44,10 @@ C1: COMMIT WORK;
 MC: wait until C1 ready;
 
 /* test case */
-C1: DELETE FROM t1 WHERE CHAR_TO_CFILE(content) LIKE '%test lob 1%';
+C1: DELETE FROM t1 WHERE CFILE_TO_CHAR(content) LIKE '%test lob 1%';
 MC: wait until C1 ready;
 
-C2: UPDATE t1 SET content = CHAR_TO_CFILE('test lob 2') WHERE CHAR_TO_CFILE(content) LIKE '%test lob 1%';
+C2: UPDATE t1 SET content = CHAR_TO_CFILE('test lob 2') WHERE CFILE_TO_CHAR(content) LIKE '%test lob 1%';
 /* expect: no transactions need to wait */
 MC: wait until C2 blocked;
 C1: SELECT id, CFILE_TO_CHAR(content) FROM t1;
