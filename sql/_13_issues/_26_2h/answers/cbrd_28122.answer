@@ -1,0 +1,975 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+3
+===================================================
+2
+===================================================
+6
+===================================================
+5
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+4
+===================================================
+4
+===================================================
+2
+===================================================
+5
+===================================================
+2
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+5
+===================================================
+4
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+5
+===================================================
+3
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: a subquery term reading the outer row is pushed into both arms; result = pushed     
+
+===================================================
+note_id    nm    
+1     emp two     
+2     ext three     
+3     null     
+4     null     
+5     emp one     
+6     null     
+
+Query plan:
+iscan
+    class: s node[?]
+    index: pk_t_send_note_id term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))
+Query plan:
+iscan
+    class: v_user node[?]
+    index: pk_t_emp_id term[?]
+    cost:  ? card ?
+Query stmt:
+select v_user.nm, v_user.id from t_emp v_user where v_user.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))
+Query plan:
+iscan
+    class: s node[?]
+    index: pk_t_send_note_id term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))
+Query plan:
+iscan
+    class: v_user node[?]
+    index: pk_t_ext_id term[?]
+    cost:  ? card ?
+Query stmt:
+select v_user.nm, v_user.id from t_ext v_user where v_user.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))
+Query plan:
+sscan
+    class: v_user node[?]
+    cost:  ? card ?
+Query stmt:
+(select v_user.nm from (select v_user.nm, v_user.id from t_emp v_user where v_user.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? )) union all select v_user.nm, v_user.id from t_ext v_user where v_user.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))) v_user (nm, id))
+Query plan:
+iscan
+    class: a node[?]
+    index: pk_t_note_note_id (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select a.note_id, (select v_user.nm from (select v_user.nm, v_user.id from t_emp v_user where v_user.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? )) union all select v_user.nm, v_user.id from t_ext v_user where v_user.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))) v_user (nm, id)) from t_note a order by ?
+/* ---> skip ORDER BY */
+===================================================
+note_id    nm    
+1     emp two     
+2     ext three     
+3     null     
+4     null     
+5     emp one     
+6     null     
+
+===================================================
+    
+Case 2: the same term is pushed into the three arms of a nested UNION ALL view; result = pushed     
+
+===================================================
+note_id    nm    
+1     emp two     
+2     ext three     
+3     out one     
+4     null     
+5     emp one     
+6     null     
+
+Query plan:
+iscan
+    class: s node[?]
+    index: pk_t_send_note_id term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))
+Query plan:
+iscan
+    class: v_user_three node[?]
+    index: pk_t_emp_id term[?]
+    cost:  ? card ?
+Query stmt:
+select v_user_three.nm, v_user_three.id from t_emp v_user_three where v_user_three.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))
+Query plan:
+iscan
+    class: s node[?]
+    index: pk_t_send_note_id term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))
+Query plan:
+iscan
+    class: v_user_three node[?]
+    index: pk_t_ext_id term[?]
+    cost:  ? card ?
+Query stmt:
+select v_user_three.nm, v_user_three.id from t_ext v_user_three where v_user_three.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))
+Query plan:
+iscan
+    class: s node[?]
+    index: pk_t_send_note_id term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))
+Query plan:
+iscan
+    class: v_user_three node[?]
+    index: pk_t_out_id term[?]
+    cost:  ? card ?
+Query stmt:
+select v_user_three.nm, v_user_three.id from t_out v_user_three where v_user_three.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))
+Query plan:
+sscan
+    class: v_user_three node[?]
+    cost:  ? card ?
+Query stmt:
+(select v_user_three.nm from ((select v_user_three.nm, v_user_three.id from t_emp v_user_three where v_user_three.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? )) union all select v_user_three.nm, v_user_three.id from t_ext v_user_three where v_user_three.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))) union all select v_user_three.nm, v_user_three.id from t_out v_user_three where v_user_three.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))) v_user_three (nm, id))
+Query plan:
+iscan
+    class: a node[?]
+    index: pk_t_note_note_id (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select a.note_id, (select v_user_three.nm from ((select v_user_three.nm, v_user_three.id from t_emp v_user_three where v_user_three.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? )) union all select v_user_three.nm, v_user_three.id from t_ext v_user_three where v_user_three.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))) union all select v_user_three.nm, v_user_three.id from t_out v_user_three where v_user_three.id=(select s.sender from t_send s where (s.note_id=a.note_id) and (inst_num()<= ?:? ))) v_user_three (nm, id)) from t_note a order by ?
+/* ---> skip ORDER BY */
+===================================================
+note_id    nm    
+1     emp two     
+2     ext three     
+3     out one     
+4     null     
+5     emp one     
+6     null     
+
+===================================================
+    
+Case 3: a subquery term reading a query two levels out is pushed; result = pushed     
+
+===================================================
+note_id    c    
+1     1     
+2     2     
+3     3     
+4     0     
+5     5     
+6     0     
+
+Query plan:
+iscan
+    class: s node[?]
+    index: pk_t_send_note_id term[?]
+    cost:  ? card ?
+Query stmt:
+(select s.sender from t_send s where s.note_id=u.note_id)
+Query plan:
+iscan
+    class: v_user_three node[?]
+    index: pk_t_emp_id term[?]
+    cost:  ? card ?
+Query stmt:
+select v_user_three.id, v_user_three.nm from t_emp v_user_three where v_user_three.id=(select s.sender from t_send s where s.note_id=u.note_id)
+Query plan:
+iscan
+    class: s node[?]
+    index: pk_t_send_note_id term[?]
+    cost:  ? card ?
+Query stmt:
+(select s.sender from t_send s where s.note_id=u.note_id)
+Query plan:
+iscan
+    class: v_user_three node[?]
+    index: pk_t_ext_id term[?]
+    cost:  ? card ?
+Query stmt:
+select v_user_three.id, v_user_three.nm from t_ext v_user_three where v_user_three.id=(select s.sender from t_send s where s.note_id=u.note_id)
+Query plan:
+iscan
+    class: s node[?]
+    index: pk_t_send_note_id term[?]
+    cost:  ? card ?
+Query stmt:
+(select s.sender from t_send s where s.note_id=u.note_id)
+Query plan:
+iscan
+    class: v_user_three node[?]
+    index: pk_t_out_id term[?]
+    cost:  ? card ?
+Query stmt:
+select v_user_three.id, v_user_three.nm from t_out v_user_three where v_user_three.id=(select s.sender from t_send s where s.note_id=u.note_id)
+Query plan:
+sscan
+    class: v_user_three node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from ((select v_user_three.id, v_user_three.nm from t_emp v_user_three where v_user_three.id=(select s.sender from t_send s where s.note_id=u.note_id) union all select v_user_three.id, v_user_three.nm from t_ext v_user_three where v_user_three.id=(select s.sender from t_send s where s.note_id=u.note_id)) union all select v_user_three.id, v_user_three.nm from t_out v_user_three where v_user_three.id=(select s.sender from t_send s where s.note_id=u.note_id)) v_user_three (id, nm) where inst_num()<= ?:? )
+Query plan:
+iscan
+    class: t node[?]
+    index: pk_t_send_note_id term[?] (covers)
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_send t where (t.note_id<=u.note_id) and  exists (select ? from ((select v_user_three.id, v_user_three.nm from t_emp v_user_three where v_user_three.id=(select s.sender from t_send s where s.note_id=u.note_id) union all select v_user_three.id, v_user_three.nm from t_ext v_user_three where v_user_three.id=(select s.sender from t_send s where s.note_id=u.note_id)) union all select v_user_three.id, v_user_three.nm from t_out v_user_three where v_user_three.id=(select s.sender from t_send s where s.note_id=u.note_id)) v_user_three (id, nm) where inst_num()<= ?:? ))
+Query plan:
+iscan
+    class: u node[?]
+    index: pk_t_note_note_id (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select u.note_id, (select count(*) from t_send t where (t.note_id<=u.note_id) and  exists (select ? from ((select v_user_three.id, v_user_three.nm from t_emp v_user_three where v_user_three.id=(select s.sender from t_send s where s.note_id=u.note_id) union all select v_user_three.id, v_user_three.nm from t_ext v_user_three where v_user_three.id=(select s.sender from t_send s where s.note_id=u.note_id)) union all select v_user_three.id, v_user_three.nm from t_out v_user_three where v_user_three.id=(select s.sender from t_send s where s.note_id=u.note_id)) v_user_three (id, nm) where inst_num()<= ?:? )) from t_note u order by ?
+/* ---> skip ORDER BY */
+===================================================
+note_id    c    
+1     1     
+2     2     
+3     3     
+4     0     
+5     5     
+6     0     
+
+===================================================
+    
+Case 4: an uncorrelated subquery term is not pushed; result = not pushed     
+
+===================================================
+id    nm    
+X3     ext three     
+
+Query plan:
+sscan
+    class: v_user node[?]
+    cost:  ? card ?
+Query stmt:
+select v_user.id, v_user.nm from t_emp v_user
+Query plan:
+sscan
+    class: v_user node[?]
+    cost:  ? card ?
+Query stmt:
+select v_user.id, v_user.nm from t_ext v_user
+Query plan:
+iscan
+    class: s node[?]
+    index: pk_t_send_note_id term[?]
+    cost:  ? card ?
+Query stmt:
+(select s.sender from t_send s where s.note_id= ?:? )
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: v_user node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select v_user.id, v_user.nm from (select v_user.id, v_user.nm from t_emp v_user union all select v_user.id, v_user.nm from t_ext v_user) v_user (id, nm) where v_user.id=(select s.sender from t_send s where s.note_id= ?:? ) order by ?
+===================================================
+    
+Case 5: a correlated subquery term that calls random is not pushed; result = not pushed     
+
+===================================================
+note_id    nm    
+1     emp two     
+2     ext three     
+3     null     
+4     null     
+5     emp one     
+6     null     
+
+Query plan:
+sscan
+    class: v_user node[?]
+    cost:  ? card ?
+Query stmt:
+select v_user.nm, v_user.id from t_emp v_user
+Query plan:
+sscan
+    class: v_user node[?]
+    cost:  ? card ?
+Query stmt:
+select v_user.nm, v_user.id from t_ext v_user
+Query plan:
+sscan
+    class: s node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select s.sender from t_send s where (s.note_id=a.note_id+ mod( random(), ?)) and (inst_num()<= ?:? ))
+Query plan:
+sscan
+    class: v_user node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select v_user.nm from (select v_user.nm, v_user.id from t_emp v_user union all select v_user.nm, v_user.id from t_ext v_user) v_user (nm, id) where v_user.id=(select s.sender from t_send s where (s.note_id=a.note_id+ mod( random(), ?)) and (inst_num()<= ?:? )))
+Query plan:
+iscan
+    class: a node[?]
+    index: pk_t_note_note_id (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select a.note_id, (select v_user.nm from (select v_user.nm, v_user.id from t_emp v_user union all select v_user.nm, v_user.id from t_ext v_user) v_user (nm, id) where v_user.id=(select s.sender from t_send s where (s.note_id=a.note_id+ mod( random(), ?)) and (inst_num()<= ?:? ))) from t_note a order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 6: a correlated column term into a UNION ALL derived table in a nested subquery     
+
+===================================================
+k    c    
+1     31     
+2     18     
+3     27     
+4     16     
+
+===================================================
+k    c    
+1     31     
+2     18     
+3     27     
+4     16     
+
+===================================================
+k    c    
+1     31     
+2     18     
+3     27     
+4     16     
+
+===================================================
+    
+Case 7: the same with arms that read a query two levels out     
+
+===================================================
+k    c    
+1     1     
+2     18     
+3     null     
+4     16     
+
+===================================================
+k    c    
+1     1     
+2     18     
+3     null     
+4     16     
+
+===================================================
+k    c    
+1     1     
+2     18     
+3     null     
+4     16     
+
+===================================================
+    
+Case 8: the same with arms that read the outer row, under the subquery cache     
+
+===================================================
+k    c    
+1     11     
+2     18     
+3     27     
+4     16     
+
+===================================================
+k    c    
+1     11     
+2     18     
+3     27     
+4     16     
+
+===================================================
+k    c    
+1     11     
+2     18     
+3     27     
+4     16     
+
+===================================================
+    
+Case 9: a correlated subquery term into arms that read a query two levels out     
+
+===================================================
+k    c    
+1     1     
+2     18     
+3     null     
+4     16     
+
+===================================================
+k    c    
+1     1     
+2     18     
+3     null     
+4     16     
+
+===================================================
+k    c    
+1     1     
+2     18     
+3     null     
+4     16     
+
+===================================================
+    
+Case 10: a correlated column term into a derived table that reads a query two levels out     
+
+===================================================
+k    c    
+1     2     
+2     1     
+
+===================================================
+k    c    
+1     2     
+2     1     
+
+===================================================
+    
+Case 11: a subquery term reading a column of the view is pushed into both arms; result = pushed     
+
+===================================================
+id    
+2     
+3     
+5     
+
+Query plan:
+sscan
+    class: s node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select max(s.sal) from t_staff s where s.dept=v.dept)
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select v.id, v.sal, v.dept from t_staff v where v.sal=(select max(s.sal) from t_staff s where s.dept=v.dept)
+Query plan:
+sscan
+    class: s node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select max(s.sal) from t_staff s where s.dept=v.dept)
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select v.id, v.sal, v.dept from t_guest v where v.sal=(select max(s.sal) from t_staff s where s.dept=v.dept)
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: v node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select v.id from (select v.id, v.sal, v.dept from t_staff v where v.sal=(select max(s.sal) from t_staff s where s.dept=v.dept) union all select v.id, v.sal, v.dept from t_guest v where v.sal=(select max(s.sal) from t_staff s where s.dept=v.dept)) v (id, sal, dept) order by ?
+===================================================
+id    
+2     
+3     
+5     
+
+===================================================
+    
+Case 12: a subquery term reading a column of the view and the outer row is pushed; result = pushed     
+
+===================================================
+k    c    
+1     1,2,11     
+2     1,2,3,5,11     
+3     null     
+
+Query plan:
+sscan
+    class: s node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select min(s.sal) from t_staff s where s.dept=v.dept and (s.sal<l.lim))
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select v.id, v.sal, v.dept from t_staff v where (v.sal>=(select min(s.sal) from t_staff s where s.dept=v.dept and (s.sal<l.lim)))
+Query plan:
+sscan
+    class: s node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select min(s.sal) from t_staff s where s.dept=v.dept and (s.sal<l.lim))
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select v.id, v.sal, v.dept from t_guest v where (v.sal>=(select min(s.sal) from t_staff s where s.dept=v.dept and (s.sal<l.lim)))
+Query plan:
+sscan
+    class: v node[?]
+    cost:  ? card ?
+Query stmt:
+(select group_concat(v.id order by ?) from (select v.id, v.sal, v.dept from t_staff v where (v.sal>=(select min(s.sal) from t_staff s where s.dept=v.dept and (s.sal<l.lim))) union all select v.id, v.sal, v.dept from t_guest v where (v.sal>=(select min(s.sal) from t_staff s where s.dept=v.dept and (s.sal<l.lim)))) v (id, sal, dept))
+Query plan:
+iscan
+    class: l node[?]
+    index: pk_t_lim_k 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select l.k, (select group_concat(v.id order by ?) from (select v.id, v.sal, v.dept from t_staff v where (v.sal>=(select min(s.sal) from t_staff s where s.dept=v.dept and (s.sal<l.lim))) union all select v.id, v.sal, v.dept from t_guest v where (v.sal>=(select min(s.sal) from t_staff s where s.dept=v.dept and (s.sal<l.lim)))) v (id, sal, dept)) from t_lim l order by ?
+/* ---> skip ORDER BY */
+===================================================
+k    c    
+1     1,2,11     
+2     1,2,3,5,11     
+3     null     
+
+===================================================
+k    c    
+1     1,2,11     
+2     1,2,3,5,11     
+3     null     
+
+===================================================
+    
+Case 13: a nested subquery of the term reading a column of the view is pushed; result = pushed     
+
+===================================================
+id    
+2     
+
+Query plan:
+nl-join (semi join)
+    edge:  term[?]
+    outer: sscan
+               class: s node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: g node[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select max(s.sal) from t_staff s semi join t_guest g on (g.sal>s.sal) and g.dept=v.dept where s.dept=v.dept)
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select v.id, v.sal, v.dept from t_staff v where v.sal=(select max(s.sal) from t_staff s semi join t_guest g on (g.sal>s.sal) and g.dept=v.dept where s.dept=v.dept)
+Query plan:
+nl-join (semi join)
+    edge:  term[?]
+    outer: sscan
+               class: s node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: g node[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select max(s.sal) from t_staff s semi join t_guest g on (g.sal>s.sal) and g.dept=v.dept where s.dept=v.dept)
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select v.id, v.sal, v.dept from t_guest v where v.sal=(select max(s.sal) from t_staff s semi join t_guest g on (g.sal>s.sal) and g.dept=v.dept where s.dept=v.dept)
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: v node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select v.id from (select v.id, v.sal, v.dept from t_staff v where v.sal=(select max(s.sal) from t_staff s semi join t_guest g on (g.sal>s.sal) and g.dept=v.dept where s.dept=v.dept) union all select v.id, v.sal, v.dept from t_guest v where v.sal=(select max(s.sal) from t_staff s semi join t_guest g on (g.sal>s.sal) and g.dept=v.dept where s.dept=v.dept)) v (id, sal, dept) order by ?
+===================================================
+id    
+2     
+
+===================================================
+    
+Case 14: a subquery term reading another table of the query is not pushed; result = not pushed     
+
+===================================================
+id    k    
+2     1     
+3     2     
+5     2     
+
+Query plan:
+sscan
+    class: v node[?]
+    cost:  ? card ?
+Query stmt:
+select v.id, v.sal, v.dept from t_staff v
+Query plan:
+sscan
+    class: v node[?]
+    cost:  ? card ?
+Query stmt:
+select v.id, v.sal, v.dept from t_guest v
+Query plan:
+sscan
+    class: s node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select max(s.sal) from t_staff s where s.dept=v.dept and s.dept=d.dept)
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: d node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: v node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 subqs: ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select v.id, d.k from (select v.id, v.sal, v.dept from t_staff v union all select v.id, v.sal, v.dept from t_guest v) v (id, sal, dept), t_dept d where v.sal=(select max(s.sal) from t_staff s where s.dept=v.dept and s.dept=d.dept) order by ?, ?
+===================================================
+    
+Case 15: a subquery term reading a column that is a constant in one arm is pushed; result = pushed     
+
+===================================================
+id    
+11     
+12     
+14     
+15     
+
+Query plan:
+sscan
+    class: g node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select max(g.sal) from t_guest g where g.dept= ?:? )
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select v.id, v.sal, ? from t_staff v where v.sal=(select max(g.sal) from t_guest g where g.dept= ?:? )
+Query plan:
+sscan
+    class: g node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select max(g.sal) from t_guest g where g.dept=v.dept)
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select v.id, v.sal, v.dept from t_guest v where v.sal=(select max(g.sal) from t_guest g where g.dept=v.dept)
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: v node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select v.id from (select v.id, v.sal, ? from t_staff v where v.sal=(select max(g.sal) from t_guest g where g.dept= ?:? ) union all select v.id, v.sal, v.dept from t_guest v where v.sal=(select max(g.sal) from t_guest g where g.dept=v.dept)) v (id, sal, dept) order by ?
+===================================================
+id    
+11     
+12     
+14     
+15     
+
+===================================================
+    
+Case 16: a subquery term pushed into an arm with GROUP BY filters the groups, not the rows; result = pushed     
+
+===================================================
+dept    sal    
+20     100     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: v node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select v.dept, max(v.sal) from t_staff v group by v.dept)
+Query plan:
+sscan
+    class: s node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select max(s.sal) from t_staff s where s.dept=v.dept)
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select v.dept, v.sal from (select v.dept, max(v.sal) from t_staff v group by v.dept) v (dept, sal) where (v.sal<(select max(s.sal) from t_staff s where s.dept=v.dept))
+Query plan:
+sscan
+    class: s node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select max(s.sal) from t_staff s where s.dept=v.dept)
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select v.dept, v.sal from t_guest v where (v.sal<(select max(s.sal) from t_staff s where s.dept=v.dept))
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: v node[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select v.dept, v.sal from (select v.dept, v.sal from (select v.dept, max(v.sal) from t_staff v group by v.dept) v (dept, sal) where (v.sal<(select max(s.sal) from t_staff s where s.dept=v.dept)) union all select v.dept, v.sal from t_guest v where (v.sal<(select max(s.sal) from t_staff s where s.dept=v.dept))) v (dept, sal) order by ?, ?
+===================================================
+dept    sal    
+20     100     
+
+===================================================
+    
+Case 17: a subquery term pushed into an arm with an analytic function filters after the ranking; result = pushed     
+
+===================================================
+id    rk    
+1     2     
+15     0     
+
+Query plan:
+sscan
+    class: v node[?]
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? asc nulls first, ? desc nulls last)
+           func[?]: rank partition by (? asc nulls first) order by (? desc nulls last)
+Query stmt:
+(select v.id, rank() over (partition by ? order by ? desc ), v.sal, v.dept from t_staff v)
+Query plan:
+sscan
+    class: s node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select max(s.sal) from t_staff s where s.dept=v.dept)
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select v.id, v.rk, v.sal, v.dept from (select v.id, rank() over (partition by ? order by ? desc ), v.sal, v.dept from t_staff v) v (id, rk, sal, dept) where (v.sal<(select max(s.sal) from t_staff s where s.dept=v.dept))
+Query plan:
+sscan
+    class: s node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select max(s.sal) from t_staff s where s.dept=v.dept)
+Query plan:
+sscan
+    class: v node[?]
+    sargs: term[?]
+    subqs: ?
+    cost:  ? card ?
+Query stmt:
+select v.id, ?, v.sal, v.dept from t_guest v where (v.sal<(select max(s.sal) from t_staff s where s.dept=v.dept))
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: v node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select v.id, v.rk from (select v.id, v.rk, v.sal, v.dept from (select v.id, rank() over (partition by ? order by ? desc ), v.sal, v.dept from t_staff v) v (id, rk, sal, dept) where (v.sal<(select max(s.sal) from t_staff s where s.dept=v.dept)) union all select v.id, ?, v.sal, v.dept from t_guest v where (v.sal<(select max(s.sal) from t_staff s where s.dept=v.dept))) v (id, rk, sal, dept) order by ?
+===================================================
+id    rk    
+1     2     
+15     0     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
