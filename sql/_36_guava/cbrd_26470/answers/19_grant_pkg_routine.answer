@@ -60,11 +60,6 @@ GRANT cannot be applied to package routine 'pk19.p'. grant execute on procedure 
 ===================================================
 Error:-494
 Semantic: before '  to u19b; '
-Ambiguous: 'u19amb.q' matches both <user>.<name> pattern and <package>.<name> pattern. grant execute on procedure on [u19amb.q] to u19b
-
-===================================================
-Error:-494
-Semantic: before '  to u19b; '
 GRANT cannot be applied to package routine 'pk19.p'. grant execute on procedure on [dba.p19_sp1], [pk19.p] to u19b
 
 ===================================================
@@ -105,11 +100,6 @@ REVOKE cannot be applied to package routine 'pk19.p'. revoke execute on procedur
 ===================================================
 Error:-494
 Semantic: before '  from u19b; '
-Ambiguous: 'u19amb.q' matches both <user>.<name> pattern and <package>.<name> pattern. revoke execute on procedure on [u19amb.q] from u19b
-
-===================================================
-Error:-494
-Semantic: before '  from u19b; '
 REVOKE cannot be applied to package routine 'pk19.p'. revoke execute on procedure on [dba.p19_sp1], [pk19.p] from u19b
 
 ===================================================
@@ -129,7 +119,7 @@ auth_unchanged
 
 ===================================================
     
-Case 3: GRANT / REVOKE of a standalone routine and of a package work as before, expect 2, 1, 1     
+Case 3: GRANT / REVOKE of a standalone routine and of a package work as before, expect 2, 1, U19B/u19amb.q, 1     
 
 
 ===================================================
@@ -159,6 +149,103 @@ count(*)
 
 ===================================================
 0
+
+===================================================
+0
+
+===================================================
+a.grantee.name||'/'||s.unique_name    
+U19B/u19amb.q     
+
+
+===================================================
+0
+
+===================================================
+auth_back    
+1     
+
+
+===================================================
+    
+Case 4: u19amb grants and revokes EXECUTE on its routine q, expect U19B/u19amb.q, 0, U19B/u19amb.q, 1     
+
+
+===================================================
+    
+null     
+
+
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+    
+null     
+
+
+===================================================
+a.grantee.name||'/'||s.unique_name    
+U19B/u19amb.q     
+
+
+===================================================
+    
+null     
+
+
+===================================================
+0
+
+===================================================
+    
+null     
+
+
+===================================================
+count(*)    
+0     
+
+
+===================================================
+    
+null     
+
+
+===================================================
+0
+
+===================================================
+    
+null     
+
+
+===================================================
+a.grantee.name||'/'||s.unique_name    
+U19B/u19amb.q     
+
+
+===================================================
+    
+null     
+
+
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+    
+null     
+
 
 ===================================================
 auth_back    

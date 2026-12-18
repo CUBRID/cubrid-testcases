@@ -41,6 +41,9 @@
 0
 
 ===================================================
+0
+
+===================================================
 1
 
 ===================================================
@@ -68,16 +71,18 @@ change_sp_owner cannot be applied to package routine 'pk17.p'.
 
 ===================================================
     
-Case 2: change_sp_owner of an ambiguous <a>.<b> is refused, expect 1     
+Case 2: change_sp_owner of <a>.<b> matching both readings changes the routine of the user, expect u17b.q/U17B, dba.u17amb.q/DBA     
 
 
 ===================================================
-Error:-1455
-Ambiguous: 'u17amb.q' matches both <user>.<name> pattern and <package>.<name> pattern.
+    
+null     
+
 
 ===================================================
-count(*)    
-1     
+unique_name||'/'||owner.name    
+u17b.q/U17B     
+dba.u17amb.q/DBA     
 
 
 ===================================================
@@ -123,12 +128,25 @@ ALTER PROCEDURE cannot be applied to package routine 'dbms_output.put_line'.
 
 ===================================================
     
-Case 6: ALTER PROCEDURE of an ambiguous <a>.<b> is refused     
+Case 6: ALTER of <a>.<b> matching both readings alters the routine of the user, expect u17amb.r/c6, dba.u17amb.r/null, 1     
 
 
 ===================================================
-Error:-1455
-Ambiguous: 'u17amb.q' matches both <user>.<name> pattern and <package>.<name> pattern.
+0
+
+===================================================
+0
+
+===================================================
+unique_name||'/'||nvl(comment, 'null')    
+u17amb.r/c6     
+dba.u17amb.r/null     
+
+
+===================================================
+dba.u17amb.r()    
+1     
+
 
 ===================================================
     
@@ -171,6 +189,9 @@ dba.pk17.p/DBA
     
 null     
 
+
+===================================================
+0
 
 ===================================================
 0
