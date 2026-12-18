@@ -8,7 +8,8 @@
  *  no longer read the outer table. In a nested SELECT the folded true value was also cut, and the join was stored
  *  without ON. A view and a trigger now store the ON condition of a SEMI or ANTI JOIN as written. Case 1 to Case 6
  *  check the stored text and the rows it returns. Case 7 checks queries that are not stored, whose ON condition holds
- *  an expression that must not be computed before the query runs.
+ *  an expression that must not be computed before the query runs. Case 8 checks a view and a trigger action whose ON
+ *  condition holds COERCIBILITY (), which the check of the ON condition takes as a constant.
  *
  *  Coverage:
  *    Case 1:  views whose SEMI JOIN ON folds to true and whose ANTI JOIN ON folds to false keep the ON condition
@@ -20,10 +21,12 @@
  *    Case 5:  ALTER VIEW with ADD QUERY and CHANGE QUERY keeps the ON condition as written
  *    Case 6:  trigger actions with a SEMI JOIN and an ANTI JOIN keep the ON condition as written and run
  *    Case 7:  WIDTH_BUCKET and a session variable assignment in the ON condition of a query that is not stored
+ *    Case 8:  views and trigger actions whose ON condition holds COERCIBILITY () keep the ON condition as written
+ *             and run
  */
 
-drop view if exists v1, v2, v3, v4, v5, v6, v7, v8, v9;
-drop table if exists t1, t2, t3, t4, t5;
+drop view if exists v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11;
+drop table if exists t1, t2, t3, t4, t5, t6, t7, t8;
 
 create table t1 (c1 int);
 insert into t1 values (1), (2);
@@ -91,7 +94,24 @@ select t1.c1 from t1 semi join t2 on t1.c1 = t2.c1 and (@v1 := @v1 + 1) > 0;
 select t1.c1 from t1 anti join t2 on t1.c1 = t2.c1 and (@v1 := @v1 + 1) > 0;
 
 
+evaluate 'Case 8: views and trigger actions whose ON condition holds COERCIBILITY () keep the ON condition as written and run';
+create table t6 (c1 int, c2 varchar(10));
+insert into t6 values (1, 'a');
+create view v10 as select t1.c1 from t1 semi join t6 on t1.c1 = t6.c1 and coercibility(t6.c2) >= 0;
+create view v11 as select t1.c1 from t1 anti join t6 on t1.c1 = t6.c1 and coercibility(t6.c2) >= 0;
+select vclass_name, vclass_def from db_vclass where vclass_name in ('v10', 'v11') order by 1;
+select c1 from v10 order by 1;
+select c1 from v11 order by 1;
+create table t7 (c1 int);
+create table t8 (c1 int);
+create trigger tr3 after insert on t7 execute insert into t8 select t1.c1 from t1 semi join t6 on t1.c1 = t6.c1 and coercibility(t6.c2) >= 0;
+create trigger tr4 after insert on t7 execute insert into t8 select t1.c1 + 10 from t1 anti join t6 on t1.c1 = t6.c1 and coercibility(t6.c2) >= 0;
+select name, action_definition from _db_trigger where name in ('tr3', 'tr4') order by 1;
+insert into t7 values (1);
+select c1 from t8 order by 1;
+
+
 drop variable @v1;
-drop trigger tr1, tr2;
-drop view v1, v2, v3, v4, v5, v6, v7, v8, v9;
-drop table t1, t2, t3, t4, t5;
+drop trigger tr1, tr2, tr3, tr4;
+drop view v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11;
+drop table t1, t2, t3, t4, t5, t6, t7, t8;
