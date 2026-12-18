@@ -37,6 +37,10 @@
 ===================================================
 0
 ===================================================
+    
+Case 1: both inputs indexed, ORDER BY the outer join column - input and final sorts skipped; result = plan shows outer(sorted) and inner(sorted) and no final sort, trace shows no SORT (order by), merge row equals nl row     
+
+===================================================
 0
 ===================================================
 a    ta.b*0    tb.c*0    
@@ -70,28 +74,164 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c1    
-PASS     
+q    cnt    sa    sb    sc    ord    
+merge     7345     546680     5510180     12245640     2682894665     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: x node[?]
+                                                 index: i_ta_a 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: tb node[?]
+                                                 index: i_tb_a 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ x.a, x.b, tb.c, (orderby_num()) from ta x, tb tb where (x.a=tb.a) using index tb.i_tb_a(+), x.i_ta_a(+) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.a), sum(y.b), sum(y.c), sum( cast(y.a as bigint)*y.rn) from (select /*+ USE_MERGE */ x.a as [a], x.b as [b], tb.c as [c], (orderby_num()) from ta x, tb tb where (x.a=tb.a) using index tb.i_tb_a(+), x.i_ta_a(+) order by ?) y (a, b, c, rn)
+===================================================
+q    cnt    sa    sb    sc    ord    
+nl     7345     546680     5510180     12245640     2682894665     
 
 ===================================================
-c2    
-PASS     
+    
+Case 2: only the outer input indexed - outer sort and final sort skipped, inner sorted; result = plan shows outer(sorted), an unsorted inner and no final sort, merge row equals nl row     
 
 ===================================================
-c3    
-PASS     
+q    cnt    sa    sb    sc    ord    
+merge     7345     546680     5510180     12245640     2682894665     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: x node[?]
+                                                 index: i_ta_a 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner: temp
+                            order: a[?]
+                            subplan: sscan
+                                         class: tb node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ x.a, x.b, tb.c, (orderby_num()) from ta x, tb tb where (x.a=tb.a) using index tb.none, x.i_ta_a(+) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.a), sum(y.b), sum(y.c), sum( cast(y.a as bigint)*y.rn) from (select /*+ USE_MERGE */ x.a as [a], x.b as [b], tb.c as [c], (orderby_num()) from ta x, tb tb where (x.a=tb.a) using index tb.none, x.i_ta_a(+) order by ?) y (a, b, c, rn)
+===================================================
+q    cnt    sa    sb    sc    ord    
+nl     7345     546680     5510180     12245640     2682894665     
 
 ===================================================
-c4    
-PASS     
+    
+Case 3: only the inner input indexed, the outer sorted by the executor - inner sort and final sort skipped; result = plan shows inner(sorted) and no final sort, merge row equals nl row     
 
 ===================================================
-c5    
-PASS     
+q    cnt    sa    sb    sc    ord    
+merge     7345     546680     5510180     12245640     2682894665     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: a[?]
+                            subplan: sscan
+                                         class: x node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: tb node[?]
+                                                 index: i_tb_a 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ x.a, x.b, tb.c, (orderby_num()) from ta x, tb tb where (x.a=tb.a) using index x.none, tb.i_tb_a(+) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.a), sum(y.b), sum(y.c), sum( cast(y.a as bigint)*y.rn) from (select /*+ USE_MERGE */ x.a as [a], x.b as [b], tb.c as [c], (orderby_num()) from ta x, tb tb where (x.a=tb.a) using index x.none, tb.i_tb_a(+) order by ?) y (a, b, c, rn)
+===================================================
+q    cnt    sa    sb    sc    ord    
+nl     7345     546680     5510180     12245640     2682894665     
 
 ===================================================
-c6    
-PASS     
+    
+Case 4: ORDER BY the outer column DESC - final sort kept, the merge inputs are ASC; result = merge row equals nl row     
+
+===================================================
+q    cnt    sa    sb    sc    ord    
+merge     7345     546680     5510180     12245640     1333016615     
+
+===================================================
+q    cnt    sa    sb    sc    ord    
+nl     7345     546680     5510180     12245640     1333016615     
+
+===================================================
+    
+Case 5: ORDER BY the inner column and tie-breakers the index does not cover - final sort kept; result = merge row equals nl row     
+
+===================================================
+q    cnt    ord    ord2    ord3    
+merge     7345     2682894665     20951264165     46903357995     
+
+===================================================
+q    cnt    ord    ord2    ord3    
+nl     7345     2682894665     20951264165     46903357995     
+
+===================================================
+    
+Case 6: ORDER BY with LIMIT over the full key order - same rows as the NL twin; result = merge row equals nl row     
+
+===================================================
+q    cnt    sa    ord    ord2    
+merge     50     0     1361250     2826000     
+
+===================================================
+q    cnt    sa    ord    ord2    
+nl     50     0     1361250     2826000     
+
+===================================================
+    
+Case 7: composite join (a, b) with (a, b) indexes on both sides - input sorts skipped; result = plan shows outer(sorted) and inner(sorted), trace shows no SORT (order by), merge row equals nl row     
 
 ===================================================
 0
@@ -127,28 +267,195 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c7    
-PASS     
+q    cnt    sd    se    ord    
+merge     2900     2915850     4225200     2795602040     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?] AND term[?]
+                 outer(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: x node[?]
+                                                 index: i_tc_ab 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: td node[?]
+                                                 index: i_td_ab 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ x.d, td.e, x.a, x.b, (orderby_num()) from tc x, td td where (x.a=td.a) and x.b=td.b using index td.i_td_ab(+), x.i_tc_ab(+) order by ?, ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.d), sum(y.e), sum( cast((y.a*?+y.b) as bigint)*y.rn) from (select /*+ USE_MERGE */ x.d as [d], td.e as [e], x.a as [a], x.b as [b], (orderby_num()) from tc x, td td where (x.a=td.a) and x.b=td.b using index td.i_td_ab(+), x.i_tc_ab(+) order by ?, ?) y (d, e, a, b, rn)
+===================================================
+q    cnt    sd    se    ord    
+nl     2900     2915850     4225200     2795602040     
 
 ===================================================
-c8    
-PASS     
+    
+Case 8: composite join (a, b) with an (a)-only outer index - partial cover, outer input sort kept; result = plan shows no outer(sorted), merge row equals nl row     
 
 ===================================================
-c9    
-PASS     
+q    cnt    sd    se    ord    
+merge     2900     2915850     4225200     2795602040     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?] AND term[?]
+                 outer: temp
+                            order: a[?]
+                            subplan: iscan
+                                         class: x node[?]
+                                         index: i_tc_a 
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: td node[?]
+                                                 index: i_td_ab 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ x.d, td.e, x.a, x.b, (orderby_num()) from tc x, td td where (x.a=td.a) and x.b=td.b using index td.i_td_ab(+), x.i_tc_a(+) order by ?, ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.d), sum(y.e), sum( cast((y.a*?+y.b) as bigint)*y.rn) from (select /*+ USE_MERGE */ x.d as [d], td.e as [e], x.a as [a], x.b as [b], (orderby_num()) from tc x, td td where (x.a=td.a) and x.b=td.b using index td.i_td_ab(+), x.i_tc_a(+) order by ?, ?) y (d, e, a, b, rn)
+===================================================
+q    cnt    sd    se    ord    
+nl     2900     2915850     4225200     2795602040     
 
 ===================================================
-c10    
-PASS     
+    
+Case 9: NULL join keys on both sides of an inner join never join; result = merge row equals nl row, nn = 0     
 
 ===================================================
-c11    
-PASS     
+q    cnt    sb    sc    nn    
+merge     7345     5510180     12245640     0     
 
 ===================================================
-c12    
-PASS     
+q    cnt    sb    sc    nn    
+nl     7345     5510180     12245640     0     
+
+===================================================
+    
+Case 10: LEFT OUTER join keeps the preserved rows with a NULL key; result = merge row equals nl row, nulls = 15     
+
+===================================================
+q    cnt    nn    nulls    sb    sc    
+merge     7360     15     15     5521820     12245640     
+
+===================================================
+q    cnt    nn    nulls    sb    sc    
+nl     7360     15     15     5521820     12245640     
+
+===================================================
+    
+Case 11: DESC index on the join column is not used as a sorted input; result = plan shows no inner(sorted), merge row equals nl row     
+
+===================================================
+q    cnt    sf    sb    ord    
+merge     7425     3533050     5570550     2742832650     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: x node[?]
+                                                 index: i_ta_a 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner: temp
+                            order: a[?]
+                            subplan: sscan
+                                         class: te node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ te.f, x.b, x.a, (orderby_num()) from ta x, te te where (x.a=te.a) using index te.i_te_a_desc(+), x.i_ta_a(+) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.f), sum(y.b), sum( cast(y.a as bigint)*y.rn) from (select /*+ USE_MERGE */ te.f as [f], x.b as [b], x.a as [a], (orderby_num()) from ta x, te te where (x.a=te.a) using index te.i_te_a_desc(+), x.i_ta_a(+) order by ?) y (f, b, a, rn)
+===================================================
+q    cnt    sf    sb    ord    
+nl     7425     3533050     5570550     2742832650     
+
+===================================================
+    
+Case 12: range sarg on the indexed join column - the ordered range scan feeds the merge; result = plan shows a sorted range-scan input, merge row equals nl row     
+
+===================================================
+q    cnt    sb    sc    ord    
+merge     2925     2235490     5005470     429734545     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: x node[?]
+                                                 index: i_ta_a term[?]
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: tb node[?]
+                                                 index: i_tb_a term[?]
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ x.b, tb.c, x.a, (orderby_num()) from ta x, tb tb where (x.a=tb.a) and (x.a>= ?:?  and x.a<= ?:? ) and (tb.a> ?:? ) using index tb.i_tb_a(+), x.i_ta_a(+) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.b), sum(y.c), sum( cast(y.a as bigint)*y.rn) from (select /*+ USE_MERGE */ x.b as [b], tb.c as [c], x.a as [a], (orderby_num()) from ta x, tb tb where (x.a=tb.a) and (x.a>= ?:?  and x.a<= ?:? ) and (tb.a> ?:? ) using index tb.i_tb_a(+), x.i_ta_a(+) order by ?) y (b, c, a, rn)
+===================================================
+q    cnt    sb    sc    ord    
+nl     2925     2235490     5005470     429734545     
+
+===================================================
+    
+Case 13: PARALLEL(4) on the merge query - same result as the serial NL twin; result = trace shows no SORT (order by) on top, merge row equals nl row     
 
 ===================================================
 0
@@ -184,20 +491,90 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c13    
-PASS     
+q    cnt    sa    sb    sc    ord    
+merge     7345     546680     5510180     12245640     2682894665     
 
 ===================================================
-c14    
-PASS     
+q    cnt    sa    sb    sc    ord    
+nl     7345     546680     5510180     12245640     2682894665     
 
 ===================================================
-c15    
-PASS     
+    
+Case 14: IN subquery and EXISTS subquery with a merge; result = merge row equals nl row     
 
 ===================================================
-c16    
-PASS     
+q    cnt    sb    ord    cnt2    sb2    
+merge     1485     1114110     109757550     1485     1114110     
+
+===================================================
+q    cnt    sb    ord    cnt2    sb2    
+nl     1485     1114110     109757550     1485     1114110     
+
+===================================================
+    
+Case 15: derived table (GROUP BY on tb) as the inner input - outer sort and final sort skipped, inner sorted; result = plan shows outer(sorted), an unsorted inner and no final sort, merge row equals nl row     
+
+===================================================
+q    cnt    sb    ss    ord    
+merge     1485     1114110     12245640     109757550     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: tb node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select sum(tb.c), tb.a from tb tb group by tb.a)
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: x node[?]
+                                                 index: i_ta_a 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner: temp
+                            order: a[?]
+                            subplan: sscan
+                                         class: d node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ x.b, d.s, x.a, (orderby_num()) from ta x, (select sum(tb.c), tb.a from tb tb group by tb.a) d (s, a) where (x.a=d.a) using index x.i_ta_a(+) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.b), sum(y.s), sum( cast(y.a as bigint)*y.rn) from (select /*+ USE_MERGE */ x.b as [b], d.s as [s], x.a as [a], (orderby_num()) from ta x, (select sum(tb.c), tb.a from tb tb group by tb.a) d (s, a) where (x.a=d.a) using index x.i_ta_a(+) order by ?) y (b, s, a, rn)
+===================================================
+q    cnt    sb    ss    ord    
+nl     1485     1114110     12245640     109757550     
+
+===================================================
+    
+Case 16: correlated scalar subquery in the select list over the merge; result = merge row equals nl row     
+
+===================================================
+q    cnt    sv    ord    
+merge     7345     36725     2682894665     
+
+===================================================
+q    cnt    sv    ord    
+nl     7345     36725     2682894665     
+
+===================================================
+    
+Case 17: three-table merge chain - the upper merge reads the lower merge result without a sort; result = plan shows the lower merge as a sorted input of the upper merge, trace shows no SORT (order by), merge row equals nl row     
 
 ===================================================
 0
@@ -244,20 +621,126 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c17    
-PASS     
+q    cnt    sb    sc    sf    ord    
+merge     14725     10401750     22650750     6374250     4284242750     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer(sorted): temp
+                                    order: a[?]
+                                    subplan: m-join (inner join)
+                                                 edge:  term[?]
+                                                 outer(sorted): temp
+                                                                    order: a[?]
+                                                                    subplan: iscan
+                                                                                 class: x node[?]
+                                                                                 index: i_ta_a term[?]
+                                                                                 cost:  ? card ?
+                                                                    cost:  ? card ?
+                                                 inner(sorted): temp
+                                                                    order: a[?]
+                                                                    subplan: iscan
+                                                                                 class: tb node[?]
+                                                                                 index: i_tb_a 
+                                                                                 cost:  ? card ?
+                                                                    cost:  ? card ?
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner: temp
+                            order: a[?]
+                            subplan: sscan
+                                         class: te node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ x.b, tb.c, te.f, x.a, (orderby_num()) from ta x, tb tb, te te where (x.a=tb.a) and tb.a=te.a and (x.a< ?:? ) using index te.none, tb.i_tb_a(+), x.i_ta_a(+) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.b), sum(y.c), sum(y.f), sum( cast(y.a as bigint)*y.rn) from (select /*+ USE_MERGE */ x.b as [b], tb.c as [c], te.f as [f], x.a as [a], (orderby_num()) from ta x, tb tb, te te where (x.a=tb.a) and tb.a=te.a and (x.a< ?:? ) using index te.none, tb.i_tb_a(+), x.i_ta_a(+) order by ?) y (b, c, f, a, rn)
+===================================================
+q    cnt    sb    sc    sf    ord    
+nl     14725     10401750     22650750     6374250     4284242750     
 
 ===================================================
-c18    
-PASS     
+    
+Case 18: GROUP BY the join column over the merge; result = merge row equals nl row     
 
 ===================================================
-c19    
-PASS     
+q    cnt    sg    sk    skg    
+merge     150     7345     11175     546680     
 
 ===================================================
-c20    
-PASS     
+q    cnt    sg    sk    skg    
+nl     150     7345     11175     546680     
+
+===================================================
+    
+Case 19: DISTINCT and ORDER BY over the merge; result = merge row equals nl row     
+
+===================================================
+q    cnt    sa    ord    
+merge     150     11175     1124950     
+
+===================================================
+q    cnt    sa    ord    
+nl     150     11175     1124950     
+
+===================================================
+    
+Case 20: expression join term ta.a = tb.a + 0 - both inputs and the final ORDER BY are sorted; result = plan shows no sorted input and temp(order by) on top, merge row equals nl row     
+
+===================================================
+q    cnt    sb    sc    ord    
+merge     7345     5510180     12245640     2682894665     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: UNORDERED
+                 subplan: m-join (inner join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: phony (term[?])
+                                         subplan: iscan
+                                                      class: x node[?]
+                                                      index: i_ta_a 
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: phony (term[?])
+                                         subplan: sscan
+                                                      class: tb node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ x.b, tb.c, x.a, (orderby_num()) from ta x, tb tb where (x.a=tb.a+?) using index tb.i_tb_a(+), x.i_ta_a(+) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.b), sum(y.c), sum( cast(y.a as bigint)*y.rn) from (select /*+ USE_MERGE */ x.b as [b], tb.c as [c], x.a as [a], (orderby_num()) from ta x, tb tb where (x.a=tb.a+?) using index tb.i_tb_a(+), x.i_ta_a(+) order by ?) y (b, c, a, rn)
+===================================================
+q    cnt    sb    sc    ord    
+nl     7345     5510180     12245640     2682894665     
+
+===================================================
+    
+Case 21: no join hint and no index pin - the cost model picks the sort-free merge; result = plan of the unhinted merge query shows a merge join with sorted inputs and no final sort, merge row equals nl row     
 
 ===================================================
 0
@@ -293,8 +776,46 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c21    
-PASS     
+q    cnt    sa    sb    sc    ord    
+merge     7345     546680     5510180     12245640     2682894665     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: x node[?]
+                                                 index: i_ta_a 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: tb node[?]
+                                                 index: i_tb_a 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select x.a, x.b, tb.c, (orderby_num()) from ta x, tb tb where (x.a=tb.a) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.a), sum(y.b), sum(y.c), sum( cast(y.a as bigint)*y.rn) from (select x.a as [a], x.b as [b], tb.c as [c], (orderby_num()) from ta x, tb tb where (x.a=tb.a) order by ?) y (a, b, c, rn)
+===================================================
+q    cnt    sa    sb    sc    ord    
+nl     7345     546680     5510180     12245640     2682894665     
+
+===================================================
+    
+Case 22: parameter off with USE_MERGE - the plan before the fix; result = trace shows SORT (order by) on top and tb as TABLE SCAN, plan shows no sorted input and temp(order by) on top, merge row equals nl row     
 
 ===================================================
 0
@@ -336,8 +857,44 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c22    
-PASS     
+q    cnt    sa    sb    sc    ord    
+merge     7345     546680     5510180     12245640     2682894665     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: a[?]
+                 subplan: m-join (inner join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: a[?]
+                                         subplan: iscan
+                                                      class: x node[?]
+                                                      index: i_ta_a 
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: a[?]
+                                         subplan: sscan
+                                                      class: tb node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ x.a, x.b, tb.c, (orderby_num()) from ta x, tb tb where (x.a=tb.a) using index tb.i_tb_a(+), x.i_ta_a(+) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.a), sum(y.b), sum(y.c), sum( cast(y.a as bigint)*y.rn) from (select /*+ USE_MERGE */ x.a as [a], x.b as [b], tb.c as [c], (orderby_num()) from ta x, tb tb where (x.a=tb.a) using index tb.i_tb_a(+), x.i_ta_a(+) order by ?) y (a, b, c, rn)
+===================================================
+q    cnt    sa    sb    sc    ord    
+nl     7345     546680     5510180     12245640     2682894665     
 
 ===================================================
 0
@@ -358,45 +915,8 @@ PASS
 ===================================================
 0
 ===================================================
-0
-===================================================
-a    a    
-0     0     
-
-===================================================
-trace    
-
-Query Plan:
-  SORT (temp)
-    MERGE JOIN (inner join)
-      SORT (temp)
-        TABLE SCAN (dba.tf)
-      SORT (temp)
-        TABLE SCAN (dba.tg)
-
-  rewritten query: select /*+ ORDERED USE_MERGE */ [dba.tf].a, [dba.tg].a from [dba.tf] [dba.tf], [dba.tg] [dba.tg] where [dba.tf].a=[dba.tg].a order by ? for orderby_num()<= ?:? 
-
-Trace Statistics:
-  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.tf), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
-        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.tg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
-     
-
-===================================================
-0
-===================================================
-c23    
-PASS     
-
-===================================================
-c24    
-PASS     
+    
+Case 23: both inputs heap, ORDER BY the outer join column - final sort skipped; result = trace shows MERGE JOIN over two table scans and no SORT (order by) on top, merge row equals nl row     
 
 ===================================================
 0
@@ -432,8 +952,102 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c25    
-PASS     
+q    cnt    sa    sb    sc    ord    
+merge     1256     88238     371738     807594     75830753     
+
+===================================================
+q    cnt    sa    sb    sc    ord    
+nl     1256     88238     371738     807594     75830753     
+
+===================================================
+    
+Case 24: outer heap, inner index-ordered - inner sort and final sort skipped; result = plan shows inner(sorted) and no final sort, merge row equals nl row     
+
+===================================================
+q    cnt    sa    sb    sc    ord    
+merge     2938     218267     881567     4897041     428708458     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: a[?]
+                            subplan: sscan
+                                         class: x node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: tb node[?]
+                                                 index: i_tb_a 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ ORDERED USE_MERGE */ x.a, x.b, tb.c, (orderby_num()) from tf x, tb tb where (x.a=tb.a) using index tb.i_tb_a(+) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.a), sum(y.b), sum(y.c), sum( cast(y.a as bigint)*y.rn) from (select /*+ ORDERED USE_MERGE */ x.a as [a], x.b as [b], tb.c as [c], (orderby_num()) from tf x, tb tb where (x.a=tb.a) using index tb.i_tb_a(+) order by ?) y (a, b, c, rn)
+===================================================
+q    cnt    sa    sb    sc    ord    
+nl     2938     218267     881567     4897041     428708458     
+
+===================================================
+    
+Case 25: ORDER BY the inner join column of an inner join - final sort skipped; result = trace shows no SORT (order by), merge row equals nl row     
+
+===================================================
+0
+===================================================
+a    a    
+0     0     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        TABLE SCAN (dba.tf)
+      SORT (temp)
+        TABLE SCAN (dba.tg)
+
+  rewritten query: select /*+ ORDERED USE_MERGE */ [dba.tf].a, [dba.tg].a from [dba.tf] [dba.tf], [dba.tg] [dba.tg] where [dba.tf].a=[dba.tg].a order by ? for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.tf), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.tg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+q    cnt    sa    sb    sc    ord    
+merge     1256     88238     371738     807594     75830753     
+
+===================================================
+q    cnt    sa    sb    sc    ord    
+nl     1256     88238     371738     807594     75830753     
+
+===================================================
+    
+Case 26: ORDER BY DESC over heap inputs - final sort kept, the merge output is ASC; result = trace shows SORT (order by) on top, merge row equals nl row     
 
 ===================================================
 0
@@ -471,12 +1085,58 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c26    
-PASS     
+q    cnt    sa    sb    sc    ord    
+merge     1256     88238     371738     807594     35084413     
 
 ===================================================
-c27    
-PASS     
+q    cnt    sa    sb    sc    ord    
+nl     1256     88238     371738     807594     35084413     
+
+===================================================
+    
+Case 27: ORDER BY a non-join column - final sort kept; result = plan shows a final sort, merge row equals nl row     
+
+===================================================
+q    cnt    sa    sc    ord    
+merge     1256     88238     807594     312697423     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: a[?]
+                 subplan: m-join (inner join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: a[?]
+                                         subplan: sscan
+                                                      class: x node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: a[?]
+                                         subplan: sscan
+                                                      class: tg node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ ORDERED USE_MERGE */ x.a, tg.c, x.b, (orderby_num()) from tf x, tg tg where (x.a=tg.a) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.a), sum(y.c), sum( cast(y.b as bigint)*y.rn) from (select /*+ ORDERED USE_MERGE */ x.a as [a], tg.c as [c], x.b as [b], (orderby_num()) from tf x, tg tg where (x.a=tg.a) order by ?) y (a, c, b, rn)
+===================================================
+q    cnt    sa    sc    ord    
+nl     1256     88238     807594     312697423     
+
+===================================================
+    
+Case 28: outer index scan on b re-sorted by the merge on a - ORDER BY b keeps the final sort, ORDER BY a skips it; result = plans show a final sort for ORDER BY b and none for ORDER BY a, each merge row equals its nl row     
 
 ===================================================
 0
@@ -514,12 +1174,85 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c28a    
-PASS     
+q    cnt    sa    sc    ord    
+merge     1256     88238     807594     312697423     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: a[?]
+                 subplan: m-join (inner join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: a[?]
+                                         subplan: iscan
+                                                      class: x node[?]
+                                                      index: i_th_b term[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: a[?]
+                                         subplan: sscan
+                                                      class: tg node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ ORDERED USE_MERGE */ x.a, tg.c, x.b, (orderby_num()) from th x, tg tg where (x.a=tg.a) and (x.b> ?:? ) using index x.i_th_b(+) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.a), sum(y.c), sum( cast(y.b as bigint)*y.rn) from (select /*+ ORDERED USE_MERGE */ x.a as [a], tg.c as [c], x.b as [b], (orderby_num()) from th x, tg tg where (x.a=tg.a) and (x.b> ?:? ) using index x.i_th_b(+) order by ?) y (a, c, b, rn)
+===================================================
+q    cnt    sa    sc    ord    
+nl     1256     88238     807594     312697423     
 
 ===================================================
-c28b    
-PASS     
+q    cnt    sa    sb    sc    ord    
+merge     1256     88238     371738     807594     75830753     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: a[?]
+                            subplan: iscan
+                                         class: x node[?]
+                                         index: i_th_b term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: temp
+                            order: a[?]
+                            subplan: sscan
+                                         class: tg node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ ORDERED USE_MERGE */ x.a, x.b, tg.c, (orderby_num()) from th x, tg tg where (x.a=tg.a) and (x.b> ?:? ) using index x.i_th_b(+) order by ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.a), sum(y.b), sum(y.c), sum( cast(y.a as bigint)*y.rn) from (select /*+ ORDERED USE_MERGE */ x.a as [a], x.b as [b], tg.c as [c], (orderby_num()) from th x, tg tg where (x.a=tg.a) and (x.b> ?:? ) using index x.i_th_b(+) order by ?) y (a, b, c, rn)
+===================================================
+q    cnt    sa    sb    sc    ord    
+nl     1256     88238     371738     807594     75830753     
+
+===================================================
+    
+Case 29: LEFT join with NULL keys - ORDER BY the outer column skips the final sort with NULLs first, ORDER BY the NULL-padded inner column keeps it; result = traces show no SORT (order by) then SORT (order by), each merge row equals its nl row, nn = 6     
 
 ===================================================
 0
@@ -560,8 +1293,12 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c29a    
-PASS     
+q    cnt    sb    sc    nn    ord    
+merge     1262     373775     807594     6     76339181     
+
+===================================================
+q    cnt    sb    sc    nn    ord    
+nl     1262     373775     807594     6     76339181     
 
 ===================================================
 0
@@ -599,8 +1336,16 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c29b    
-PASS     
+q    cnt    sb    sc    ord    
+merge     1258     372575     802914     75727321     
+
+===================================================
+q    cnt    sb    sc    ord    
+nl     1258     372575     802914     75727321     
+
+===================================================
+    
+Case 30: merge as the outer of an NL join skips the final sort, under a hash join keeps it; result = traces show no SORT (order by) then SORT (order by), each merge row equals its nl row     
 
 ===================================================
 0
@@ -640,10 +1385,6 @@ Trace Statistics:
               ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
-===================================================
-0
-===================================================
-0
 ===================================================
 a    tf.b*0    th.a*0    
 1     0     0     
@@ -690,28 +1431,64 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c30a    
-PASS     
+q    cnt    sa    sb    sc    ord    
+merge     586     43807     175507     42498     17134356     
 
 ===================================================
-c30b    
-PASS     
+q    cnt    sa    sb    sc    ord    
+nl     586     43807     175507     42498     17134356     
 
 ===================================================
-c31a    
-PASS     
+q    cnt    sa    sb    sc    ord    
+merge     586     43807     175507     42498     17134356     
 
 ===================================================
-c31b    
-PASS     
+q    cnt    sa    sb    sc    ord    
+nl     586     43807     175507     42498     17134356     
 
 ===================================================
-c32    
-PASS     
+    
+Case 31: LIMIT offset and orderby_num range over the merge output order - same rows as the NL twin; result = each merge row equals its nl row     
 
 ===================================================
-c33    
-PASS     
+q    cnt    sa    ord    
+merge     30     84     1482     
+
+===================================================
+q    cnt    sa    ord    
+nl     30     84     1482     
+
+===================================================
+q    cnt    sa    ord    
+merge     36     60     1446     
+
+===================================================
+q    cnt    sa    ord    
+nl     36     60     1446     
+
+===================================================
+    
+Case 32: WHERE rownum over the merge output order - the rows come out ascending; result = cnt 300, desc_pairs 0     
+
+===================================================
+cnt    desc_pairs    
+300     0     
+
+===================================================
+    
+Case 33: PARALLEL(4) on the heap merge - same result as the NL twin; result = merge row equals nl row     
+
+===================================================
+q    cnt    sa    sb    sc    ord    
+merge     1256     88238     371738     807594     75830753     
+
+===================================================
+q    cnt    sa    sb    sc    ord    
+nl     1256     88238     371738     807594     75830753     
+
+===================================================
+    
+Case 34: GROUP BY WITH ROLLUP over an index scan, parameter off - the scan stays parallel; result = traces keep the parallel workers line under the index scan, parallel row equals serial row     
 
 ===================================================
 0
@@ -788,8 +1565,16 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c34    
-PASS     
+q    cnt    sg    sc    ord    ordc    
+parallel     95     4935     188000     303525     13395000     
+
+===================================================
+q    cnt    sg    sc    ord    ordc    
+serial     95     4935     188000     303525     13395000     
+
+===================================================
+    
+Case 35: outer join ON condition compares an outer index key to a constant - final sort kept; result = traces show SORT (order by) on top, each merge row equals its nl row     
 
 ===================================================
 0
@@ -944,16 +1729,32 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c35a    
-PASS     
+q    cnt    ord    
+merge     7     45     
 
 ===================================================
-c35b    
-PASS     
+q    cnt    ord    
+nl     7     45     
 
 ===================================================
-c35c    
-PASS     
+q    cnt    ord    
+merge     7     45     
+
+===================================================
+q    cnt    ord    
+nl     7     45     
+
+===================================================
+q    cnt    ord    
+merge     7     45     
+
+===================================================
+q    cnt    ord    
+nl     7     45     
+
+===================================================
+    
+Case 36: index key order (b, a) differs from the join term order - the merge compares in key order; result = traces show no SORT (order by) for ORDER BY b, a and SORT (order by) for ORDER BY a, b, plans show both (b, a) inputs sorted and the (a, b) inner unsorted, each merge row equals its nl row, nn = 32     
 
 ===================================================
 0
@@ -1116,21 +1917,412 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-c36a    
-PASS     
+q    cnt    sd    se    ord    
+merge     818     250577     390834     88101212     
+
+Query plan:
+temp
+    order: b[?]
+    subplan: m-join (inner join)
+                 edge:  term[?] AND term[?]
+                 outer(sorted): temp
+                                    order: b[?]
+                                    subplan: iscan
+                                                 class: x node[?]
+                                                 index: i_tu_ba 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner(sorted): temp
+                                    order: b[?]
+                                    subplan: iscan
+                                                 class: tv node[?]
+                                                 index: i_tv_ba 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ x.d, tv.e, x.b, x.a, (orderby_num()) from tu x, tv tv where (x.a=tv.a) and x.b=tv.b using index tv.i_tv_ba(+), x.i_tu_ba(+) order by ?, ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.d), sum(y.e), sum( cast((y.b*?+y.a) as bigint)*y.rn) from (select /*+ USE_MERGE */ x.d as [d], tv.e as [e], x.b as [b], x.a as [a], (orderby_num()) from tu x, tv tv where (x.a=tv.a) and x.b=tv.b using index tv.i_tv_ba(+), x.i_tu_ba(+) order by ?, ?) y (d, e, b, a, rn)
+===================================================
+q    cnt    sd    se    ord    
+nl     818     250577     390834     88101212     
 
 ===================================================
-c36b    
-PASS     
+q    cnt    sd    se    ord    
+merge     818     250577     390834     144705029     
 
 ===================================================
-c36c    
-PASS     
+q    cnt    sd    se    ord    
+nl     818     250577     390834     144705029     
 
 ===================================================
-c36d    
-PASS     
+q    cnt    sd    se    nn    ord    
+merge     850     260414     390834     32     1311059140     
 
+===================================================
+q    cnt    sd    se    nn    ord    
+nl     850     260414     390834     32     1311059140     
+
+===================================================
+q    cnt    sd    se    ord    
+merge     818     250577     390834     88101212     
+
+Query plan:
+temp
+    order: b[?]
+    subplan: m-join (inner join)
+                 edge:  term[?] AND term[?]
+                 outer(sorted): temp
+                                    order: b[?]
+                                    subplan: iscan
+                                                 class: x node[?]
+                                                 index: i_tu_ba 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner: temp
+                            order: b[?]
+                            subplan: iscan
+                                         class: tv node[?]
+                                         index: i_tv_ab 
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_MERGE */ x.d, tv.e, x.b, x.a, (orderby_num()) from tu x, tv tv where (x.a=tv.a) and x.b=tv.b using index tv.i_tv_ab(+), x.i_tu_ba(+) order by ?, ?)
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select 'merge', count(*), sum(y.d), sum(y.e), sum( cast((y.b*?+y.a) as bigint)*y.rn) from (select /*+ USE_MERGE */ x.d as [d], tv.e as [e], x.b as [b], x.a as [a], (orderby_num()) from tu x, tv tv where (x.a=tv.a) and x.b=tv.b using index tv.i_tv_ab(+), x.i_tu_ba(+) order by ?, ?) y (d, e, b, a, rn)
+===================================================
+q    cnt    sd    se    ord    
+nl     818     250577     390834     88101212     
+
+===================================================
+    
+Case 37: PARALLEL(4) over an index-ordered input past the parallel scan threshold - the input scan stays serial; result = plan shows outer(sorted) and inner(sorted), trace shows no parallel workers line under the index scan of tr, merge row equals nl row     
+
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(tr.g)    
+100000     4950000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        INDEX SCAN (dba.tr.i_tr_g) (key range: ([dba.tr].g>= ?:? ), covered: true)
+      SORT (temp)
+        INDEX SCAN (dba.tk.i_tk_g) (covered: true)
+
+  rewritten query: select /*+ USE_MERGE PARALLEL(?) */ count(*), sum([dba.tr].g) from [dba.tr] [dba.tr], [dba.tk] [dba.tk] where [dba.tr].g=[dba.tk].g and ([dba.tr].g>= ?:? ) using index [dba.tk].i_tk_g(+), [dba.tr].i_tr_g(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.tr.i_tr_g), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.tk.i_tk_g), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+q    cnt    sg    
+merge     100000     4950000     
+
+Query plan:
+temp
+    order: g[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer(sorted): temp
+                                    order: g[?]
+                                    subplan: iscan
+                                                 class: tr node[?]
+                                                 index: i_tr_g term[?] (covers)
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner(sorted): temp
+                                    order: g[?]
+                                    subplan: iscan
+                                                 class: tk node[?]
+                                                 index: i_tk_g (covers)
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE PARALLEL(?) */ 'merge', count(*), sum(tr.g) from tr tr, tk tk where tr.g=tk.g and (tr.g>= ?:? ) using index tk.i_tk_g(+), tr.i_tr_g(+)
+===================================================
+q    cnt    sg    
+nl     100000     4950000     
+
+===================================================
+    
+Case 38: the same query with the parameter off - the input scan runs in parallel and its rows are sorted; result = plan shows no sorted input, trace shows the parallel workers line under the index scan of tr, merge row equals the nl row of Case 37     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(tr.g)    'off'    
+100000     4950000     off     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        INDEX SCAN (dba.tr.i_tr_g) (key range: ([dba.tr].g>= ?:? ), covered: true)
+      SORT (temp)
+        TABLE SCAN (dba.tk)
+
+  rewritten query: select /*+ USE_MERGE PARALLEL(?) */ count(*), sum([dba.tr].g), 'off' from [dba.tr] [dba.tr], [dba.tk] [dba.tk] where [dba.tr].g=[dba.tk].g and ([dba.tr].g>= ?:? ) using index [dba.tk].i_tk_g(+), [dba.tr].i_tr_g(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.tr.i_tr_g), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: mergeable list)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.tk), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+q    cnt    sg    'off'    
+merge     100000     4950000     off     
+
+Query plan:
+temp
+    order: g[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: g[?]
+                            subplan: iscan
+                                         class: tr node[?]
+                                         index: i_tr_g term[?] (covers)
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: temp
+                            order: g[?]
+                            subplan: sscan
+                                         class: tk node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE PARALLEL(?) */ 'merge', count(*), sum(tr.g), 'off' from tr tr, tk tk where tr.g=tk.g and (tr.g>= ?:? ) using index tk.i_tk_g(+), tr.i_tr_g(+)
+===================================================
+0
+===================================================
+    
+Case 39: CHAR join column against a VARCHAR index - not used as a sorted input, VARCHAR against VARCHAR is used; result = plan of tw = ty shows no sorted input, plan of tw = tz shows outer(sorted) and inner(sorted), each merge row equals its nl row     
+
+===================================================
+0
+===================================================
+200
+===================================================
+0
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+0
+===================================================
+q    cnt    sv    sw    
+merge     1000     100500     50500     
+
+Query plan:
+temp
+    order: UNORDERED
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: s[?]
+                            subplan: iscan
+                                         class: tw node[?]
+                                         index: i_tw_s 
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: temp
+                            order: s[?]
+                            subplan: iscan
+                                         class: ty node[?]
+                                         index: i_ty_s 
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ 'merge', count(*), sum(tw.v), sum(ty.w) from tw tw, ty ty where tw.s=ty.s using index tw.i_tw_s(+), ty.i_ty_s(+)
+===================================================
+q    cnt    sv    sw    
+nl     1000     100500     50500     
+
+===================================================
+q    cnt    sv    sw    
+merge     1000     100500     50500     
+
+Query plan:
+temp
+    order: UNORDERED
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer(sorted): temp
+                                    order: s[?]
+                                    subplan: iscan
+                                                 class: tw node[?]
+                                                 index: i_tw_s 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner(sorted): temp
+                                    order: s[?]
+                                    subplan: iscan
+                                                 class: tz node[?]
+                                                 index: i_tz_s 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ 'merge', count(*), sum(tw.v), sum(tz.w) from tw tw, tz tz where tw.s=tz.s using index tw.i_tw_s(+), tz.i_tz_s(+)
+===================================================
+q    cnt    sv    sw    
+nl     1000     100500     50500     
+
+===================================================
+    
+Case 40: ORDER BY a non-key column with LIMIT over an index scan that declares its key order - SORT-LIMIT kept; result = plan shows temp(sort limit) over the iscan of fk_tfk_tpk, rows are k = 1 to 10     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1500
+===================================================
+2000
+===================================================
+0
+===================================================
+k    
+1     
+2     
+3     
+4     
+5     
+6     
+7     
+8     
+9     
+10     
+
+Query plan:
+temp(order by)
+    subplan: idx-join (inner join)
+                 outer: temp(sort limit)
+                            subplan: iscan
+                                         class: tfk node[?]
+                                         index: fk_tfk_tpk term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: iscan
+                            class: tpk node[?]
+                            index: pk_tpk_i term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL NO_ELIMINATE_JOIN */ tfk.k from tfk tfk, tpk tpk where tfk.j=tpk.i and (tfk.j> ?:? ) using index tfk.fk_tfk_tpk(+) order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 41: the same query with the parameter off - SORT-LIMIT as before the fix; result = plan shows temp(sort limit) over the iscan of fk_tfk_tpk, rows are k = 1 to 10     
+
+===================================================
+0
+===================================================
+k    'off'    
+1     off     
+2     off     
+3     off     
+4     off     
+5     off     
+6     off     
+7     off     
+8     off     
+9     off     
+10     off     
+
+Query plan:
+temp(order by)
+    subplan: idx-join (inner join)
+                 outer: temp(sort limit)
+                            subplan: iscan
+                                         class: tfk node[?]
+                                         index: fk_tfk_tpk term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: iscan
+                            class: tpk node[?]
+                            index: pk_tpk_i term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL NO_ELIMINATE_JOIN */ tfk.k, 'off' from tfk tfk, tpk tpk where tfk.j=tpk.i and (tfk.j> ?:? ) using index tfk.fk_tfk_tpk(+) order by ? for orderby_num()<= ?:? 
 ===================================================
 0
 ===================================================
