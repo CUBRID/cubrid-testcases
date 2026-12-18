@@ -68,7 +68,17 @@ Case 8: a nested INSERT with the hint in a trigger action succeeds
 0
 ===================================================
     
-Case 9: a prepared nested INSERT with the hint succeeds at each execution     
+Case 9: an INSERT in a trigger condition succeeds     
+
+===================================================
+0
+===================================================
+1
+===================================================
+0
+===================================================
+    
+Case 10: a prepared nested INSERT with the hint succeeds at each execution     
 
 ===================================================
 0
@@ -80,7 +90,7 @@ Case 9: a prepared nested INSERT with the hint succeeds at each execution
 0
 ===================================================
     
-Case 10: no clock DEFAULT of the rows of Cases 1 to 9 is NULL, and each is within ten minutes before the current time     
+Case 11: no clock DEFAULT of the rows of Cases 1 to 10 is NULL, and each is within ten minutes before the current time     
 
 ===================================================
 id    dt is null    ts is null    d is null    u is null    ( SYS_DATETIME -dt) between 0 and 600000    ( SYS_TIMESTAMP -ts) between 0 and 600    ( SYS_DATE -d) between 0 and 1    ( unix_timestamp()-u) between 0 and 600    
@@ -94,6 +104,7 @@ id    dt is null    ts is null    d is null    u is null    ( SYS_DATETIME -dt) 
 8     0     0     0     0     1     1     1     1     
 9     0     0     0     0     1     1     1     1     
 10     0     0     0     0     1     1     1     1     
+11     0     0     0     0     1     1     1     1     
 
 ===================================================
 id    x.id    
@@ -105,18 +116,18 @@ id    x.id
 6     6     
 7     7     
 8     8     
-9     9     
 10     10     
+11     11     
 
 ===================================================
     
-Case 11: the rows that one statement inserts on the client get the same statement time     
+Case 12: the rows that one statement inserts on the client get the same statement time     
 
 ===================================================
 1
 ===================================================
 id    o.odt is null    o.odt=o.y.dt    
-11     0     1     
+12     0     1     
 
 ===================================================
 0
