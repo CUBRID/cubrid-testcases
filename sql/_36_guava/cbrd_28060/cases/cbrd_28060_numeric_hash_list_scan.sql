@@ -11,7 +11,7 @@
  *  expected count.
  *
  *  Cases 10 to 15 hold edge values that only NUMERIC has: a negative scale, two float NUMERIC keys of up to 32 integer
- *  digits, and a host variable or a decimal literal that makes a coefficient pass 2^53. They follow the hash list scan
+ *  digits, and a host variable or decimal literal that makes a coefficient pass 2^53. They follow the hash list scan
  *  and CONNECT BY cases that every exact number pair shares.
  *
  *  Coverage:
@@ -300,7 +300,7 @@ execute st_cmp using 753980177740969.0, 753980177740969.0;
 deallocate prepare st_cmp;
 
 evaluate 'Case 14: NUMERIC(18,2) and INT plus a decimal literal, a coefficient past 2^53 - hash list scan finds the pair';
--- Case 13 with the value written as a literal in the query instead of a host variable
+-- Case 13 with a decimal literal instead of a host variable
 select case when a.c = b.c and a.c = 1 then 'PASS' else 'FAIL' end res
 from
   (select /*+ ordered parallel(0) */ count(*) c
