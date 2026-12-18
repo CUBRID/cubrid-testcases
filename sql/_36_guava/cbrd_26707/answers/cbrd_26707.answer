@@ -485,6 +485,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -540,7 +541,7 @@ Trace Statistics:
     SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
          (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
       SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -564,7 +565,7 @@ Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -1407,11 +1408,11 @@ trace
 Query Plan:
   TABLE SCAN (b)
 
-  rewritten query: (select min(b.cola) from [dba.tb] b where b.cola is not null  and [dba.sp_f](b.id)>?)
+  rewritten query: (select min(b.cola) from [dba.tb] b where [dba.sp_f](b.id)>?)
 
   TABLE SCAN (a)
 
-  rewritten query: select count(*) from [dba.ta] a where (a.cola>=(select min(b.cola) from [dba.tb] b where b.cola is not null  and [dba.sp_f](b.id)>?))
+  rewritten query: select count(*) from [dba.ta] a where (a.cola>=(select min(b.cola) from [dba.tb] b where [dba.sp_f](b.id)>?))
 
 
 Trace Statistics:
@@ -1495,6 +1496,8 @@ Trace Statistics:
       SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
+===================================================
+0
 ===================================================
 0
 ===================================================

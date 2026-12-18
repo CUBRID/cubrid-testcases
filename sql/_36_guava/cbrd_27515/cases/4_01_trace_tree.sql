@@ -1,0 +1,81 @@
+/**
+ *  This test case verifies CBRD-27515: a hash join writes the columns and expressions of the node above it,
+ *  and that node passes the hash join's list file through instead of reading it again.
+ *  AC-3.2 to AC-3.4 and AC-4: statements around a hash join result, and the trace.
+ *  TC-4-01: the node tree of the trace is the same as without the change.
+ *
+ *  Every sub-case compares its result rows with the answer. Consecutive sub-cases that read ta, tb, tc and
+ *  td unchanged share one copy of them. A sub-case that needs other tables or other rows makes its own,
+ *  named from ta, and drops them afterwards.
+ *
+ *  Every sub-case is followed by a query that counts, in the trace of the sub-case, the SCAN (temp ...)
+ *  lines (temp_scans) and the HASH BUILD # lines (hash_builds). Since CBRD-28345 a streaming hash join
+ *  hands its rows on without writing a list file, so temp_scans counts only the list files written by
+ *  other nodes and hash_builds confirms the hash join ran. CTP masks the digits of a trace, so the
+ *  counts are read as a result row.
+ *
+ *  A sub-case marked "trace" also shows its trace: the node tree is the same as without the change.
+ *
+ *  Sub-cases:
+ *    Sub-case     Case
+ *    TC-4-01-01   trace   join of four tables
+ *    TC-4-01-02   trace   join of three tables
+ *    TC-4-01-03   trace   join of three tables, expressions
+ */
+
+set trace on;
+
+
+-- =====================================================================================================================
+-- TC-4-01: the node tree of the trace is the same as without the change
+-- =====================================================================================================================
+
+-- the tables of TC-4-01-01 to TC-4-01-03
+drop table if exists ta, tb, tc, td;
+create table ta (ca int, cb int);
+create table tb (ca int, cb int);
+create table tc (ca int, cb int);
+create table td (ca int, cb int);
+insert into ta values (1, 11), (1, 11), (2, 20);
+insert into tb values (1, 101), (1, 101), (3, 30);
+insert into tc values (1, 1001), (4, 40);
+insert into td values (1, 7), (5, 50);
+update statistics on ta, tb, tc, td with fullscan;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- TC-4-01-01: join of four tables
+--
+--   Both joins stream without temp lists in the new HASH BUILD / hash_probe trace tree.
+-- ---------------------------------------------------------------------------------------------------------------------
+evaluate 'TC-4-01-01: join of four tables';
+select /*+ recompile use_hash */ a.cb, b.cb, c.cb, d.cb from ta a, tb b, tc c, td d where a.ca = b.ca and b.ca = c.ca and c.ca = d.ca;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
+select /*+ recompile use_hash */ a.cb, b.cb, c.cb, d.cb from ta a, tb b, tc c, td d where a.ca = b.ca and b.ca = c.ca and c.ca = d.ca;
+show trace;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- TC-4-01-02: join of three tables
+--
+--   The joins stream without temp lists in the new HASH BUILD / hash_probe trace tree.
+-- ---------------------------------------------------------------------------------------------------------------------
+evaluate 'TC-4-01-02: join of three tables';
+select /*+ recompile use_hash */ a.cb, b.cb, c.cb from ta a, tb b, tc c where a.ca = b.ca and b.ca = c.ca;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
+select /*+ recompile use_hash */ a.cb, b.cb, c.cb from ta a, tb b, tc c where a.ca = b.ca and b.ca = c.ca;
+show trace;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- TC-4-01-03: join of three tables, expressions
+--
+--   The joins evaluate the expressions, and the trace tree is that of develop.
+-- ---------------------------------------------------------------------------------------------------------------------
+evaluate 'TC-4-01-03: join of three tables, expressions';
+select /*+ recompile use_hash */ a.cb * 2, b.cb + c.cb from ta a, tb b, tc c where a.ca = b.ca and b.ca = c.ca;
+select regexp_count (trace_stats (), 'SCAN \(temp') as temp_scans, regexp_count (trace_stats (), 'HASH BUILD #[0-9]') as hash_builds from db_root;
+select /*+ recompile use_hash */ a.cb * 2, b.cb + c.cb from ta a, tb b, tc c where a.ca = b.ca and b.ca = c.ca;
+show trace;
+
+drop table if exists ta, tb, tc, td;
+
+
+set trace off;

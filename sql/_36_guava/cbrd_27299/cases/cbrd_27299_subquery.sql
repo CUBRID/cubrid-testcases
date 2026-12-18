@@ -45,6 +45,9 @@ update statistics on t_big, t_mid, t_code with fullscan;
 create function f_jp(x int) return int parallel_enable as language java name 'SpTest.testInt(int) return int';
 create function f_jn(x int) return int as language java name 'SpTest.testInt(int) return int';
 create function f_sqlc(x int) return int as n int; begin select count(*) into n from t_code where c = mod(x - 1, 5) + 1; return x + n; end;
+-- one call before trace goes on compiles the SELECT inside f_sqlc, so the traces of Cases 7
+-- and 13 print the plan of their own query, not the plan of that inner SELECT
+select f_sqlc(1);
 
 set trace on;
 

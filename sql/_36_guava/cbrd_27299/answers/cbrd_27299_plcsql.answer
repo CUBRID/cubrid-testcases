@@ -243,11 +243,16 @@ count(*)
 0
 
 ===================================================
-u_sql(1)    u_commit(2)    u_abs(-3)    u_dbo(4)    
-4     2     3     4     
+u_sql(1)    u_abs(-3)    u_dbo(4)    
+4     3     4     
 
 
 x
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 53) Cannot perform COMMIT inside a query or DML statement.
+
 ===================================================
 sp_name    is_parallel_enabled    
 k_ldet     NO     
@@ -258,6 +263,31 @@ u_abs     NO
 u_commit     NO     
 u_dbo     NO     
 u_sql     NO     
+
+===================================================
+    
+Case 13: CREATE OR REPLACE with PARALLEL_ENABLE over a forbidden body is refused and the existing function keeps its declaration and body     
+
+===================================================
+0
+===================================================
+0
+===================================================
+Error:-1360
+Stored procedure compile error: Stored functions declared with PARALLEL_ENABLE cannot use a feature that calls DB server
+
+===================================================
+Error:-1360
+Stored procedure compile error: Stored functions declared with PARALLEL_ENABLE cannot use DBMS_OUTPUT package
+
+===================================================
+sp_name    is_parallel_enabled    
+r_pure     YES     
+r_sql     NO     
+
+===================================================
+r_sql(1)    r_pure(1)    
+4     2     
 
 ===================================================
 0

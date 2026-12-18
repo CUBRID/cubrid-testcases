@@ -321,7 +321,7 @@ Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.tbl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
          (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
-    GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
             (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
 
@@ -367,11 +367,11 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.tbl)
 
-  rewritten query: (select /*+ NO_MERGE */ [dba.tbl].cola, [dba.tbl].colb from [dba.tbl] [dba.tbl] order by ?)
+  rewritten query: (select /*+ NO_MERGE */ [dba.tbl].cola, [dba.tbl].colb from [dba.tbl] [dba.tbl] order by ? for orderby_num()<= ?:? )
 
   TABLE SCAN (__t?)
 
-  rewritten query: select [__t?].cola, [__t?].colb from (select /*+ NO_MERGE */ [dba.tbl].cola, [dba.tbl].colb from [dba.tbl] [dba.tbl] order by ?) [__t?] (cola, colb) where (inst_num()<= ?:? )
+  rewritten query: select [__t?].cola, [__t?].colb from (select /*+ NO_MERGE */ [dba.tbl].cola, [dba.tbl].colb from [dba.tbl] [dba.tbl] order by ? for orderby_num()<= ?:? ) [__t?] (cola, colb) where (inst_num()<= ?:? )
 
 
 Trace Statistics:
@@ -380,9 +380,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tbl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, topnsort: true, gather: mergeable list)
         ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
-                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
 
 ===================================================
@@ -976,9 +975,7 @@ Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.tree), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-      SCAN (table: dba.tree), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
-              (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
@@ -1085,7 +1082,7 @@ Trace Statistics:
 
 ===================================================
     
-28. Table scan with large BLOB/CLOB columns (should work) -> row by row     
+28. Table scan with large BFILE/CFILE columns (should work) -> row by row     
 
 ===================================================
 0
@@ -1126,7 +1123,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.tbl)
 
-  rewritten query: select count(*) from [dba.tbl] [dba.tbl] where (([dba.tbl].cola>= ?:?  and [dba.tbl].cola< ?:? ) or ([dba.tbl].colc>= ?:?  and [dba.tbl].colc< ?:? )) and (([dba.tbl].cola>= ?:?  and [dba.tbl].cola< ?:? ) or ([dba.tbl].cold= ?:? )) and (([dba.tbl].colb= ?:? ) or ([dba.tbl].colc>= ?:?  and [dba.tbl].colc< ?:? )) and (([dba.tbl].colb= ?:? ) or ([dba.tbl].cold= ?:? ))
+  rewritten query: select count(*) from [dba.tbl] [dba.tbl] where (([dba.tbl].cola between  ?:?  ge_lt  ?:?  and [dba.tbl].colb= ?:? ) or ([dba.tbl].colc between  ?:?  ge_lt  ?:?  and [dba.tbl].cold= ?:? ))
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)

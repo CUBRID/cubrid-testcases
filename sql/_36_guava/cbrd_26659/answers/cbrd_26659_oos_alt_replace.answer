@@ -1,0 +1,182 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     101     6     a7293127fba6de62eb3234a356d290a1     0     
+2     202     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+    
+Case 1: REPLACE VALUES gives row 1 a 5107-byte payload out of row and inserts row 3     
+
+===================================================
+3
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     111     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+2     202     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+3     303     6     a7293127fba6de62eb3234a356d290a1     0     
+
+===================================================
+    
+Case 2: REPLACE SET gives row 2 a 6-byte payload in the row     
+
+===================================================
+2
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     111     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+2     222     6     a7293127fba6de62eb3234a356d290a1     0     
+3     303     6     a7293127fba6de62eb3234a356d290a1     0     
+
+===================================================
+    
+Case 3: REPLACE SELECT gives row 1 a 6-byte payload in the row and inserts row 4 with a 5407-byte payload out of row     
+
+===================================================
+2
+===================================================
+3
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     121     6     a7293127fba6de62eb3234a356d290a1     0     
+2     222     6     a7293127fba6de62eb3234a356d290a1     0     
+3     303     6     a7293127fba6de62eb3234a356d290a1     0     
+4     404     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+    
+Case 4: in a transaction, REPLACE VALUES gives row 3 a payload out of row and row 4 a payload in the row and inserts row 10, and ROLLBACK restores the rows of Case 3     
+
+===================================================
+5
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     121     6     a7293127fba6de62eb3234a356d290a1     0     
+2     222     6     a7293127fba6de62eb3234a356d290a1     0     
+3     333     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+4     444     6     c630571ff080cabfa1e050dd80b7bb36     0     
+10     1010     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+0
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     121     6     a7293127fba6de62eb3234a356d290a1     0     
+2     222     6     a7293127fba6de62eb3234a356d290a1     0     
+3     303     6     a7293127fba6de62eb3234a356d290a1     0     
+4     404     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+    
+Case 5: ROLLBACK TO SAVEPOINT keeps the REPLACE SET of row 3 before the savepoint, undoes the REPLACE SELECT of rows 3, 4 and 11 after it, and COMMIT keeps that state     
+
+===================================================
+2
+===================================================
+0
+===================================================
+5
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     121     6     a7293127fba6de62eb3234a356d290a1     0     
+2     222     6     a7293127fba6de62eb3234a356d290a1     0     
+3     363     6     c630571ff080cabfa1e050dd80b7bb36     0     
+4     464     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+11     1111     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     121     6     a7293127fba6de62eb3234a356d290a1     0     
+2     222     6     a7293127fba6de62eb3234a356d290a1     0     
+3     353     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+4     404     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+    
+Case 6: a two-row REPLACE VALUES whose second row has a NULL payload is rejected with an error, and row 3 keeps its 5107-byte payload out of row; result = error     
+
+===================================================
+Error:-631
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     121     6     a7293127fba6de62eb3234a356d290a1     0     
+2     222     6     a7293127fba6de62eb3234a356d290a1     0     
+3     353     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+4     404     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+    
+Case 7: a REPLACE SET with a 7001-byte payload, longer than the 50000 bits of the column, is rejected with an error and changes no row; result = error     
+
+===================================================
+Error:-427
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+1     121     6     a7293127fba6de62eb3234a356d290a1     0     
+2     222     6     a7293127fba6de62eb3234a356d290a1     0     
+3     353     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+4     404     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+
+===================================================
+    
+Case 8: a REPLACE SELECT that keeps a 17000-byte FORCE_INLINE value in the row is rejected with an error, and the row keeps its values with no OOS; result = error     
+
+===================================================
+0
+===================================================
+1
+===================================================
+Error:-1397
+===================================================
+id    octet_length(pad)    md5(pad)    octet_length(payload)    md5(payload)    has_oos    
+3     1     3409e388c033669e35c3e7de75186d22     null     null     0     
+
+===================================================
+    
+Case 9: with the PRIMARY KEY on the payload, REPLACE of a 5107-byte key deletes the row that has the key and inserts the new row with the key out of row     
+
+===================================================
+0
+===================================================
+3
+===================================================
+2
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+2     202     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+3     303     6     a7293127fba6de62eb3234a356d290a1     0     
+4     414     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+    
+Case 10: in a transaction, a REPLACE of that key by another row shows the new row, and ROLLBACK restores the rows of Case 9     
+
+===================================================
+2
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+2     202     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+3     303     6     a7293127fba6de62eb3234a356d290a1     0     
+6     616     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+0
+===================================================
+id    note    octet_length(payload)    md5(payload)    has_oos    
+2     202     5407     7d0caf14de739d052e7f5d81b04070e8     1     
+3     303     6     a7293127fba6de62eb3234a356d290a1     0     
+4     414     5107     f05f6d4dcd6495f577b8e3709cd416a4     1     
+
+===================================================
+0

@@ -1,0 +1,187 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: two rows with payloads of 20003 and 4207 bytes go out of row and read back whole     
+
+===================================================
+1
+===================================================
+1
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+
+===================================================
+id    has_oos    
+1     1     
+2     1     
+
+===================================================
+    
+Case 2: an INSERT with a duplicate PRIMARY KEY is rejected with an error and changes no row     
+
+===================================================
+Error:-670
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+
+===================================================
+    
+Case 3: an UPDATE of the payload and of the PRIMARY KEY to a duplicate is rejected with an error and changes no row     
+
+===================================================
+Error:-670
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+
+===================================================
+    
+Case 4: an INSERT with a duplicate UNIQUE value is rejected with an error and changes no row     
+
+===================================================
+Error:-670
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+
+===================================================
+    
+Case 5: an UPDATE of the payload and of the UNIQUE value to a duplicate is rejected with an error and changes no row     
+
+===================================================
+Error:-670
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+
+===================================================
+    
+Case 6: an INSERT of a NULL payload into the NOT NULL payload column is rejected with an error and changes no row     
+
+===================================================
+Error:-631
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+
+===================================================
+    
+Case 7: an UPDATE of both payloads that sets a NOT NULL column to NULL in one row is rejected with an error and changes no row     
+
+===================================================
+Error:-631
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+
+===================================================
+    
+Case 8: a multi-row INSERT whose last row duplicates a PRIMARY KEY is rejected with an error and inserts no row     
+
+===================================================
+Error:-670
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+
+===================================================
+    
+Case 9: a multi-row UPDATE of both payloads that gives both rows one UNIQUE value is rejected with an error and changes no row     
+
+===================================================
+Error:-975
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+
+===================================================
+    
+Case 10: in one transaction, a rejected UPDATE keeps the row inserted before it, and a later UPDATE of that row commits with it     
+
+===================================================
+1
+===================================================
+Error:-975
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+3     33001     33008     ec5759eaa4472233734552dfd216c552     300     839fb02354e6e9ef73b9756b21aa0d11     300     3     
+
+===================================================
+1
+===================================================
+0
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+3     34003     34008     a89c11484aa04f04154a7f6a6b2052db     300     839fb02354e6e9ef73b9756b21aa0d11     300     30     
+
+===================================================
+    
+Case 11: a view WITH CHECK OPTION rejects an INSERT and an UPDATE outside the view with an error and accepts an INSERT inside it     
+
+===================================================
+0
+===================================================
+Error:-495
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+3     34003     34008     a89c11484aa04f04154a7f6a6b2052db     300     839fb02354e6e9ef73b9756b21aa0d11     300     30     
+
+===================================================
+Error:-495
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+3     34003     34008     a89c11484aa04f04154a7f6a6b2052db     300     839fb02354e6e9ef73b9756b21aa0d11     300     30     
+
+===================================================
+1
+===================================================
+id    payload_octets    payload_disk    payload_md5    tag_octets    tag_md5    uniq    required    
+1     20003     20008     127967dc901ebb2776d754d2257cadf3     300     5f2bad4a0266eaa839079a2b275236f9     100     1     
+2     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     ab072376086d9d5a86b0ea2d56b6bfbc     200     2     
+3     34003     34008     a89c11484aa04f04154a7f6a6b2052db     300     839fb02354e6e9ef73b9756b21aa0d11     300     30     
+4     4207     4212     5a43433dc26414a3625551ee8fc23cd2     300     bccf5c627a7d59828fc8f26982cd5950     400     4     
+
+===================================================
+    
+Case 12: the catalog lists the five columns with three of them NOT NULL, and DROP removes the view and the table     
+
+===================================================
+attr_name    data_type    is_nullable    
+id     INTEGER     NO     
+payload     VARBIT     NO     
+tag     VARBIT     YES     
+uniq     INTEGER     YES     
+required     INTEGER     NO     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+0     
+

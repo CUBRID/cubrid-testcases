@@ -20,7 +20,7 @@ rows_hi    min_pad    max_pad    distinct_pad
 0
 ===================================================
     
-[1] aggregate heap scan: serial reference (NO_PARALLEL_SCAN) / automatic degree     
+Case 1: an aggregate heap scan of each table returns the serial sums     
 
 ===================================================
 cnt    sum_v    min_k    max_k    sum_pad    
@@ -88,7 +88,7 @@ Trace Statistics:
 
 ===================================================
     
-[2] filtered row-producing heap scan: serial reference (NO_PARALLEL_SCAN) / automatic degree     
+Case 2: a filtered row-producing heap scan of each table returns the serial sums     
 
 ===================================================
 cnt    sum_k    sum_pad    
@@ -180,7 +180,7 @@ Trace Statistics:
 
 ===================================================
     
-[3] hash join with a ~465-page input: serial reference (NO_PARALLEL_HASH_JOIN NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY) / hash join only / automatic degree     
+Case 3: a hash join of hi and mid with a parallel probe returns the serial sums     
 
 ===================================================
 cnt    sum_v    sum_pad    sum_k    
@@ -198,14 +198,12 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      HASHJOIN (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        BUILD (time: ?, fetch: ?, ioread: ?, rows: ?, method: memory)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.px_thr_mid), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-        PROBE (time: ?, fetch: ?, ioread: ?, readrows: ?, readkeys: ?, rows: ?)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.px_thr_hi), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.px_thr_hi), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.px_thr_mid), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -224,15 +222,13 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      HASHJOIN (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        BUILD (time: ?, fetch: ?, ioread: ?, rows: ?, method: memory)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.px_thr_mid), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-        PROBE (time: ?, fetch: ?, ioread: ?, readrows: ?, readkeys: ?, rows: ?)
-              (parallel workers: ?, time: ?..?, readrows: ?..?, readkeys: ?..?, rows: ?..?)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.px_thr_hi), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.px_thr_hi), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+           (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.px_thr_mid), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -241,7 +237,7 @@ cnt    sum_v    sum_pad    sum_k
 
 ===================================================
     
-[4] ORDER BY with a ~465-page sort input: serial reference (PARALLEL(1)) / sort only / automatic degree     
+Case 4: an ORDER BY of hi returns the serial sums and every row at its computed position     
 
 ===================================================
 cnt    sum_k    sum_pad    min_k    max_k    
@@ -314,7 +310,7 @@ cnt    out_of_order
 0
 ===================================================
     
-[5] UPDATE STATISTICS WITH FULLSCAN on all three tables, then the aggregate and the join again     
+Case 5: after UPDATE STATISTICS WITH FULLSCAN the aggregate and the join return the same sums     
 
 ===================================================
 0
