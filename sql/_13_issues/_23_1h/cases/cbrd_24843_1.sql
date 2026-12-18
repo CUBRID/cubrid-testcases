@@ -15,6 +15,12 @@
  *    Case 4:  c.p_a = p.a and c.p_b = p.b are both given, repeated, t_parent is eliminated
  *    Case 5:  c.p_a = p.a and c.p_b = p.a is a mixed match, t_parent stays in the join
  *    Case 6:  a full match plus the mixed term c.p_b = p.a, t_parent stays in the join
+ *    Case 7:  Case 1 again, comma join syntax
+ *    Case 8:  Case 2 again, comma join syntax
+ *    Case 9:  Case 3 again, comma join syntax
+ *    Case 10: Case 4 again, comma join syntax
+ *    Case 11: Case 5 again, comma join syntax
+ *    Case 12: Case 6 again, comma join syntax
  */
 
 drop table if exists t_child;
@@ -48,6 +54,7 @@ order by
     c.b, c.a;
 show trace;
 
+evaluate 'Case 7: c.p_b = p.b is missing, t_parent stays in the join';
 -- comma join syntax
 select /*+ recompile */
     c.*
@@ -72,6 +79,7 @@ order by
     c.b, c.a;
 show trace;
 
+evaluate 'Case 8: c.p_a = p.a is missing, t_parent stays in the join';
 -- comma join syntax
 select /*+ recompile */
     c.*
@@ -96,6 +104,7 @@ order by
     c.b, c.a;
 show trace;
 
+evaluate 'Case 9: c.p_b = p.b is missing and c.p_a = p.a is repeated, t_parent stays in the join';
 -- comma join syntax
 select /*+ recompile */
     c.*
@@ -120,6 +129,7 @@ order by
     c.b, c.a;
 show trace;
 
+evaluate 'Case 10: c.p_a = p.a and c.p_b = p.b are both given, repeated, t_parent is eliminated';
 -- comma join syntax
 select /*+ recompile */
     c.*
@@ -144,6 +154,7 @@ order by
     c.b, c.a;
 show trace;
 
+evaluate 'Case 11: c.p_a = p.a and c.p_b = p.a is a mixed match, t_parent stays in the join';
 -- comma join syntax
 select /*+ recompile */
     c.*
@@ -168,6 +179,7 @@ order by
     c.b, c.a;
 show trace;
 
+evaluate 'Case 12: a full match plus the mixed term c.p_b = p.a, t_parent stays in the join';
 -- comma join syntax
 select /*+ recompile */
     c.*
