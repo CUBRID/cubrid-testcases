@@ -60,6 +60,8 @@
  *    Case 31: oa LEFT OUTER JOIN ob - (ob.j > 0) IS NOT TRUE keeps the padding rows
  *    Case 32: oa LEFT OUTER JOIN ob - ob.j NOT IN an empty set literal keeps the padding rows
  *    Case 33: oa LEFT OUTER JOIN ob - ob.j = ALL of an empty set literal keeps the padding rows
+ *    Case 34: t - WHERE b IS NOT NULL with an OR on b proves the second key only by the IS NOT NULL
+ *             term, ORDER BY a skips the sort
  */
 
 set system parameters 'dont_reuse_heap_file=yes';
@@ -286,7 +288,8 @@ show trace;
 set trace off;
 select /*+ recompile */ * from (select rownum rn, s.* from (select aa.a from rc aa where b > 0 using index none order by aa.a) s) z where rn >= 0 + 1 and rn <= 0 + 10;
 
--- unlike Case 2, the proof is an IS NOT NULL term on the second key, which qo_validate_index_term_notnull () reads
+-- the IS NOT NULL term on the second key also rejects NULL, so the check of Case 2 proves b as well,
+-- and Case 34 adds an OR on b so that only the IS NOT NULL check proves it
 evaluate 'Case 28: t, WHERE b IS NOT NULL proves the second key NOT NULL, ORDER BY a skips the sort; result = rows of the control';
 set trace on;
 select a, b from t where b is not null order by a, b;
@@ -324,6 +327,14 @@ where ob.j not in {} order by oa.i;
 evaluate 'Case 33: oa LEFT OUTER JOIN ob, ob.j = ALL of an empty set literal keeps the padding rows 2 and 3';
 select oa.i, ob.i, ob.j from oa left outer join ob on oa.i = ob.i
 where ob.j = all {} order by oa.i;
+
+-- unlike Case 28, the OR on b keeps the check of Case 2 from proving b, so only the IS NOT NULL term proves the second key
+evaluate 'Case 34: t, WHERE b IS NOT NULL with an OR on b proves the second key only by the IS NOT NULL term, ORDER BY a skips the sort; result = rows of the control';
+set trace on;
+select a, b from t where b is not null and (b = 5 or a = 3) order by a, b;
+show trace;
+set trace off;
+select a, b from t where b is not null and (b = 5 or a = 3) using index none order by a, b;
 
 drop table if exists w, wn, ws, t, u, v, oa, ob, ra, rb, rc;
 

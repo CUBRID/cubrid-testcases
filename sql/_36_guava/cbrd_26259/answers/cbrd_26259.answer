@@ -955,6 +955,40 @@ i    i    j
 3     null     null     
 
 ===================================================
+    
+Case 34: t, WHERE b IS NOT NULL with an OR on b proves the second key only by the IS NOT NULL term, ORDER BY a skips the sort; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+null     5     
+3     1     
+3     7     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t.i_t_ab) (key filter: ([dba.t].b= ?:? ) or ([dba.t].a= ?:? )key filter: [dba.t].b is not null , covered: true)
+  skip order by: true
+
+  rewritten query: select [dba.t].a, [dba.t].b from [dba.t] [dba.t] where [dba.t].b is not null  and (([dba.t].b= ?:? ) or ([dba.t].a= ?:? )) order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t.i_t_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+a    b    
+null     5     
+3     1     
+3     7     
+
+===================================================
 0
 ===================================================
 0
