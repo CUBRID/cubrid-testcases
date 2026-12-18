@@ -48,8 +48,9 @@ insert into n2 values (0), (1);
 
 -- the reported data: 200000 rows, 20000 in each grp 0..9, flag = 1 on one row of grp 0.
 -- t has 441 pages. CTP runs with test_mode=yes, which lowers parallel_scan_page_threshold from 256 to 32 pages, and
--- each table below has at least the rows of t, so all of them are scanned in parallel. The rows of a group are
--- spread over the whole table, so each worker reads some of them.
+-- each table below has at least the rows of t, so all of them are scanned in parallel. In t, tp and tm the rows of a
+-- group are spread over the whole table, so each worker reads some of them. tk has no group, and tg is laid out
+-- as its comment says.
 create table t (grp int, flag int);
 insert into t
 select lo.v, case when lo.v = 0 and d1.v = 9 and d2.v = 9 and d3.v = 9 and d4.v = 9 and hi.v = 1 then 1 else 0 end
@@ -75,7 +76,8 @@ insert into tm
 select lo.v, case when lo.v = 0 and d1.v = 9 and hi.v = 1 then 1 else 0 end
   from n2 hi, n10 d4, n10 d3, n10 d2, n10 d1, n10 lo;
 
--- the rows of t, and after them 200000 more rows in grp 5, all with flag = 0
+-- the rows of t, and after them 200000 more rows in grp 5, all with flag = 0. The first half of tg mixes grp 0..9,
+-- and the second half holds grp 5 only.
 create table tg (grp int, flag int);
 insert into tg select grp, flag from t;
 insert into tg select 5, 0 from t;
