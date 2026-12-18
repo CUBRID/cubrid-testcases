@@ -22,8 +22,10 @@
  * server, so a temp file that an earlier test case left behind can hide the hang
  * here. CBRD-27562 later removed the system operation from the creation of a
  * temporary file, so on a current build this file checks only the results of the
- * MERGE. The shell test case cbrd_27492 in cubrid-testcases-private-ex restarts
- * the server before each MERGE. The affected-row count and the count of updated
+ * MERGE. The shell test case shell/_06_issues/_26_2h/cbrd_27492 in
+ * cubrid-testcases-private-ex restarts the server before each MERGE and counts the
+ * parallel worker threads while the MERGE runs, which shows a MERGE that went
+ * parallel on a current build. The affected-row count and the count of updated
  * rows are the check. They do not show which of the two parts of the fix kept a
  * MERGE serial.
  *
