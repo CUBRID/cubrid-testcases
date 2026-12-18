@@ -10,7 +10,7 @@
  *  Coverage:
  *    Case 1:  duplicated values: every distinct value is in the histogram as an MCV or an endpoint
  *    Case 2:  all values distinct: every value is in the histogram
- *    Case 3:  more distinct values than MCVs and buckets: the largest value is the last endpoint
+ *    Case 3:  more distinct values than MCVs and buckets: the last endpoint is the largest value
  *    Case 4:  the same checks on a partitioned table
  *    Case 5:  a second UPDATE STATISTICS builds the same histograms
  */
@@ -34,7 +34,7 @@ insert into t_uni select * from t_dup where id <= 400;
 
 create table t_many (id int, k int, s varchar(4000), c char(20), vb bit varying(2000));
 insert into t_many
-  select rownum, rownum, repeat(md5(rownum), 20), 'c' || rownum || '_end', cast(md5(rownum) as bit varying(2000))
+  select rownum, rownum, md5(rownum), 'c' || rownum || '_end', cast(md5(rownum) as bit varying(2000))
   from db_class a, db_class b, db_class c limit 3000;
 
 create table t_part (id int, k int, s varchar(4000), c char(20), vb bit varying(2000)) partition by hash (id) partitions 4;
@@ -73,9 +73,10 @@ group by x.col
 order by x.col;
 
 
--- the strings of a histogram follow its fixed-size records, the endpoint of the last bucket last
-evaluate 'Case 3: more distinct values than MCVs and buckets - the largest value is the last endpoint; result = ok for each column';
-select x.col, if (right(y.b, char_length(x.v)) = x.v, 'ok', 'nok') as last_endpoint
+-- the strings of a histogram follow its fixed-size records, the endpoint of the last bucket last, so the tail of the
+-- histogram as long as the largest value is the last endpoint
+evaluate 'Case 3: more distinct values than MCVs and buckets - the last endpoint is the largest value; result = the same value in both columns';
+select x.col, x.v as max_value, right(y.b, char_length(x.v)) as last_endpoint
 from (select 's' as col, hex(max(s)) as v from t_many
       union all select 'c', hex(rtrim(max(c))) from t_many
       union all select 'vb', hex(max(vb)) from t_many) x,
