@@ -28,7 +28,7 @@
  *  Case 5, when one hash join worker creates a temp file while another updates the serial.
  *
  *  CTP runs with test_mode=yes, which masks the digits of a trace, and the traces show
- *  whether the SUBQUERY line, or the lines under SCAN (hash_probe), carry parallel
+ *  whether the line under UNION, or the lines under SCAN (hash_probe), carry parallel
  *  workers. The results of Cases 1 to 8 are counts that do not depend on the serial
  *  values.
  *
