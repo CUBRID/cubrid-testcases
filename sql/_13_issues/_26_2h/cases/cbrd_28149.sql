@@ -8,8 +8,9 @@
  *  result differed from the serial one, without an error. The same happens to a call that a worker evaluates at
  *  every outer row: in the key filter or key range of a nested-loop inner scan, or in a correlated subquery. The
  *  fix keeps a block with such a call from running in parallel. An uncorrelated subquery runs once for the block,
- *  so a call in it does not keep the block serial. A call that reseeds on every row, such as RAND (id), and a call without a seed do not keep a
- *  generator and still run in parallel.
+ *  so a call in its select list does not keep the block serial; a call in its WHERE clause still does, which costs
+ *  the parallel scan but not the result. A call that reseeds on every row, such as RAND (id), and a call without a
+ *  seed do not keep a generator and still run in parallel.
  *
  *  The cases compare each query under PARALLEL (4) with the same query under NO_PARALLEL_SCAN, and the trace
  *  cases show which scans run in parallel. CTP masks the digits of a trace.
@@ -26,8 +27,8 @@
  *    Case 8:  the scan with RAND (5) in its select list runs serially
  *    Case 9:  (control) RAND (id), which reseeds on every row, and DRAND (), which has no seed, still run in
  *             parallel
- *    Case 10: (control) DRAND (5) in an uncorrelated subquery: the serial result, and the outer scan still runs
- *             in parallel
+ *    Case 10: (control) DRAND (5) in the select list of an uncorrelated subquery: the serial result, and the
+ *             outer scan still runs in parallel
  */
 
 drop table if exists t_28149;
