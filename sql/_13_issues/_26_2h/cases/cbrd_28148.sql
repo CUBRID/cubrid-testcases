@@ -14,7 +14,7 @@
  *    Case 3: a format argument and other number types
  *    Case 4: @r with a column in concatenation, + and comparison
  *    Case 5: INSERT_EXECUTION_MODE(0) and an INSERT into a table with a trigger
- *    Case 6: string and date arguments
+ *    Case 6: string and date arguments (a string argument keeps its collation, as SELECT does)
  *    Case 7: a NULL session variable and a literal argument (unchanged)
  */
 drop table if exists t_tbl, t_ins, t_trg, t_trg_log;
@@ -83,6 +83,10 @@ set @s = 'abc';
 set @r = to_char(@s);
 select @r, char_length(@r), charset(@r) = charset('x') from db_root;
 select to_char(@s) from db_root;
+-- a string argument keeps its collation, as SELECT does
+set @c = _utf8'a' collate utf8_en_ci;
+set @r = to_char(@c);
+select @r, collation(@r), collation(to_char(@c)) from db_root;
 -- a session variable keeps a date as a string, so TO_CHAR returns the string as SELECT does
 set @d = date'2026-01-01';
 set @r = to_char(@d, 'YYYY');
@@ -100,4 +104,4 @@ select @r, char_length(@r), charset(@r) = charset('x') from db_root;
 
 drop trigger t_trg_tr;
 drop table t_tbl, t_ins, t_trg, t_trg_log;
-drop variable @i, @r, @n, @b, @s, @d, @z;
+drop variable @i, @r, @n, @b, @s, @c, @d, @z;
