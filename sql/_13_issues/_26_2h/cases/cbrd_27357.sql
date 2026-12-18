@@ -15,6 +15,8 @@
  *    Case 5:  an action with IN over an empty subquery is created and runs
  *    Case 6:  an UPDATE OBJECT action with a comment and a line break between the words is created and runs
  *    Case 7:  an action with a double-quoted name keeps the printed text
+ *    Case 8:  a text with a string literal read in a collation other than that of the system keeps the printed
+ *             text, which writes the collation, so it compares in that collation after the session goes back
  */
 drop table if exists t27357_ev, t27357_lg, t27357_src;
 drop serial if exists s27357;
@@ -82,6 +84,25 @@ select action_definition from _db_trigger where name = 'tr27357_7';
 insert into t27357_ev values (1, 1);
 select x from t27357_lg order by 1;
 drop trigger tr27357_7;
+delete from t27357_ev;
+delete from t27357_lg;
+
+evaluate 'Case 8: a string literal read in another collation keeps the printed text with its collation';
+-- the session starts in the charset and the collation of the database, en_US.utf8
+select charset ('abc'), collation ('abc');
+create table t27357_ce (s varchar(10));
+set names utf8 collate utf8_en_ci;
+create trigger tr27357_8 after insert on t27357_ev if 'abc' = 'ABC' execute insert into t27357_lg (y) values (if ('abc' = 'ABC', 'eq', 'ne'));
+create trigger tr27357_8_col after insert on t27357_ce if obj.s = 'abc' execute insert into t27357_lg (y) values ('column');
+set names utf8;
+select name, condition, action_definition from _db_trigger where name in ('tr27357_8', 'tr27357_8_col') order by 1;
+insert into t27357_ev values (1, 1);
+insert into t27357_ce values ('ABC');
+select y from t27357_lg order by 1;
+drop trigger tr27357_8, tr27357_8_col;
+drop table t27357_ce;
+delete from t27357_ev;
+delete from t27357_lg;
 
 drop table t27357_ev, t27357_lg, t27357_src;
 drop serial s27357;
