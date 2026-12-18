@@ -31,9 +31,8 @@
  *    Case 12: two float NUMERIC keys (cb * 1 and cc + 0), values of up to 32 integer digits - hash list scan finds
  *             every pair
  *    Case 13: NUMERIC(18,2) and INT plus a host variable, a coefficient past 2^53 - hash list scan finds the pair
- *    Case 14: trace - Case 10 runs as a hash join and a hash list scan, Cases 11 to 13 as a hash list scan
- *    Case 15: NUMERIC(18,2) and INT plus a decimal literal, a coefficient past 2^53 - hash list scan finds the pair, and
- *             the trace shows the hash list scan
+ *    Case 14: NUMERIC(18,2) and INT plus a decimal literal, a coefficient past 2^53 - hash list scan finds the pair
+ *    Case 15: trace - Case 10 runs as a hash join and a hash list scan, Cases 11 to 14 as a hash list scan
  */
 
 set trace on;
@@ -300,7 +299,20 @@ prepare st_cmp from 'select case when a.c = b.c and a.c = 1 then ''PASS'' else '
 execute st_cmp using 753980177740969.0, 753980177740969.0;
 deallocate prepare st_cmp;
 
-evaluate 'Case 14: trace - Case 10 runs as a hash join and a hash list scan, Cases 11 to 13 as a hash list scan';
+evaluate 'Case 14: NUMERIC(18,2) and INT plus a decimal literal, a coefficient past 2^53 - hash list scan finds the pair';
+-- Case 13 with the value written as a literal in the query instead of a host variable
+select case when a.c = b.c and a.c = 1 then 'PASS' else 'FAIL' end res
+from
+  (select /*+ ordered parallel(0) */ count(*) c
+   from t_numeric_host_variable x,
+     (select /*+ NO_MERGE */ ca, 753980177740969.0 + ca as cf from t_numeric_host_variable where ca >= 1) y
+   where x.cb = y.cf) a,
+  (select /*+ ordered parallel(0) NO_HASH_LIST_SCAN */ count(*) c
+   from t_numeric_host_variable x,
+     (select /*+ NO_MERGE */ ca, 753980177740969.0 + ca as cf from t_numeric_host_variable where ca >= 1) y
+   where x.cb = y.cf) b;
+
+evaluate 'Case 15: trace - Case 10 runs as a hash join and a hash list scan, Cases 11 to 14 as a hash list scan';
 select /*+ ordered USE_HASH parallel(0) */ count(*)
 from t_numeric_int x, (select /*+ NO_MERGE */ cast (ca as numeric) c from t_numeric_negative_scale) y
 where x.ca = y.c;
@@ -326,19 +338,6 @@ prepare st_hash from 'select /*+ ordered parallel(0) */ count(*) from t_numeric_
 execute st_hash using 753980177740969.0;
 show trace;
 deallocate prepare st_hash;
-
-evaluate 'Case 15: NUMERIC(18,2) and INT plus a decimal literal, a coefficient past 2^53 - hash list scan finds the pair, and the trace shows the hash list scan';
--- Case 13 with the value written as a literal in the query instead of a host variable
-select case when a.c = b.c and a.c = 1 then 'PASS' else 'FAIL' end res
-from
-  (select /*+ ordered parallel(0) */ count(*) c
-   from t_numeric_host_variable x,
-     (select /*+ NO_MERGE */ ca, 753980177740969.0 + ca as cf from t_numeric_host_variable where ca >= 1) y
-   where x.cb = y.cf) a,
-  (select /*+ ordered parallel(0) NO_HASH_LIST_SCAN */ count(*) c
-   from t_numeric_host_variable x,
-     (select /*+ NO_MERGE */ ca, 753980177740969.0 + ca as cf from t_numeric_host_variable where ca >= 1) y
-   where x.cb = y.cf) b;
 
 select /*+ ordered parallel(0) */ count(*)
 from t_numeric_host_variable x,

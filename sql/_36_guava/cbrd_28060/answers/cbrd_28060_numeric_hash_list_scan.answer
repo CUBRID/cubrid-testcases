@@ -329,7 +329,15 @@ PASS
 0
 ===================================================
     
-Case 14: trace - Case 10 runs as a hash join and a hash list scan, Cases 11 to 13 as a hash list scan     
+Case 14: NUMERIC(18,2) and INT plus a decimal literal, a coefficient past 2^53 - hash list scan finds the pair     
+
+===================================================
+res    
+PASS     
+
+===================================================
+    
+Case 15: trace - Case 10 runs as a hash join and a hash list scan, Cases 11 to 14 as a hash list scan     
 
 ===================================================
 count(*)    
@@ -479,14 +487,6 @@ Trace Statistics:
 
 ===================================================
 0
-===================================================
-    
-Case 15: NUMERIC(18,2) and INT plus a decimal literal, a coefficient past 2^53 - hash list scan finds the pair, and the trace shows the hash list scan     
-
-===================================================
-res    
-PASS     
-
 ===================================================
 count(*)    
 1     
