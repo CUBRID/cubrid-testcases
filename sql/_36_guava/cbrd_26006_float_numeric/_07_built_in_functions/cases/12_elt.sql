@@ -4,7 +4,7 @@
  *  Verify ELT behavior
  *
  *  Coverage:
- *    Case 1:  Float NUMERIC and Fixed NUMERIC boundary values
+ *    Case 1:  Float NUMERIC and Fixed NUMERIC boundary values (error)
  *    Case 2:  Negative NUMERIC(p,15) converted by ELT fits in VARCHAR(15)
  *    Case 3:  ELT at various positions
  */
@@ -14,7 +14,7 @@
 -- ===========================================================================
 -- Section 1: Float NUMERIC and Fixed NUMERIC boundary values
 -- ===========================================================================
-evaluate 'Case 1: Float NUMERIC and Fixed NUMERIC boundary values';
+evaluate 'Case 1: Float NUMERIC and Fixed NUMERIC boundary values (error)';
 DROP TABLE IF EXISTS t1;
 DROP TABLE IF EXISTS t2;
 DROP TABLE IF EXISTS t4;
