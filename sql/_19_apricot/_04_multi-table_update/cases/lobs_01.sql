@@ -1,5 +1,5 @@
 --SERVER
-create table t1(i int, str CLOB);
+create table t1(i int, str CFILE);
 
 insert into t1 values (1, 'unu');
 insert into t1 values (2, 'doi');
@@ -7,7 +7,7 @@ insert into t1 values (3, 'trei');
 insert into t1 values (4, 'patru');
 insert into t1 values (5, 'cinci');
 
-create table t2(i int, str1 clob, str2 clob);
+create table t2(i int, str1 cfile, str2 cfile);
 
 insert into t2 values (3, 'trei', 'three');
 insert into t2 values (4, 'patru', 'four');

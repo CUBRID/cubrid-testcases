@@ -63,3 +63,4 @@ show trace;
 
 set trace off;
 drop table if exists t;
+drop variable @v;

@@ -54,7 +54,7 @@ MC: wait until C1 ready;
 C2: COMMIT;
 MC: wait until C1 ready;
 C2: SELECT * FROM t1 order by 1,2;
-C2: DELETE a,b FROM t1 a LEFT JOIN t2 b ON a.id = b.id WHERE a.id < 4;
+C2: DELETE a,b FROM t1 a LEFT JOIN t2 b ON a.id = b.id WHERE a.id > 1 and a.id < 4;
 MC: wait until C2 blocked;
 C1: COMMIT;
 MC: wait until C2 ready;
