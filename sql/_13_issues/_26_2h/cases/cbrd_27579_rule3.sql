@@ -13,7 +13,7 @@
  *    Case 4: static SQL
  *    Case 5: a view, a class hierarchy, a partitioned table and an FK CASCADE child
  *    Case 6: a statement with a constant false condition
- *    Case 7: a top-level INCR SELECT is itself a table of the statement
+ *    Case 7: a top-level INCR or DECR SELECT is itself a table of the statement
  *    Case 8: the table a CTAS reads from
  *    Case 9: an FK ON DELETE SET NULL child
  *    Case 10: REPLACE and INSERT ... ON DUPLICATE KEY UPDATE
@@ -23,8 +23,8 @@
  *    Case 13: rows written by the allowed cases only
  */
 
--- a rejection below surfaces as -889 for a plain statement, -527 for a trigger condition, or
--- -528 for a trigger action - the message text, not the code, is what tells the cases apart
+-- a rejection below surfaces as -889, except the UPDATE through the view in Case 5, which surfaces as -2;
+-- the message text, not the code, is what tells the cases apart
 --+ server-message on
 
 drop view if exists v_t;
@@ -111,9 +111,11 @@ evaluate 'Case 6: a statement with a constant false condition';
 update t set b = f_exec ('delete from t where 1 = 0') where a = 3;
 
 
-evaluate 'Case 7: a top-level INCR SELECT is itself a table of the statement';
+evaluate 'Case 7: a top-level INCR or DECR SELECT is itself a table of the statement';
 select incr (cnt), f_exec ('insert into log_t values (900)') from cnt_t where id = 1;
 select incr (cnt), f_exec ('update cnt_t set cnt = 99 where id = 1') from cnt_t where id = 1;
+select decr (cnt), f_exec ('insert into log_t values (903)') from cnt_t where id = 1;
+select decr (cnt), f_exec ('update cnt_t set cnt = 99 where id = 1') from cnt_t where id = 1;
 select cnt from cnt_t where id = 1;
 
 
@@ -139,11 +141,11 @@ evaluate 'Case 11: a nested call';
 update t set b = f_exec ('call p_exec (''insert into t values (600, 0)'')') where a = 1;
 
 
-evaluate 'Case 12: a statement failure rolls back only its own allowed write, not an earlier write of the same (still uncommitted) transaction';
+evaluate 'Case 12: a statement failure rolls back only its own allowed write, not an earlier write of the same (still uncommitted) transaction; result = Error -670, then 700 only';
 autocommit off;
 insert into log_t values (700);
 -- the unique-constraint message below carries a CLASS_OID/OID pair that is not stable across runs, so
--- only its -670 code is asserted here
+-- server-message is off for this statement
 --+ server-message off
 insert into t values (800, f_exec ('insert into log_t values (800)')), (800, f_exec ('insert into log_t values (801)'));
 --+ server-message on

@@ -1,14 +1,14 @@
 /**
  *  This test case verifies CBRD-27579 rule 2: a stored procedure / function invoked inside a query (SELECT)
  *  may not change any data, whatever the table.
- *    - INSERT, UPDATE, DELETE, MERGE, write locks (SELECT ... FOR UPDATE) and INCR () are refused.
+ *    - INSERT, UPDATE, DELETE, MERGE, write locks (SELECT ... FOR UPDATE), INCR () and DECR () are refused.
  *    - A nested call inherits the outer query.
  *    - Reading is allowed, and a top-level CALL is not inside a query.
  *
  *  Coverage:
  *    Case 1: DML in a function invoked by SELECT
  *    Case 2: a function invoked by a subquery, DO or a view
- *    Case 3: a write lock and INCR () in a function invoked by SELECT
+ *    Case 3: a write lock, INCR () and DECR () in a function invoked by SELECT
  *    Case 4: nested calls
  *    Case 5: reading and a top-level CALL
  *    Case 6: a DML query called from a trigger condition
@@ -16,8 +16,8 @@
  *    Case 8: rows written by the allowed cases only
  */
 
--- a rejection below surfaces as -889 for a plain statement, -527 for a trigger condition, or
--- -528 for a trigger action - the message text, not the code, is what tells the cases apart
+-- a rejection below surfaces as -889, except the trigger condition in Case 6, which surfaces as -527;
+-- the message text, not the code, is what tells the cases apart
 --+ server-message on
 
 drop view if exists v_dml;
@@ -62,9 +62,10 @@ do f_ins (1);
 select * from v_dml;
 
 
-evaluate 'Case 3: a write lock and INCR () in a function invoked by SELECT';
+evaluate 'Case 3: a write lock, INCR () and DECR () in a function invoked by SELECT';
 select f_exec ('select x from log_t for update') from db_root;
 select f_exec ('select incr (cnt) from cnt_t where id = 1') from db_root;
+select f_exec ('select decr (cnt) from cnt_t where id = 1') from db_root;
 select f_exec ('select incr (cnt) from cnt_t where id = 1 union all select 1 from db_root') from db_root;
 select f_exec2 ('prepare s_incr from ''select incr (cnt) from cnt_t where id = 1''', 'execute s_incr') from db_root;
 

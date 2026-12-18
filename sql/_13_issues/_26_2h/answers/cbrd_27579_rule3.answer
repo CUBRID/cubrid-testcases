@@ -234,7 +234,7 @@ Case 6: a statement with a constant false condition
 
 ===================================================
     
-Case 7: a top-level INCR SELECT is itself a table of the statement     
+Case 7: a top-level INCR or DECR SELECT is itself a table of the statement     
 
 
 ===================================================
@@ -248,8 +248,18 @@ Stored procedure execute error:
   (line 1, column 67) The stored procedure cannot modify table "dba.cnt_t" because the statement references it.
 
 ===================================================
+cnt    f_exec('insert into log_t values (903)')    
+1     1     
+
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 67) The stored procedure cannot modify table "dba.cnt_t" because the statement references it.
+
+===================================================
 cnt    
-1     
+0     
 
 
 ===================================================
@@ -319,7 +329,7 @@ Stored procedure execute error:
 
 ===================================================
     
-Case 12: a statement failure rolls back only its own allowed write, not an earlier write of the same (still uncommitted) transaction     
+Case 12: a statement failure rolls back only its own allowed write, not an earlier write of the same (still uncommitted) transaction; result = Error -670, then 700 only     
 
 
 ===================================================
@@ -368,6 +378,7 @@ x
 900     
 901     
 902     
+903     
 
 
 ===================================================
@@ -398,7 +409,7 @@ id    pid
 
 ===================================================
 cnt    
-1     
+0     
 
 
 ===================================================

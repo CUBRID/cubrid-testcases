@@ -16,7 +16,7 @@
  *    Case 5: nothing was written
  */
 
--- Case 2's rejection surfaces as the same -889 wrapper code as every other rejection in this corpus,
+-- Case 2's rejection surfaces as -889, the code that a stored procedure error gets in a plain statement,
 -- so the message text is what shows it is INCR () that was refused
 --+ server-message on
 
