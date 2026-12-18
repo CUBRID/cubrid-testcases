@@ -27,6 +27,14 @@
  *             a column of the table the owner can only read
  *    Case 14: a join view of another user refuses DBA UPDATE of a column of the table the view owner
  *             can only read
+ *    Case 15: INCR/DECR with ORDER BY in an operand of a set operation is refused like the single SELECT
+ *    Case 16: the same shape on the owner table runs and changes the value once, also next to an
+ *             empty operand and in a nested set operation
+ *    Case 17: a function over a view that reads a system class does not take the result of the
+ *             privilege check for its own error, in a SELECT and in a SET statement
+ *    Case 18: nested views that read a CTE twice are refused after the owner lost SELECT
+ *    Case 19: MERGE ... UPDATE through a view over a view with a NO_MERGE hint needs UPDATE of the
+ *             view owner, and runs on the owner table
  */
 
 --+ holdcas on;
@@ -175,6 +183,56 @@ call login('dba', '') on class db_user;
 evaluate 'Case 14: a join view of another user refuses DBA UPDATE of a column of the table the view owner can only read';
 update u28759_own.v28759_join set hits = 7 where id = 3;
 select id, hits from t28759_pt order by id;
+
+call login('u28759_own', '') on class db_user;
+create table t28759_ref (id int primary key, r dba.t28759_pt) dont_reuse_oid;
+insert into t28759_ref select id, p from dba.t28759_pt p;
+create view v28759_path as select id, r.hits as hits from t28759_ref;
+create table t28759_cnt (id int primary key, cnt int) dont_reuse_oid;
+insert into t28759_cnt values (1, 100), (2, 200);
+create view v28759_sys as select v from (select 2.55 as v from db_root) d;
+create view v28759_sysj as select a.id, a.cnt / 8.0 as n from t28759_cnt a, db_root b;
+create view v28759_c1 as with q as (select id from dba.t28759_ins) select id from q union all select id from q;
+create view v28759_c2 as with q as (select id from v28759_c1) select id from q union all select id from q;
+
+evaluate 'Case 15: INCR and DECR with ORDER BY in an operand of a set operation is refused like the single SELECT';
+select incr(hits) from v28759_path where id = 1 order by id;
+(select incr(hits) from v28759_path where id = 1 order by id) union all select 0 from db_root;
+(select decr(hits) from v28759_path where id = 1 order by id) union (select 0 from db_root where 1 = 0);
+((select incr(hits) from v28759_path where id = 1 order by id limit 1) difference (select 0 from db_root where 1 = 0)) union all select 0 from db_root;
+select id, hits from dba.t28759_pt order by id;
+
+evaluate 'Case 16: the same shape on the owner table runs and changes the value once';
+(select incr(cnt) from t28759_cnt where id = 1 order by id) union all select 0 from db_root;
+(select incr(cnt) from t28759_cnt where id = 1 order by id) union (select 0 from db_root where 1 = 0);
+((select incr(cnt) from t28759_cnt where id = 1 order by id) union (select 0 from db_root where 1 = 0)) union all select 7 from db_root;
+(with c as (select 1 n from db_root where 1 = 0) (select decr(cnt) from t28759_cnt where id = 2 order by id) union all (select n from c)) union all (select 0 from db_root);
+select id, cnt from t28759_cnt order by id;
+
+evaluate 'Case 17: a function over a view that reads a system class does not take the result of the privilege check for its own error';
+select round(v, 1) as r from v28759_sys;
+set @r = round((select min(n) from v28759_sysj), 1);
+select @r;
+select addtime('2020-02-29', time'01:00:00') as a from v28759_sys;
+
+call login('dba', '') on class db_user;
+revoke select on t28759_ins from u28759_own;
+call login('u28759_own', '') on class db_user;
+evaluate 'Case 18: nested views that read a CTE twice are refused after the owner lost SELECT';
+select id from v28759_c2;
+
+create view v28759_nm as select /*+ no_merge */ id, hits from dba.t28759_pt;
+create view v28759_nmn as select id, hits from v28759_nm;
+create view v28759_cnm as select /*+ no_merge */ id, cnt from t28759_cnt;
+create view v28759_cnmn as select id, cnt from v28759_cnm;
+evaluate 'Case 19: MERGE ... UPDATE through a view over a view with a NO_MERGE hint needs UPDATE of the view owner';
+merge into v28759_nmn t using dba.t28759_pt s on (t.id = s.id) when matched then update set t.hits = s.hits + 1;
+select id, hits from dba.t28759_pt order by id;
+merge into v28759_cnmn t using dba.t28759_pt s on (t.id = s.id) when matched then update set t.cnt = t.cnt + 1;
+select id, cnt from t28759_cnt order by id;
+drop view v28759_nmn, v28759_nm, v28759_cnmn, v28759_cnm;
+drop view v28759_path, v28759_sys, v28759_sysj, v28759_c2, v28759_c1;
+drop table t28759_ref, t28759_cnt;
 
 call login('u28759_run', '') on class db_user;
 drop trigger tr28759_a;
