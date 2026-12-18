@@ -4,111 +4,166 @@
  *  COMPARE Fixed NUMERIC success
  *
  *  Coverage:
- *    Case 1:  COMPARE Fixed NUMERIC(38,0): boundary comparisons
- *    Case 2:  COMPARE Fixed NUMERIC(38,-84): negative scale boundary
- *    Case 3:  COMPARE Fixed NUMERIC(38,127): positive scale boundary
+ *    Case 1:  COMPARE Fixed NUMERIC(38,0): small values and 38-digit boundary, TRUE and FALSE
+ *    Case 2:  COMPARE Fixed NUMERIC(38,-84): negative scale boundary, TRUE and FALSE
+ *    Case 3:  COMPARE Fixed NUMERIC(38,127): positive scale boundary, TRUE and FALSE
  *    Case 4:  COMPARE Fixed NUMERIC: NULL comparison semantics
+ *  Each comparison stores its result (1 TRUE, 0 FALSE; for Case 4 the count of rows), and each case prints the
+ *  results of its own comparisons at its end. The comment above a comparison says what it compares.
  */
 
 -- ===========================================================================
 -- Section 1: NUMERIC(38,0)
 -- ===========================================================================
 
-evaluate 'Case 1: COMPARE Fixed NUMERIC(38,0): boundary comparisons';
+evaluate 'Case 1: COMPARE Fixed NUMERIC(38,0): small values and 38-digit boundary, TRUE and FALSE';
 DROP TABLE IF EXISTS t_cmp_succ;
 DROP TABLE IF EXISTS t_cmp_null_succ;
 CREATE TABLE t_cmp_succ (
   id INT,
-  actual INT,
-  expected INT
+  actual INT
 );
 
--- 2 > 1  => TRUE
+-- 2 > 1
 INSERT INTO t_cmp_succ
 SELECT 1,
-       CASE WHEN CAST(2 AS NUMERIC(38,0)) > CAST(1 AS NUMERIC(38,0)) THEN 1 ELSE 0 END,
-       1;
+       CASE WHEN CAST(2 AS NUMERIC(38,0)) > CAST(1 AS NUMERIC(38,0)) THEN 1 ELSE 0 END;
 
--- 2 = 2  => TRUE
+-- 2 = 2
 INSERT INTO t_cmp_succ
 SELECT 2,
-       CASE WHEN CAST(2 AS NUMERIC(38,0)) = CAST(2 AS NUMERIC(38,0)) THEN 1 ELSE 0 END,
-       1;
+       CASE WHEN CAST(2 AS NUMERIC(38,0)) = CAST(2 AS NUMERIC(38,0)) THEN 1 ELSE 0 END;
 
--- -1 < 1 => TRUE
+-- -1 < 1
 INSERT INTO t_cmp_succ
 SELECT 3,
-       CASE WHEN CAST(-1 AS NUMERIC(38,0)) < CAST(1 AS NUMERIC(38,0)) THEN 1 ELSE 0 END,
-       1;
+       CASE WHEN CAST(-1 AS NUMERIC(38,0)) < CAST(1 AS NUMERIC(38,0)) THEN 1 ELSE 0 END;
 
+-- 38-digit MAX > MAX minus one unit
+INSERT INTO t_cmp_succ
+SELECT 9,
+       CASE WHEN
+         CAST(99999999999999999999999999999999999999 AS NUMERIC(38,0))
+         >
+         CAST(99999999999999999999999999999999999998 AS NUMERIC(38,0))
+       THEN 1 ELSE 0 END;
+
+-- 38-digit MAX = MAX minus one unit, which differ only in the last of 38 digits
+INSERT INTO t_cmp_succ
+SELECT 10,
+       CASE WHEN
+         CAST(99999999999999999999999999999999999999 AS NUMERIC(38,0))
+         =
+         CAST(99999999999999999999999999999999999998 AS NUMERIC(38,0))
+       THEN 1 ELSE 0 END;
+
+-- -MAX < MAX
+INSERT INTO t_cmp_succ
+SELECT 11,
+       CASE WHEN
+         CAST(-99999999999999999999999999999999999999 AS NUMERIC(38,0))
+         <
+         CAST(99999999999999999999999999999999999999 AS NUMERIC(38,0))
+       THEN 1 ELSE 0 END;
+
+SELECT id, actual FROM t_cmp_succ WHERE id IN (1, 2, 3, 9, 10, 11) ORDER BY id;
 
 -- ===========================================================================
 -- Section 2: NUMERIC(38,-84)
 -- ===========================================================================
 
-evaluate 'Case 2: COMPARE Fixed NUMERIC(38,-84): negative scale boundary';
+evaluate 'Case 2: COMPARE Fixed NUMERIC(38,-84): negative scale boundary, TRUE and FALSE';
 
--- MAX > 0 => TRUE
+-- MAX > 0
 INSERT INTO t_cmp_succ
 SELECT 4,
        CASE WHEN
          CAST(99999999999999999999999999999999999999000000000000000000000000000000000000000000000000000000000000000000000000000000000000 AS NUMERIC(38,-84))
          >
          CAST(0 AS NUMERIC(38,-84))
-       THEN 1 ELSE 0 END,
-       1;
+       THEN 1 ELSE 0 END;
 
--- (-MAX) < 0 => TRUE
+-- (-MAX) < 0
 INSERT INTO t_cmp_succ
 SELECT 5,
        CASE WHEN
          CAST(-99999999999999999999999999999999999999000000000000000000000000000000000000000000000000000000000000000000000000000000000000 AS NUMERIC(38,-84))
          <
          CAST(0 AS NUMERIC(38,-84))
-       THEN 1 ELSE 0 END,
-       1;
+       THEN 1 ELSE 0 END;
 
+-- MAX < 0
+INSERT INTO t_cmp_succ
+SELECT 12,
+       CASE WHEN
+         CAST(99999999999999999999999999999999999999000000000000000000000000000000000000000000000000000000000000000000000000000000000000 AS NUMERIC(38,-84))
+         <
+         CAST(0 AS NUMERIC(38,-84))
+       THEN 1 ELSE 0 END;
+
+-- MAX > MAX minus one unit of scale -84
+INSERT INTO t_cmp_succ
+SELECT 13,
+       CASE WHEN
+         CAST(99999999999999999999999999999999999999000000000000000000000000000000000000000000000000000000000000000000000000000000000000 AS NUMERIC(38,-84))
+         >
+         CAST(99999999999999999999999999999999999998000000000000000000000000000000000000000000000000000000000000000000000000000000000000 AS NUMERIC(38,-84))
+       THEN 1 ELSE 0 END;
+
+SELECT id, actual FROM t_cmp_succ WHERE id IN (4, 5, 12, 13) ORDER BY id;
 
 -- ===========================================================================
 -- Section 3: NUMERIC(38,127)
 -- ===========================================================================
 
-evaluate 'Case 3: COMPARE Fixed NUMERIC(38,127): positive scale boundary';
+evaluate 'Case 3: COMPARE Fixed NUMERIC(38,127): positive scale boundary, TRUE and FALSE';
 
--- MAX_FRAC > 0 => TRUE
+-- MAX_FRAC > 0
 INSERT INTO t_cmp_succ
 SELECT 6,
        CASE WHEN
          CAST(0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099999999999999999999999999999999999999 AS NUMERIC(38,127))
          >
          CAST(0 AS NUMERIC(38,127))
-       THEN 1 ELSE 0 END,
-       1;
+       THEN 1 ELSE 0 END;
 
--- (-MAX_FRAC) < 0 => TRUE
+-- (-MAX_FRAC) < 0
 INSERT INTO t_cmp_succ
 SELECT 7,
        CASE WHEN
          CAST(-0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099999999999999999999999999999999999999 AS NUMERIC(38,127))
          <
          CAST(0 AS NUMERIC(38,127))
-       THEN 1 ELSE 0 END,
-       1;
+       THEN 1 ELSE 0 END;
 
--- Equality: X = X => TRUE
+-- X = X
 INSERT INTO t_cmp_succ
 SELECT 8,
        CASE WHEN
          CAST(0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099999999999999999999999999999999999999 AS NUMERIC(38,127))
          =
          CAST(0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099999999999999999999999999999999999999 AS NUMERIC(38,127))
-       THEN 1 ELSE 0 END,
-       1;
+       THEN 1 ELSE 0 END;
 
-SELECT id, actual, expected,
-       CASE WHEN actual = expected THEN 'PASS' ELSE 'FAIL' END AS result
-FROM t_cmp_succ
-ORDER BY id;
+-- MAX_FRAC < 0
+INSERT INTO t_cmp_succ
+SELECT 14,
+       CASE WHEN
+         CAST(0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099999999999999999999999999999999999999 AS NUMERIC(38,127))
+         <
+         CAST(0 AS NUMERIC(38,127))
+       THEN 1 ELSE 0 END;
+
+-- MAX_FRAC = MAX_FRAC minus one unit, which differ only in the 127th fractional digit
+INSERT INTO t_cmp_succ
+SELECT 15,
+       CASE WHEN
+         CAST(0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099999999999999999999999999999999999999 AS NUMERIC(38,127))
+         =
+         CAST(0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000099999999999999999999999999999999999998 AS NUMERIC(38,127))
+       THEN 1 ELSE 0 END;
+
+SELECT id, actual FROM t_cmp_succ WHERE id IN (6, 7, 8, 14, 15) ORDER BY id;
 
 
 -- ===========================================================================
@@ -119,28 +174,22 @@ evaluate 'Case 4: COMPARE Fixed NUMERIC: NULL comparison semantics';
 
 CREATE TABLE t_cmp_null_succ (
   id INT,
-  actual_cnt INT,
-  expected_cnt INT
+  actual_cnt INT
 );
 
--- NULL = 1 -> UNKNOWN -> filtered out -> 0 rows
+-- rows of db_root kept by WHERE NULL = 1
 INSERT INTO t_cmp_null_succ
 SELECT 1,
        (SELECT COUNT(*) FROM db_root
-         WHERE CAST(NULL AS NUMERIC(38,0)) = CAST(1 AS NUMERIC(38,0))),
-       0;
+         WHERE CAST(NULL AS NUMERIC(38,0)) = CAST(1 AS NUMERIC(38,0)));
 
--- NULL IS NULL -> TRUE -> 1 row
+-- rows of db_root kept by WHERE NULL IS NULL
 INSERT INTO t_cmp_null_succ
 SELECT 2,
        (SELECT COUNT(*) FROM db_root
-         WHERE CAST(NULL AS NUMERIC(38,0)) IS NULL),
-       1;
+         WHERE CAST(NULL AS NUMERIC(38,0)) IS NULL);
 
-SELECT id, actual_cnt, expected_cnt,
-       CASE WHEN actual_cnt = expected_cnt THEN 'PASS' ELSE 'FAIL' END AS result
-FROM t_cmp_null_succ
-ORDER BY id;
+SELECT id, actual_cnt FROM t_cmp_null_succ ORDER BY id;
 
 DROP TABLE IF EXISTS t_cmp_null_succ;
 DROP TABLE IF EXISTS t_cmp_succ;
