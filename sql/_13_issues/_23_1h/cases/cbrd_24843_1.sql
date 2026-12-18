@@ -31,8 +31,9 @@ insert into t_child select null, (b * -1) * 10, NULL, b from t_parent;
 insert into t_child select null, (b * -1) * 100, a, b from t_parent;
 update statistics on t_child, t_parent with fullscan;
 
--- every query sorts by c.b, which is unique and has no index, so the row order does not
--- depend on the join plan and the scan and join plan of the query stays as without the sort
+-- every query sorts by c.b, c.a: c.b leads and has no index, so the scan and
+-- join plan of the query stays as without the sort; c.a is the primary key,
+-- so the order is always well-defined even if c.b repeats
 set trace on;
 
 
@@ -44,7 +45,7 @@ from
     t_parent as p
     inner join t_child as c on c.p_a = p.a
 order by
-    c.b;
+    c.b, c.a;
 show trace;
 
 -- comma join syntax
@@ -56,7 +57,7 @@ from
 where
     c.p_a = p.a
 order by
-    c.b;
+    c.b, c.a;
 show trace;
 
 
@@ -68,7 +69,7 @@ from
     t_parent as p
     inner join t_child as c on c.p_b = p.b
 order by
-    c.b;
+    c.b, c.a;
 show trace;
 
 -- comma join syntax
@@ -80,7 +81,7 @@ from
 where
     c.p_b = p.b
 order by
-    c.b;
+    c.b, c.a;
 show trace;
 
 
@@ -92,7 +93,7 @@ from
     t_parent as p
     inner join t_child as c on c.p_a = p.a and c.p_a = p.a
 order by
-    c.b;
+    c.b, c.a;
 show trace;
 
 -- comma join syntax
@@ -104,7 +105,7 @@ from
 where
     c.p_a = p.a and c.p_a = p.a
 order by
-    c.b;
+    c.b, c.a;
 show trace;
 
 
@@ -116,7 +117,7 @@ from
     t_parent as p
     inner join t_child as c on c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.b
 order by
-    c.b;
+    c.b, c.a;
 show trace;
 
 -- comma join syntax
@@ -128,7 +129,7 @@ from
 where
     c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.b
 order by
-    c.b;
+    c.b, c.a;
 show trace;
 
 
@@ -140,7 +141,7 @@ from
     t_parent as p
     inner join t_child as c on c.p_a = p.a and c.p_b = p.a
 order by
-    c.b;
+    c.b, c.a;
 show trace;
 
 -- comma join syntax
@@ -152,7 +153,7 @@ from
 where
     c.p_a = p.a and c.p_b = p.a
 order by
-    c.b;
+    c.b, c.a;
 show trace;
 
 
@@ -164,7 +165,7 @@ from
     t_parent as p
     inner join t_child as c on c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.a
 order by
-    c.b;
+    c.b, c.a;
 show trace;
 
 -- comma join syntax
@@ -176,7 +177,7 @@ from
 where
     c.p_a = p.a and c.p_b = p.b and c.p_a = p.a and c.p_b = p.a
 order by
-    c.b;
+    c.b, c.a;
 show trace;
 
 

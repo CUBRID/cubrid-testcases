@@ -46,7 +46,7 @@ Query Plan:
       TABLE SCAN (c)
       INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a order by ?
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -74,7 +74,7 @@ Query Plan:
       TABLE SCAN (c)
       INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a order by ?
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -106,7 +106,7 @@ Query Plan:
       TABLE SCAN (p)
       TABLE SCAN (c)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_b=p.b order by ?
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_b=p.b order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -133,7 +133,7 @@ Query Plan:
       TABLE SCAN (p)
       TABLE SCAN (c)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_b=p.b order by ?
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_b=p.b order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -164,7 +164,7 @@ Query Plan:
       TABLE SCAN (c)
       INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a and c.p_a=p.a order by ?
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a and c.p_a=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -192,7 +192,7 @@ Query Plan:
       TABLE SCAN (c)
       INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a and c.p_a=p.a order by ?
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a and c.p_a=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -219,7 +219,7 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (c)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c where c.p_a is not null  and c.p_b is not null  order by ?
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c where c.p_a is not null  and c.p_b is not null  order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -240,7 +240,7 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (c)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c where c.p_a is not null  and c.p_b is not null  order by ?
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c where c.p_a is not null  and c.p_b is not null  order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -267,7 +267,7 @@ Query Plan:
       TABLE SCAN (c)
       INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, key filter: c.p_b=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a and c.p_b=p.a order by ?
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a and c.p_b=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -292,7 +292,7 @@ Query Plan:
       TABLE SCAN (c)
       INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, key filter: c.p_b=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a and c.p_b=p.a order by ?
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a and c.p_b=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -321,7 +321,7 @@ Query Plan:
       TABLE SCAN (c)
       INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.akey range: c.p_b=p.b, key filter: c.p_a=p.a, key filter: c.p_b=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a and c.p_b=p.b and c.p_a=p.a and c.p_b=p.a order by ?
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a and c.p_b=p.b and c.p_a=p.a and c.p_b=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -346,7 +346,7 @@ Query Plan:
       TABLE SCAN (c)
       INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.akey range: c.p_b=p.b, key filter: c.p_a=p.a, key filter: c.p_b=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a and c.p_b=p.b and c.p_a=p.a and c.p_b=p.a order by ?
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a and c.p_b=p.b and c.p_a=p.a and c.p_b=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
