@@ -23,8 +23,8 @@
  *             WHERE of its UPDATE or INSERT part changes no row
  *    Case 7:  MERGE into a table with triggers for its actions, in the same forms, changes no row and fires no
  *             row trigger
- *    Case 8:  a prepared MERGE of Case 7 whose UPDATE part is false at compile time inserts the rows of its INSERT
- *             part on each execution
+ *    Case 8:  a prepared MERGE of Case 7 whose UPDATE part is false at compile time skips that part on each
+ *             execution and inserts the unmatched row once
  *    Case 9:  MERGE into a view whose WHERE is constant false inserts the rows of USING through the view, as its twin
  *    Case 10: a prepared MERGE into that view, executed again after ALTER VIEW shows the rows, updates them
  */
