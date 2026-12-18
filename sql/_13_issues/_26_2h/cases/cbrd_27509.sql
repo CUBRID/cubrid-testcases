@@ -18,11 +18,14 @@
  *  column that a worker left unresolved gets the resolved domain before the lists are
  *  chained.
  *
- *  Every parallel query is followed by the same query with parallel(0), which runs it
+ *  Every parallel query has a twin with parallel(0) in its case, which runs it
  *  serially, and the two result blocks must match. CTP runs with test_mode=yes, which
- *  masks volatile trace values to '?'. The traces show the parallel scan with its
- *  mergeable list gather and the GROUPBY, hash: partial or, under NO_HASH_AGGREGATE,
- *  hash: false.
+ *  masks the digits of a trace. The traces show the parallel scan with its mergeable
+ *  list gather and the GROUPBY: hash: true, hash: partial in Case 4, where the workers
+ *  give up hash aggregation, and hash: false under NO_HASH_AGGREGATE.
+ *
+ *  Since CBRD-27583 (engine PR #8213) the compiler decides these domains, and the code
+ *  that handed them over is gone. The results below must stay the same.
  *
  *  Coverage:
  *    Case 1:  the reported query, hash aggregation
@@ -31,9 +34,11 @@
  *    Case 4:  unique group key, every worker gives up hash aggregation before the row
  *    Case 5:  range partitioned table, only the second partition resolves the domain,
  *             so its partial lists are chained after those of the first
+ *    Case 6:  many rows of one group have a non-NULL operand, hash and sort
+ *    Case 7:  the reported rows plus as many rows again in another group, hash and sort
  */
 
-drop table if exists t, tk, tp, n10, n2;
+drop table if exists t, tk, tp, tm, tg, n10, n2;
 
 create table n10 (v int);
 insert into n10 values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9);
@@ -42,7 +47,10 @@ create table n2 (v int);
 insert into n2 values (0), (1);
 
 -- the reported data: 200000 rows, 20000 in each grp 0..9, flag = 1 on one row of grp 0.
--- Each table below is large enough to be scanned in parallel under test_mode (parallel_scan_page_threshold 32).
+-- t has 441 pages. CTP runs with test_mode=yes, which lowers parallel_scan_page_threshold from 256 to 32 pages, and
+-- each table below has at least the rows of t, so all of them are scanned in parallel. In t, tp and tm the rows of a
+-- group are spread over the whole table, so each worker reads some of them. tk has no group, and tg is laid out
+-- as its comment says.
 create table t (grp int, flag int);
 insert into t
 select lo.v, case when lo.v = 0 and d1.v = 9 and d2.v = 9 and d3.v = 9 and d4.v = 9 and hi.v = 1 then 1 else 0 end
@@ -62,7 +70,19 @@ insert into tp
 select lo.v, case when lo.v = 9 and d1.v = 9 and d2.v = 9 and d3.v = 9 and d4.v = 9 and hi.v = 1 then 1 else 0 end
   from n2 hi, n10 d4, n10 d3, n10 d2, n10 d1, n10 lo;
 
-update statistics on t, tk, tp with fullscan;
+-- the rows of t, but with flag = 1 on 1000 rows of grp 0, spread over the second half of the table
+create table tm (grp int, flag int);
+insert into tm
+select lo.v, case when lo.v = 0 and d1.v = 9 and hi.v = 1 then 1 else 0 end
+  from n2 hi, n10 d4, n10 d3, n10 d2, n10 d1, n10 lo;
+
+-- the rows of t, and after them 200000 more rows in grp 5, all with flag = 0. The first half of tg mixes grp 0..9,
+-- and the second half holds grp 5 only.
+create table tg (grp int, flag int);
+insert into tg select grp, flag from t;
+insert into tg select 5, 0 from t;
+
+update statistics on t, tk, tp, tm, tg with fullscan;
 
 set trace on;
 
@@ -101,10 +121,32 @@ evaluate 'Case 5: range partitioned table, only the second partition resolves th
 -- after those of the first, whose accumulator columns are all NULL
 select /*+ recompile */ grp, count(*), max(case when flag = 1 then 555 end) as mx from tp group by grp order by grp;
 show trace;
--- trace goes off before the last query: the plan of a traced query that no show trace reads stays in the
+-- trace goes off before the next query: the plan of a traced query that no show trace reads stays in the
 -- session, and the next case's first show trace over a cached plan would print it
 set trace off;
 select /*+ recompile parallel(0) */ grp, count(*), max(case when flag = 1 then 555 end) as mx from tp group by grp order by grp;
 
 
-drop table t, tk, tp, n10, n2;
+evaluate 'Case 6: many rows of one group have a non-NULL operand, hash and sort; result = parallel(0)';
+set trace on;
+select /*+ recompile */ grp, count(*), max(case when flag = 1 then 555 end) as mx, sum(case when flag = 1 then 1 end) as sm from tm group by grp order by grp;
+show trace;
+select /*+ recompile NO_HASH_AGGREGATE */ grp, count(*), max(case when flag = 1 then 555 end) as mx, sum(case when flag = 1 then 1 end) as sm from tm group by grp order by grp;
+show trace;
+set trace off;
+select /*+ recompile parallel(0) */ grp, count(*), max(case when flag = 1 then 555 end) as mx, sum(case when flag = 1 then 1 end) as sm from tm group by grp order by grp;
+select /*+ recompile NO_HASH_AGGREGATE parallel(0) */ grp, count(*), max(case when flag = 1 then 555 end) as mx, sum(case when flag = 1 then 1 end) as sm from tm group by grp order by grp;
+
+
+evaluate 'Case 7: the reported rows plus as many rows again in another group, hash and sort; result = parallel(0)';
+set trace on;
+select /*+ recompile */ grp, count(*), max(case when flag = 1 then 555 end) as mx from tg group by grp order by grp;
+show trace;
+select /*+ recompile NO_HASH_AGGREGATE */ grp, count(*), max(case when flag = 1 then 555 end) as mx from tg group by grp order by grp;
+show trace;
+set trace off;
+select /*+ recompile parallel(0) */ grp, count(*), max(case when flag = 1 then 555 end) as mx from tg group by grp order by grp;
+select /*+ recompile NO_HASH_AGGREGATE parallel(0) */ grp, count(*), max(case when flag = 1 then 555 end) as mx from tg group by grp order by grp;
+
+
+drop table t, tk, tp, tm, tg, n10, n2;
