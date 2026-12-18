@@ -9,7 +9,8 @@
  *  without ON. A view and a trigger now store the ON condition of a SEMI or ANTI JOIN as written. Case 1 to Case 6
  *  check the stored text and the rows it returns. Case 7 checks queries that are not stored, whose ON condition holds
  *  an expression that must not be computed before the query runs. Case 8 checks a view and a trigger action whose ON
- *  condition holds COERCIBILITY (), which the check of the ON condition takes as a constant.
+ *  condition holds COERCIBILITY (), which the check of the ON condition takes as a constant. Case 9 checks trigger
+ *  conditions, which are compiled and stored apart from the trigger action.
  *
  *  Coverage:
  *    Case 1:  views whose SEMI JOIN ON folds to true and whose ANTI JOIN ON folds to false keep the ON condition
@@ -23,10 +24,11 @@
  *    Case 7:  WIDTH_BUCKET and a session variable assignment in the ON condition of a query that is not stored
  *    Case 8:  views and trigger actions whose ON condition holds COERCIBILITY () keep the ON condition as written
  *             and run
+ *    Case 9:  trigger conditions with a SEMI JOIN and an ANTI JOIN keep the ON condition as written and run
  */
 
 drop view if exists v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11;
-drop table if exists t1, t2, t3, t4, t5, t6, t7, t8;
+drop table if exists t1, t2, t3, t4, t5, t6, t7, t8, t9, t10;
 
 create table t1 (c1 int);
 insert into t1 values (1), (2);
@@ -111,7 +113,17 @@ insert into t7 values (1);
 select c1 from t8 order by 1;
 
 
+evaluate 'Case 9: trigger conditions with a SEMI JOIN and an ANTI JOIN keep the ON condition as written and run';
+create table t9 (c1 int);
+create table t10 (c1 int);
+create trigger tr5 after insert on t9 if (select count(*) from t1 semi join t2 on t1.c1 = t2.c1 or 1 = 1) = 2 execute insert into t10 values (1);
+create trigger tr6 after insert on t9 if (select count(*) from t1 anti join t2 on t1.c1 = t2.c1 and 1 = 0) = 2 execute insert into t10 values (2);
+select name, condition from _db_trigger where name in ('tr5', 'tr6') order by 1;
+insert into t9 values (1);
+select c1 from t10 order by 1;
+
+
 drop variable @v1;
-drop trigger tr1, tr2, tr3, tr4;
+drop trigger tr1, tr2, tr3, tr4, tr5, tr6;
 drop view v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11;
-drop table t1, t2, t3, t4, t5, t6, t7, t8;
+drop table t1, t2, t3, t4, t5, t6, t7, t8, t9, t10;
