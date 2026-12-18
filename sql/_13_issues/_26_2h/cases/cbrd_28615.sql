@@ -27,7 +27,7 @@
  *    Case 8:  a nested INSERT with the hint in a trigger action succeeds
  *    Case 9:  an INSERT in a trigger condition succeeds
  *    Case 10: a prepared nested INSERT with the hint succeeds at each execution
- *    Case 11: no clock DEFAULT of the rows of Cases 1 to 10 is NULL, and each is within ten minutes before the current time
+ *    Case 11: no clock DEFAULT of the rows of Cases 1 to 10 is NULL, each is within ten minutes before the current time, and the outer rows refer to them
  *    Case 12: the rows that one statement inserts on the client get the same statement time
  */
 
@@ -82,12 +82,13 @@ execute s_28615 using 10, 10;
 execute s_28615 using 11, 11;
 deallocate prepare s_28615;
 
-evaluate 'Case 11: no clock DEFAULT of the rows of Cases 1 to 10 is NULL, and each is within ten minutes before the current time';
+evaluate 'Case 11: no clock DEFAULT of the rows of Cases 1 to 10 is NULL, each is within ten minutes before the current time, and the outer rows refer to them';
 select id, dt is null, ts is null, d is null, u is null,
        (sys_datetime - dt) between 0 and 600000, (sys_timestamp - ts) between 0 and 600,
        (sys_date - d) between 0 and 1, (unix_timestamp () - u) between 0 and 600
   from t_nd order by id;
 select id, x.id from t_no order by id;
+select id, m.id, m.x.id from t_top order by id;
 
 -- the hint makes the whole statement run on the client
 evaluate 'Case 12: the rows that one statement inserts on the client get the same statement time';

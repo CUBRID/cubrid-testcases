@@ -90,7 +90,7 @@ Case 10: a prepared nested INSERT with the hint succeeds at each execution
 0
 ===================================================
     
-Case 11: no clock DEFAULT of the rows of Cases 1 to 10 is NULL, and each is within ten minutes before the current time     
+Case 11: no clock DEFAULT of the rows of Cases 1 to 10 is NULL, each is within ten minutes before the current time, and the outer rows refer to them     
 
 ===================================================
 id    dt is null    ts is null    d is null    u is null    ( SYS_DATETIME -dt) between 0 and 600000    ( SYS_TIMESTAMP -ts) between 0 and 600    ( SYS_DATE -d) between 0 and 1    ( unix_timestamp()-u) between 0 and 600    
@@ -118,6 +118,11 @@ id    x.id
 8     8     
 10     10     
 11     11     
+
+===================================================
+id    m.id    m.x.id    
+4     4     4     
+5     5     5     
 
 ===================================================
     
