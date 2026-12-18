@@ -590,6 +590,113 @@ Trace Statistics:
      
 
 ===================================================
+    
+Case 18: a CTE that only an unread column of a later CTE reads is not run     
+
+===================================================
+cb    
+10     
+20     
+30     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.ta)
+
+  rewritten query: select [dba.ta].cb from [dba.ta] [dba.ta]
+
+  SORT (order by)
+    TABLE SCAN (dba.cte_b)
+
+  rewritten query: with recursive cte_b(cb) as (select [dba.ta].cb from [dba.ta] [dba.ta])select [dba.cte_b].cb from [dba.cte_b] [dba.cte_b] order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+cb    
+10     
+20     
+30     
+
+===================================================
+    
+Case 19: a CTE of an aggregate query without GROUP BY keeps its columns     
+
+===================================================
+lbl    
+x     
+
+===================================================
+lbl    
+x     
+x     
+x     
+
+===================================================
+    
+Case 20: a CTE that only the recursive part of a CTE read twice reads is counted once and inlined     
+
+===================================================
+ca    lvl    
+1     1     
+2     2     
+3     3     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.ta)
+
+  rewritten query: select [dba.ta].ca, ? from [dba.ta] [dba.ta] where [dba.ta].ca= ?:? 
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (cte_a)
+    TABLE SCAN (dba.cte_b)
+
+  rewritten query: select cte_a.ca, [dba.cte_b].lvl+? from [dba.ta] cte_a, [dba.cte_b] [dba.cte_b] where (cte_a.ca=[dba.cte_b].ca+?)
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (x)
+      TABLE SCAN (y)
+
+  rewritten query: with cte_b(ca, lvl) as (select [dba.ta].ca, ? from [dba.ta] [dba.ta] where [dba.ta].ca= ?:?  union all select cte_a.ca, [dba.cte_b].lvl+? from [dba.ta] cte_a, [dba.cte_b] [dba.cte_b] where (cte_a.ca=[dba.cte_b].ca+?))select x.ca, y.lvl from [dba.cte_b] x, [dba.cte_b] y where x.ca=y.ca order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      CTE (recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+ca    lvl    
+1     1     
+2     2     
+3     3     
+
+===================================================
 0
 ===================================================
 0

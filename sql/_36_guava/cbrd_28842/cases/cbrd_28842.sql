@@ -3,8 +3,8 @@
  *
  *  A materialized CTE that no query refers to is no longer run, and a column of a materialized CTE that no query reads is no longer computed.
  *  The trace shows it - the rewritten query holds the CTEs and the columns that are left, and the statistics hold what ran.
- *  In Case 4 to Case 12 the query is run once more with the NO_MERGE hint in the CTE, which keeps every column (Case 17) - the two results must be the same.
- *  Case 13 to Case 16 return another result when a column is removed that must stay.
+ *  In Case 4 to Case 12 and Case 18 the query is run once more with the NO_MERGE hint in the CTE, which keeps every column (Case 17), and in Case 20 with the MATERIALIZE hint - the two results must be the same.
+ *  Case 13 to Case 16 and Case 19 return another result when a column is removed that must stay.
  *
  *  Coverage:
  *    Case 1:  the unreferenced CTEs of a WITH RECURSIVE clause are not run
@@ -24,6 +24,9 @@
  *    Case 15: a variable assignment in a column that no query reads is still evaluated
  *    Case 16: a serial NEXT_VALUE in a column that no query reads is still evaluated
  *    Case 17: the NO_MERGE hint in the CTE keeps its columns
+ *    Case 18: a CTE that only an unread column of a later CTE reads is not run
+ *    Case 19: a CTE of an aggregate query without GROUP BY keeps its columns
+ *    Case 20: a CTE that only the recursive part of a CTE read twice reads is counted once and inlined
  */
 
 drop table if exists ta, tb;
@@ -171,6 +174,43 @@ evaluate 'Case 17: the NO_MERGE hint in the CTE keeps its columns';
 with recursive cte_a as (select /*+ no_merge */ ca, cb from ta)
 select ca from cte_a order by ca;
 show trace;
+
+
+evaluate 'Case 18: a CTE that only an unread column of a later CTE reads is not run';
+with recursive
+    cte_a as (select ca from ta),
+    cte_b as (select cb, (select count(*) from cte_a) as cnt from ta)
+select cb from cte_b order by cb;
+show trace;
+with recursive
+    cte_a as (select ca from ta),
+    cte_b as (select /*+ no_merge */ cb, (select count(*) from cte_a) as cnt from ta)
+select cb from cte_b order by cb;
+
+
+evaluate 'Case 19: a CTE of an aggregate query without GROUP BY keeps its columns';
+-- the second query is the first without its aggregate column, so the two would share a cached plan if the first lost that column
+with recursive cte_a as (select 'x' as lbl, count(*) as cnt from ta)
+select lbl from cte_a;
+with recursive cte_a as (select 'x' as lbl from ta)
+select lbl from cte_a;
+
+
+evaluate 'Case 20: a CTE that only the recursive part of a CTE read twice reads is counted once and inlined';
+-- without the RECURSIVE keyword a CTE read once is inlined, and cte_b is recursive because it refers to itself
+with
+    cte_a as (select ca, cb from ta),
+    cte_b (ca, lvl) as (select ca, 1 from ta where ca = 1
+                        union all
+                        select cte_a.ca, cte_b.lvl + 1 from cte_a, cte_b where cte_a.ca = cte_b.ca + 1)
+select x.ca, y.lvl from cte_b x, cte_b y where x.ca = y.ca order by x.ca;
+show trace;
+with
+    cte_a as (select /*+ materialize */ ca, cb from ta),
+    cte_b (ca, lvl) as (select ca, 1 from ta where ca = 1
+                        union all
+                        select cte_a.ca, cte_b.lvl + 1 from cte_a, cte_b where cte_a.ca = cte_b.ca + 1)
+select x.ca, y.lvl from cte_b x, cte_b y where x.ca = y.ca order by x.ca;
 
 
 set trace off;
