@@ -32,7 +32,7 @@ Query Plan:
       TABLE SCAN (dba.t_json_a)
       TABLE SCAN (dba.t_json_b)
 
-  rewritten query: select /*+ USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_json_a].id, [dba.t_json_b].id from [dba.t_json_a] [dba.t_json_a], [dba.t_json_b] [dba.t_json_b] where [dba.t_json_a].body=[dba.t_json_b].body and ([dba.t_json_a].id<[dba.t_json_b].id) order by ?, ?
+  rewritten query: select /*+ USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_json_a].id, [dba.t_json_b].id from [dba.t_json_a] [dba.t_json_a], [dba.t_json_b] [dba.t_json_b] where [dba.t_json_a].[body]=[dba.t_json_b].[body] and ([dba.t_json_a].id<[dba.t_json_b].id) order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -70,7 +70,7 @@ Query Plan:
     SORT (group by)
       TABLE SCAN (dba.t_json_a)
 
-  rewritten query: select min([dba.t_json_a].id), count(*) from [dba.t_json_a] [dba.t_json_a] group by [dba.t_json_a].body order by ?, ?
+  rewritten query: select min([dba.t_json_a].id), count(*) from [dba.t_json_a] [dba.t_json_a] group by [dba.t_json_a].[body] order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
