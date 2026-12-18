@@ -8,7 +8,9 @@
 0
 ===================================================
 0
+===================================================
 0
+===================================================
 0
 ===================================================
 3
@@ -22,288 +24,360 @@
 0
 ===================================================
 0
+===================================================
+    
+Case 1: c.p_b = p.b is missing, t_parent stays in the join     
+
 ===================================================
 a    b    p_a    p_b    
-1     -1     1     null     
-2     -2     2     null     
-3     -3     3     null     
-7     -100     1     1     
-8     -200     2     2     
 9     -300     3     3     
+8     -200     2     2     
+7     -100     1     1     
+3     -3     3     null     
+2     -2     2     null     
+1     -1     1     null     
 
 ===================================================
 trace    
 
 Query Plan:
-  NESTED LOOPS (inner join)
-    TABLE SCAN (c)
-    INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, covered: true)
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (c)
+      INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (index: dba.t_parent.pk_t_parent_a_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
+    
+Case 7: Case 1 in comma join syntax, t_parent stays in the join     
+
+===================================================
 a    b    p_a    p_b    
-1     -1     1     null     
-2     -2     2     null     
-3     -3     3     null     
-7     -100     1     1     
-8     -200     2     2     
 9     -300     3     3     
+8     -200     2     2     
+7     -100     1     1     
+3     -3     3     null     
+2     -2     2     null     
+1     -1     1     null     
 
 ===================================================
 trace    
 
 Query Plan:
-  NESTED LOOPS (inner join)
-    TABLE SCAN (c)
-    INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, covered: true)
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (c)
+      INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (index: dba.t_parent.pk_t_parent_a_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
+    
+Case 2: c.p_a = p.a is missing, t_parent stays in the join     
+
+===================================================
 a    b    p_a    p_b    
-4     -10     null     1     
-7     -100     1     1     
-5     -20     null     2     
+9     -300     3     3     
 8     -200     2     2     
+7     -100     1     1     
 6     -30     null     3     
-9     -300     3     3     
+5     -20     null     2     
+4     -10     null     1     
 
 ===================================================
 trace    
 
 Query Plan:
-  NESTED LOOPS (inner join)
-    TABLE SCAN (p)
-    TABLE SCAN (c)
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (p)
+      TABLE SCAN (c)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_b=p.b
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_b=p.b order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_parent), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
+    
+Case 8: Case 2 in comma join syntax, t_parent stays in the join     
+
+===================================================
 a    b    p_a    p_b    
-4     -10     null     1     
-7     -100     1     1     
-5     -20     null     2     
-8     -200     2     2     
-6     -30     null     3     
 9     -300     3     3     
+8     -200     2     2     
+7     -100     1     1     
+6     -30     null     3     
+5     -20     null     2     
+4     -10     null     1     
 
 ===================================================
 trace    
 
 Query Plan:
-  NESTED LOOPS (inner join)
-    TABLE SCAN (p)
-    TABLE SCAN (c)
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (p)
+      TABLE SCAN (c)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_b=p.b
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_b=p.b order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_parent), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
+    
+Case 3: c.p_b = p.b is missing and c.p_a = p.a is repeated, t_parent stays in the join     
+
+===================================================
 a    b    p_a    p_b    
-1     -1     1     null     
-2     -2     2     null     
+9     -300     3     3     
+8     -200     2     2     
+7     -100     1     1     
 3     -3     3     null     
-7     -100     1     1     
-8     -200     2     2     
-9     -300     3     3     
-
-===================================================
-trace    
-
-Query Plan:
-  NESTED LOOPS (inner join)
-    TABLE SCAN (c)
-    INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, covered: true)
-
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a and c.p_a=p.a
-
-Trace Statistics:
-  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      SCAN (index: dba.t_parent.pk_t_parent_a_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
-      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-     
-
-===================================================
-a    b    p_a    p_b    
-1     -1     1     null     
 2     -2     2     null     
+1     -1     1     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (c)
+      INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, covered: true)
+
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a and c.p_a=p.a order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_parent.pk_t_parent_a_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 9: Case 3 in comma join syntax, t_parent stays in the join     
+
+===================================================
+a    b    p_a    p_b    
+9     -300     3     3     
+8     -200     2     2     
+7     -100     1     1     
 3     -3     3     null     
-7     -100     1     1     
-8     -200     2     2     
-9     -300     3     3     
+2     -2     2     null     
+1     -1     1     null     
 
 ===================================================
 trace    
 
 Query Plan:
-  NESTED LOOPS (inner join)
-    TABLE SCAN (c)
-    INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, covered: true)
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (c)
+      INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a and c.p_a=p.a
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a and c.p_a=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (index: dba.t_parent.pk_t_parent_a_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
+    
+Case 4: c.p_a = p.a and c.p_b = p.b are both given, repeated, t_parent is eliminated     
+
+===================================================
 a    b    p_a    p_b    
-7     -100     1     1     
-8     -200     2     2     
 9     -300     3     3     
+8     -200     2     2     
+7     -100     1     1     
 
 ===================================================
 trace    
 
 Query Plan:
-  TABLE SCAN (c)
-
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c where c.p_a is not null  and c.p_b is not null 
-
-Trace Statistics:
-  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-     
-
-===================================================
-a    b    p_a    p_b    
-7     -100     1     1     
-8     -200     2     2     
-9     -300     3     3     
-
-===================================================
-trace    
-
-Query Plan:
-  TABLE SCAN (c)
-
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c where c.p_a is not null  and c.p_b is not null 
-
-Trace Statistics:
-  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-     
-
-===================================================
-a    b    p_a    p_b    
-7     -100     1     1     
-8     -200     2     2     
-9     -300     3     3     
-
-===================================================
-trace    
-
-Query Plan:
-  NESTED LOOPS (inner join)
+  SORT (order by)
     TABLE SCAN (c)
-    INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, key filter: c.p_b=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a and c.p_b=p.a
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c where c.p_a is not null  and c.p_b is not null  order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 10: Case 4 in comma join syntax, t_parent is eliminated     
+
+===================================================
+a    b    p_a    p_b    
+9     -300     3     3     
+8     -200     2     2     
+7     -100     1     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (c)
+
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c where c.p_a is not null  and c.p_b is not null  order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 5: c.p_a = p.a and c.p_b = p.a is a mixed match, t_parent stays in the join     
+
+===================================================
+a    b    p_a    p_b    
+9     -300     3     3     
+8     -200     2     2     
+7     -100     1     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (c)
+      INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, key filter: c.p_b=p.a, covered: true)
+
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a and c.p_b=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (index: dba.t_parent.pk_t_parent_a_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
+    
+Case 11: Case 5 in comma join syntax, t_parent stays in the join     
+
+===================================================
 a    b    p_a    p_b    
-7     -100     1     1     
-8     -200     2     2     
 9     -300     3     3     
+8     -200     2     2     
+7     -100     1     1     
 
 ===================================================
 trace    
 
 Query Plan:
-  NESTED LOOPS (inner join)
-    TABLE SCAN (c)
-    INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, key filter: c.p_b=p.a, covered: true)
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (c)
+      INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.a, key filter: c.p_b=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a and c.p_b=p.a
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a and c.p_b=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (index: dba.t_parent.pk_t_parent_a_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
+    
+Case 6: a full match plus the mixed term c.p_b = p.a, t_parent stays in the join     
+
+===================================================
 a    b    p_a    p_b    
-7     -100     1     1     
-8     -200     2     2     
 9     -300     3     3     
+8     -200     2     2     
+7     -100     1     1     
 
 ===================================================
 trace    
 
 Query Plan:
-  NESTED LOOPS (inner join)
-    TABLE SCAN (c)
-    INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.akey range: c.p_b=p.b, key filter: c.p_a=p.a, key filter: c.p_b=p.a, covered: true)
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (c)
+      INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.akey range: c.p_b=p.b, key filter: c.p_a=p.a, key filter: c.p_b=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a and c.p_b=p.b and c.p_a=p.a and c.p_b=p.a
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_parent] p, [dba.t_child] c where c.p_a=p.a and c.p_b=p.b and c.p_a=p.a and c.p_b=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (index: dba.t_parent.pk_t_parent_a_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
+    
+Case 12: Case 6 in comma join syntax, t_parent stays in the join     
+
+===================================================
 a    b    p_a    p_b    
-7     -100     1     1     
-8     -200     2     2     
 9     -300     3     3     
+8     -200     2     2     
+7     -100     1     1     
 
 ===================================================
 trace    
 
 Query Plan:
-  NESTED LOOPS (inner join)
-    TABLE SCAN (c)
-    INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.akey range: c.p_b=p.b, key filter: c.p_a=p.a, key filter: c.p_b=p.a, covered: true)
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (c)
+      INDEX SCAN (p.pk_t_parent_a_b) (key range: c.p_a=p.akey range: c.p_b=p.b, key filter: c.p_a=p.a, key filter: c.p_b=p.a, covered: true)
 
-  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a and c.p_b=p.b and c.p_a=p.a and c.p_b=p.a
+  rewritten query: select c.a, c.b, c.p_a, c.p_b from [dba.t_child] c, [dba.t_parent] p where c.p_a=p.a and c.p_b=p.b and c.p_a=p.a and c.p_b=p.a order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_child), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (index: dba.t_parent.pk_t_parent_a_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
