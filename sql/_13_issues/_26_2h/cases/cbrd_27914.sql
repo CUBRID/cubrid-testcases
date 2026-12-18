@@ -62,7 +62,7 @@ create table t_len (a varchar(10), b varchar(10), c bit varying(10), d bit(8));
 create view v_len as select a || b as c_concat, null as c_null, nvl (c, d) as c_nvl_bit from t_len;
 
 evaluate 'Case 1: a view column of undetermined length shows the maximum VARCHAR or BIT VARYING length';
-select column_name, character_maximum_length, character_octet_length > 0, column_type from information_schema.columns where table_name = 'v_len' order by column_name;
+select column_name, character_maximum_length, character_octet_length, column_type from information_schema.columns where table_name = 'v_len' order by column_name;
 
 create table t_dt (c_date date, c_time time, c_timestamp timestamp, c_timestamptz timestamptz, c_timestampltz timestampltz, c_datetime datetime, c_datetimetz datetimetz, c_datetimeltz datetimeltz);
 
@@ -90,8 +90,9 @@ create server srv_27914 (host = 'localhost', port = 30001, dbname = 'rdb', user 
 create synonym s_remote for dba.t_remote@srv_27914;
 create synonym s_local for t_ca;
 
+-- the database name depends on the CTP configuration, so a target_catalog equal to it prints as database ()
 evaluate 'Case 6: target_catalog is NULL for a remote synonym and the database name for a local one';
-select synonym_name, target_catalog is null, target_catalog = database (), target_name from information_schema.synonyms where synonym_name in ('s_local', 's_remote') order by synonym_name;
+select synonym_name, case when target_catalog = database () then 'database ()' else target_catalog end as target_catalog, target_name from information_schema.synonyms where synonym_name in ('s_local', 's_remote') order by synonym_name;
 
 create table t_enum (e enum ('x', 'y'));
 
@@ -157,7 +158,7 @@ set system parameters 'auto_increment_cache_size=default';
 -- Case 16 reads the rows inserted into t_rows_part for Case 12
 -- at least, not equal: a partitioned table also counts the pages of its own heap
 evaluate 'Case 16: data_length and data_free of a partitioned table are at least the sums of estimated_data_length and estimated_data_free over its partitions';
-select data_length >= estimated_data_length ('t_rows_part__p__p0') + estimated_data_length ('t_rows_part__p__p1'), data_free >= estimated_data_free ('t_rows_part__p__p0') + estimated_data_free ('t_rows_part__p__p1') from information_schema.tables where table_name = 't_rows_part';
+select data_length, estimated_data_length ('t_rows_part__p__p0') + estimated_data_length ('t_rows_part__p__p1') as part_data_length, data_free, estimated_data_free ('t_rows_part__p__p0') + estimated_data_free ('t_rows_part__p__p1') as part_data_free from information_schema.tables where table_name = 't_rows_part';
 
 create table t_empty_part (id int) partition by hash (id) partitions 2;
 
