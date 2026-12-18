@@ -1,0 +1,435 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: VARCHAR index, INTEGER host variables     
+
+===================================================
+0
+===================================================
+7
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+9,10     
+
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+9,10     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.ta.ia) (key range: (([dba.ta].ca= ?:? ) or ([dba.ta].ca= ?:? )))
+
+  rewritten query: select group_concat([dba.ta].cb order by ?) from [dba.ta] [dba.ta] where (([dba.ta].ca= ?:? ) or ([dba.ta].ca= ?:? )) using index [dba.ta].ia(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ta.ia), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+9,10     
+
+===================================================
+0
+===================================================
+    
+Case 2: TIMESTAMP index and hash partition, DATETIME host variables at the end of daylight saving time     
+
+===================================================
+0
+===================================================
+12
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+12
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+4     
+
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+4     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tb.ib) (key range: (([dba.tb].ca= ?:? ) or ([dba.tb].ca= ?:? )))
+
+  rewritten query: select group_concat([dba.tb].cb order by ?) from [dba.tb] [dba.tb] where (([dba.tb].ca= ?:? ) or ([dba.tb].ca= ?:? )) using index [dba.tb].ib(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tb.ib), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+4     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tb_p)
+
+  rewritten query: select group_concat([dba.tb_p].cb order by ?) from [dba.tb_p] [dba.tb_p] where (([dba.tb_p].ca= ?:? ) or ([dba.tb_p].ca= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tb_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.tb_p__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.tb_p__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+4     
+
+===================================================
+0
+===================================================
+    
+Case 3: VARCHAR index and hash partition, DATE host variables     
+
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+2,5     
+
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+2,5     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tc.ic) (key range: (([dba.tc].ca= ?:? ) or ([dba.tc].ca= ?:? )))
+
+  rewritten query: select group_concat([dba.tc].cb order by ?) from [dba.tc] [dba.tc] where (([dba.tc].ca= ?:? ) or ([dba.tc].ca= ?:? )) using index [dba.tc].ic(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tc.ic), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+2,5     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.tc_p)
+
+  rewritten query: select group_concat([dba.tc_p].cb order by ?) from [dba.tc_p] [dba.tc_p] where (([dba.tc_p].ca= ?:? ) or ([dba.tc_p].ca= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tc_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.tc_p__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.tc_p__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+2,5     
+
+===================================================
+0
+===================================================
+    
+Case 4: TIMESTAMPLTZ index and hash partition, DATETIME host variables     
+
+===================================================
+0
+===================================================
+12
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+12
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+4     
+
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+4     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.td.id) (key range: (([dba.td].ca= ?:? ) or ([dba.td].ca= ?:? )))
+
+  rewritten query: select group_concat([dba.td].cb order by ?) from [dba.td] [dba.td] where (([dba.td].ca= ?:? ) or ([dba.td].ca= ?:? )) using index [dba.td].id(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.td.id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+4     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.td_p)
+
+  rewritten query: select group_concat([dba.td_p].cb order by ?) from [dba.td_p] [dba.td_p] where (([dba.td_p].ca= ?:? ) or ([dba.td_p].ca= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.td_p), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.td_p__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.td_p__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+4     
+
+===================================================
+0
+===================================================
+    
+Case 5: constants: IN, NOT IN, = ANY {set}, <> ALL {set} and <> SOME {set} against the = and <> forms     
+
+===================================================
+group_concat(cb order by 1)    
+9,10     
+
+===================================================
+group_concat(cb order by 1)    
+9,10     
+
+===================================================
+group_concat(cb order by 1)    
+9,10     
+
+===================================================
+group_concat(cb order by 1)    
+1,109,110,209,310     
+
+===================================================
+group_concat(cb order by 1)    
+1,109,110,209,310     
+
+===================================================
+group_concat(cb order by 1)    
+9,10     
+
+===================================================
+group_concat(cb order by 1)    
+1,109,110,209,310     
+
+===================================================
+group_concat(cb order by 1)    
+1,10,109,110,209,310     
+
+===================================================
+group_concat(cb order by 1)    
+1,9,10,109,110,209,310     
+
+===================================================
+group_concat(cb order by 1)    
+1,9,10,109,110,209,310     
+
+===================================================
+group_concat(cb order by 1)    
+1,10,109,110,209,310     
+
+===================================================
+group_concat(cb order by 1)    
+1,10,109,110,209,310     
+
+===================================================
+    
+Case 6: an IN subquery keeps the common type, as = (SELECT ...) and a join do     
+
+===================================================
+0
+===================================================
+2
+===================================================
+group_concat(cb order by 1)    
+9,10,109,110,209,310     
+
+===================================================
+group_concat(cb order by 1)    
+9,10,109,110,209,310     
+
+===================================================
+group_concat(ta.cb order by 1)    
+9,10,109,110,209,310     
+
+===================================================
+    
+Case 7: a host variable list typed as DATE, typed again after the equality with a constant is reduced     
+
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+group_concat(cb order by 1)    
+1     
+
+===================================================
+group_concat(cb order by 1)    
+null     
+
+===================================================
+0
+===================================================
+    
+Case 8: string constants against number columns: IN against = OR, and NOT IN, <> ALL {set} and <> SOME {set} against the <> forms     
+
+===================================================
+0
+===================================================
+4
+===================================================
+group_concat(cb order by 1)    
+1,7     
+
+===================================================
+group_concat(cb order by 1)    
+1,7     
+
+===================================================
+group_concat(cb order by 1)    
+2,8     
+
+===================================================
+group_concat(cb order by 1)    
+2,8     
+
+===================================================
+group_concat(cb order by 1)    
+7     
+
+===================================================
+group_concat(cb order by 1)    
+7     
+
+===================================================
+group_concat(cb order by 1)    
+1,2,8     
+
+===================================================
+group_concat(cb order by 1)    
+1,2,8     
+
+===================================================
+group_concat(cb order by 1)    
+1,2,8     
+
+===================================================
+group_concat(cb order by 1)    
+1,2,7,8     
+
+===================================================
+group_concat(cb order by 1)    
+1,2,7,8     
+
+===================================================
+group_concat(cb order by 1)    
+2,7,8     
+
+===================================================
+group_concat(cb order by 1)    
+2,7,8     
+
+===================================================
+group_concat(cb order by 1)    
+2,8     
+
+===================================================
+group_concat(cb order by 1)    
+2,8     
+
+===================================================
+group_concat(cb order by 1)    
+2,8     
+
+===================================================
+group_concat(cb order by 1)    
+2,8     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
