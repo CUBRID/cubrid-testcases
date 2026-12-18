@@ -30,7 +30,7 @@ count(*)
 
 ===================================================
     
-Case 3: DRAND (5) in the WHERE clause; result = the same count twice     
+Case 3: DRAND (5) in the WHERE clause; result = the same count three times     
 
 ===================================================
 count(*)    
@@ -41,9 +41,41 @@ count(*)
 9930     
 
 ===================================================
-    
-Case 4: DRAND (5) in a join term of a hash join; result = the same count twice     
+count(*)    
+9930     
 
+===================================================
+    
+Case 4: DRAND (5) in a join term of a hash join; result = the same count three times, the first with a trace that has no parallel workers line     
+
+===================================================
+0
+===================================================
+count(*)    
+10939     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ USE_HASH PARALLEL(?) */ count(*) from [dba.t_?] a, [dba.t_?] b where a.k=b.id-? and  cast(a.id as double)* drand(?)< cast(b.id as numeric)*?.?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
 ===================================================
 count(*)    
 10939     
@@ -54,31 +86,83 @@ count(*)
 
 ===================================================
     
-Case 5: DRAND (5) in the key filter of the nested-loop inner; result = the same count twice     
+Case 5: DRAND (5) in the key filter of the nested-loop inner; result = the same count three times, the first with a key filter in its trace     
 
+===================================================
+0
 ===================================================
 count(b.id)    
 16893     
 
 ===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (a)
+    INDEX SCAN (b.pk_t_?_id) (key range: b.id=a.id, key filter:  cast(b.id as double)* drand(?)<?, covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL PARALLEL(?) */ count(b.id) from [dba.t_?] a left outer join [dba.t_?] b on  cast(b.id as double)* drand(?)<? and b.id=a.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_?.pk_t_?_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
 count(b.id)    
 16893     
 
 ===================================================
-    
-Case 6: DRAND (5) in the key range of the nested-loop inner; result = the same count twice     
-
-===================================================
-count(b.id)    
-19857     
-
-===================================================
-count(b.id)    
-19857     
+count(*)    
+16893     
 
 ===================================================
     
-Case 7: DRAND (5) in a correlated subquery; result = the same count twice, then 20000 and 20000 twice     
+Case 6: DRAND (5) in the data filter of the nested-loop inner; result = the same count three times, the first with a key range of b.id alone in its trace     
+
+===================================================
+0
+===================================================
+count(b.k)    
+16993     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (a)
+    INDEX SCAN (b.pk_t_?_id) (key range: b.id=a.id)
+
+  rewritten query: select /*+ ORDERED USE_NL PARALLEL(?) */ count(b.k) from [dba.t_?] a left outer join [dba.t_?] b on  cast(b.k as double)* drand(?)<? and b.id=a.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_?.pk_t_?_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(b.k)    
+16993     
+
+===================================================
+count(*)    
+16993     
+
+===================================================
+    
+Case 7: DRAND (5) in a correlated subquery; result = the same count three times, then 20000 and 20000 twice, then 20000     
+
+===================================================
+count(*)    
+10092     
 
 ===================================================
 count(*)    
@@ -95,6 +179,10 @@ count(*)    count(distinct x)
 ===================================================
 count(*)    count(distinct x)    
 20000     20000     
+
+===================================================
+count(*)    
+20000     
 
 ===================================================
 0
@@ -121,7 +209,7 @@ Trace Statistics:
 
 ===================================================
     
-Case 9: RAND (id) and DRAND () keep the parallel workers line     
+Case 9: RAND (id) and DRAND () keep the parallel workers line, and so does a hash join with DRAND (a.id)     
 
 ===================================================
 id    rand(id)    
@@ -160,6 +248,33 @@ Trace Statistics:
      
 
 ===================================================
+count(*)    
+10972     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (a)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ USE_HASH PARALLEL(?) */ count(*) from [dba.t_?] a, [dba.t_?] b where a.k=b.id-? and  cast(a.id as double)* drand(a.id)< cast(b.id as numeric)*?.?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
     
 Case 10: DRAND (5) in an uncorrelated subquery; result = the same count twice, the first with a parallel workers line     
 
@@ -190,10 +305,10 @@ Trace Statistics:
      
 
 ===================================================
+0
+===================================================
 count(*)    
 9048     
 
-===================================================
-0
 ===================================================
 0
