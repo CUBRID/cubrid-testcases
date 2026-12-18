@@ -40,9 +40,42 @@
  *    Case 22: COUNT and SUM over UNION ALL with LIMIT of an ordered view follow the order of the operands
  *    Case 23: plan of a join driven by an ordered view read in order - a hash join, not a parallel index join
  *    Case 24: plan of the Case 23 join under COUNT and SUM - the parallel index join stays
+ *    Case 25: INSERT SELECT from UNION ALL whose left operand is an ordered view stores the order of the operands
+ *    Case 26: INSERT SELECT from UNION ALL whose right operand alone is an ordered view stores the order of the operands
+ *    Case 27: INSERT SELECT from UNION ALL with LIMIT of an ordered view stores the order of the operands
+ *    Case 28: INSERT SELECT from a hierarchical query with ORDER SIBLINGS BY stores the order of the hierarchy
+ *    Case 29: INSERT SELECT from a hierarchical query with no ORDER SIBLINGS BY stores the order of the hierarchy
+ *    Case 30: INSERT SELECT through a view that only forwards a hierarchical query stores the order of the hierarchy
+ *    Case 31: INSERT SELECT that drives a hash join with UNION ALL of an ordered view stores the order of the operands
+ *    Case 32: INSERT SELECT that drives a hash join with a hierarchical query stores the order of the hierarchy
+ *    Case 33: SUM of NEXT_VALUE times a over a view that forwards an ordered view follows the sort order
+ *    Case 34: NEXT_VALUE in the select list of a view that forwards an ordered view follows the sort order
+ *    Case 35: NEXT_VALUE in the WHERE clause over a view that forwards an ordered view follows the sort order
+ *    Case 36: a session variable counted in a WHERE clause with no column follows the sort order
+ *    Case 37: ROWNUM over a view that another reference of the same view reads under COUNT follows the sort order
+ *    Case 38: a hash join that builds from a view forwarding an ordered view scans the ordered list in parallel
+ *    Case 39: the inner view of a nested loop join scans the ordered list in parallel
+ *    Case 40: a block with its own ORDER BY over a view forwarding an ordered view scans the ordered list in parallel
+ *    Case 41: UNION ALL with its own ORDER BY scans the ordered list of an operand in parallel
+ *    Case 42: DISTINCT, GROUP BY with COUNT and SUM, and MEDIAN over a view forwarding an ordered view scan the ordered list in parallel
+ *    Case 43: a GROUP BY that reads a column of the first row of each group over a view forwarding an ordered view follows the sort order
+ *    Case 44: DISTINCT and GROUP BY with ROWNUM over a view forwarding an ordered view follow the sort order
+ *    Case 45: a session variable in the WHERE clause of a hierarchical query over a forwarding view follows the order of the view
+ *    Case 46: a session variable in the CONNECT BY clause over a forwarding view follows the order of the view
+ *    Case 47: COUNT and SUM in a hierarchical query whose WHERE clause counts the rows in a session variable follow the order of the view
+ *    Case 48: a hierarchical query with its own ORDER BY and a session variable in its WHERE clause follows the order of the view
+ *    Case 49: a DISTINCT hierarchical query with a session variable in its WHERE clause follows the order of the view
+ *    Case 50: UNION ALL with its own ORDER BY over a hierarchical query with a session variable in its WHERE clause follows the order of the view
  *
  *  The query of Case 16 has the ORDER BY that the GROUP BY covers, which the rewrite drops, so its list of groups
  *  keeps the order of the GROUP BY. Cases 19, 20 and 21 print traces.
+ *
+ *  A hierarchical query and UNION ALL give their rows in the order of the hierarchy and of their operands, so a
+ *  reader that reads their list in order keeps its scan serial. A block that evaluates a serial NEXT_VALUE or counts
+ *  rows in a session variable, in any clause, reads its lists in order, and so does a hierarchical query, which takes
+ *  the order of its input as the order of the siblings. A hash build, the inner view of a join, a block with its own
+ *  ORDER BY, DISTINCT, a GROUP BY that reads only its keys and aggregates, and MEDIAN read their lists in no order,
+ *  so the scans under them run in parallel. Cases 38 to 42 print traces.
  */
 
 drop table if exists px_ord, px_res, px_key;
@@ -248,5 +281,196 @@ select count(*), sum(k.d) from (select distinct a, id, s from px_drv order by a,
 
 drop table px_dkey, px_drv;
 
-drop variable @s;
+-- the cases below compare the parallel query with a NO_PARALLEL_SCAN twin, or with row_number() over (order by a, id)
+-- where the twin cannot be hinted. A serial is created again before each query that uses it
+drop serial if exists px_sq;
+create serial px_sq;
+
+evaluate 'Case 25: INSERT SELECT from UNION ALL whose left operand is an ordered view stores the order of the operands';
+truncate table px_res;
+insert into px_res (a, b) select u.a, u.b from (select x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x union all select a, b from px_ord where id <= 10) u;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ u.a, u.b from (select /*+ NO_PARALLEL_SCAN */ x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x union all select /*+ NO_PARALLEL_SCAN */ a, b from px_ord where id <= 10) u;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+
+evaluate 'Case 26: INSERT SELECT from UNION ALL whose right operand alone is an ordered view stores the order of the operands';
+truncate table px_res;
+insert into px_res (a, b) select u.a, u.b from (select a, b from px_ord where id <= 10 union all select x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) u;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ u.a, u.b from (select /*+ NO_PARALLEL_SCAN */ a, b from px_ord where id <= 10 union all select /*+ NO_PARALLEL_SCAN */ x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) u;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+
+evaluate 'Case 27: INSERT SELECT from UNION ALL with LIMIT of an ordered view stores the order of the operands';
+truncate table px_res;
+insert into px_res (a, b) select u.a, u.b from (select x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x union all select a, b from px_ord where id <= 10 limit 15000) u;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ u.a, u.b from (select /*+ NO_PARALLEL_SCAN */ x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x union all select /*+ NO_PARALLEL_SCAN */ a, b from px_ord where id <= 10 limit 15000) u;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+
+-- ids 1 to 1000 start 1000 chains of 20 rows each: the hierarchy holds all 20000 rows of px_ord
+evaluate 'Case 28: INSERT SELECT from a hierarchical query with ORDER SIBLINGS BY stores the order of the hierarchy';
+truncate table px_res;
+insert into px_res (a, b) select h.a, h.b from (select a, id, b from px_ord start with id <= 1000 connect by prior id = id - 1000 order siblings by a desc) h;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ h.a, h.b from (select /*+ NO_PARALLEL_SCAN */ a, id, b from px_ord start with id <= 1000 connect by prior id = id - 1000 order siblings by a desc) h;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+
+evaluate 'Case 29: INSERT SELECT from a hierarchical query with no ORDER SIBLINGS BY stores the order of the hierarchy';
+truncate table px_res;
+insert into px_res (a, b) select h.a, h.b from (select a, id, b from px_ord start with id <= 1000 connect by prior id = id - 1000) h;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ h.a, h.b from (select /*+ NO_PARALLEL_SCAN */ a, id, b from px_ord start with id <= 1000 connect by prior id = id - 1000) h;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+
+evaluate 'Case 30: INSERT SELECT through a view that only forwards a hierarchical query stores the order of the hierarchy';
+truncate table px_res;
+insert into px_res (a, b) select h.a, h.b from (select /*+ NO_MERGE */ h0.a, h0.b from (select a, id, b from px_ord start with id <= 1000 connect by prior id = id - 1000 order siblings by a desc) h0) h;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ h.a, h.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ h0.a, h0.b from (select /*+ NO_PARALLEL_SCAN */ a, id, b from px_ord start with id <= 1000 connect by prior id = id - 1000 order siblings by a desc) h0) h;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+
+evaluate 'Case 31: INSERT SELECT that drives a hash join with UNION ALL of an ordered view stores the order of the operands';
+truncate table px_res;
+insert into px_res (a, b) select /*+ ORDERED USE_HASH(j) */ u.a, u.b from (select x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x union all select a, id, b from px_ord where id <= 10) u, px_key j where u.id = j.id;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ ORDERED USE_HASH(j) PARALLEL(1) */ u.a, u.b from (select /*+ NO_PARALLEL_SCAN */ x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x union all select /*+ NO_PARALLEL_SCAN */ a, id, b from px_ord where id <= 10) u, px_key j where u.id = j.id;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+
+evaluate 'Case 32: INSERT SELECT that drives a hash join with a hierarchical query stores the order of the hierarchy';
+truncate table px_res;
+insert into px_res (a, b) select /*+ ORDERED USE_HASH(j) */ h.a, h.b from (select a, id, b from px_ord start with id <= 1000 connect by prior id = id - 1000 order siblings by a desc) h, px_key j where h.id = j.id;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ ORDERED USE_HASH(j) PARALLEL(1) */ h.a, h.b from (select /*+ NO_PARALLEL_SCAN */ a, id, b from px_ord start with id <= 1000 connect by prior id = id - 1000 order siblings by a desc) h, px_key j where h.id = j.id;
+select count(*), sum(cast(k as bigint) * a) from px_res;
+
+evaluate 'Case 33: SUM of NEXT_VALUE times a over a view that forwards an ordered view follows the sort order';
+select count(b), sum(px_sq.next_value * a) from (select /*+ NO_MERGE */ x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y;
+drop serial px_sq;
+create serial px_sq;
+select /*+ NO_PARALLEL_SCAN */ count(b), sum(px_sq.next_value * a) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y;
+drop serial px_sq;
+create serial px_sq;
+
+evaluate 'Case 34: NEXT_VALUE in the select list of a view that forwards an ordered view follows the sort order';
+select count(b), sum(cast(sv as bigint) * a) from (select /*+ NO_MERGE */ px_sq.next_value sv, y.a, y.b from (select /*+ NO_MERGE */ x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y) z;
+drop serial px_sq;
+create serial px_sq;
+select count(b), sum(cast(sv as bigint) * a) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ px_sq.next_value sv, y.a, y.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y) z;
+drop serial px_sq;
+create serial px_sq;
+
+evaluate 'Case 35: NEXT_VALUE in the WHERE clause over a view that forwards an ordered view follows the sort order';
+select count(b), sum(cast(a as bigint)) from (select /*+ NO_MERGE */ x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y where mod(px_sq.next_value, 2) = 0;
+drop serial px_sq;
+create serial px_sq;
+select /*+ NO_PARALLEL_SCAN */ count(b), sum(cast(a as bigint)) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y where mod(px_sq.next_value, 2) = 0;
+drop serial px_sq;
+
+-- the predicate refers to no column of y, so it is evaluated apart from the scan of y
+evaluate 'Case 36: a session variable counted in a WHERE clause with no column follows the sort order';
+set @c = 0;
+select count(b), sum(cast(a as bigint)) from (select /*+ NO_MERGE */ x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y where mod((@c := @c + 1), 2) = 0;
+set @c = 0;
+select /*+ NO_PARALLEL_SCAN */ count(b), sum(cast(a as bigint)) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ x.a, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y where mod((@c := @c + 1), 2) = 0;
+
+-- both references of px_v_fwd read one shared list: COUNT reads it in no order and ROWNUM in its order
+create or replace view px_v_fwd as select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x;
+evaluate 'Case 37: ROWNUM over a view that another reference of the same view reads under COUNT follows the sort order';
+select count(*), max(s) from px_v_fwd p, (select sum(cast(rn as bigint) * a) s from (select /*+ NO_MERGE */ rownum rn, q.a, q.b from px_v_fwd q) z) w;
+select count(*), sum(cast(rn as bigint) * a) from (select row_number() over (order by a, id) rn, a from px_ord) y;
+drop view px_v_fwd;
+
+set trace on;
+
+evaluate 'Case 38: a hash join that builds from a view forwarding an ordered view scans the ordered list in parallel';
+select /*+ recompile ORDERED USE_HASH(y) */ count(*) from px_key j, (select /*+ NO_MERGE */ x.a, x.id, x.b from (select distinct a, id, b from px_ord order by a, id) x) y where j.id = y.id;
+show trace;
+
+evaluate 'Case 39: the inner view of a nested loop join scans the ordered list in parallel';
+select /*+ recompile ORDERED USE_NL */ count(*) from px_key j, (select /*+ NO_MERGE */ x.a, x.id, x.b from (select distinct a, id, b from px_ord order by a, id) x) y where j.id = y.id and j.id <= 3;
+show trace;
+
+evaluate 'Case 40: a block with its own ORDER BY over a view forwarding an ordered view scans the ordered list in parallel';
+select /*+ recompile */ count(*), sum(id) from (select /*+ NO_MERGE */ y.id from (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y order by y.a) z;
+show trace;
+
+evaluate 'Case 41: UNION ALL with its own ORDER BY scans the ordered list of an operand in parallel';
+select /*+ recompile */ count(*), sum(id) from (select x.id from (select distinct a, id, b from px_ord order by a, id) x union all select id from px_key order by 1) z;
+show trace;
+
+evaluate 'Case 42: DISTINCT, GROUP BY with COUNT and SUM, and MEDIAN over a view forwarding an ordered view scan the ordered list in parallel';
+select /*+ recompile */ count(*) from (select distinct y.a, y.b from (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y) z;
+show trace;
+select /*+ recompile */ count(*), sum(cn), sum(s) from (select y.c, count(*) cn, sum(y.a) s from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) y group by y.c) z;
+show trace;
+select /*+ recompile */ median(a), count(b) from (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y;
+show trace;
+
+set trace off;
+
+select /*+ NO_PARALLEL_SCAN */ count(*), sum(id) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ y.id from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y order by y.a) z;
+select /*+ NO_PARALLEL_SCAN */ count(*), sum(id) from (select /*+ NO_PARALLEL_SCAN */ x.id from (select distinct a, id, b from px_ord order by a, id) x union all select /*+ NO_PARALLEL_SCAN */ id from px_key order by 1) z;
+select /*+ NO_PARALLEL_SCAN */ count(*), sum(cn), sum(s) from (select /*+ NO_PARALLEL_SCAN */ y.c, count(*) cn, sum(y.a) s from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) y group by y.c) z;
+select /*+ NO_PARALLEL_SCAN */ median(a), count(b) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y;
+
+-- id takes the value of the first row of its group, so this GROUP BY reads the rows in order
+evaluate 'Case 43: a GROUP BY that reads a column of the first row of each group over a view forwarding an ordered view follows the sort order';
+select count(*), sum(cast(id as bigint)) from (select y.a div 1000 g, y.id from (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y group by y.a div 1000) z;
+select count(*), sum(cast(id as bigint)) from (select /*+ NO_PARALLEL_SCAN */ y.a div 1000 g, y.id from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y group by y.a div 1000) z;
+
+evaluate 'Case 44: DISTINCT and GROUP BY with ROWNUM over a view forwarding an ordered view follow the sort order';
+select count(*), sum(cast(a as bigint)) from (select distinct y.a, y.b from (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y where rownum <= 10000) z;
+select count(*), sum(cast(a as bigint)) from (select /*+ NO_PARALLEL_SCAN */ distinct y.a, y.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y where rownum <= 10000) z;
+select count(*), sum(cn), sum(s) from (select y.c, count(*) cn, sum(cast(y.a as bigint)) s from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) y where rownum <= 10000 group by y.c) z;
+select count(*), sum(cn), sum(s) from (select /*+ NO_PARALLEL_SCAN */ y.c, count(*) cn, sum(cast(y.a as bigint)) s from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) y where rownum <= 10000 group by y.c) z;
+
+-- pid = id div 2 is the parent of id, so id 1 is the root of a binary tree of all 20000 rows. The view lists the even ids
+-- before the odd ones, so the two children of a row lie far apart in it and their order decides the order of the
+-- hierarchy, in which @v counts the rows
+evaluate 'Case 45: a session variable in the WHERE clause of a hierarchical query over a forwarding view follows the order of the view';
+set @v = 0;
+select count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE */ id from (select /*+ NO_MERGE */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid) c;
+set @v = 0;
+select /*+ NO_PARALLEL_SCAN */ count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid) c;
+
+evaluate 'Case 46: a session variable in the CONNECT BY clause over a forwarding view follows the order of the view';
+set @v = 0;
+select count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE */ id from (select /*+ NO_MERGE */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d start with pid = 0 connect by prior id = pid and (@v := @v + 1) <= 6000) c;
+set @v = 0;
+select /*+ NO_PARALLEL_SCAN */ count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d start with pid = 0 connect by prior id = pid and (@v := @v + 1) <= 6000) c;
+
+evaluate 'Case 47: COUNT and SUM in a hierarchical query whose WHERE clause counts the rows in a session variable follow the order of the view';
+set @v = 0;
+select count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid;
+set @v = 0;
+select /*+ NO_PARALLEL_SCAN */ count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid;
+
+evaluate 'Case 48: a hierarchical query with its own ORDER BY and a session variable in its WHERE clause follows the order of the view';
+set @v = 0;
+select count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE */ id from (select /*+ NO_MERGE */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid order by id) c;
+set @v = 0;
+select /*+ NO_PARALLEL_SCAN */ count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid order by id) c;
+
+evaluate 'Case 49: a DISTINCT hierarchical query with a session variable in its WHERE clause follows the order of the view';
+set @v = 0;
+select count(*), sum(cast(id as bigint)) from (select distinct id from (select /*+ NO_MERGE */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid) c;
+set @v = 0;
+select /*+ NO_PARALLEL_SCAN */ count(*), sum(cast(id as bigint)) from (select /*+ NO_PARALLEL_SCAN */ distinct id from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid) c;
+
+evaluate 'Case 50: UNION ALL with its own ORDER BY over a hierarchical query with a session variable in its WHERE clause follows the order of the view';
+set @v = 0;
+select count(*), sum(cast(id as bigint)) from ((select id from (select /*+ NO_MERGE */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid) union all (select 0 from db_root) order by 1) u;
+set @v = 0;
+select /*+ NO_PARALLEL_SCAN */ count(*), sum(cast(id as bigint)) from ((select /*+ NO_PARALLEL_SCAN */ id from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid) union all (select 0 from db_root) order by 1) u;
+
+
+drop variable @s, @c, @v;
 drop table px_res, px_key, px_ord;
