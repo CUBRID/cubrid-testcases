@@ -34,7 +34,7 @@ a    c
 
 ===================================================
     
-Case 2: a function index term after a subquery term (SELECT and UPDATE)     
+Case 2: a function index term after a subquery term (SELECT and UPDATE); the optimizer makes a plan for both orders     
 
 ===================================================
 0
@@ -50,12 +50,44 @@ Case 2: a function index term after a subquery term (SELECT and UPDATE)
 id    
 1     
 
+Query plan:
+sscan
+    class: db_root node[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from db_root db_root)
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: x node[?]
+                 sargs: term[?] AND term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.id from k x where (x.id>(select ? from db_root db_root)) and  mod( ?:? , x.b)=? and x.a= ?:?  order by ?
 ===================================================
 0
 ===================================================
 id    
 1     
 
+Query plan:
+sscan
+    class: db_root node[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from db_root db_root)
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: x node[?]
+                 sargs: term[?] AND term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.id from k x where  mod( ?:? , x.b)=? and (x.id>(select ? from db_root db_root)) and x.a= ?:?  order by ?
 ===================================================
 0
 ===================================================
@@ -81,7 +113,7 @@ id    d
 0
 ===================================================
     
-Case 3: a term on a derived table with an analytic function is pushed into it only on a partition key     
+Case 3: an IN of the key k and the non-key column s stays outside the analytic derived table, in both orders     
 
 ===================================================
 0
@@ -98,8 +130,20 @@ k    s    cnt
 1     a     2     
 
 ===================================================
+    
+Case 4: elt () of the key k and the non-key column s stays outside the analytic derived table, in both orders     
+
+===================================================
 k    s    cnt    
 1     a     2     
+
+===================================================
+k    s    cnt    
+1     a     2     
+
+===================================================
+    
+Case 5: v.k = 1 is not pushed into a derived table whose 0 + COUNT (*) OVER (PARTITION BY g) follows a subquery column, in both orders     
 
 ===================================================
 0
@@ -114,6 +158,10 @@ k    cg    ck    sq
 1     2     1     1     
 
 ===================================================
+    
+Case 6: v.g = elt (2, CAST (...), TRIM (v.s)) reads a non-key column and stays outside the derived table, in both orders     
+
+===================================================
 0
 ===================================================
 3
@@ -127,7 +175,7 @@ x     x     2
 
 ===================================================
     
-Case 4: loose index scan for an aggregate whose argument reads a column after a subquery     
+Case 7: index_ls is not taken for SUM whose argument reads b after a subquery, in both orders, and is taken for MAX (control); plan     
 
 ===================================================
 0
@@ -144,14 +192,64 @@ a    s
 1     2.0     
 2     5.0     
 
+Query plan:
+sscan
+    class: dual node[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from dual dual)
+Query plan:
+iscan
+    class: tl node[?]
+    index: i_tl_abc term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ tl.a, sum( cast(elt(?,  cast((select ? from dual dual) as varchar(?)),  cast(tl.b+? as varchar(?))) as double)) from tl tl where (tl.a> ?:? ) group by tl.a
+/* ---> skip GROUP BY */
 ===================================================
 a    s    
 1     2.0     
 2     5.0     
 
+Query plan:
+sscan
+    class: dual node[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from dual dual)
+Query plan:
+iscan
+    class: tl node[?]
+    index: i_tl_abc term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ tl.a, sum( cast(elt(?,  cast(tl.b+? as varchar(?)),  cast((select ? from dual dual) as varchar(?))) as double)) from tl tl where (tl.a> ?:? ) group by tl.a
+/* ---> skip GROUP BY */
+===================================================
+a    s    
+1     1     
+2     5     
+
+Query plan:
+sscan
+    class: dual node[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from dual dual)
+Query plan:
+iscan
+    class: tl node[?]
+    index: i_tl_abc term[?] (covers) (loose index scan on prefix ?)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ tl.a, max(elt(?,  cast((select ? from dual dual) as varchar(?)),  cast(tl.b+? as varchar(?)))) from tl tl where (tl.a> ?:? ) group by tl.a
+/* ---> skip GROUP BY */
 ===================================================
     
-Case 5: WITH CHECK OPTION on IN (a, a + 9)     
+Case 8: WITH CHECK OPTION on b IN (a, a + 9) checks each row in both orders; error -495 is expected for the rows that fail it     
 
 ===================================================
 0
@@ -184,7 +282,7 @@ a    b
 
 ===================================================
     
-Case 6: PRIOR after a subquery in an expression     
+Case 9: PRIOR v after a subquery in an expression reads the parent row, in both orders     
 
 ===================================================
 0
@@ -206,7 +304,7 @@ id    x
 
 ===================================================
     
-Case 7: ROWNUM, INST_NUM, ORDERBY_NUM, GROUPBY_NUM after another argument or a subquery     
+Case 10: json_array (a, ROWNUM) numbers the rows in both orders     
 
 ===================================================
 0
@@ -231,12 +329,20 @@ json_array(rownum, a)
 [4,3]     
 
 ===================================================
+    
+Case 11: 2 IN (b, ROWNUM) in WHERE is accepted in both orders     
+
+===================================================
 a    
 1     
 
 ===================================================
 a    
 1     
+
+===================================================
+    
+Case 12: 1 IN ((SELECT 1), INST_NUM ()) in WHERE is accepted in both orders     
 
 ===================================================
 a    
@@ -251,6 +357,10 @@ a
 2     
 3     
 3     
+
+===================================================
+    
+Case 13: ORDERBY_NUM () after a subquery column numbers the rows, in both orders     
 
 ===================================================
 x    o    a    
@@ -265,16 +375,24 @@ o    x    a
 3     1     3     
 
 ===================================================
-Error:-494
-===================================================
-Error:-494
+    
+Case 14: GROUPBY_NUM () after a subquery in HAVING with ROLLUP is rejected in both orders; error -494 is expected     
+
 ===================================================
 Error:-494
 ===================================================
 Error:-494
 ===================================================
     
-Case 8: what must stay the same     
+Case 15: (control) MAX (a) after a subquery in WHERE is rejected in both orders; error -494 is expected     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+    
+Case 16: (control) uncorrelated subqueries in a WITH query     
 
 ===================================================
 0
@@ -294,10 +412,18 @@ a    mx    cc
 3     4     2     
 
 ===================================================
+    
+Case 17: (control) a recursive CTE with an uncorrelated subquery     
+
+===================================================
 n    m    
 1     3     
 2     3     
 3     3     
+
+===================================================
+    
+Case 18: (control) a merged view with correlated and uncorrelated subqueries     
 
 ===================================================
 0
@@ -307,17 +433,37 @@ a    c1    k    my
 2     1     1     6     
 
 ===================================================
+    
+Case 19: (control) DEFAULT 1 + SYS_DATETIME is rejected; error -494 is expected     
+
+===================================================
 Error:-494
+===================================================
+    
+Case 20: (control) DEFAULT 1 + MAX (1) is rejected; error -494 is expected     
+
+===================================================
+Error:-494
+===================================================
+    
+Case 21: DEFAULT 1 + (0 + UNIX_TIMESTAMP ()) is rejected in both orders; error -494 is expected     
+
 ===================================================
 Error:-494
 ===================================================
 Error:-494
 ===================================================
-Error:-494
+    
+Case 22: (control) DEFAULT 1 + (0 + MAX (1)) is rejected in both orders; error -494 is expected     
+
 ===================================================
 Error:-494
 ===================================================
 Error:-494
+===================================================
+    
+Case 23: (control) a hierarchical query with a join keeps its OR filter after CONNECT BY     
+
 ===================================================
 0
 ===================================================
@@ -329,6 +475,10 @@ id    level
 4     2     
 
 ===================================================
+    
+Case 24: (control) LEVEL in an expression     
+
+===================================================
 id    lv    x    
 1     2     2     
 2     3     4     
@@ -337,7 +487,7 @@ id    lv    x
 
 ===================================================
     
-Case 9: a nested INSERT that must run on the client decides the whole INSERT     
+Case 25: a nested INSERT that must run on the client decides the whole INSERT     
 
 ===================================================
 0
@@ -381,7 +531,7 @@ cnt_a    cnt_b
 0
 ===================================================
     
-Case 10: a constant DEFAULT expression folded by the type check     
+Case 26: (control) a constant DEFAULT expression folded by the type check     
 
 ===================================================
 0
@@ -397,6 +547,142 @@ Case 10: a constant DEFAULT expression folded by the type check
 i    f    s    t    
 1     20.0855     bcd     02:11:12     
 
+===================================================
+    
+Case 27: the index scan skips the ORDER BY sort of the nullable key c whatever term follows the subquery term; plan     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+2
+===================================================
+0
+===================================================
+c    
+1     
+2     
+
+Query plan:
+sscan
+    class: t_cnt node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_cnt t_cnt where t_cnt.y=t_srt.c)
+Query plan:
+iscan
+    class: t_srt node[?]
+    index: i_srt_c 
+    sargs: term[?] AND term[?]
+    subqs: ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_srt.c from t_srt t_srt where (select count(*) from t_cnt t_cnt where t_cnt.y=t_srt.c)>? and t_srt.d not in multiset{?, ?} using index t_srt.i_srt_c order by ?
+/* ---> skip ORDER BY */
+===================================================
+c    
+1     
+2     
+
+Query plan:
+sscan
+    class: t_cnt node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_cnt t_cnt where t_cnt.y=t_srt.c)
+Query plan:
+iscan
+    class: t_srt node[?]
+    index: i_srt_c 
+    sargs: term[?] AND term[?]
+    subqs: ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_srt.c from t_srt t_srt where t_srt.d not in multiset{?, ?} and (select count(*) from t_cnt t_cnt where t_cnt.y=t_srt.c)>? using index t_srt.i_srt_c order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 28: the left outer join becomes an inner join whatever term follows the subquery term; plan     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+1
+===================================================
+a    b    
+1     1     
+
+Query plan:
+sscan
+    class: t_cnt node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_cnt t_cnt where t_cnt.y=t_inn.b)
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: t_out node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_inn node[?]
+                            sargs: term[?] AND term[?]
+                            subqs: ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ t_out.a, t_inn.b from t_out t_out inner join t_inn t_inn where (select count(*) from t_cnt t_cnt where t_cnt.y=t_inn.b)>? and t_out.a not in multiset{?, ?} and t_inn.a=t_out.a order by ?
+===================================================
+a    b    
+1     1     
+
+Query plan:
+sscan
+    class: t_cnt node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_cnt t_cnt where t_cnt.y=t_inn.b)
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: t_out node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_inn node[?]
+                            sargs: term[?] AND term[?]
+                            subqs: ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ t_out.a, t_inn.b from t_out t_out inner join t_inn t_inn where t_out.a not in multiset{?, ?} and (select count(*) from t_cnt t_cnt where t_cnt.y=t_inn.b)>? and t_inn.a=t_out.a order by ?
 ===================================================
 0
 ===================================================
