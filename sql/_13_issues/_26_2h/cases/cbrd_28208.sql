@@ -87,6 +87,7 @@ set @r = 0;
 select @r := @r + 1 as x, a, v from t_agg where a > 7 using index i_agg_a order by a, v;
 set @r = 0;
 select @r := @r + 1 as x, a, v from t_agg where a > 7 using index i_agg_a(+) order by a, v;
+drop variable @r;
 -- an index name of no table of the query is ignored, as it is without the analytic function
 select a, sum(v), rank() over (order by sum(v)) as r from t_agg where a > 0 group by a using index i_no_such order by a;
 select a, sum(v) from t_agg where a > 7 group by a using index i_no_such order by a;
