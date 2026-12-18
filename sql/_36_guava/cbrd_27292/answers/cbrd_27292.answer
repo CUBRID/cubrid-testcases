@@ -19,6 +19,10 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
     
 Case 1: constant output over a heap scan, mergeable list; parallel = serial     
 
@@ -44,12 +48,32 @@ Trace Statistics:
      
 
 ===================================================
-0
-===================================================
 1000
 ===================================================
-case1    
-PASS     
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ ? from [dba.t?] [dba.t?]
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+1000     1000     1     1     1000     
+
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+1000     1000     1     1     1000     
 
 ===================================================
 1000
@@ -90,12 +114,40 @@ Trace Statistics:
      
 
 ===================================================
-0
-===================================================
 1000
 ===================================================
-case2    
-PASS     
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t?)
+
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.t?].id, [dba.t?].pad from [dba.t?] [dba.t?])
+
+  TABLE SCAN (d)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ ? from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.t?].id, [dba.t?].pad from [dba.t?] [dba.t?]) d (id, pad)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+1000     1000     1     1     1000     
+
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+1000     1000     1     1     1000     
 
 ===================================================
 1000
@@ -103,7 +155,7 @@ PASS
 1000
 ===================================================
     
-Case 3: BUILDVALUE without aggregate (HAVING sys_timestamp), row by row; one row valued 1     
+Case 3: BUILDVALUE without aggregate (HAVING sys_timestamp), row by row; result = one row valued 1     
 
 ===================================================
 0
@@ -128,12 +180,49 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-case3    
-PASS     
+1    
+1     
 
 ===================================================
+0
+===================================================
+1
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ PARALLEL(?) */ ? from [dba.t?] [dba.t?] having  SYS_TIMESTAMP  is not null 
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+     
+
+===================================================
+0
+===================================================
+1
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+1     1     1     1     1     
+
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+1     1     1     1     1     
+
+===================================================
+1
+===================================================
+1
+===================================================
     
-Case 4: BUILDVALUE without aggregate (WHERE id > 0 HAVING 1=1), row by row; one row valued 1     
+Case 4: BUILDVALUE without aggregate (WHERE id > 0 HAVING 1=1), row by row; result = one row valued 1     
 
 ===================================================
 0
@@ -158,9 +247,46 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-case4    
-PASS     
+1    
+1     
 
+===================================================
+0
+===================================================
+1
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ PARALLEL(?) */ ? from [dba.t?] [dba.t?] where ([dba.t?].id> ?:? ) having ? <> ?
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+     
+
+===================================================
+0
+===================================================
+1
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+1     1     1     1     1     
+
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+1     1     1     1     1     
+
+===================================================
+1
+===================================================
+1
 ===================================================
     
 Case 5: constant output over an index scan, mergeable list; parallel = serial     
@@ -191,12 +317,401 @@ Trace Statistics:
 ===================================================
 50000
 ===================================================
-case5    
-PASS     
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+50000     50000     1     1     50000     
+
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+50000     50000     1     1     50000     
 
 ===================================================
 50000
 ===================================================
 50000
+===================================================
+    
+Case 6: constants, a NULL and an expression as the select list, mergeable list; parallel = serial     
+
+===================================================
+0
+===================================================
+1000
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ PARALLEL(?) */ ?, 'x', null, ?+? from [dba.t?] [dba.t?]
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+1000
+===================================================
+one    b    c    d    count(*)    
+1     x     null     5     1000     
+
+===================================================
+one    b    c    d    count(*)    
+1     x     null     5     1000     
+
+===================================================
+1000
+===================================================
+1000
+===================================================
+    
+Case 7: DISTINCT over a constant-output scan, mergeable list; result = one row valued 1     
+
+===================================================
+0
+===================================================
+1    
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ PARALLEL(?) */ distinct ? from [dba.t?] [dba.t?]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+1    
+1     
+
+===================================================
+    
+Case 8: ROWNUM numbering, ROWNUM <= 10 and LIMIT 10, mergeable list; parallel = serial     
+
+===================================================
+0
+===================================================
+1000
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ PARALLEL(?) */ rownum from [dba.t?] [dba.t?]
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+1000
+===================================================
+count(*)    count(distinct one)    min(one)    max(one)    sum(one)    
+1000     1000     1     1000     500500     
+
+===================================================
+count(*)    count(distinct one)    min(one)    max(one)    sum(one)    
+1000     1000     1     1000     500500     
+
+===================================================
+1000
+===================================================
+1000
+===================================================
+0
+===================================================
+10
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ PARALLEL(?) */ ? from [dba.t?] [dba.t?] where (rownum<= ?:? )
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+10
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+10     10     1     1     10     
+
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+10     10     1     1     10     
+
+===================================================
+10
+===================================================
+10
+===================================================
+0
+===================================================
+10
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ PARALLEL(?) */ ? from [dba.t?] [dba.t?] where (inst_num()<= ?:? )
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+10
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+10     10     1     1     10     
+
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+10     10     1     1     10     
+
+===================================================
+10
+===================================================
+10
+===================================================
+    
+Case 9: ROWNUM BETWEEN 5 AND 10 over a constant-output scan, row by row; result = 6 rows on both sides     
+
+===================================================
+0
+===================================================
+6
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ PARALLEL(?) */ ? from [dba.t?] [dba.t?] where (rownum>= ?:?  and rownum<= ?:? )
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+     
+
+===================================================
+0
+===================================================
+6
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+6     6     1     1     6     
+
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+6     6     1     1     6     
+
+===================================================
+6
+===================================================
+6
+===================================================
+    
+Case 10: a Java stored function of a constant as the only output, row by row when not declared and mergeable list when declared PARALLEL_ENABLE; parallel = serial     
+
+===================================================
+0
+===================================================
+f_jn27292(3)    
+4     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ PARALLEL(?) */ distinct [dba.f_jn?](?) from [dba.t?] [dba.t?]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+    SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+f_jn27292(3)    
+4     
+
+===================================================
+1000
+===================================================
+1000
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+1000     1000     4     4     4000     
+
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+1000     1000     4     4     4000     
+
+===================================================
+1000
+===================================================
+1000
+===================================================
+0
+===================================================
+f_jp27292(4)    
+5     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ PARALLEL(?) */ distinct [dba.f_jp?](?) from [dba.t?] [dba.t?]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+    SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+f_jp27292(4)    
+5     
+
+===================================================
+1000
+===================================================
+1000
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+1000     1000     5     5     5000     
+
+===================================================
+count(*)    count(one)    min(one)    max(one)    sum(one)    
+1000     1000     5     5     5000     
+
+===================================================
+1000
+===================================================
+1000
+===================================================
+    
+Case 11: BUILDVALUE with an aggregate (COUNT, HAVING COUNT), buildvalue gather; parallel = serial     
+
+===================================================
+0
+===================================================
+count(*)    sum(id)    
+1000     500500     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t?].id) from [dba.t?] [dba.t?]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(id)    
+1000     500500     
+
+===================================================
+0
+===================================================
+1    
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ PARALLEL(?) */ ? from [dba.t?] [dba.t?] having count(*)>?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
+
+===================================================
+0
+===================================================
+1    
+1     
+
+===================================================
+0
+===================================================
+0
 ===================================================
 0
