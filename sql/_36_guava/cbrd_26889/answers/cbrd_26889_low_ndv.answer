@@ -22,7 +22,7 @@ k    count(*)
 
 ===================================================
     
-Case 1: low NDV, no histogram, the default penalty - the selective query keeps the index scan     
+Case 1: equality, no histogram, the default penalty - index scan     
 
 ===================================================
 id    
@@ -49,7 +49,34 @@ Query stmt:
 select ln_t.id from ln_t ln_t where ln_t.k= ?:?  for update of ln_t order by ?
 ===================================================
     
-Case 2: Case 1 with cost_heap_fetch_per_oid = 20, the penalty before the fix - full scan     
+Case 2: range, no histogram, the default penalty - index scan     
+
+===================================================
+id    
+0     
+1     
+2     
+3     
+4     
+5     
+6     
+7     
+8     
+9     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: ln_t node[?]
+                 index: i_ln_t_k term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ln_t.id from ln_t ln_t where (ln_t.k>= ?:?  and ln_t.k<= ?:? ) for update of ln_t order by ?
+===================================================
+    
+Case 3: Case 1 with cost_heap_fetch_per_oid = 20, the penalty before the fix - full scan     
 
 ===================================================
 0
@@ -79,7 +106,51 @@ Query stmt:
 select ln_t.id from ln_t ln_t where ln_t.k= ?:?  for update of ln_t order by ?
 ===================================================
     
-Case 3: Case 2 after statistics with a histogram - the estimate is exact and the index scan comes back     
+Case 4: Case 2 with cost_heap_fetch_per_oid = 20 - full scan     
+
+===================================================
+id    
+0     
+1     
+2     
+3     
+4     
+5     
+6     
+7     
+8     
+9     
+
+Query plan:
+Cost parameters: cost_seq_page ?, cost_random_page ?, cost_cpu_tuples_per_page ?, cost_effective_cache_pages ?, cost_heap_fetch_per_oid ?
+temp(order by)
+    subplan: sscan
+                 class: ln_t node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ln_t.id from ln_t ln_t where (ln_t.k>= ?:?  and ln_t.k<= ?:? ) for update of ln_t order by ?
+===================================================
+    
+Case 5: a covering query at the same penalty - index scan, unaffected     
+
+===================================================
+count(k)    
+10     
+
+Query plan:
+Cost parameters: cost_seq_page ?, cost_random_page ?, cost_cpu_tuples_per_page ?, cost_effective_cache_pages ?, cost_heap_fetch_per_oid ?
+iscan
+    class: ln_t node[?]
+    index: i_ln_t_k term[?] (covers)
+    cost:  ? card ?
+Query stmt:
+select count(ln_t.k) from ln_t ln_t where ln_t.k= ?:? 
+===================================================
+    
+Case 6: Case 3 after statistics with a histogram - the estimate is exact and the index scan comes back     
 
 ===================================================
 0
@@ -107,6 +178,73 @@ temp(order by)
     cost:  ? card ?
 Query stmt:
 select ln_t.id from ln_t ln_t where ln_t.k= ?:?  for update of ln_t order by ?
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 7: an index skip scan, no histogram, the default penalty - index scan     
+
+===================================================
+id    
+0     
+1     
+2     
+3     
+4     
+5     
+6     
+7     
+8     
+9     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: ln_s node[?]
+                 index: i_ln_s_gb term[?] (index skip scan)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_SS(ln_s) */ ln_s.id from ln_s ln_s where ln_s.b= ?:?  for update of ln_s order by ?
+===================================================
+    
+Case 8: Case 7 with cost_heap_fetch_per_oid = 20 - full scan     
+
+===================================================
+0
+===================================================
+id    
+0     
+1     
+2     
+3     
+4     
+5     
+6     
+7     
+8     
+9     
+
+Query plan:
+Cost parameters: cost_seq_page ?, cost_random_page ?, cost_cpu_tuples_per_page ?, cost_effective_cache_pages ?, cost_heap_fetch_per_oid ?
+temp(order by)
+    subplan: sscan
+                 class: ln_s node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_SS(ln_s) */ ln_s.id from ln_s ln_s where ln_s.b= ?:?  for update of ln_s order by ?
 ===================================================
 0
 ===================================================
