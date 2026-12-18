@@ -1,0 +1,231 @@
+===================================================
+0
+===================================================
+0
+===================================================
+2000
+===================================================
+0
+===================================================
+    
+Case 1: WITH RECURSIVE without a recursive part, two CTEs read once each; result = hash join     
+
+===================================================
+row_cnt    sum_id    sum_cnt    
+2000     2001000     4000     
+
+Query plan:
+sscan
+    class: t_src node[?]
+    cost:  ? card ?
+Query stmt:
+select t_src.id, t_src.grp from t_src t_src
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_src node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_src.grp, count(*) from t_src t_src group by t_src.grp
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               simple CTE:cte_all node[?]
+               cost:  ? card ?
+    inner: sscan
+               simple CTE:cte_grp node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+with recursive cte_all(id, grp) as (select t_src.id, t_src.grp from t_src t_src), cte_grp(grp, cnt) as (select t_src.grp, count(*) from t_src t_src group by t_src.grp)select count(*), sum(cte_all.id), sum(cte_grp.cnt) from cte_all cte_all, cte_grp cte_grp where cte_grp.grp=cte_all.grp
+===================================================
+row_cnt    sum_id    sum_cnt    
+2000     2001000     4000     
+
+Query plan:
+sscan
+    class: t_src node[?]
+    cost:  ? card ?
+Query stmt:
+select t_src.id, t_src.grp from t_src t_src
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_src node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_src.grp, count(*) from t_src t_src group by t_src.grp
+Query plan:
+nl-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               simple CTE:cte_all node[?]
+               cost:  ? card ?
+    inner: sscan
+               simple CTE:cte_grp node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+with recursive cte_all(id, grp) as (select t_src.id, t_src.grp from t_src t_src), cte_grp(grp, cnt) as (select t_src.grp, count(*) from t_src t_src group by t_src.grp)select /*+ USE_NL */ count(*), sum(cte_all.id), sum(cte_grp.cnt) from cte_all cte_all, cte_grp cte_grp where cte_grp.grp=cte_all.grp
+===================================================
+    
+Case 2: no RECURSIVE, one CTE read twice; result = hash join     
+
+===================================================
+row_cnt    sum_id    sum_grp    
+2000     2001000     1001000     
+
+Query plan:
+sscan
+    class: t_src node[?]
+    cost:  ? card ?
+Query stmt:
+select t_src.id, t_src.grp from t_src t_src
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               simple CTE:cte_all node[?]
+               cost:  ? card ?
+    inner: sscan
+               simple CTE:cte_two node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+with cte_all(id, grp) as (select t_src.id, t_src.grp from t_src t_src)select count(*), sum(cte_all.id), sum(cte_two.grp) from cte_all cte_all, cte_all cte_two where cte_two.id=cte_all.id
+===================================================
+row_cnt    sum_id    sum_grp    
+2000     2001000     1001000     
+
+Query plan:
+sscan
+    class: t_src node[?]
+    cost:  ? card ?
+Query stmt:
+select t_src.id, t_src.grp from t_src t_src
+Query plan:
+nl-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               simple CTE:cte_all node[?]
+               cost:  ? card ?
+    inner: sscan
+               simple CTE:cte_two node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+with cte_all(id, grp) as (select t_src.id, t_src.grp from t_src t_src)select /*+ USE_NL */ count(*), sum(cte_all.id), sum(cte_two.grp) from cte_all cte_all, cte_all cte_two where cte_two.id=cte_all.id
+===================================================
+    
+Case 3: the query of Case 1 without RECURSIVE reads a table and a derived table; result = hash join     
+
+===================================================
+row_cnt    sum_id    sum_cnt    
+2000     2001000     4000     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_src node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select count(*), t_src.grp from t_src t_src group by t_src.grp)
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: cte_all node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: cte_grp node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(cte_all.id), sum(cte_grp.cnt) from t_src cte_all, (select count(*), t_src.grp from t_src t_src group by t_src.grp) cte_grp (cnt, grp) where cte_grp.grp=cte_all.grp
+===================================================
+    
+Case 4: a CTE that has a recursive part keeps the default estimate; result = nested loop from that CTE     
+
+===================================================
+row_cnt    sum_lvl    sum_grp    
+2010     2020     1001065     
+
+Query plan:
+sscan
+    class: t_src node[?]
+    cost:  ? card ?
+Query stmt:
+select t_src.id, ? from t_src t_src
+Query plan:
+sscan
+    recursive CTE: cte_rec node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+select cte_rec.id, cte_rec.lvl+? from cte_rec cte_rec where (cte_rec.lvl< ?:? ) and (cte_rec.id<= ?:? )
+Query plan:
+sscan
+    class: t_src node[?]
+    cost:  ? card ?
+Query stmt:
+select t_src.id, t_src.grp from t_src t_src
+Query plan:
+nl-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               recursive CTE: cte_rec node[?]
+               cost:  ? card ?
+    inner: sscan
+               simple CTE:cte_all node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+with recursive cte_rec(id, lvl) as (select t_src.id, ? from t_src t_src union all select cte_rec.id, cte_rec.lvl+? from cte_rec cte_rec where (cte_rec.lvl< ?:? ) and (cte_rec.id<= ?:? )), cte_all(id, grp) as (select t_src.id, t_src.grp from t_src t_src)select count(*), sum(cte_rec.lvl), sum(cte_all.grp) from cte_all cte_all, cte_rec cte_rec where cte_rec.id=cte_all.id
+===================================================
+    
+Case 5: a CTE with LIMIT is estimated by the LIMIT; result = nested loop from that CTE     
+
+===================================================
+row_cnt    sum_id    sum_grp    
+5     15     20     
+
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_src node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_src.id, t_src.grp from t_src t_src order by ? for orderby_num()<= ?:? 
+Query plan:
+sscan
+    class: t_src node[?]
+    cost:  ? card ?
+Query stmt:
+select t_src.id, t_src.grp from t_src t_src
+Query plan:
+nl-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               simple CTE:cte_lim node[?]
+               cost:  ? card ?
+    inner: sscan
+               simple CTE:cte_all node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+with recursive cte_lim(id, grp) as (select t_src.id, t_src.grp from t_src t_src order by ? for orderby_num()<= ?:? ), cte_all(id, grp) as (select t_src.id, t_src.grp from t_src t_src)select count(*), sum(cte_all.id), sum(cte_lim.grp) from cte_all cte_all, cte_lim cte_lim where cte_lim.id=cte_all.id
+===================================================
+0
