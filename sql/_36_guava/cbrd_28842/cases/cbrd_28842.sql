@@ -28,7 +28,7 @@
 
 drop table if exists ta, tb;
 create table ta (ca int, cb int, cc int, cd int);
-insert into ta values (1, 10, 100, 1000), (2, 20, 200, 2000), (3, 30, 300, 3000);
+insert into ta values (1, 20, 300, 1000), (2, 30, 100, 2000), (3, 10, 200, 3000);
 create table tb (ca int, cb int);
 insert into tb values (1, 1), (2, 1), (3, 2);
 drop serial if exists s_a;
