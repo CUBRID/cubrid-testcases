@@ -8,8 +8,8 @@
  *    Case 2:  FLOAT + DOUBLE => DOUBLE
  *    Case 3:  DOUBLE + DOUBLE => DOUBLE
  *    Case 4:  FLOAT keeps fewer significant digits than DOUBLE
- *    Case 5:  FLOAT and DOUBLE with -, *, / (floating-point division)
- *    Case 6:  FLOAT and DOUBLE overflow behavior
+ *    Case 5:  FLOAT and DOUBLE with / and - (floating-point division)
+ *    Case 6:  FLOAT and DOUBLE overflow behavior (error)
  */
 
 -- ===========================================================================
@@ -39,7 +39,7 @@ evaluate 'Case 4: FLOAT keeps fewer significant digits than DOUBLE';
 SELECT CAST(1.12345678901234567 AS FLOAT),
        CAST(1.12345678901234567 AS DOUBLE);
 
-evaluate 'Case 5: FLOAT and DOUBLE with -, *, / (floating-point division)';
+evaluate 'Case 5: FLOAT and DOUBLE with / and - (floating-point division)';
 SELECT CAST(1 AS FLOAT) / CAST(3 AS FLOAT),
        TYPEOF(CAST(1 AS FLOAT) / CAST(3 AS FLOAT));
 SELECT CAST(1 AS DOUBLE) / CAST(3 AS DOUBLE),
@@ -47,6 +47,6 @@ SELECT CAST(1 AS DOUBLE) / CAST(3 AS DOUBLE),
 SELECT CAST(2 AS DOUBLE) - CAST(1.1 AS DOUBLE),
        TYPEOF(CAST(2 AS DOUBLE) - CAST(1.1 AS DOUBLE));
 
-evaluate 'Case 6: FLOAT and DOUBLE overflow behavior';
+evaluate 'Case 6: FLOAT and DOUBLE overflow behavior (error)';
 SELECT CAST(3.4e38 AS FLOAT) * CAST(10 AS FLOAT);
 SELECT CAST(1.7e308 AS DOUBLE) * CAST(10 AS DOUBLE);

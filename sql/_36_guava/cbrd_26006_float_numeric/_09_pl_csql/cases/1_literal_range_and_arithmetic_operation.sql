@@ -11,15 +11,16 @@
  *   - Cover scale boundary (-214 ~ 252), overflow, and literal truncation (254 digits)
  *
  *  Coverage:
- *    Case 1:  Fixed numeric declaration range validation
- *    Case 2:  Float numeric literal / printing: server SELECT vs PL/CSQL
+ *    Case 1:  Fixed numeric declaration range validation (error)
+ *    Case 2:  Float numeric literal / printing: server SELECT vs PL/CSQL (error)
+ *    Case 3:  IN, OUT and IN OUT NUMERIC parameters of a procedure
  */
 
 --+ server-message on
 --;server-output on
 
 
-evaluate 'Case 1: Fixed numeric declaration range validation';
+evaluate 'Case 1: Fixed numeric declaration range validation (error)';
 /* ============================================================
  * 1. Fixed numeric declaration range validation (in PL/CSQL)
  * ============================================================ */
@@ -47,7 +48,6 @@ END;
 CALL plpc_decl_fixed_ok_1();
 
 -- out-of-range: scale=128 (compile error -1360)
--- NOTE: run in FAIL script if you want strict pass/fail separation
 CREATE OR REPLACE PROCEDURE plpc_decl_fixed_err_scale128
 AS
   a NUMERIC(38,128) := 0;
@@ -64,7 +64,7 @@ BEGIN
 END;
 
 
-evaluate 'Case 2: Float numeric literal / printing: server SELECT vs PL/CSQL';
+evaluate 'Case 2: Float numeric literal / printing: server SELECT vs PL/CSQL (error)';
 /* ============================================================
  * 2. Float numeric literal / printing: server SELECT vs PL/CSQL
  *     Compare results by inserting into table
@@ -76,7 +76,7 @@ AS
     v_add numeric := 12345.6789 + 0;
     v_sub numeric := 0 - 12345.6789;
     v_mul numeric := 12345.6789 * 1;
-    v_fixed numeric(10, 2) := 12345.6789;   -- fixed (기존 동작 유지)
+    v_fixed numeric(10, 2) := 12345.6789;   -- fixed (keeps its existing behavior)
 BEGIN
     dbms_output.put_line('v_neg=' || v_neg);
     dbms_output.put_line('v_pos=' || v_pos);
@@ -110,7 +110,7 @@ END;
 
 CALL plpc_insert_fp_int_B1_1();
 
--- (253,0) -> (40,-213)
+-- (253,0) -> (40,-214): 253 nines round up to 10^253
 INSERT INTO t_fp_compare(test_id, server_val)
 SELECT 'B1_int_253_0', 9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999;
 
@@ -330,6 +330,7 @@ FROM t_fp_compare;
 
 DROP TABLE IF EXISTS t_fp_compare;
 
+evaluate 'Case 3: IN, OUT and IN OUT NUMERIC parameters of a procedure';
 CREATE OR REPLACE PROCEDURE plpc_numeric_all (
     p_in IN NUMERIC,
     p_out OUT NUMERIC,
