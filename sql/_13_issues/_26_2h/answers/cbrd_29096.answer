@@ -202,18 +202,22 @@ Trace Statistics:
 0
 ===================================================
     
-Case 8: guard - a filter left to the heap row keeps the sequential scan; result = 0 rows     
+Case 8: a filter left to the heap row that lets many rows pass scans the index; result = 3 rows from the start of the range     
 
 ===================================================
 k    n    
+user0000010003     10003     
+user0000010013     10013     
+user0000010023     10023     
 
 Query plan:
-sscan
+iscan
     class: t_user node[?]
-    sargs: term[?] AND term[?] AND term[?]
+    index: pk_t_user_k term[?]
+    sargs: term[?] AND term[?]
     cost:  ? card ?
 Query stmt:
-select t_user.k, t_user.n from t_user t_user where (t_user.k>= ?:? ) and  instr(t_user.v, 'z', ?)>? and (inst_num()<= ?:? )
+select t_user.k, t_user.n from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? ) and t_user.m= ?:? 
 ===================================================
     
 Case 9: guard - a LIMIT that takes most of the range keeps the sequential scan; result = 35000 rows     
@@ -426,7 +430,7 @@ k    dname
 
 ===================================================
     
-Case 18: guard - a filter left to the heap row of the outer keeps the sequential scan; result = 0 rows     
+Case 18: guard - a filter left to the heap row of the outer that lets fewer rows than the LIMIT pass keeps the sequential scan; result = 0 rows     
 
 ===================================================
 k    dname    
@@ -444,7 +448,7 @@ idx-join (left outer join)
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-select u.k, d.dname from t_user u left outer join t_dept d on d.id=u.n where (u.n> ?:? ) and  instr(u.v, 'z', ?)>? and (inst_num()<= ?:? )
+select u.k, d.dname from t_user u left outer join t_dept d on d.id=u.n where (u.n> ?:? ) and (inst_num()<= ?:? ) and u.w= ?:? 
 ===================================================
     
 Case 19: guard - a left outer join without LIMIT keeps the sequential scan; result = 40000 rows     
@@ -466,5 +470,30 @@ hash-join (left outer join)
     cost:  ? card ?
 Query stmt:
 select /*+ NO_PARALLEL_SCAN */ count(u.v), count(d.dname) from t_user u left outer join t_dept d on d.id=u.n where (u.n> ?:? )
+===================================================
+    
+Case 20: the outer of a join with a filter left to its heap row that lets many rows pass scans the index of its range; result = 3 rows from the start of the range     
+
+===================================================
+k    dname    
+user0000010003     dept     
+user0000010013     dept     
+user0000010023     dept     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: u node[?]
+               index: i_user_n term[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: d node[?]
+               index: pk_t_dept_id term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select u.k, d.dname from t_user u, t_dept d where (u.n> ?:? ) and d.id=u.n and (inst_num()<= ?:? ) and u.m= ?:? 
 ===================================================
 0
