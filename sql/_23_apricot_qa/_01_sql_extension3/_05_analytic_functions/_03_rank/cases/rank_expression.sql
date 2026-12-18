@@ -6,7 +6,7 @@ create table rank_expression(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob
+	col5 cfile
 );
 
 
@@ -52,10 +52,10 @@ select col1, col2, col4, rank() over(partition by adddate(col4, 12) order by col
 
 --TEST: using multiple expressions in partition by clause
 select col3, col1, col2, rank() over(partition by col3, col2 order by col1) rank from rank_expression order by 1, 2, 3, 4;
-select col4, col1, col2, clob_to_char(col5), rank() over(partition by col4, clob_to_char(col5) order by col1) rank from rank_expression order by 1, 2, 3, 4, 5;
+select col4, col1, col2, cfile_to_char(col5), rank() over(partition by col4, cfile_to_char(col5) order by col1) rank from rank_expression order by 1, 2, 3, 4, 5;
 select col3, col4, rank() over(partition by col1, col2, col3, col4 order by col3) rank from rank_expression order by 1, 2, 3;
 select col3, col4, rank() over(partition by SYSDATE, round(col2, 0) order by col4) rank from rank_expression order by 1, 2, 3;
-select col3, col4, clob_to_char(col5), rank() over(partition by col1-col2, col2-col1 order by col1) rank from rank_expression order by 1, 2, 3, 4;
+select col3, col4, cfile_to_char(col5), rank() over(partition by col1-col2, col2-col1 order by col1) rank from rank_expression order by 1, 2, 3, 4;
 
 
 --TEST: using expressions in order by clause
@@ -63,16 +63,16 @@ select col1, rank() over(order by col1*col2) rank from rank_expression order by 
 select col2, rank() over(order by round((col2/col1+col1), 0)) rank from rank_expression order by 1, 2;
 select col1, col2, col3, rank() over(order by upper(col3)) rank from rank_expression order by 1, 2, 3, 4;
 select col1, col2, col4, rank() over(order by last_day(col4)), col3 from rank_expression order by 1, 2, 3, 4;
-select col1, col2, clob_to_char(col5), rank() over(order by char_length(clob_to_char(col5))) rank from rank_expression order by 1, 2, 3, 4;
+select col1, col2, cfile_to_char(col5), rank() over(order by char_length(cfile_to_char(col5))) rank from rank_expression order by 1, 2, 3, 4;
 
 
 
 --TEST: using expressions in both partition by and order by clause
 select col3, col1, col2, rank() over(partition by col3, col2 order by col1*col2) rank from rank_expression order by 1, 2, 3, 4;
-select col4, col1, col2, clob_to_char(col5), rank() over(partition by col4, clob_to_char(col5) order by col1, col2) rank from rank_expression order by 1, 2, 3, 4, 5;
+select col4, col1, col2, cfile_to_char(col5), rank() over(partition by col4, cfile_to_char(col5) order by col1, col2) rank from rank_expression order by 1, 2, 3, 4, 5;
 select col3, col4, rank() over(partition by right(col3, 2) order by subdate(col4, 12)) rank from rank_expression order by 1, 2, 3;
-select col3, col4, rank() over(partition by SYSDATE, round(col2, 0) order by upper(clob_to_char(col5))) rank from rank_expression order by 1, 2, 3;
-select col3, col4, clob_to_char(col5), rank() over(partition by col1-col2, col2-col1 order by trunc((col2/col1), 2)) rank from rank_expression order by 1, 2, 3, 4;
+select col3, col4, rank() over(partition by SYSDATE, round(col2, 0) order by upper(cfile_to_char(col5))) rank from rank_expression order by 1, 2, 3;
+select col3, col4, cfile_to_char(col5), rank() over(partition by col1-col2, col2-col1 order by trunc((col2/col1), 2)) rank from rank_expression order by 1, 2, 3, 4;
 
 
 
