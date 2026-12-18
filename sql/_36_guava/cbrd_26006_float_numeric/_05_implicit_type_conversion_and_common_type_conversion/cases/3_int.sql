@@ -12,7 +12,7 @@
  *    Case 6:  INT + DOUBLE => DOUBLE
  *    Case 7:  INT + high-precision Float NUMERIC preserves full precision
  *    Case 8:  INT with -, *, / and NUMERIC, and INT / INT integer division
- *    Case 9:  INT + INT overflow behavior
+ *    Case 9:  INT + INT overflow behavior (error)
  */
 
 -- ===========================================================================
@@ -58,6 +58,6 @@ SELECT CAST(1 AS INT) / CAST(3 AS NUMERIC),
 SELECT CAST(1 AS INT) / CAST(3 AS INT),
        TYPEOF(CAST(1 AS INT) / CAST(3 AS INT));
 
-evaluate 'Case 9: INT + INT overflow behavior';
+evaluate 'Case 9: INT + INT overflow behavior (error)';
 SELECT CAST(2147483647 AS INT) + CAST(1 AS INT),
        TYPEOF(CAST(2147483647 AS INT) + CAST(1 AS INT));
