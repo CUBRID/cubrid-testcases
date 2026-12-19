@@ -249,3 +249,4 @@ union
 show trace;
 
 drop table if exists zt;
+drop variable @v;
