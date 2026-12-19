@@ -31,30 +31,8 @@
 ===================================================
 0
 ===================================================
-0
-===================================================
-count(*)    count(distinct grp)    sum(k)    char_length(min(s))    char_length(max(s))    group_concat(distinct  cast( mod(grp, 5) as varchar) order by 1 separator ',')    
-1000     25     49500     12     12     0,1,2,3,4     
-
-===================================================
-count(*)    
-1000     
-
-===================================================
-grp    cnt    
-0     40     
-1     40     
-2     40     
-3     40     
-4     40     
-
-===================================================
-id    s    
-9     v_9v_9v_9v_9     
-29     v_9v_9v_9v_9     
-49     v_9v_9v_9v_9     
-69     v_9v_9v_9v_9     
-89     v_9v_9v_9v_9     
+    
+Case 1: AUTO policy executes aggregates, hash join, hash GROUP BY, and sort     
 
 ===================================================
 0
@@ -66,6 +44,18 @@ count(*)    count(distinct grp)    sum(k)    char_length(min(s))    char_length(
 count(*)    
 1000     
 
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: q node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: b node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ count(*) from t_rt_main q, t_rt_dim b where q.k=b.k
 ===================================================
 grp    cnt    
 0     40     
@@ -74,6 +64,24 @@ grp    cnt
 3     40     
 4     40     
 
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_rt_main node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_rt_main.grp, count(*) from t_rt_main t_rt_main group by t_rt_main.grp)
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: g node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select g.grp, g.cnt from (select t_rt_main.grp, count(*) as [cnt] from t_rt_main t_rt_main group by t_rt_main.grp) g (grp, cnt) order by ? for orderby_num()<= ?:? 
 ===================================================
 id    s    
 9     v_9v_9v_9v_9     
@@ -83,6 +91,70 @@ id    s
 89     v_9v_9v_9v_9     
 
 ===================================================
+    
+Case 2: MANUAL policy returns identical results and plans     
+
+===================================================
+0
+===================================================
+count(*)    count(distinct grp)    sum(k)    char_length(min(s))    char_length(max(s))    group_concat(distinct  cast( mod(grp, 5) as varchar) order by 1 separator ',')    
+1000     25     49500     12     12     0,1,2,3,4     
+
+===================================================
+count(*)    
+1000     
+
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: q node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: b node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ count(*) from t_rt_main q, t_rt_dim b where q.k=b.k
+===================================================
+grp    cnt    
+0     40     
+1     40     
+2     40     
+3     40     
+4     40     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_rt_main node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_rt_main.grp, count(*) from t_rt_main t_rt_main group by t_rt_main.grp)
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: g node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select g.grp, g.cnt from (select t_rt_main.grp, count(*) as [cnt] from t_rt_main t_rt_main group by t_rt_main.grp) g (grp, cnt) order by ? for orderby_num()<= ?:? 
+===================================================
+id    s    
+9     v_9v_9v_9v_9     
+29     v_9v_9v_9v_9     
+49     v_9v_9v_9v_9     
+69     v_9v_9v_9v_9     
+89     v_9v_9v_9v_9     
+
+===================================================
+    
+Case 3: AUTO policy repeated nested CTE query with empty join result     
+
+===================================================
 0
 ===================================================
 x0    m    
@@ -90,6 +162,46 @@ x0    m
 ===================================================
 x0    m    
 
+===================================================
+    
+Case 4: AUTO policy repeated nested CTE query with matching join rows     
+
+===================================================
+1
+===================================================
+0
+===================================================
+x0    m    
+2        30     
+2        30     
+2        30     
+2        30     
+2        30     
+
+===================================================
+x0    m    
+2        30     
+2        30     
+2        30     
+2        30     
+2        30     
+
+===================================================
+    
+Case 5: Parallel sort under tight runtime_memory_target honors worker floor     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+10000     
+
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
