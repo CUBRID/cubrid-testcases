@@ -16,7 +16,7 @@
 1
 ===================================================
     
-Case 1 : varchar unique + 0 = int     
+Case 1: varchar unique + 0 = int; the join is kept     
 
 ===================================================
 count(*)    
@@ -54,7 +54,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on o.k= cast(u.code as double)+ cast(? as double)
 ===================================================
     
-Case 2 : varchar unique = int (implicit cast)     
+Case 2: varchar unique = int (implicit cast); the join is kept     
 
 ===================================================
 count(*)    
@@ -92,7 +92,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on o.k= cast(u.code as double)
 ===================================================
     
-Case 3 : varchar unique + 0 = constant     
+Case 3: varchar unique + 0 = constant; the join is kept     
 
 ===================================================
 count(*)    
@@ -128,7 +128,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on  cast(u.code as double)+ cast(? as double)=?
 ===================================================
     
-Case 4 : bigint unique = double     
+Case 4: bigint unique = double; the join is kept     
 
 ===================================================
 count(*)    
@@ -164,7 +164,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.b=o.kd
 ===================================================
     
-Case 5 : double unique + 1 = double     
+Case 5: double unique + 1 = double; the join is kept     
 
 ===================================================
 count(*)    
@@ -182,7 +182,7 @@ nl-join (left outer join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select count(*) from ro o left outer join ru u on o.kd?=u.d+ cast(? as double)
+select count(*) from ro o left outer join ru u on o.ke=u.d+ cast(? as double)
 ===================================================
 count(*)    
 3     
@@ -199,10 +199,10 @@ nl-join (left outer join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on o.kd?=u.d+ cast(? as double)
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on o.ke=u.d+ cast(? as double)
 ===================================================
     
-Case 6 : utf8_bin unique = utf8_en_ci     
+Case 6: utf8_bin unique = utf8_en_ci; the join is kept     
 
 ===================================================
 count(*)    
@@ -240,7 +240,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on o.kci= cast(u.cs as varchar(?) collate utf?_en_ci)
 ===================================================
     
-Case 7 : utf8_bin unique || x = utf8_en_ci || x     
+Case 7: utf8_bin unique || x = utf8_en_ci || x; the join is kept     
 
 ===================================================
 count(*)    
@@ -278,7 +278,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on  cast(u.cs|| cast('x' as varchar) as varchar collate utf?_en_ci)=o.kci|| cast('x' as varchar collate utf?_en_ci)
 ===================================================
     
-Case 8 : default collation unique = utf8_en_ci     
+Case 8: default collation unique = utf8_en_ci; the join is kept     
 
 ===================================================
 count(*)    
@@ -316,7 +316,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on o.kci= cast(u.cd as varchar(?) collate utf?_en_ci)
 ===================================================
     
-Case 9 : int unique + 1 = int     
+Case 9: int unique + 1 = int; the join is eliminated     
 
 ===================================================
 count(*)    
@@ -347,7 +347,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on o.k=u.n+?
 ===================================================
     
-Case 10 : varchar unique || x = varchar || x     
+Case 10: varchar unique || x = varchar || x; the join is eliminated     
 
 ===================================================
 count(*)    
@@ -378,7 +378,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.code|| cast('x' as varchar)=o.ks|| cast('x' as varchar)
 ===================================================
     
-Case 11 : numeric unique + 0 = numeric     
+Case 11: numeric unique + 0 = numeric; the join is eliminated     
 
 ===================================================
 count(*)    
@@ -409,7 +409,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on o.kn=u.nm+ cast(? as numeric)
 ===================================================
     
-Case 12 : int unique = varchar (the varchar side is cast)     
+Case 12: int unique = varchar (the varchar side is cast); the join is eliminated     
 
 ===================================================
 count(*)    
@@ -439,7 +439,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.n= cast(o.ks as double)
 ===================================================
     
-Case 13 : bigint unique = bigint     
+Case 13: bigint unique = bigint; the join is eliminated     
 
 ===================================================
 count(*)    
@@ -475,7 +475,7 @@ select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.b=o
 6
 ===================================================
     
-Case 14 : mod     
+Case 14: mod (CBRD-26415 reproduction, not a test of elimination)     
 
 ===================================================
 count(*)    
@@ -496,7 +496,7 @@ Query stmt:
 select count(*) from tbl a left outer join tbl b on a.cola=b.cola and a.colb= mod(b.colb, ?)
 ===================================================
     
-Case 15 : numeric(38,38) unique + 38 digits = numeric(38,0) (rounded sum)     
+Case 15: numeric(38,38) unique + 38 digits = numeric(38,0) (rounded sum); the join is kept     
 
 ===================================================
 0
@@ -554,7 +554,7 @@ select /*+ NO_ELIMINATE_JOIN */ count(*) from rk o left outer join rn u on o.k=u
 1
 ===================================================
     
-Case 16 : date unique = datetime     
+Case 16: date unique = datetime; the join is eliminated     
 
 ===================================================
 count(*)    
@@ -585,7 +585,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from rq o left outer join rt u on o.kdt= cast(u.dte as datetime)
 ===================================================
     
-Case 17 : float unique = double     
+Case 17: float unique = double; the join is eliminated     
 
 ===================================================
 count(*)    
@@ -615,7 +615,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from rq o left outer join rt u on u.f=o.kd
 ===================================================
     
-Case 18 : smallint unique = float     
+Case 18: smallint unique = float; the join is eliminated     
 
 ===================================================
 count(*)    
@@ -645,7 +645,7 @@ Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from rq o left outer join rt u on u.s=o.kf
 ===================================================
     
-Case 19 : int unique = float (2^24 and 2^24 + 1 are equal as FLOAT, the join is kept)     
+Case 19: int unique = float (2^24 and 2^24 + 1 are equal as float); the join is kept     
 
 ===================================================
 count(*)    
@@ -679,5 +679,419 @@ idx-join (left outer join)
     cost:  ? card ?
 Query stmt:
 select /*+ NO_ELIMINATE_JOIN */ count(*) from rq o left outer join rt u on u.i=o.kf
+===================================================
+    
+Case 20: a host variable bound as bigint, then double, then bigint again; the join is kept only while bound as double     
+
+===================================================
+0
+===================================================
+count(*)    
+2     
+
+Query plan:
+sscan
+    class: o node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o
+===================================================
+count(*)    
+4     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+count(*)    
+2     
+
+Query plan:
+sscan
+    class: o node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+count(*)    
+4     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+0
+===================================================
+    
+Case 21: a bind value inside the expression on the column side, not a literal; the join is kept     
+
+===================================================
+0
+===================================================
+count(*)    
+3     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: u node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o left outer join ru u on o.k= cast(u.code+ ?:?  as double)
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+3     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: u node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on o.k= cast(u.code+ ?:?  as double)
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+1
+===================================================
+    
+Case 22: a composite unique key whose comparison converts only one column; the join is kept     
+
+===================================================
+count(*)    
+2     
+
+Query plan:
+idx-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_rc_a_b term[?] (covers)
+               filtr: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from rw o left outer join rc u on o.kv= cast(u.b as double)+ cast(? as double) and u.a=o.k
+===================================================
+count(*)    
+2     
+
+Query plan:
+idx-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_rc_a_b term[?] (covers)
+               filtr: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from rw o left outer join rc u on o.kv= cast(u.b as double)+ cast(? as double) and u.a=o.k
+===================================================
+0
+===================================================
+3
+===================================================
+    
+Case 23: varchar unique compared with a datetime column, three string forms of one date; the join is kept     
+
+===================================================
+count(*)    
+4     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: u node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from rq o left outer join rv u on o.kdt= cast(u.dte as datetime)
+===================================================
+count(*)    
+4     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: u node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from rq o left outer join rv u on o.kdt= cast(u.dte as datetime)
+===================================================
+    
+Case 24: same as Case 20 but without recompile, so the plan compiles once; the join still stays kept on every bind     
+
+===================================================
+0
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+count(*)    
+4     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+count(*)    
+4     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+0
+===================================================
+    
+Case 25: same as Case 24 with the double bind first; the join is kept for every bind     
+
+===================================================
+0
+===================================================
+count(*)    
+4     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+4     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_b term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.b= ?:? 
+===================================================
+0
 ===================================================
 0
