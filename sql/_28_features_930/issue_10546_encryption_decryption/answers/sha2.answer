@@ -115,8 +115,8 @@ col18     DATETIME     YES          null
 col19     null     YES          null          
 col20     null     YES          null          
 col21     null     YES          null          
-col22     BLOB     YES          null          
-col23     CLOB     YES          null          
+col22     BFILE     YES          null          
+col23     CFILE     YES          null          
 
 ===================================================
 sha2(col1, 512)    
@@ -217,10 +217,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-sha2(col23, 512)    
-2757CB3CAFC39AF451ABB2697BE79B4AB61D63D74D85B0418629DE8C26811B529F3F3780D0150063FF55A2BEEE74C4EC102A2A2731A1F1F7F10D473AD18A6A87     
-E5AE5175E8182997092D405CFD318D374640644D2AC8C241A1D6927E8767B53C36C0B73E256E9A05E654AECA7664091DE5B7CE172D76BF4FFF1D971C56DE3E43     
-
+Error:-494
 ===================================================
 2
 ===================================================
@@ -234,13 +231,13 @@ E5AE5175E8182997092D405CFD318D374640644D2AC8C241A1D6927E8767B53C36C0B73E256E9A05
 ===================================================
 1
 ===================================================
-a    blob_to_bit(b)    clob_to_char(c)    
+a    bfile_to_bit(b)    cfile_to_char(c)    
 1     aaaaaaaaabbbbbbbbccccccccccccccccddddddddd     aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbccccccccccccccccccccccccccdddddddddddddddddddddddddddddddddd     
 2     aa80fe     111111111111111777777777777777777ddddddddddddddddd000000000000000000000     
 3     null     null     
 
 ===================================================
-a    sha2( blob_to_bit(b), 512)    sha2( clob_to_char(c), 512)    
+a    sha2( bfile_to_bit(b), 512)    sha2( cfile_to_char(c), 512)    
 1     D5F26FC74EC8DE1457A91C941DD6068E496A0979E0D34663F2232ADB39B46BDA9833710AC49685643A433D9D03C9E618C51544EC979BFCCB21016AACDC1ACCF1     8B8923A01D26503562B4DB551EA4ACB702A86A2A0E65CDF3F34FBCA4F0224B9C33179ED448FEB96B9EC8B54423F645AC8B37C7491FA84004E7B2DFB2B44C9103     
 2     66305060BBC751381DE332C0B249DF18AFFCDE2513EE9CBA8D5EAEA43F32CE35DB659E145149815326CA153A048A729C0C8D23255EBFBD139E3A8C906F50E319     68EA006DDB7F459F88C6E2E239079BCF947B8F199FC9A05A77B668255AFFA1738F5BC1F30570CA914B32F4C1A47F4E0A2DE409958A6E46962166B4223B040BAD     
 3     null     null     

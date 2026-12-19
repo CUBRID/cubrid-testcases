@@ -17,13 +17,13 @@ select * from tbl;
 drop tbl;
 
 create table tbl (v varchar(10)) partition by hash(substring(v,1,1)) partitions 2;
-insert into tbl values('aa');
+insert into tbl values('ea');
 select tbl into :x from tbl;
 update object :x set v = 'ca';
 select * from tbl;
 
 delete from tbl;
-insert into tbl values('aa');
+insert into tbl values('ea');
 select tbl into :x from tbl;
 update object :x set v = 'ba';
 select * from tbl;

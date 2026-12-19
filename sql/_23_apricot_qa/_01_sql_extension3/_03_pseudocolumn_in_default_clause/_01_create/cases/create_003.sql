@@ -62,10 +62,10 @@ create table create03(col nchar varying(20) default SYSTIMESTAMP);
 drop table if exists create03;
 
 
---TEST: error, blob/clob types
-create table create03(col blob default SYSTIMESTAMP);
+--TEST: error, bfile/cfile types
+create table create03(col bfile default SYSTIMESTAMP);
 drop table if exists create03;
-create table create03(col clob default SYSTIMESTAMP);
+create table create03(col cfile default SYSTIMESTAMP);
 drop table if exists create03;
 
 
