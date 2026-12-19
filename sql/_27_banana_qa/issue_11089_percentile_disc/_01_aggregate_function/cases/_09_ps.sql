@@ -6,7 +6,7 @@ create table p_disc(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob
+	col5 cfile
 );
 
 
@@ -62,7 +62,7 @@ execute st using 0.8, 10;
 execute st using 1, 1;
 deallocate prepare st;
 
-prepare st from 'select clob_to_char(col5), percentile_disc(?) within group (order by col3 asc) p_disc from p_disc group by clob_to_char(col5) having year(col4) > ? order by 1, 2';
+prepare st from 'select cfile_to_char(col5), percentile_disc(?) within group (order by col3 asc) p_disc from p_disc group by cfile_to_char(col5) having year(col4) > ? order by 1, 2';
 execute st using 0.3, 1993;
 execute st using 0, 1991;
 deallocate prepare st;

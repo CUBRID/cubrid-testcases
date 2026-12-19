@@ -5,7 +5,7 @@ autocommit off;
 drop table if exists target;
 drop table if exists source;
 
-create table target(a int, b clob);
+create table target(a int, b cfile);
 insert into target values(1, 'aaa');
 insert into target values(2, 'bbb');
 insert into target values(3, 'eee');
@@ -20,7 +20,7 @@ commit;
 
 merge into target t
 using (select * from source) s
-on clob_to_char(t.b)=s.b
+on cfile_to_char(t.b)=s.b
 when matched then
 update 
 set t.a=s.a;
@@ -31,7 +31,7 @@ rollback;
 
 merge into target t
 using source s
-on clob_to_char(t.b)=s.b
+on cfile_to_char(t.b)=s.b
 when matched then
 update 
 set t.a=s.a;
@@ -42,7 +42,7 @@ rollback;
 
 merge into target t
 using (select * from source) s
-on clob_to_char(t.b)=s.b
+on cfile_to_char(t.b)=s.b
 when matched then
 update set t.a=s.a
 when not matched then
