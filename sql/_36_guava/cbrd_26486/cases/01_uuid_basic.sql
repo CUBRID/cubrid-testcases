@@ -138,3 +138,4 @@ select substr(uuid_format(uuid(6.5)), 15, 1) v_6_5,
        substr(uuid_format(uuid(7.49)), 15, 1) v_7_49;
 -- negative decimal near zero rounds to 0 (valid, UUIDv4), not treated as -1.
 select substr(uuid_format(uuid(-0.49)), 15, 1) v_neg_0_49;
+drop variable @u7_first, @u7_second;
