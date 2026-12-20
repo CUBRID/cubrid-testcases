@@ -5,9 +5,13 @@
  *  A static SQL that can not keep its original text is printed from the compiled tree and parsed again at
  *  runtime, like a view spec. The printer must put a set operand with its own ORDER BY or LIMIT and the
  *  non-recursive part of a recursive CTE with its own ORDER BY or LIMIT in parentheses, and must not print
- *  hidden columns as columns of a part of a recursive CTE. In each routine the predicate
- *  1 IN (SELECT 1 FROM DUAL LIMIT v) makes the static SQL take the tree print: a PL/CSQL variable in LIMIT
- *  has no position in the original text, so the text edits can not replace it.
+ *  hidden columns as columns of a part of a recursive CTE. In each routine of Case 1-9 the predicate
+ *  v IN (SELECT v FROM DUAL ORDER BY v) makes the static SQL take the tree print: the grammar replaces the
+ *  ORDER BY item v with the position of the select list item it matches, so the PL/CSQL variable v in it is
+ *  not replaced in the original text, and the edited text fails to be verified.
+ *  Case 11 checks the results of static SQLs with a PL/CSQL variable in LIMIT and in ORDER BY, and a TRUNCATE:
+ *  LIMIT, an ORDER BY expression without DISTINCT and the TRUNCATE keep their original text; with DISTINCT, in a
+ *  set operation and as an ORDER BY item the ORDER BY item is replaced with a position and the tree is printed.
  *  Each case compares the routine result with the expected result in its label.
  *
  *  Coverage:
@@ -21,6 +25,8 @@
  *    Case 8:   a derived table ordered by a column it does not select, with LIMIT, in the non-recursive part
  *    Case 9:   the non-recursive part selects ORDERBY_NUM() ordered by a column it does not select, without LIMIT
  *    Case 10:  a view on a recursive CTE whose non-recursive part has ORDER BY and LIMIT
+ *    Case 11:  a PL/CSQL variable in LIMIT, in an ORDER BY expression (without DISTINCT, with DISTINCT, in a set
+ *              operation) and as an ORDER BY item, and a TRUNCATE
  */
 
 drop table if exists t28894;
@@ -39,7 +45,7 @@ end;
 create or replace function f_28894_g_rm (w int, v int) return int as
     v_s int;
 begin
-    select sum (x) into v_s from (select 1 x from dual where 1 >= w and 1 in (select 1 from dual limit v)
+    select sum (x) into v_s from (select 1 x from dual where 1 >= w and v in (select v from dual order by v)
                                   union all (select 2 from dual union all select 3 from dual order by 1 limit 1)) t;
     return v_s;
 end;
@@ -51,9 +57,9 @@ create or replace function f_28894_sc (v int) return varchar as
     b int;
 begin
     select (select 3 from dual union all select 2 from dual order by 1 limit 1) into a
-      from dual where 1 in (select 1 from dual limit v);
+      from dual where v in (select v from dual order by v);
     select count (*) into b from dual
-     where 1 in (select 1 from dual limit v)
+     where v in (select v from dual order by v)
        and 2 = (select 2 from dual union select 3 from dual order by 1 limit 1);
     return a || ', ' || b;
 end;
@@ -67,7 +73,7 @@ create or replace function f_28894_rec (v int) return varchar as
 begin
     open sr for
         with recursive r (n) as (
-            select c from (select 1 as c from dual order by 1) where 1 in (select 1 from dual limit v)
+            select c from (select 1 as c from dual order by 1) where v in (select v from dual order by v)
             union all
             select n + 1 from r where n < 3
         )
@@ -87,7 +93,7 @@ create or replace function f_28894_rm_sum (w int, v int) return int as
     v_s int;
 begin
     with recursive r (n) as (
-        select c from (select 1 as c from dual order by 1) where c >= w and c in (select 1 from dual limit v)
+        select c from (select 1 as c from dual order by 1) where c >= w and v in (select v from dual order by v)
         union all select n + 1 from r where n < 3)
     select sum (n) into v_s from r;
     return v_s;
@@ -99,7 +105,7 @@ create or replace function f_28894_rm_lim (v int) return varchar as
     v_l varchar (100);
 begin
     with recursive r (n) as (
-        (select i from t28894 where 1 in (select 1 from dual limit v) order by s limit 1)
+        (select i from t28894 where v in (select v from dual order by v) order by s limit 1)
         union all select n + 1 from r where n < 5)
     select group_concat (n order by n) into v_l from r;
     return v_l;
@@ -110,7 +116,7 @@ evaluate 'Case 6: DISTINCT with LIMIT and without ORDER BY in a derived table; r
 create or replace function f_28894_dl (v int) return int as
     n int;
 begin
-    select count (*) into n from (select distinct i from t28894 where 1 in (select 1 from dual limit v) limit 2) x;
+    select count (*) into n from (select distinct i from t28894 where v in (select v from dual order by v) limit 2) x;
     return n;
 end;
 select f_28894_dl (7) from db_root;
@@ -121,7 +127,7 @@ create or replace function f_28894_rm (v int) return varchar as
 begin
     with recursive r (n) as (select 1 from dual
                              union all select n + d from r, (select 1 as d from dual order by 1) x
-                             where n < 3 and d in (select 1 from dual limit v))
+                             where n < 3 and v in (select v from dual order by v))
     select group_concat (n order by n) into v_s from r;
     return v_s;
 end;
@@ -132,7 +138,7 @@ create or replace function f_28894_rm2 (v int) return varchar as
     v_s varchar (100);
 begin
     with recursive r (n) as (select c from (select i as c from t28894 order by s limit 1) x
-                             where 1 in (select 1 from dual limit v)
+                             where v in (select v from dual order by v)
                              union all select n + 1 from r where n < 5)
     select group_concat (n order by n) into v_s from r;
     return v_s;
@@ -145,7 +151,7 @@ create or replace function f_28894_obn (v int) return varchar as
     v_s varchar (100);
 begin
     with recursive r (n, m) as (
-        (select orderby_num (), i from t28894 where 1 in (select 1 from dual limit v) order by s)
+        (select orderby_num (), i from t28894 where v in (select v from dual order by v) order by s)
         union all select n + 10, m from r where n < 10)
     select group_concat (n || ':' || m order by 1) into v_s from r where n < 10;
     return v_s;
@@ -163,6 +169,61 @@ create or replace view v28894 as
     select n from r;
 select * from v28894 order by 1;
 
+evaluate 'Case 11: a PL/CSQL variable in LIMIT and ORDER BY, and a TRUNCATE; result = 1,2, | 3,2,1, | 9,6,3, | 1,2,3,3,6,9, | 7:3,7:2,7:1, | 0';
+create or replace function f_28894_t_lim (p int) return varchar as
+    v_s varchar (100) := '';
+begin
+    for r in (select i from t28894 order by i limit p) loop
+        v_s := v_s || r.i || ',';
+    end loop;
+    return v_s;
+end;
+-- ORDER BY i * p does not match the select list: a hidden column
+create or replace function f_28894_t_exp (p int) return varchar as
+    v_s varchar (100) := '';
+begin
+    for r in (select i as x, s from t28894 order by i * p) loop
+        v_s := v_s || r.x || ',';
+    end loop;
+    return v_s;
+end;
+create or replace function f_28894_t_dis (p int) return varchar as
+    v_s varchar (100) := '';
+begin
+    for r in (select distinct i * p as x from t28894 order by i * p desc) loop
+        v_s := v_s || r.x || ',';
+    end loop;
+    return v_s;
+end;
+create or replace function f_28894_t_set (p int) return varchar as
+    v_s varchar (100) := '';
+begin
+    for r in (select i * p as x from t28894 union all select i from t28894 order by i * p) loop
+        v_s := v_s || cast (r.x as int) || ',';
+    end loop;
+    return v_s;
+end;
+create or replace function f_28894_t_var (p int) return varchar as
+    v_s varchar (100) := '';
+begin
+    for r in (select p as c, i from t28894 order by p, i desc) loop
+        v_s := v_s || r.c || ':' || r.i || ',';
+    end loop;
+    return v_s;
+end;
+drop table if exists t28894_tr;
+create table t28894_tr (i int);
+insert into t28894_tr values (1), (2);
+create or replace procedure p_28894_tr as
+begin
+    truncate table t28894_tr;
+end;
+call p_28894_tr ();
+select f_28894_t_lim (2), f_28894_t_exp (-1), f_28894_t_dis (3), f_28894_t_set (3), f_28894_t_var (7),
+       (select count (*) from t28894_tr) from db_root;
+
 drop view v28894;
 drop function f_28894_g, f_28894_g_rm, f_28894_sc, f_28894_rec, f_28894_rm_sum, f_28894_rm_lim, f_28894_dl, f_28894_rm, f_28894_rm2, f_28894_obn;
-drop table t28894;
+drop function f_28894_t_lim, f_28894_t_exp, f_28894_t_dis, f_28894_t_set, f_28894_t_var;
+drop procedure p_28894_tr;
+drop table t28894, t28894_tr;
