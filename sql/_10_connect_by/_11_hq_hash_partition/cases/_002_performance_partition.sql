@@ -20,21 +20,21 @@ insert into leafs values('B');
 insert into leafs values('C');
 
 insert into hash_test
-        select 5+inst_num(),t.id,t.text+l.text
+        select 5+row_number() over (order by t.id, t.text, l.text),t.id,t.text+l.text
                 from hash_test t,leafs l order by t.id, l.text;
 
 insert into hash_test
-        select 30+inst_num(),t.id,t.text+l.text
+        select 30+row_number() over (order by t.id, t.text, l.text),t.id,t.text+l.text
                 from hash_test t,leafs l
                 where length(t.text)=2;
 
 insert into hash_test
-        select 155+inst_num(),t.id,t.text+l.text
+        select 155+row_number() over (order by t.id, t.text, l.text),t.id,t.text+l.text
                 from hash_test t,leafs l
                 where length(t.text)=3;
 
 insert into hash_test
-        select 780+inst_num(),t.id,t.text+l.text
+        select 780+row_number() over (order by t.id, t.text, l.text),t.id,t.text+l.text
                 from hash_test t,leafs l
                 where length(t.text)=4;
 

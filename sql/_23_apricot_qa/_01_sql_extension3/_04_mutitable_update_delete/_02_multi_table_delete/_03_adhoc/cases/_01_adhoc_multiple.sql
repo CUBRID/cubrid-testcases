@@ -303,11 +303,11 @@ drop table t2;
 drop table t1;
 
 
-create table t1(id clob, a int, b int);
-create table t2(id clob, a int, b int, pid int);
-insert into t1(id, a, b) values (char_to_clob('2'),2,2),(char_to_clob('3'),3,3),(char_to_clob('6'),6,6),(char_to_clob('7'),7,7),(char_to_clob('8'),8,8);
-insert into t2(id, a,b, pid) values (char_to_clob('2'),2,2,7),(char_to_clob('3'),3,3,2),(char_to_clob('4'),4,4,3),(char_to_clob('5'),5,5,3),(char_to_clob('9'),9,9,8),(char_to_clob('10'),10,10,6), (char_to_clob('6'),6,6,7);
-update t1 inner join t2 on clob_to_char(t1.id)=clob_to_char(t2.id) set t1.b=t1.b+1000 ;
+create table t1(id cfile, a int, b int);
+create table t2(id cfile, a int, b int, pid int);
+insert into t1(id, a, b) values (char_to_cfile('2'),2,2),(char_to_cfile('3'),3,3),(char_to_cfile('6'),6,6),(char_to_cfile('7'),7,7),(char_to_cfile('8'),8,8);
+insert into t2(id, a,b, pid) values (char_to_cfile('2'),2,2,7),(char_to_cfile('3'),3,3,2),(char_to_cfile('4'),4,4,3),(char_to_cfile('5'),5,5,3),(char_to_cfile('9'),9,9,8),(char_to_cfile('10'),10,10,6), (char_to_cfile('6'),6,6,7);
+update t1 inner join t2 on cfile_to_char(t1.id)=cfile_to_char(t2.id) set t1.b=t1.b+1000 ;
 select a,b from t1 order by b;
 select a,b from t2 order by b;
 drop table t2;
