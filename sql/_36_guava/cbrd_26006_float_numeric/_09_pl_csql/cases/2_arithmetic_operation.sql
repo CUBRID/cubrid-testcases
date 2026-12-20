@@ -11,15 +11,16 @@
  *   - Cover scale boundary (-214 ~ 252), overflow, and literal truncation (254 digits)
  *
  *  Coverage:
- *    Case 1:  Float numeric arithmetic (+, -, *, /): server vs PL/CSQL
- *    Case 2:  Float numeric comparisons (=, <, >)
+ *    Case 1:  Float numeric arithmetic (+, -, *, /): server vs PL/CSQL (error)
+ *    Case 2:  Float numeric equality comparisons (=) (error)
  *    Case 3:  Store and compare server vs PL/CSQL function result
+ *    Case 4:  Float NUMERIC multiplication: server vs PL/CSQL
  */
 
 --+ server-message on
 --;server-output on
 
-evaluate 'Case 1: Float numeric arithmetic (+, -, *, /): server vs PL/CSQL';
+evaluate 'Case 1: Float numeric arithmetic (+, -, *, /): server vs PL/CSQL (error)';
 /* ============================================================
  * 1. Float numeric arithmetic (+ - * /): server SELECT vs PL/CSQL
  * ============================================================ */
@@ -173,11 +174,10 @@ END;
 CALL plpc_fp_div_ovf_1();
 
 
-evaluate 'Case 2: Float numeric comparisons (=, <, >)';
+evaluate 'Case 2: Float numeric equality comparisons (=) (error)';
 /* ============================================================
- * 2. Float numeric comparisons (=, <, >)
+ * 2. Float numeric equality comparisons (=)
  *  - Plain comparisons do not fail, they produce 0/1.
- *  - If you need a FAIL case, force overflow inside an expression.
  * ============================================================ */
 
 -- 2 = 2.0 = 2.00000
@@ -212,7 +212,6 @@ END;
 CALL plpc_cmp_round_eq_1();
 
 -- expect error: 255-digit literal overflows at compile time (-1360)
--- NOTE: Keep this in FAIL script if you need strict pass/fail separation
 CREATE OR REPLACE PROCEDURE plpc_cmp_with_expr_ovf_1
 AS
   a NUMERIC :=
@@ -385,8 +384,7 @@ SELECT *
 
 DROP TABLE IF EXISTS t_pl_fn_cmp;
 
-
-
+evaluate 'Case 4: Float NUMERIC multiplication: server vs PL/CSQL';
 -- /* ============================================================
 --  * Float NUMERIC multiplication: server (SQL) vs PL/CSQL consistency
 --  * Multiply a tiny high-scale value (fraction ~scale 253) by a 50-digit

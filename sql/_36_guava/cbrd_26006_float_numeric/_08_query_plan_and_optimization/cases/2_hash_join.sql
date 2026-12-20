@@ -364,7 +364,7 @@ ORDER BY a.gid;
 
 
 -- ===========================================================================
--- Section 6: duplicate value cases
+-- Section 6: NUMERIC = VARCHAR join
 -- ===========================================================================
 create table aa (col1 varchar);
 insert into aa values ('100000000000000291');
