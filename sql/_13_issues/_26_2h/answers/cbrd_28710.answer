@@ -150,7 +150,7 @@ count(*)    sum(id)    min(a)    max(a)
 0
 ===================================================
     
-Case 9: trace of the Case 1 shape - the scan of the ordered list is serial and the heap scan inside the view stays parallel     
+Case 9: trace of the Case 1 shape - the scan of the ordered list keeps its order in parallel and the heap scan inside the view stays parallel     
 
 ===================================================
 0
@@ -176,6 +176,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
         SUBQUERY (uncorrelated)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -279,7 +280,7 @@ sum( cast((@s := @s+c) as bigint))    count(b)
 0
 ===================================================
     
-Case 14: trace of the Case 11 shape - the hash join probes the ordered list serially with no exchange queue     
+Case 14: trace of the Case 11 shape - the scan of the ordered list keeps its order in parallel and probes the hash join with no exchange queue     
 
 ===================================================
 0
@@ -307,6 +308,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
           SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
           SUBQUERY (uncorrelated)
             HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
@@ -324,7 +326,7 @@ Trace Statistics:
 
 ===================================================
     
-Case 15: trace of the Case 5 shape - the plan skips the sort of ORDER BY and the scan of the list is serial     
+Case 15: trace of the Case 5 shape - the plan skips the sort of ORDER BY and the scan of the list keeps its order in parallel     
 
 ===================================================
 0
@@ -350,6 +352,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
         SUBQUERY (uncorrelated)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
@@ -421,7 +424,7 @@ count(*)    sum( cast(k as bigint)*a)
 0
 ===================================================
     
-Case 19: trace of the Case 16 shape - the scan of the list of groups is serial, and without ORDER BY it is parallel     
+Case 19: trace of the Case 16 shape - the scan of the list of groups keeps its order in parallel, and without ORDER BY it is parallel     
 
 ===================================================
 0
@@ -447,6 +450,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
         SUBQUERY (uncorrelated)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)

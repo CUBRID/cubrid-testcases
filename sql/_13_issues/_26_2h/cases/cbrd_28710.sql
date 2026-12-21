@@ -7,6 +7,8 @@
  *  The fix reads a list that keeps the order of an ORDER BY or of an index scan serially, directly or through a view
  *  that only forwards it, unless the reading block ignores the order, such as COUNT, SUM, MIN and MAX,
  *  and sorts the rows for an analytic function with no sort key serially.
+ *  Since CBRD-29019, a block that writes its rows as it reads them reads such a list in parallel in its order,
+ *  and the trace of that scan shows gather: ordered list.
  *  Such a block also drives a hash join without the probe exchange, which would hand the rows to workers out of
  *  order, and a block that assigns a session variable in an aggregate argument reads the rows in order.
  *
@@ -24,17 +26,17 @@
  *    Case 6:  row_number() over () over an ordered view numbers the rows in the sort order
  *    Case 7:  ROWNUM over a view that only forwards an ordered view follows the sort order
  *    Case 8:  COUNT and SUM over a view that forwards an ordered view return the same values
- *    Case 9:  trace of the Case 1 shape - the scan of the ordered list is serial and the heap scan inside the view stays parallel
+ *    Case 9:  trace of the Case 1 shape - the scan of the ordered list keeps its order in parallel and the heap scan inside the view stays parallel
  *    Case 10: trace of the Case 8 shape - the forwarding view under COUNT still scans the ordered list in parallel
  *    Case 11: INSERT SELECT that drives a hash join with an ordered view stores the sort order
  *    Case 12: ROWNUM over a hash join driven by an ordered view follows the sort order
  *    Case 13: SUM of a running total kept in a session variable over a view that forwards an ordered view follows the sort order
- *    Case 14: trace of the Case 11 shape - the hash join probes the ordered list serially with no exchange queue
- *    Case 15: trace of the Case 5 shape - the plan skips the sort of ORDER BY and the scan of the list is serial
+ *    Case 14: trace of the Case 11 shape - the scan of the ordered list keeps its order in parallel and probes the hash join with no exchange queue
+ *    Case 15: trace of the Case 5 shape - the plan skips the sort of ORDER BY and the scan of the list keeps its order in parallel
  *    Case 16: INSERT SELECT from a GROUP BY view whose ORDER BY the GROUP BY covers stores the group order
  *    Case 17: INSERT SELECT from the Case 16 view with LIMIT stores the group order
  *    Case 18: INSERT SELECT from a GROUP BY view that an index scan reads in key order stores the group order
- *    Case 19: trace of the Case 16 shape - the scan of the list of groups is serial, and without ORDER BY it is parallel
+ *    Case 19: trace of the Case 16 shape - the scan of the list of groups keeps its order in parallel, and without ORDER BY it is parallel
  *    Case 20: a block with its own ORDER BY scans an ordered list in parallel and returns the same rows
  *    Case 21: COUNT over INTERSECT and UNION ALL of an ordered view scans the view in parallel and returns the same values
  *    Case 22: COUNT and SUM over UNION ALL with LIMIT of an ordered view follow the order of the operands
@@ -71,7 +73,7 @@
  *  keeps the order of the GROUP BY. Cases 19, 20 and 21 print traces.
  *
  *  A hierarchical query and UNION ALL give their rows in the order of the hierarchy and of their operands, so a
- *  reader that reads their list in order keeps its scan serial. A block that evaluates a serial NEXT_VALUE or counts
+ *  reader that reads their list in order keeps that order. A block that evaluates a serial NEXT_VALUE or counts
  *  rows in a session variable, in any clause, reads its lists in order, and so does a hierarchical query, which takes
  *  the order of its input as the order of the siblings. A hash build, the inner view of a join, a block with its own
  *  ORDER BY, DISTINCT, a GROUP BY that reads only its keys and aggregates, and MEDIAN read their lists in no order,
@@ -149,7 +151,7 @@ select /*+ NO_PARALLEL_SCAN */ count(*), sum(id), min(a), max(a) from (select /*
 
 set trace on;
 
-evaluate 'Case 9: trace of the Case 1 shape - the scan of the ordered list is serial and the heap scan inside the view stays parallel';
+evaluate 'Case 9: trace of the Case 1 shape - the scan of the ordered list keeps its order in parallel and the heap scan inside the view stays parallel';
 truncate table px_res;
 insert into px_res (a, b) select x.a, x.b from (select distinct a, id, b from px_ord order by a, id) x;
 show trace;
@@ -181,12 +183,12 @@ select /*+ NO_PARALLEL_SCAN */ sum(cast((@s := @s + c) as bigint)), count(b) fro
 
 set trace on;
 
-evaluate 'Case 14: trace of the Case 11 shape - the hash join probes the ordered list serially with no exchange queue';
+evaluate 'Case 14: trace of the Case 11 shape - the scan of the ordered list keeps its order in parallel and probes the hash join with no exchange queue';
 truncate table px_res;
 insert into px_res (a, b) select /*+ ORDERED USE_HASH(j) */ x.a, x.b from (select distinct a, id, b from px_ord order by a, id) x, px_key j where x.id = j.id;
 show trace;
 
-evaluate 'Case 15: trace of the Case 5 shape - the plan skips the sort of ORDER BY and the scan of the list is serial';
+evaluate 'Case 15: trace of the Case 5 shape - the plan skips the sort of ORDER BY and the scan of the list keeps its order in parallel';
 truncate table px_res;
 insert into px_res (a, b) select x.a, x.b from (select a, id, b from px_ord force index (i_ord_a_id) where a >= 0 order by a, id limit 20000) x;
 show trace;
@@ -220,7 +222,7 @@ select count(*), sum(cast(k as bigint) * a) from px_res;
 
 set trace on;
 
-evaluate 'Case 19: trace of the Case 16 shape - the scan of the list of groups is serial, and without ORDER BY it is parallel';
+evaluate 'Case 19: trace of the Case 16 shape - the scan of the list of groups keeps its order in parallel, and without ORDER BY it is parallel';
 truncate table px_res;
 insert into px_res (a, b) select x.a, x.b from (select /*+ NO_MERGE */ a, max(b) b from px_ord ignore index (i_ord_a_id) group by a order by a) x;
 show trace;
