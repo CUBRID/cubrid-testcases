@@ -214,7 +214,7 @@ deallocate prepare q4b;
 -- a host variable compared with a varchar unique column is bound to the column's own
 -- expected domain (varchar) before qo_eq_keeps_distinct sees it, so an int bind compares
 -- as a string here too: the join is eliminated for both binds, and neither matches '07'
-evaluate 'Case 26: a host variable compared with a varchar unique column, bound as int, then as a string';
+evaluate 'Case 26: a host variable compared with a varchar unique column, bound as int, then as a string; the join is eliminated either way';
 --@queryplan
 prepare q5 from 'select /*+ recompile */ count(*) from ro o left join ru u on u.code = ?';
 --@queryplan
