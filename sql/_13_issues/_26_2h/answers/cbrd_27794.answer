@@ -1094,4 +1094,86 @@ select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.b= 
 ===================================================
 0
 ===================================================
+    
+Case 26: a host variable compared with a varchar unique column, bound as int, then as a string     
+
+===================================================
+0
+Query plan:
+sscan
+    class: o node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o
+===================================================
+count(*)    
+2     
+
+Query plan:
+sscan
+    class: o node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o
+===================================================
+count(*)    
+2     
+
+Query plan:
+sscan
+    class: o node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ro o
+===================================================
+0
+===================================================
+0
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_code term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.code= ?:? 
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_code term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.code= ?:? 
+===================================================
+count(*)    
+2     
+
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: o node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: u node[?]
+               index: u_ru_code term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ count(*) from ro o left outer join ru u on u.code= ?:? 
+===================================================
+0
+===================================================
 0

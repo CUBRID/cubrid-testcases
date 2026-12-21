@@ -12,6 +12,8 @@
  *                             join, double keeps it
  *    Case 24-25:              a prepared plan compiled once without bind values keeps the
  *                             join for every bind
+ *    Case 26:                 a host variable against a varchar unique column - pins the engine's
+ *                             current plan choice, unconfirmed against qo_eq_keeps_distinct (CBRD-27794)
  */
 
 -- every query except Case 24-25 uses /*+ recompile */: Case 20 reuses one PREPAREd statement
@@ -207,5 +209,24 @@ execute q4b using 9.007199254740992e15;
 --@queryplan
 execute q4b using 9007199254740992;
 deallocate prepare q4b;
+
+-- unconfirmed: qo_eq_keeps_distinct's host-variable branch reads as col_type==VARCHAR,
+-- other_type==INTEGER not keeping distinct values, which should keep this join - but the
+-- plan below shows it eliminated for both binds; this pins current behavior pending an answer
+evaluate 'Case 26: a host variable compared with a varchar unique column, bound as int, then as a string';
+--@queryplan
+prepare q5 from 'select /*+ recompile */ count(*) from ro o left join ru u on u.code = ?';
+--@queryplan
+execute q5 using 7;
+--@queryplan
+execute q5 using '7';
+deallocate prepare q5;
+--@queryplan
+prepare q5b from 'select /*+ recompile no_eliminate_join */ count(*) from ro o left join ru u on u.code = ?';
+--@queryplan
+execute q5b using 7;
+--@queryplan
+execute q5b using '7';
+deallocate prepare q5b;
 
 drop table ro, ru, tbl, rn, rk, rt, rq, rc, rw, rv;
