@@ -2,7 +2,7 @@
 0
 ===================================================
     
-[1] UPDATE SET d = DATE + ? after ALTER TABLE     
+Case 1: UPDATE SET d = DATE + ? after ALTER TABLE; result = 2024-02-01, 2024-02-02, 2024-02-05     
 
 ===================================================
 0
@@ -34,7 +34,7 @@ d
 0
 ===================================================
     
-[2] UPDATE SET n = 10 + ? after ALTER TABLE     
+Case 2: UPDATE SET n = 10 + ? after ALTER TABLE; result = 11, 17     
 
 ===================================================
 0
@@ -56,7 +56,7 @@ n
 0
 ===================================================
     
-[3] DELETE WHERE n = 10 + ? after ALTER TABLE     
+Case 3: DELETE WHERE n = 10 + ? after ALTER TABLE; result = rows 11 and 17 deleted     
 
 ===================================================
 0
@@ -79,7 +79,7 @@ id    n
 0
 ===================================================
     
-[4] UPDATE WHERE n = 10 + ? after ALTER TABLE     
+Case 4: UPDATE WHERE n = 10 + ? after ALTER TABLE; result = rows 13 and 19 updated     
 
 ===================================================
 0
@@ -98,7 +98,7 @@ id    n
 0
 ===================================================
     
-[5] MERGE WHEN MATCHED UPDATE SET n = 50 + ? after ALTER TABLE     
+Case 5: MERGE WHEN MATCHED UPDATE SET n = 50 + ? after ALTER TABLE; result = 51, 57     
 
 ===================================================
 0
@@ -124,7 +124,7 @@ n
 0
 ===================================================
     
-[6] MERGE WHEN NOT MATCHED INSERT VALUES (k, 10 + ?) after ALTER TABLE     
+Case 6: MERGE WHEN NOT MATCHED INSERT VALUES (k, 10 + ?) after ALTER TABLE; result = 11, 17, 15     
 
 ===================================================
 0
@@ -148,7 +148,7 @@ id    n
 0
 ===================================================
     
-[7] a new statement with the same text reuses the cached plan of case 2     
+Case 7: a new statement with the same text reuses the cached plan of Case 2; result = 15, 18     
 
 ===================================================
 0
@@ -168,7 +168,7 @@ n
 0
 ===================================================
     
-[8] driver-bound UPDATE on a table with statistics, no ALTER TABLE     
+Case 8: driver-bound UPDATE on a table with statistics, no ALTER TABLE; result = 11, 17     
 
 ===================================================
 0
