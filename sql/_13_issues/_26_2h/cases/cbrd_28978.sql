@@ -37,11 +37,13 @@
  *             rows unchanged from Case 7 (crashed before the fix)
  *    Case 10: Case 1 through nested views, with the two columns made by the inner view and by the outer view,
  *             is refused with -494, rows unchanged (crashed before the fix)
- *    Case 11: Case 1 with a source SELECT that reads a view is refused with -494, rows unchanged
- *             (crashed before the fix)
+ *    Case 11: Case 1 with a source SELECT that reads a view is refused with -494, rows unchanged, both with
+ *             constant ODKU values and with a value that reads that view (crashed before the fix)
  *    Case 12: the PREPARE of Case 9 made twice is refused with -494 both times (crashed before the fix, its
- *             DEALLOCATE gets -995 as in Case 9), and an INSERT ... SELECT ... ON DUPLICATE KEY UPDATE of one
- *             column, prepared once and executed twice, runs both times (control: as before the fix)
+ *             DEALLOCATE gets -995 as in Case 9). The second PREPARE checks that the refused one left no
+ *             statement under that name and nothing a retry could reuse, so it is checked and refused again.
+ *             An INSERT ... SELECT ... ON DUPLICATE KEY UPDATE of one column, prepared once and executed twice,
+ *             runs both times (control: as before the fix)
  *    Case 13: Case 1 with UNION ALL as the source is refused with -227, rows unchanged (control: as before the fix)
  */
 
@@ -111,6 +113,8 @@ select id, a, b from t_28978 order by id;
 
 evaluate 'Case 11: Case 1 with a source SELECT that reads a view; refused, rows unchanged';
 insert into v_28978_dup (id, x) select id, z from v_28978_m where id = 1 on duplicate key update x = 1, y = 2;
+select id, a, b from t_28978 order by id;
+insert into v_28978_dup (id, x) select id, z from v_28978_m where id = 1 on duplicate key update x = v_28978_m.z, y = 2;
 select id, a, b from t_28978 order by id;
 
 evaluate 'Case 12: the PREPARE of Case 9 twice is refused both times; a one-column form executed twice runs';
