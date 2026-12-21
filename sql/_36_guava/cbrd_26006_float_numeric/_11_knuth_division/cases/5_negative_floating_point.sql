@@ -5,7 +5,9 @@
  *
  *  Contents - 150 scenarios of the form: SELECT n AS scenario, a / b
  *    Operands : negative decimals, up to 46 significant digits each.
- *    Notes    : no zero divisors, and no exact remainder-0 pairs.
+ *    Notes    : no zero divisors, and 2 exact remainder-0 pairs.
+ *               An operand past 40 significant digits is rounded to 40 before dividing; a comment marks
+ *               the scenarios where that rounding changes the quotient.
  *    Path     : all 150 use numeric division to 40 significant digits.
  *    Related deterministic edge cases are in 8_division_edge_cases.sql
  *
@@ -63,7 +65,7 @@ SELECT 38 AS scenario, -89781.3864703138249628408520793515664 / -7.1695479865948
 SELECT 39 AS scenario, -834920746.40171519385973542 / -67104965.1;
 SELECT 40 AS scenario, -89999077.2293381833965512164645977 / -6102808412.47339;
 SELECT 41 AS scenario, -0.000000000000482 / -939.5;
--- one operand exceeds 40 significant digits, so it is rounded to 40 (at the 41st digit) before dividing
+-- an operand past 40 significant digits is rounded to 40 before dividing, which changes the quotient
 SELECT 42 AS scenario, -4193974038.44376808199963420443269396 / -107301.203671145191094046878311442947000784;
 SELECT 43 AS scenario, -0.0005382034407936151 / -3074040092.3865312328824129601582877034410;
 SELECT 44 AS scenario, -8474.4033195819031947121634165 / -552076919.8267682595318250144172568955243;
@@ -163,7 +165,7 @@ SELECT 137 AS scenario, -6.23776234064795802297728584928049348324 / -4647741.735
 SELECT 138 AS scenario, -544.6432864 / -0.0034512112419;
 SELECT 139 AS scenario, -7858344966.3631396423537629034180303932690 / -0.734;
 SELECT 140 AS scenario, -0.000000000000000000000000000008404 / -6773086.80377621639587;
--- one operand exceeds 40 significant digits, so it is rounded to 40 (at the 41st digit) before dividing
+-- an operand past 40 significant digits is rounded to 40 before dividing, which changes the quotient
 SELECT 141 AS scenario, -8307.87830983908614423124848381870730510767 / -8378650.8;
 SELECT 142 AS scenario, -336739563.28126007526961273054811811 / -8.691582258801736;
 SELECT 143 AS scenario, -96153.6 / -0.0314725453;
