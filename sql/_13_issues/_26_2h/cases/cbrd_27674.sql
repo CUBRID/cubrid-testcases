@@ -9,8 +9,8 @@
  *  runs the join (gather row by row). Inner heaps, indexes and derived tables keep buildvalue.
  *
  *  Every tested query is followed by its no_parallel_scan twin and the two result blocks must
- *  match. The line (parallel workers: ?, ... gather: ...) under the scan of t_outer shows the
- *  gather kind. CTP masks digits, so only that token is checked.
+ *  match. The parallel workers line under the scan of t_outer ends with the gather kind.
+ *  CTP masks digits, so only that token is checked.
  *
  *  Coverage:
  *    Case 1:  JSON_TABLE inner (the issue), row by row
