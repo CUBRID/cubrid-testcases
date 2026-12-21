@@ -1,0 +1,609 @@
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+800
+===================================================
+0
+===================================================
+    
+Case 1: INSERT SELECT from an ordered view scans the list in parallel in its order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].c, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.a, x.c from (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].c, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) x (a, id, c, b)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 2: row_number() over () over an ordered view scans the list in parallel in its order     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ row_number() over (), x.a from (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) x (a, id, b))
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(*), sum( cast(y.rn as bigint)* cast(y.a as bigint)) from (select /*+ NO_MERGE */ row_number() over () as [rn], x.a from (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) x (a, id, b)) y (rn, a)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
+        ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 3: ROWNUM over a view that forwards an ordered view - the forwarding view scans the list in parallel in its order     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where  char_length([dba.t_ord].b)>? order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where  char_length([dba.t_ord].b)>? order by ?, ?) x (a, id, b))
+
+  TABLE SCAN (m)
+
+  rewritten query: (select /*+ NO_MERGE */ rownum, m.a from (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where  char_length([dba.t_ord].b)>? order by ?, ?) x (a, id, b)) m (a, id, b))
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(*), sum( cast(y.rn as bigint)* cast(y.a as bigint)) from (select /*+ NO_MERGE */ rownum as [rn], m.a from (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where  char_length([dba.t_ord].b)>? order by ?, ?) x (a, id, b)) m (a, id, b)) y (rn, a)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.t_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                     (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                        (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 4: INSERT SELECT that drives a hash join with an ordered view scans the list in parallel in its order     
+
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?)
+
+  HASH JOIN (inner join)
+    TABLE SCAN (x)
+    TABLE SCAN (dba.t_key)
+
+  rewritten query: select /*+ ORDERED USE_HASH(t_key) */ x.a, [dba.t_key].d from (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) x (a, id, b), [dba.t_key] [dba.t_key] where x.id=[dba.t_key].id
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                          (parallel workers: ?)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+              SCAN (table: dba.t_key), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+20000     13333692393720     899956434     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+20000     13333692393720     899956434     
+
+===================================================
+    
+Case 5: INSERT SELECT that drives a nested loop join with an ordered view scans the list in parallel in its order     
+
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (x)
+    INDEX SCAN (dba.t_key.pk_t_key_id) (key range: x.id=[dba.t_key].id)
+
+  rewritten query: select /*+ ORDERED USE_NL(t_key) */ x.a, [dba.t_key].d from (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) x (a, id, b), [dba.t_key] [dba.t_key] where x.id=[dba.t_key].id
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
+          SCAN (index: dba.t_key.pk_t_key_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+20000     13333692393720     899956434     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+20000     13333692393720     899956434     
+
+===================================================
+    
+Case 6: INSERT SELECT from an ordered view of rows wider than a page keeps the order across the ranges     
+
+===================================================
+0
+===================================================
+0
+===================================================
+800
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_wide)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_wide].a, [dba.t_wide].id, [dba.t_wide].w from [dba.t_wide] [dba.t_wide] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.a,  char_length(x.w) from (select /*+ NO_MERGE */ [dba.t_wide].a, [dba.t_wide].id, [dba.t_wide].w from [dba.t_wide] [dba.t_wide] order by ?, ?) x (a, id, w)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_wide), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (oos time: ?, fetch: ?, ioread: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+800     21303438745     2564874560     
+
+===================================================
+0
+===================================================
+800
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+800     21303438745     2564874560     
+
+===================================================
+    
+Case 7: a filter that only the rows of the first range pass keeps the order when the other ranges give no rows     
+
+===================================================
+0
+===================================================
+600
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+600     361423544     1795769077     
+
+===================================================
+0
+===================================================
+600
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+600     361423544     1795769077     
+
+===================================================
+    
+Case 8: a small ordered list read with more workers than it has sectors keeps the order     
+
+===================================================
+0
+===================================================
+3000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+3000     299920117086     6754047030     
+
+===================================================
+0
+===================================================
+3000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+3000     299920117086     6754047030     
+
+===================================================
+    
+Case 9: INSERT SELECT through a view of UNION ALL whose second operand is a parallel heap scan keeps the order of the operands     
+
+===================================================
+0
+===================================================
+0
+===================================================
+28000
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?)
+
+  TABLE SCAN (dba.t_ord)
+
+  rewritten query: select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].a, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where ([dba.t_ord].c< ?:? )
+
+  TABLE SCAN (u)
+
+  rewritten query: (select /*+ NO_MERGE */ u.a, u.id, u.b from ((select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) union all select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].a, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where ([dba.t_ord].c< ?:? )) u (a, id, b))
+
+  TABLE SCAN (v)
+
+  rewritten query: select v.a, v.id from (select /*+ NO_MERGE */ u.a, u.id, u.b from ((select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) union all select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].a, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where ([dba.t_ord].c< ?:? )) u (a, id, b)) v (a, id, b)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
+              UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SCAN (table: dba.t_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                       (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                          (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+                SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SCAN (table: dba.t_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                       (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+28000     15360207057720     11598943784523     
+
+===================================================
+0
+===================================================
+28000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+28000     15360207057720     11598943784523     
+
+===================================================
+    
+Case 10: INSERT SELECT through a view of UNION ALL whose second operand has a few rows keeps the order of the operands     
+
+===================================================
+0
+===================================================
+20005
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+20005     13333692693775     2002466093079     
+
+===================================================
+0
+===================================================
+20005
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+20005     13333692693775     2002466093079     
+
+===================================================
+    
+Case 11: a view of UNION ALL whose rows were copied after connected lists reads the list of UNION ALL serially in its order     
+
+===================================================
+0
+===================================================
+0
+===================================================
+22000
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?)
+
+  INDEX SCAN (dba.t_ord.pk_t_ord_id) (key range: ([dba.t_ord].id<= ?:? ))
+
+  rewritten query: select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].a, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where ([dba.t_ord].id<= ?:? )
+
+  TABLE SCAN (u)
+
+  rewritten query: (select /*+ NO_MERGE */ u.a, u.id, u.b from ((select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) union all select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].a, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where ([dba.t_ord].id<= ?:? )) u (a, id, b))
+
+  TABLE SCAN (v)
+
+  rewritten query: select v.a, v.id from (select /*+ NO_MERGE */ u.a, u.id, u.b from ((select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) union all select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].a, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where ([dba.t_ord].id<= ?:? )) u (a, id, b)) v (a, id, b)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SCAN (table: dba.t_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                       (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                          (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+                SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SCAN (index: dba.t_ord.pk_t_ord_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
+                    SCAN (bitmap heap lookup: dba.t_ord), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+22000     13376381060720     4099078855930     
+
+===================================================
+0
+===================================================
+22000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
+22000     13376381060720     4099078855930     
+
+===================================================
+    
+Case 12: a session variable in the WHERE clause of a hierarchical query over a forwarding view follows the order of the view     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+10000     107404309     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].pid, [dba.t_ord].b, [dba.t_ord].c from [dba.t_ord] [dba.t_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].pid, [dba.t_ord].b, [dba.t_ord].c from [dba.t_ord] [dba.t_ord] order by ?, ?) x (id, pid, b, ha_?))
+
+  TABLE SCAN (d)
+
+  rewritten query: (select /*+ NO_MERGE */ d.id from (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].pid, [dba.t_ord].b, [dba.t_ord].c from [dba.t_ord] [dba.t_ord] order by ?, ?) x (id, pid, b, ha_?)) d (id, pid, b) where (@v := @v+?)<=? start with d.pid=? connect by  prior d.id=d.pid)
+
+  TABLE SCAN (h)
+
+  rewritten query: select count(*), sum( cast(h.id as bigint)) from (select /*+ NO_MERGE */ d.id from (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].pid, [dba.t_ord].b, [dba.t_ord].c from [dba.t_ord] [dba.t_ord] order by ?, ?) x (id, pid, b, ha_?)) d (id, pid, b) where (@v := @v+?)<=? start with d.pid=? connect by  prior d.id=d.pid) h (id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: ordered list)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.t_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                     (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                        (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+10000     107404309     
+
+===================================================
+0
+===================================================
+0
