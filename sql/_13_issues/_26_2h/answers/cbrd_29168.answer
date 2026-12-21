@@ -96,23 +96,7 @@ id    v    c    w
 
 ===================================================
     
-Case 5: INCR moves the row and DECR moves it back in one SELECT, one row holds the increment of c     
-
-===================================================
-c    v    v    
-0     99     99     
-
-===================================================
-id    v    c    w    
-5     99     1     0     
-
-===================================================
-id    v    c    w    
-5     99     1     0     
-
-===================================================
-    
-Case 6: FOR UPDATE on the SELECT, one row holds both increments     
+Case 5: FOR UPDATE on the SELECT, one row holds both increments     
 
 ===================================================
 c    v    
@@ -128,7 +112,7 @@ id    v    c    w
 
 ===================================================
     
-Case 7: WITH INCREMENT FOR of both columns, one row holds both increments     
+Case 6: WITH INCREMENT FOR of both columns, one row holds both increments     
 
 ===================================================
 id    
@@ -144,7 +128,7 @@ id    v    c    w
 
 ===================================================
     
-Case 8: a join with increments of two rows of one partition, each row holds its own     
+Case 7: a join with increments of two rows of one partition, each row holds its own     
 
 ===================================================
 c    c    v    
@@ -162,7 +146,7 @@ id    v    c    w
 
 ===================================================
     
-Case 9: no row moves, one row holds both increments     
+Case 8: no row moves, one row holds both increments     
 
 ===================================================
 c    v    
@@ -178,7 +162,7 @@ id    v    c    w
 
 ===================================================
     
-Case 10: no partition takes the new key, the SELECT fails with an error and the row keeps its values     
+Case 9: no partition takes the new key, the SELECT fails with an error and the row keeps its values     
 
 ===================================================
 Error:-891
@@ -192,7 +176,7 @@ id    v    c    w
 
 ===================================================
     
-Case 11: a row that the transaction updated before, ROLLBACK takes back the update and both increments     
+Case 10: a row that the transaction updated before, ROLLBACK takes back the update and both increments     
 
 ===================================================
 1
@@ -222,7 +206,7 @@ id    v    c    w
 0
 ===================================================
     
-Case 12: a row that the transaction updated before, COMMIT keeps the update and both increments     
+Case 11: a row that the transaction updated before, COMMIT keeps the update and both increments     
 
 ===================================================
 1
@@ -252,7 +236,7 @@ id    v    c    w
 0
 ===================================================
     
-Case 13: a row that the transaction did not update, ROLLBACK keeps both increments     
+Case 12: a row that the transaction did not update, ROLLBACK keeps both increments     
 
 ===================================================
 c    v    
@@ -280,7 +264,7 @@ id    v    c    w
 0
 ===================================================
     
-Case 14: Case 13 at REPEATABLE READ     
+Case 13: Case 12 at REPEATABLE READ     
 
 ===================================================
 0
@@ -312,6 +296,22 @@ id    v    c    w
 0
 ===================================================
 0
+===================================================
+    
+Case 14: INCR moves the row and DECR moves it back in one SELECT, one row holds the increment of c     
+
+===================================================
+c    v    v    
+0     99     99     
+
+===================================================
+id    v    c    w    
+5     99     1     0     
+
+===================================================
+id    v    c    w    
+5     99     1     0     
+
 ===================================================
     
 Case 15: Case 1 on a table with an index on the other column, one row holds both increments     
