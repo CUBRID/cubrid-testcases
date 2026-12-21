@@ -14,8 +14,8 @@
  *    Case 3:  the same as Case 1 with the ORDER BY written as select list positions
  *    Case 4:  NULLS LAST on the second sort column orders the NULLs of that column last
  *    Case 5:  DESC NULLS FIRST on a descending index column returns the NULL rows first
- *    Case 6:  ASC NULLS LAST on a descending index column returns the non-NULL rows first
- *    Case 7:  the NULL ordering of the index (ASC NULLS FIRST, DESC NULLS LAST) gives the same rows as before
+ *    Case 6:  ASC NULLS LAST on a descending index column, read backward, returns the non-NULL rows first
+ *    Case 7:  the NULL ordering of the index (ASC NULLS FIRST, DESC NULLS LAST) keeps MRO and gives the same rows
  */
 drop table if exists t29164, t29164_2, t29164_d;
 
@@ -49,11 +49,14 @@ select id, a, b, c from t29164_2 where a in (1, 3, 5) order by b, c nulls last, 
 evaluate 'Case 5: DESC NULLS FIRST on a descending index column; result = 1, 3';
 select id, a, b from t29164_d where a in (1, 3, 5) order by b desc nulls first, id limit 2;
 
-evaluate 'Case 6: ASC NULLS LAST on a descending index column; result = 2, 7';
-select id, a, b from t29164_d where a in (1, 3, 5) order by b nulls last, id limit 2;
+-- b ascending with id descending is the backward order of (a, b desc, id), so MRO reads the index backward
+evaluate 'Case 6: ASC NULLS LAST on a descending index column read backward; result = 7, 2';
+select id, a, b from t29164_d where a in (1, 3, 5) order by b nulls last, id desc limit 2;
 
-evaluate 'Case 7: ASC NULLS FIRST and DESC NULLS LAST; result = 1, 3 and 6, 4';
+evaluate 'Case 7: ASC NULLS FIRST and DESC NULLS LAST keep multi_range_opt; result = 1, 3 and 6, 4';
+--@queryplan
 select id, a, b from t29164 where a in (1, 3, 5) order by b nulls first, id limit 2;
+--@queryplan
 select id, a, b from t29164 where a in (1, 3, 5) order by b desc nulls last, id desc limit 2;
 
 drop table t29164, t29164_2, t29164_d;
