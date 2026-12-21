@@ -21,9 +21,12 @@
  *    Case 6:  JSON_TABLE inner first, middle and last among other inners
  *    Case 7:  class attribute inner (CLASS ...), row by row
  *    Case 8:  heap, index and derived table inner keep buildvalue
+ *    Case 9:  LEFT OUTER JOIN of a SET and a JSON_TABLE inner, also read only in ON, row by row
+ *    Case 10: the aggregate in a derived table, a WHERE subquery and INSERT SELECT, row by row
+ *    Case 11: temp list outer with a JSON_TABLE or SET inner is serial, with a heap inner buildvalue
  */
 
-drop table if exists t_outer, t_heap, t_keyed, t_meta;
+drop table if exists t_outer, t_heap, t_keyed, t_meta, t_sink;
 
 -- 20000 rows of about 290 bytes: about 400 heap pages, 12x the 32-page parallel scan threshold of test_mode
 -- the row id decides how many elements j, st and ls hold (1, 2 or 3), so a lost or doubled row changes the sums
@@ -34,6 +37,8 @@ create table t_heap (k int, v int);
 insert into t_heap select rownum - 1, rownum * 10 from db_class limit 7;
 create table t_keyed (k int primary key, v int);
 insert into t_keyed select k, v from t_heap;
+-- Case 10 inserts the aggregate of a parallel query and of its serial twin here
+create table t_sink (src varchar (10), c bigint, s bigint);
 create class t_meta class attribute (ca int) (x int);
 update class t_meta set ca = 7;
 update statistics on t_outer, t_heap, t_keyed with fullscan;
@@ -110,4 +115,60 @@ show trace;
 set trace off;
 select /*+ recompile ordered use_nl no_parallel_scan */ count (*), sum (cast (t.id as bigint) * d.v) from t_outer t, (select /*+ no_merge no_parallel_scan */ k, v from t_heap) d where d.k = mod (t.id, 7);
 
-drop table t_outer, t_heap, t_keyed, t_meta;
+
+set trace on;
+
+-- the ON clause keeps an outer row without a match, so count (*) and the inner count differ
+evaluate 'Case 9: LEFT OUTER JOIN of a SET and a JSON_TABLE inner, row by row; result = no_parallel_scan';
+select /*+ recompile */ count (*), count (s.v), sum (cast (t.id as bigint) * s.v) from t_outer t left outer join table (t.st) as s (v) on s.v = 2;
+show trace;
+select /*+ recompile no_parallel_scan */ count (*), count (s.v), sum (cast (t.id as bigint) * s.v) from t_outer t left outer join table (t.st) as s (v) on s.v = 2;
+select /*+ recompile */ count (*), count (jt.x), sum (cast (t.id as bigint) * jt.x) from t_outer t left outer join json_table (t.j, '$[*]' columns (x int path '$')) as jt on jt.x = 3;
+show trace;
+select /*+ recompile no_parallel_scan */ count (*), count (jt.x), sum (cast (t.id as bigint) * jt.x) from t_outer t left outer join json_table (t.j, '$[*]' columns (x int path '$')) as jt on jt.x = 3;
+-- the inner column is read only in ON, with a range condition: two matches double an outer row
+select /*+ recompile */ count (*), sum (t.id) from t_outer t left outer join json_table (t.j, '$[*]' columns (x int path '$')) as jt on jt.x >= 2;
+show trace;
+select /*+ recompile no_parallel_scan */ count (*), sum (t.id) from t_outer t left outer join json_table (t.j, '$[*]' columns (x int path '$')) as jt on jt.x >= 2;
+-- the inner column is read only in ON, with an equality: the form CBRD-27759 fixed in the compiler
+select /*+ recompile */ count (*), sum (t.id) from t_outer t left outer join json_table (t.j, '$[*]' columns (x int path '$')) as jt on jt.x = 2;
+show trace;
+select /*+ recompile no_parallel_scan */ count (*), sum (t.id) from t_outer t left outer join json_table (t.j, '$[*]' columns (x int path '$')) as jt on jt.x = 2;
+select /*+ recompile */ count (*), sum (t.id) from t_outer t left outer join table (t.st) as s (v) on s.v = 2;
+show trace;
+select /*+ recompile no_parallel_scan */ count (*), sum (t.id) from t_outer t left outer join table (t.st) as s (v) on s.v = 2;
+
+
+-- the aggregate block is the subquery here, so the gather line is under its SUBQUERY (uncorrelated)
+evaluate 'Case 10: the aggregate in a derived table, a WHERE subquery and INSERT SELECT, row by row; result = no_parallel_scan';
+select /*+ recompile */ d.c, d.s from (select count (*) c, sum (cast (t.id as bigint) * jt.x) s from t_outer t, json_table (t.j, '$[*]' columns (x int path '$')) as jt) d;
+show trace;
+select /*+ recompile */ d.c, d.s from (select /*+ no_parallel_scan */ count (*) c, sum (cast (t.id as bigint) * jt.x) s from t_outer t, json_table (t.j, '$[*]' columns (x int path '$')) as jt) d;
+-- the whole count of the subquery decides which row of t_heap it matches
+select /*+ recompile */ h.k, h.v from t_heap h where h.v = (select count (*) from t_outer t, table (t.st) as s (v)) - 39991 order by 1;
+show trace;
+select /*+ recompile */ h.k, h.v from t_heap h where h.v = (select /*+ no_parallel_scan */ count (*) from t_outer t, table (t.st) as s (v)) - 39991 order by 1;
+insert into t_sink select 'parallel', count (*), sum (cast (t.id as bigint) * jt.x) from t_outer t, json_table (t.j, '$[*]' columns (x int path '$')) as jt;
+show trace;
+insert into t_sink select /*+ no_parallel_scan */ 'serial', count (*), sum (cast (t.id as bigint) * jt.x) from t_outer t, json_table (t.j, '$[*]' columns (x int path '$')) as jt;
+select src, c, s from t_sink order by src;
+
+
+-- the outer side is a sorted no_merge derived table of 20000 rows: the engine scans that temp list in parallel
+-- only when it passes the test_mode threshold, so each derived table carries j or st: a list of id alone stays serial.
+-- A temp list outer cannot go row by row, so the fix leaves it serial (no parallel line under the temp scan),
+-- while a heap inner keeps the parallel list scan with buildvalue.
+evaluate 'Case 11: temp list outer with a JSON_TABLE or SET inner is serial, with a heap inner buildvalue; result = no_parallel_scan';
+select /*+ recompile */ count (*), sum (cast (t.id as bigint) * jt.x) from (select /*+ no_merge */ id, j from t_outer where id > 0 order by id) t, json_table (t.j, '$[*]' columns (x int path '$')) as jt;
+show trace;
+select /*+ recompile no_parallel_scan */ count (*), sum (cast (t.id as bigint) * jt.x) from (select /*+ no_merge */ id, j from t_outer where id > 0 order by id) t, json_table (t.j, '$[*]' columns (x int path '$')) as jt;
+select /*+ recompile */ count (*), sum (cast (t.id as bigint) * s.v) from (select /*+ no_merge */ id, st from t_outer where id > 0 order by id) t, table (t.st) as s (v);
+show trace;
+select /*+ recompile no_parallel_scan */ count (*), sum (cast (t.id as bigint) * s.v) from (select /*+ no_merge */ id, st from t_outer where id > 0 order by id) t, table (t.st) as s (v);
+select /*+ recompile ordered use_nl */ count (*), sum (cast (t.id as bigint) * h.v) from (select /*+ no_merge */ id, j from t_outer where id > 0 order by id) t, t_heap h where h.k = mod (t.id, 7);
+show trace;
+-- trace goes off before the last query, which no show trace reads, as at the end of Case 8
+set trace off;
+select /*+ recompile ordered use_nl no_parallel_scan */ count (*), sum (cast (t.id as bigint) * h.v) from (select /*+ no_merge */ id, j from t_outer where id > 0 order by id) t, t_heap h where h.k = mod (t.id, 7);
+
+drop table t_outer, t_heap, t_keyed, t_meta, t_sink;
