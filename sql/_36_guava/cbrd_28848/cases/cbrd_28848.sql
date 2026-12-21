@@ -166,13 +166,25 @@ LIMIT 5;
 
 evaluate 'Case 5: Parallel sort under tight runtime_memory_target honors worker floor';
 SET SYSTEM PARAMETERS 'work_memory_policy=auto';
-SET SYSTEM PARAMETERS 'runtime_memory_target=2M';
+SET SYSTEM PARAMETERS 'runtime_memory_target=10M';
 
 SELECT /*+ PARALLEL(8) */ COUNT(*)
 FROM (SELECT a.id, a.s, b.x FROM t_rt_main a, t_rt_seed b ORDER BY a.s DESC, b.x DESC, a.id ASC) q;
 
+evaluate 'Case 6: runtime_memory_target and runtime_memory_limit range and relation checks';
+SET SYSTEM PARAMETERS 'runtime_memory_target=9M';
+SET SYSTEM PARAMETERS 'runtime_memory_target=10M';
+SET SYSTEM PARAMETERS 'runtime_memory_limit=2047M';
+SET SYSTEM PARAMETERS 'runtime_memory_limit=2G';
+SET SYSTEM PARAMETERS 'runtime_memory_target=3G';
+SET SYSTEM PARAMETERS 'runtime_memory_limit=0';
+SET SYSTEM PARAMETERS 'runtime_memory_target=3G';
+SET SYSTEM PARAMETERS 'runtime_memory_limit=2G';
+SET SYSTEM PARAMETERS 'runtime_memory_limit=default';
+
 -- Cleanup
 SET SYSTEM PARAMETERS 'runtime_memory_target=default';
+SET SYSTEM PARAMETERS 'runtime_memory_limit=default';
 SET SYSTEM PARAMETERS 'work_memory_policy=default';
 DROP VIEW v_rt_3, v_rt_2, v_rt_1;
 DROP TABLE t_rt_b, t_rt_a, t_rt_dim, t_rt_main, t_rt_seed;
