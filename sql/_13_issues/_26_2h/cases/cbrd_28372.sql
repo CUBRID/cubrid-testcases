@@ -8,7 +8,7 @@
  *  only and a stop ends the walk. Each case runs a form and its twin with the operands in the other order,
  *  and both must give the same result or error. A case marked control gives the same output on a build
  *  before the fix: a form that the fix must not change, or a form that already gave the right output there.
- *  The plans of Cases 2, 7, 27 and 28 show the path the optimizer took. In Cases 2, 27 and 28 the rows
+ *  The plans of Cases 2, 7, 27, 28 and 29 show the path the optimizer took. In Cases 2, 27 and 28 the rows
  *  alone are the same before and after the fix, and the join hint of Case 28 fixes its join method and order.
  *
  *  Coverage:
@@ -47,6 +47,8 @@
  *             that rejects NULL on the key - plan
  *    Case 28: a left outer join becomes an inner join whatever term follows the term that rejects NULL
  *             on the inner table - plan
+ *    Case 29: (control) a hierarchical query with a join keeps an OR of ANDs whose first leaf is a join term
+ *             whole and filters with it after CONNECT BY, in both orders - plan
  */
 
 -- Case 1: outer join reduction folds a term whose unfoldable subquery is followed by the target column
@@ -293,6 +295,15 @@ select /*+ ordered use_nl */ t_out.a, t_inn.b from t_out left outer join t_inn o
 --@queryplan
 select /*+ ordered use_nl */ t_out.a, t_inn.b from t_out left outer join t_inn on t_inn.a = t_out.a
  where t_out.a not in (7, 8) and (select count (*) from t_cnt where t_cnt.y = t_inn.b) > 0 order by 1;
+
+-- the two ANDs join on different columns, so no common join term is taken out of the OR and the split of the
+-- join terms walks the OR of ANDs whole (with one common join term it becomes the form of Case 23)
+evaluate 'Case 29: (control) a hierarchical query with a join keeps an OR of ANDs whose first leaf is a join term as a filter after CONNECT BY, in both orders; plan';
+--@queryplan
+select gh.id, level from gh, g2 where (gh.id = g2.x and gh.v > 15) or (gh.pid = g2.x and g2.y > 5)
+ start with gh.pid is null connect by prior gh.id = gh.pid order by 1;
+select gh.id, level from gh, g2 where (gh.v > 15 and gh.id = g2.x) or (g2.y > 5 and gh.pid = g2.x)
+ start with gh.pid is null connect by prior gh.id = gh.pid order by 1;
 
 drop view if exists gv, vc1, vc2;
 drop table if exists wa, wb, tt, tv, k, ta, tc, th, tl, vt, hq, tr, g1, g2, gd1, gd2, gd3, gd4, gd5, gd6, gh, lg, ia, ib, it, dc, t_srt, t_cnt, t_out, t_inn;

@@ -684,6 +684,40 @@ temp(order by)
 Query stmt:
 select /*+ ORDERED USE_NL */ t_out.a, t_inn.b from t_out t_out inner join t_inn t_inn where t_out.a not in multiset{?, ?} and (select count(*) from t_cnt t_cnt where t_cnt.y=t_inn.b)>? and t_inn.a=t_out.a order by ?
 ===================================================
+    
+Case 29: (control) a hierarchical query with a join keeps an OR of ANDs whose first leaf is a join term as a filter after CONNECT BY, in both orders; plan     
+
+===================================================
+id    level    
+2     2     
+3     3     
+3     3     
+4     2     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: gh node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: g? node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select gh.id, level from gh gh, g? g? where ((g?.x=gh.id) or (g?.x=gh.pid)) and ((gh.id=g?.x and gh.v> ?:? ) or (gh.pid=g?.x and g?.y> ?:? )) start with gh.pid is null  connect by  prior gh.id=gh.pid order by ?
+===================================================
+id    level    
+2     2     
+3     3     
+3     3     
+4     2     
+
+===================================================
 0
 ===================================================
 0
