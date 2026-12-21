@@ -10,6 +10,11 @@
  *  Each case prints the row count and the order-sensitive signature sum of the row number times a, where the row
  *  number is the AUTO_INCREMENT key, row_number() or ROWNUM, and then the same values from a NO_PARALLEL_SCAN twin.
  *  Column a and id make the sort order unique. The cases with a trace print it for the first query only.
+ *  The second operand of UNION ALL in Case 9 is a parallel heap scan without ORDER BY, whose rows come in no fixed
+ *  order, so Case 9 signs the rows of the first operand and checks the second by where its rows start and by a sum
+ *  that does not depend on the order. A hash join whose build spilled joins the rows of the spilled partitions after
+ *  the scan, out of the order of the list even when the scan is serial, so its driving scan runs in parallel without
+ *  keeping the order and Case 13 prints values that do not depend on the order.
  *
  *  Coverage:
  *    Case 1:  INSERT SELECT from an ordered view scans the list in parallel in its order
@@ -24,6 +29,7 @@
  *    Case 10: INSERT SELECT through a view of UNION ALL whose second operand has a few rows keeps the order of the operands
  *    Case 11: a view of UNION ALL whose rows were copied after connected lists reads the list of UNION ALL serially in its order
  *    Case 12: a session variable in the WHERE clause of a hierarchical query over a forwarding view follows the order of the view
+ *    Case 13: INSERT SELECT that drives a hash join whose build spilled scans the list in parallel without keeping its order
  */
 drop table if exists t_ord, t_key, t_wide, t_res;
 
@@ -123,13 +129,13 @@ select count(*), sum(cast(k as bigint) * a), sum(cast(k as bigint) * b) from t_r
 evaluate 'Case 9: INSERT SELECT through a view of UNION ALL whose second operand is a parallel heap scan keeps the order of the operands';
 truncate table t_res;
 set trace on;
-insert into t_res (a, b) select v.a, v.id from (select /*+ NO_MERGE */ u.a, u.id, u.b from ((select /*+ NO_MERGE */ a, id, b from t_ord order by a, id) union all (select /*+ NO_MERGE */ id, a, b from t_ord where c < 4)) u) v;
+insert into t_res (a, b) select v.a, v.id from (select /*+ NO_MERGE */ u.a, u.id, u.b from ((select /*+ NO_MERGE */ a, id, b from t_ord order by a, id) union all (select /*+ NO_MERGE */ -id, a, b from t_ord where c < 4)) u) v;
 show trace;
 set trace off;
-select count(*), sum(cast(k as bigint) * a), sum(cast(k as bigint) * b) from t_res;
+select count(*), sum(case when a >= 0 then cast(k as bigint) * a end), max(case when a >= 0 then k end), min(case when a < 0 then k end), sum(case when a < 0 then cast(a as bigint) end) from t_res;
 truncate table t_res;
-insert into t_res (a, b) select /*+ NO_PARALLEL_SCAN */ v.a, v.id from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ u.a, u.id, u.b from ((select /*+ NO_MERGE NO_PARALLEL_SCAN */ a, id, b from t_ord order by a, id) union all (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id, a, b from t_ord where c < 4)) u) v;
-select count(*), sum(cast(k as bigint) * a), sum(cast(k as bigint) * b) from t_res;
+insert into t_res (a, b) select /*+ NO_PARALLEL_SCAN */ v.a, v.id from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ u.a, u.id, u.b from ((select /*+ NO_MERGE NO_PARALLEL_SCAN */ a, id, b from t_ord order by a, id) union all (select /*+ NO_MERGE NO_PARALLEL_SCAN */ -id, a, b from t_ord where c < 4)) u) v;
+select count(*), sum(case when a >= 0 then cast(k as bigint) * a end), max(case when a >= 0 then k end), min(case when a < 0 then k end), sum(case when a < 0 then cast(a as bigint) end) from t_res;
 
 evaluate 'Case 10: INSERT SELECT through a view of UNION ALL whose second operand has a few rows keeps the order of the operands';
 truncate table t_res;
@@ -163,4 +169,20 @@ set @v = 0;
 select /*+ NO_PARALLEL_SCAN */ count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id, pid, b from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id, pid, b from t_ord order by c, id) x) d where (@v := @v + 1) <= 10000 start with pid = 0 connect by prior id = pid) h;
 
 drop variable @v;
+
+-- a build of 20000 rows exceeds 64k, so the hash join spills its partitions; the trace shows the parallel scan of
+-- the ordered view with gather: mergeable list
+evaluate 'Case 13: INSERT SELECT that drives a hash join whose build spilled scans the list in parallel without keeping its order';
+set system parameters 'max_hash_list_scan_size=64k';
+truncate table t_res;
+set trace on;
+insert into t_res (a, b) select /*+ ORDERED USE_HASH(t_key) */ x.a, t_key.d from (select /*+ NO_MERGE */ a, id, b from t_ord order by a, id) x, t_key where x.id = t_key.id;
+show trace;
+set trace off;
+select count(*), sum(cast(a as bigint)), sum(cast(b as bigint)), sum(cast(a as bigint) * b) from t_res;
+truncate table t_res;
+insert into t_res (a, b) select /*+ ORDERED USE_HASH(t_key) NO_PARALLEL_SCAN PARALLEL(1) */ x.a, t_key.d from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ a, id, b from t_ord order by a, id) x, t_key where x.id = t_key.id;
+select count(*), sum(cast(a as bigint)), sum(cast(b as bigint)), sum(cast(a as bigint) * b) from t_res;
+set system parameters 'max_hash_list_scan_size=default';
+
 drop table t_ord, t_key, t_wide, t_res;

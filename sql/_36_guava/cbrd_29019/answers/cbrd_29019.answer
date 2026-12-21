@@ -407,15 +407,15 @@ Query Plan:
 
   TABLE SCAN (dba.t_ord)
 
-  rewritten query: select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].a, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where ([dba.t_ord].c< ?:? )
+  rewritten query: select /*+ NO_MERGE */ -[dba.t_ord].id, [dba.t_ord].a, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where ([dba.t_ord].c< ?:? )
 
   TABLE SCAN (u)
 
-  rewritten query: (select /*+ NO_MERGE */ u.a, u.id, u.b from ((select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) union all select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].a, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where ([dba.t_ord].c< ?:? )) u (a, id, b))
+  rewritten query: (select /*+ NO_MERGE */ u.a, u.id, u.b from ((select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) union all select /*+ NO_MERGE */ -[dba.t_ord].id, [dba.t_ord].a, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where ([dba.t_ord].c< ?:? )) u (a, id, b))
 
   TABLE SCAN (v)
 
-  rewritten query: select v.a, v.id from (select /*+ NO_MERGE */ u.a, u.id, u.b from ((select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) union all select /*+ NO_MERGE */ [dba.t_ord].id, [dba.t_ord].a, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where ([dba.t_ord].c< ?:? )) u (a, id, b)) v (a, id, b)
+  rewritten query: select v.a, v.id from (select /*+ NO_MERGE */ u.a, u.id, u.b from ((select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) union all select /*+ NO_MERGE */ -[dba.t_ord].id, [dba.t_ord].a, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] where ([dba.t_ord].c< ?:? )) u (a, id, b)) v (a, id, b)
 
 
 Trace Statistics:
@@ -443,16 +443,16 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
-28000     15360207057720     11598943784523     
+count(*)    sum(case when a>=0 then  cast(k as bigint)*a end)    max(case when a>=0 then k end)    min(case when a<0 then k end)    sum(case when a<0 then  cast(a as bigint) end)    
+28000     13333692393720     20000     20001     -79992000     
 
 ===================================================
 0
 ===================================================
 28000
 ===================================================
-count(*)    sum( cast(k as bigint)*a)    sum( cast(k as bigint)*b)    
-28000     15360207057720     11598943784523     
+count(*)    sum(case when a>=0 then  cast(k as bigint)*a end)    max(case when a>=0 then k end)    min(case when a<0 then k end)    sum(case when a<0 then  cast(a as bigint) end)    
+28000     13333692393720     20000     20001     -79992000     
 
 ===================================================
     
@@ -602,6 +602,73 @@ Trace Statistics:
 ===================================================
 count(*)    sum( cast(id as bigint))    
 10000     107404309     
+
+===================================================
+0
+===================================================
+    
+Case 13: INSERT SELECT that drives a hash join whose build spilled scans the list in parallel without keeping its order     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?)
+
+  HASH JOIN (inner join)
+    TABLE SCAN (x)
+    TABLE SCAN (dba.t_key)
+
+  rewritten query: select /*+ ORDERED USE_HASH(t_key) */ x.a, [dba.t_key].d from (select /*+ NO_MERGE */ [dba.t_ord].a, [dba.t_ord].id, [dba.t_ord].b from [dba.t_ord] [dba.t_ord] order by ?, ?) x (a, id, b), [dba.t_key] [dba.t_key] where x.id=[dba.t_key].id
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+               (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
+                          (parallel workers: ?)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+              SCAN (table: dba.t_key), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(a as bigint))    sum( cast(b as bigint))    sum( cast(a as bigint)*b)    
+20000     1000005049     90000     4499579890     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(a as bigint))    sum( cast(b as bigint))    sum( cast(a as bigint)*b)    
+20000     1000005049     90000     4499579890     
 
 ===================================================
 0
