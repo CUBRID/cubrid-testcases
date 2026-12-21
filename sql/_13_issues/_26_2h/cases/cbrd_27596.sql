@@ -11,9 +11,10 @@
  *  Every tested query is followed by its no_parallel_scan twin and the result blocks must match,
  *  except the f_sq queries of Case 1 and Case 5, which must match the f_pn query next to them.
  *  The subqueries read a one-page table, so the hint on the outer block is the whole twin. f_pn and
- *  f_pp differ only in the declaration, and f_sq runs a query and returns the same values. The
- *  parallel workers line under the scan of t_big shows the plan, and CTP masks digits, so only that
- *  line and its gather kind are checked.
+ *  f_pp differ only in the declaration, and f_sq runs a query and returns the same values. f_jq is
+ *  a Java function that runs a query on the server-side connection. The parallel workers line under
+ *  the scan of t_big shows the plan, and CTP masks digits, so only that line and its gather kind
+ *  are checked.
  *
  *  Coverage:
  *    Case 1:  subquery select list (the issue), also under an outer GROUP BY, serial
@@ -29,9 +30,15 @@
  *    Case 11: function in the input or the WHERE of JSON_TABLE and TABLE () in the subquery, serial
  *    Case 12: function in the ratio of PERCENTILE_CONT/DISC, serial in the subquery, row by row over the parallel scan
  *    Case 13: function in START WITH, CONNECT BY or the WHERE of a hierarchical subquery, serial
+ *    Case 14: Java function that runs SQL, serial in the subquery select list, row by row in the outer select list
+ *    Case 15: function in the filter of a covering index scan in the subquery, serial, declared function parallel
+ *    Case 16: function in the ROWNUM and ORDERBY_NUM bounds of the subquery, serial, declared function parallel
+ *    Case 17: function in the aggregates, HAVING and GROUPBY_NUM of a GROUP BY subquery, over an aggregate
+ *             and in an analytic function, serial, declared function parallel
+ *    Case 18: function in the ON condition of a left outer join in the subquery, serial, declared function parallel
  */
 
-drop table if exists t_big, t_small;
+drop table if exists t_big, t_small, t_one, t_key;
 
 -- 65536 rows of (int, int): about 145 heap pages, 4.5x the 32-page parallel scan threshold of test_mode
 create table t_big (a int, b int);
@@ -39,11 +46,24 @@ insert into t_big select rownum, rownum from db_class x, db_class y, db_class z,
 -- three rows read by every subquery: one page, never scanned in parallel itself
 create table t_small (a int primary key, b int);
 insert into t_small values (1, 1), (2, 2), (3, 3);
-update statistics on t_big, t_small with fullscan;
+-- the one row that f_jq reads
+create table t_one (a int);
+insert into t_one values (1);
+-- the same rows as t_small under an index on both columns, which covers the subquery of Case 15
+create table t_key (a int, b int);
+create index i_key_ab on t_key (a, b);
+insert into t_key values (1, 1), (2, 2), (3, 3);
+update statistics on t_big, t_small, t_one, t_key with fullscan;
 
 create function f_pn (n int) return int as begin return n + 1; end;
 create function f_pp (n int) return int parallel_enable as begin return n + 1; end;
 create function f_sq (n int) return int as v int; begin select b into v from t_small where a = 1; return n + v; end;
+-- CTP SpTest8.SP3 runs select * from the named table through jdbc:default:connection and returns the
+-- first column of the first row
+create function f_jq (t varchar) return int as language java name 'SpTest8.SP3(java.lang.String) return int';
+-- the first call prepares the query of f_jq, so that the first show trace of Case 14 prints the plan
+-- of the query of Case 14, not that of the query of f_jq
+select f_jq ('t_one') from db_root;
 
 set trace on;
 
@@ -201,5 +221,99 @@ show trace;
 set trace off;
 select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select count (z.b) from t_small z start with z.a = mod (t_big.a, 3) + 1 connect by prior z.a + 1 = z.a);
 
-drop function f_pn, f_pp, f_sq;
-drop table t_big, t_small;
+
+evaluate 'Case 14: Java function that runs SQL, serial in the subquery select list, row by row in the outer select list; result = no_parallel_scan';
+-- the Java form of Case 1 and Case 5: f_jq opens jdbc:default:connection, which needs the callback to
+-- the client that a parallel worker cannot make
+set trace on;
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select f_jq ('t_one') + z.b from t_small z where z.a = mod (t_big.a, 3) + 1);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select f_jq ('t_one') + z.b from t_small z where z.a = mod (t_big.a, 3) + 1);
+select /*+ recompile */ a, (select f_jq ('t_one') + z.b from t_small z where z.a = mod (t_big.a, 3) + 1) v from t_big where a <= 3 order by a;
+show trace;
+-- trace goes off before the last query, as at the end of Case 13
+set trace off;
+select /*+ recompile no_parallel_scan */ a, (select f_jq ('t_one') + z.b from t_small z where z.a = mod (t_big.a, 3) + 1) v from t_big where a <= 3 order by a;
+set trace on;
+
+
+evaluate 'Case 15: function in the filter of a covering index scan in the subquery, serial, declared function parallel; result = no_parallel_scan';
+-- unlike Case 10, the index covers the subquery, so the function is evaluated on the keys of i_key_ab
+-- each query with f_pn is followed by the same query with f_pp, whose plan the fix must keep parallel
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select max (k.b) from t_key k where k.a = mod (t_big.a, 3) + 1 and f_pn (k.b) > 0 using index i_key_ab);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select max (k.b) from t_key k where k.a = mod (t_big.a, 3) + 1 and f_pn (k.b) > 0 using index i_key_ab);
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select max (k.b) from t_key k where k.a = mod (t_big.a, 3) + 1 and f_pp (k.b) > 0 using index i_key_ab);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select max (k.b) from t_key k where k.a = mod (t_big.a, 3) + 1 and f_pp (k.b) > 0 using index i_key_ab);
+
+
+evaluate 'Case 16: function in the ROWNUM and ORDERBY_NUM bounds of the subquery, serial, declared function parallel; result = no_parallel_scan';
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select count (z.b) from t_small z where z.a <= mod (t_big.a, 3) + 1 and rownum <= f_pn (1));
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select count (z.b) from t_small z where z.a <= mod (t_big.a, 3) + 1 and rownum <= f_pn (1));
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select count (z.b) from t_small z where z.a <= mod (t_big.a, 3) + 1 and rownum <= f_pp (1));
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select count (z.b) from t_small z where z.a <= mod (t_big.a, 3) + 1 and rownum <= f_pp (1));
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select z.b from t_small z where z.a <= mod (t_big.a, 3) + 1 order by z.b desc for orderby_num () = f_pn (0));
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select z.b from t_small z where z.a <= mod (t_big.a, 3) + 1 order by z.b desc for orderby_num () = f_pn (0));
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select z.b from t_small z where z.a <= mod (t_big.a, 3) + 1 order by z.b desc for orderby_num () = f_pp (0));
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select z.b from t_small z where z.a <= mod (t_big.a, 3) + 1 order by z.b desc for orderby_num () = f_pp (0));
+
+
+evaluate 'Case 17: function in the aggregates, HAVING and GROUPBY_NUM of a GROUP BY subquery, over an aggregate and in an analytic function, serial, declared function parallel; result = no_parallel_scan';
+-- unlike Case 2, the function is the argument of an aggregate of a GROUP BY, in its HAVING and
+-- GROUPBY_NUM bound, takes an aggregate as its argument with and without GROUP BY, and is the
+-- argument of an analytic function
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select max (f_pn (z.b)) from t_small z where z.a = mod (t_big.a, 3) + 1 group by z.a);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select max (f_pn (z.b)) from t_small z where z.a = mod (t_big.a, 3) + 1 group by z.a);
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select max (f_pp (z.b)) from t_small z where z.a = mod (t_big.a, 3) + 1 group by z.a);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select max (f_pp (z.b)) from t_small z where z.a = mod (t_big.a, 3) + 1 group by z.a);
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select max (z.b) from t_small z where z.a = mod (t_big.a, 3) + 1 group by z.a having f_pn (max (z.b)) > 2);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select max (z.b) from t_small z where z.a = mod (t_big.a, 3) + 1 group by z.a having f_pn (max (z.b)) > 2);
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select max (z.b) from t_small z where z.a = mod (t_big.a, 3) + 1 group by z.a having f_pp (max (z.b)) > 2);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select max (z.b) from t_small z where z.a = mod (t_big.a, 3) + 1 group by z.a having f_pp (max (z.b)) > 2);
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select max (z.b) from t_small z where z.a <= mod (t_big.a, 3) + 1 group by z.a having groupby_num () = f_pn (0));
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select max (z.b) from t_small z where z.a <= mod (t_big.a, 3) + 1 group by z.a having groupby_num () = f_pn (0));
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select max (z.b) from t_small z where z.a <= mod (t_big.a, 3) + 1 group by z.a having groupby_num () = f_pp (0));
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select max (z.b) from t_small z where z.a <= mod (t_big.a, 3) + 1 group by z.a having groupby_num () = f_pp (0));
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select f_pn (max (z.b)) from t_small z where z.a = mod (t_big.a, 3) + 1 group by z.a);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select f_pn (max (z.b)) from t_small z where z.a = mod (t_big.a, 3) + 1 group by z.a);
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select f_pp (max (z.b)) from t_small z where z.a = mod (t_big.a, 3) + 1 group by z.a);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select f_pp (max (z.b)) from t_small z where z.a = mod (t_big.a, 3) + 1 group by z.a);
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select f_pn (max (z.b)) from t_small z where z.a = mod (t_big.a, 3) + 1);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select f_pn (max (z.b)) from t_small z where z.a = mod (t_big.a, 3) + 1);
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select f_pp (max (z.b)) from t_small z where z.a = mod (t_big.a, 3) + 1);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select f_pp (max (z.b)) from t_small z where z.a = mod (t_big.a, 3) + 1);
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select max (f_pn (z.b)) over () from t_small z where z.a = mod (t_big.a, 3) + 1);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select max (f_pn (z.b)) over () from t_small z where z.a = mod (t_big.a, 3) + 1);
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select max (f_pp (z.b)) over () from t_small z where z.a = mod (t_big.a, 3) + 1);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select max (f_pp (z.b)) over () from t_small z where z.a = mod (t_big.a, 3) + 1);
+
+
+evaluate 'Case 18: function in the ON condition of a left outer join in the subquery, serial, declared function parallel; result = no_parallel_scan';
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_nl */ count (y.b) from t_small z left join t_small y on y.a = z.a and f_pn (y.b) > 2 where z.a <= mod (t_big.a, 3) + 1);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_nl */ count (y.b) from t_small z left join t_small y on y.a = z.a and f_pn (y.b) > 2 where z.a <= mod (t_big.a, 3) + 1);
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_nl */ count (y.b) from t_small z left join t_small y on y.a = z.a and f_pp (y.b) > 2 where z.a <= mod (t_big.a, 3) + 1);
+show trace;
+-- trace goes off before the last query, as at the end of Case 13
+set trace off;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_nl */ count (y.b) from t_small z left join t_small y on y.a = z.a and f_pp (y.b) > 2 where z.a <= mod (t_big.a, 3) + 1);
+
+drop function f_pn, f_pp, f_sq, f_jq;
+drop table t_big, t_small, t_one, t_key;
