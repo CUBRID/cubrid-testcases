@@ -36,8 +36,8 @@
  *             view on a partitioned table. The join, aggregate and LIMIT views are refused, the CHECK OPTION view
  *             only for a row out of the view, and the view on the partitioned table inserts the rows not matched,
  *             as a view of one query does; the rows show what was inserted
- *             (before the fix: the same, but the LIMIT view gave "Function called with missing or invalid
- *             arguments." (-758) instead of -494)
+ *             (before the fix: the same; this case only guards that the views of one query behave as before.
+ *             The LIMIT view gave -758 only before CBRD-29025, which made it -494)
  */
 
 drop view if exists v_29082_j, v_29082_g, v_29082_c, v_29082_l, v_29082_p;
