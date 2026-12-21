@@ -24,8 +24,16 @@
  *    Case 9: MERGE with an INSERT clause only into a UNION, an INTERSECT and a DIFFERENCE view is refused with -494
  *            (before the fix: -494 too, but "INSERT is not authorized on ..." for INTERSECT and DIFFERENCE)
  *    Case 10: MERGE with an UPDATE and an INSERT clause into the UNION ALL view is refused with -494 (CBRD-29025)
+ *    Case 11: MERGE with an INSERT clause only into views of one query that the fix also sends through the fetch of
+ *             the view for update: a join view, an aggregate view, a view with CHECK OPTION, a view with LIMIT and a
+ *             view on a partitioned table. Each is refused (the CHECK OPTION view only for a row out of the view)
+ *             and the rows show what was inserted
+ *             (before the fix: the same, but the LIMIT view gave "Function called with missing or invalid
+ *             arguments." (-758) instead of -494)
  */
 
+drop view if exists v_29082_j, v_29082_g, v_29082_c, v_29082_l, v_29082_p;
+drop table if exists p_29082;
 drop view if exists v_29082_d, v_29082_i, v_29082_ud, v_29082_vq, v_29082_vu, v_29082_q, v_29082_u, v_29082_1;
 drop table if exists u1_29082, u2_29082, s_29082;
 create table u1_29082 (id int primary key, n int) dont_reuse_oid;
@@ -108,6 +116,31 @@ merge into v_29082_u d using s_29082 s on (d.id = s.id)
   when matched then update set d.n = s.n
   when not matched then insert values (s.id, s.n);
 select 'u1' t, id, n from u1_29082 union all select 'u2' t, id, n from u2_29082 order by 1, 2;
+
+evaluate 'Case 11: MERGE with an INSERT clause only into a join, an aggregate, a CHECK OPTION, a LIMIT and a partitioned table view; refused except the CHECK OPTION view for id 2 only';
+create table p_29082 (id int primary key, n int) partition by range (id) (partition p0 values less than (3), partition p1 values less than maxvalue);
+insert into p_29082 values (1, 10);
+create view v_29082_j as select a.id, a.n from u1_29082 a, u2_29082 b where a.id < b.id;
+create view v_29082_g as select id, sum (n) n from u1_29082 group by id;
+create view v_29082_c as select id, n from u1_29082 where id < 3 with check option;
+create view v_29082_l as select id, n from u1_29082 order by id limit 10;
+create view v_29082_p as select id, n from p_29082;
+merge into v_29082_j d using s_29082 s on (d.id = s.id)
+  when not matched then insert values (s.id, s.n);
+merge into v_29082_g d using s_29082 s on (d.id = s.id)
+  when not matched then insert values (s.id, s.n);
+merge into v_29082_c d using s_29082 s on (d.id = s.id)
+  when not matched then insert values (s.id, s.n);
+merge into v_29082_l d using s_29082 s on (d.id = s.id)
+  when not matched then insert values (s.id, s.n);
+merge into v_29082_p d using s_29082 s on (d.id = s.id)
+  when not matched then insert values (s.id, s.n);
+select 'u1' t, id, n from u1_29082 union all select 'p' t, id, n from p_29082 order by 1, 2;
+merge into v_29082_c d using s_29082 s on (d.id = s.id)
+  when not matched then insert values (s.id, s.n) where s.id < 3;
+select 'u1' t, id, n from u1_29082 order by 2;
+drop view v_29082_j, v_29082_g, v_29082_c, v_29082_l, v_29082_p;
+drop table p_29082;
 
 drop view v_29082_d, v_29082_i, v_29082_ud, v_29082_vq, v_29082_vu, v_29082_q, v_29082_u, v_29082_1;
 drop table u1_29082, u2_29082, s_29082;
