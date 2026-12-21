@@ -53,11 +53,11 @@ evaluate 'Case 3: a CAST of a string to INT reads the histogram; result = a full
 --@queryplan
 select sum(cp) from t_cast where cc >= cast('2000' as int);
 
-evaluate 'Case 4: a join filtered by a CAST bound that keeps every row; result = t_cast read by a full scan';
+evaluate 'Case 4: a join filtered by a CAST bound that keeps every row; result = t_dim read by a full scan, t_cast by the index of cc with the bound as a filter';
 --@queryplan
 select sum(t_cast.cp + t_dim.cd) from t_cast, t_dim where t_cast.cc = t_dim.ca and t_cast.cb >= cast('2026-01-01 00:00:00' as datetime);
 
-evaluate 'Case 5: a join with a view that keeps the bound as a CAST; result = t_cast read by a full scan';
+evaluate 'Case 5: a join with a view that keeps the bound as a CAST; result = t_dim read by a full scan, the view by the index of cc with the bound as a filter';
 --@queryplan
 select sum(v_cast.cp + t_dim.cd) from v_cast, t_dim where v_cast.cc = t_dim.ca;
 
