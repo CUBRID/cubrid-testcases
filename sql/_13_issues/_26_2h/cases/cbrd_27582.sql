@@ -20,7 +20,7 @@
  *  issue. At the fix (11.5.0.2698) the recompilation of Cases 1-6 bound the
  *  values. Since CBRD-27583 it no longer does (checked with gdb on 11.5.0.3586),
  *  so these cases keep the intended behavior of the issue.
- *  Case 8 binds the values through the driver on a table with statistics,
+ *  Cases 8-9 bind the values through the driver on a table with statistics,
  *  no ALTER TABLE. The first execution then makes the plan under the bound
  *  values (bind peek, CBRD-26959, and the plan left to the first execution,
  *  CBRD-28656), the compilation that the fix still guards on 11.5.0.3586.
@@ -34,9 +34,10 @@
  *    Case 6:  MERGE WHEN NOT MATCHED INSERT writes the value of each EXECUTE
  *    Case 7:  a new statement prepared with the text of Case 2 gets its cached plan and writes its own values
  *    Case 8:  driver-bound UPDATE SET n = 10 plus a host variable writes the value of each execution
+ *    Case 9:  driver-bound DELETE WHERE n = 10 plus a host variable deletes the row of each execution
  */
 
-drop table if exists t27582_w, t27582_d, t27582_m, t27582_mi, t27582_j;
+drop table if exists t27582_w, t27582_d, t27582_m, t27582_mi, t27582_j, t27582_jd;
 
 evaluate 'Case 1: UPDATE SET d = DATE + ? after ALTER TABLE; result = 2024-02-01, 2024-02-02, 2024-02-05';
 create table t27582_w (id int primary key, d date, n int);
@@ -119,4 +120,15 @@ $int, $7, $int, $2
 update t27582_j set n = 10 + ? where id = ?;
 select id, n from t27582_j where id <= 2 order by id;
 
-drop table t27582_w, t27582_d, t27582_m, t27582_mi, t27582_j;
+-- the histogram of id prices the predicate id = ?, so the first execution plans DELETE under its values
+evaluate 'Case 9: driver-bound DELETE on a table with statistics, no ALTER TABLE; result = rows 1 and 2 deleted';
+create table t27582_jd (id int primary key, n int);
+insert into t27582_jd select rownum, rownum + 10 from db_class a, db_class b limit 300;
+update statistics on t27582_jd with fullscan;
+$int, $1, $int, $1
+delete from t27582_jd where id = ? and n = 10 + ?;
+$int, $2, $int, $2
+delete from t27582_jd where id = ? and n = 10 + ?;
+select id, n from t27582_jd where id <= 3 order by id;
+
+drop table t27582_w, t27582_d, t27582_m, t27582_mi, t27582_j, t27582_jd;
