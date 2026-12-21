@@ -21,9 +21,11 @@
  *    Case 5:  INSERT ... SELECT stores the aggregate
  *    Case 6:  a subquery that cannot change the result still runs once
  *    Case 7:  partitioned table, one row-by-row pass per partition
+ *    Case 8:  the same statement run a second time filters with the next serial value
+ *    Case 9:  nested loop join with the parallel scan as the outer table, GROUP BY with ROWNUM
  */
 
-drop table if exists t_big, t_part, t_res;
+drop table if exists t_big, t_part, t_res, t_small;
 drop serial if exists s_seq;
 
 -- 100000 rows in 193 heap pages, about 6 times the 32 pages test_mode needs for a parallel heap scan,
@@ -36,7 +38,10 @@ create table t_part (c int, v int, pad varchar(200)) partition by range (c) (par
 insert into t_part select c, v, sha2(to_char(c), 512) from t_big;
 -- target of Case 5
 create table t_res (cnt int, mn int);
-update statistics on t_big, t_part, t_res with fullscan;
+-- inner table of the join of Case 9, one row for each value of g
+create table t_small (g int, name varchar(10));
+insert into t_small values (0, 'zero'), (1, 'one'), (2, 'two');
+update statistics on t_big, t_part, t_res, t_small with fullscan;
 -- a PL/CSQL function without PARALLEL_ENABLE in the select list sends the scan to the row-by-row gather
 create or replace function f_id (x int) return int as begin return x; end;
 create serial s_seq;
@@ -134,8 +139,39 @@ create serial s_seq;
 select /*+ recompile no_parallel_scan */ count(*), min(c) from t_part where c > (select /*+ no_parallel_scan */ s_seq.next_value from db_root) * 10000 and rownum <= 200000;
 show trace;
 select s_seq.current_value;
+drop serial s_seq;
+create serial s_seq;
+
+
+evaluate 'Case 8: the same statement run a second time filters with the next serial value; result = no_parallel_scan';
+-- no recompile here, so the second run of each statement can reuse the plan that the first run
+-- compiled, and its subquery takes the next value of the serial
+select count(*), min(c) from t_big where c > (select s_seq.next_value from db_root) * 10000 and rownum <= 200000;
+select count(*), min(c) from t_big where c > (select s_seq.next_value from db_root) * 10000 and rownum <= 200000;
+show trace;
+select s_seq.current_value;
+drop serial s_seq;
+create serial s_seq;
+select /*+ no_parallel_scan */ count(*), min(c) from t_big where c > (select /*+ no_parallel_scan */ s_seq.next_value from db_root) * 10000 and rownum <= 200000;
+select /*+ no_parallel_scan */ count(*), min(c) from t_big where c > (select /*+ no_parallel_scan */ s_seq.next_value from db_root) * 10000 and rownum <= 200000;
+show trace;
+select s_seq.current_value;
+drop serial s_seq;
+create serial s_seq;
+
+
+evaluate 'Case 9: nested loop join with the parallel scan as the outer table, GROUP BY with ROWNUM; result = no_parallel_scan';
+-- ordered use_nl keeps t_big as the outer scan, gathered row by row, and each worker scans t_small for its rows
+select /*+ recompile ordered use_nl */ s.name, count(*), min(b.c) from t_big b, t_small s where b.g = s.g and b.c > (select s_seq.next_value from db_root) * 10000 and rownum <= 200000 group by s.name order by 1;
+show trace;
+select s_seq.current_value;
+drop serial s_seq;
+create serial s_seq;
+select /*+ recompile ordered use_nl no_parallel_scan */ s.name, count(*), min(b.c) from t_big b, t_small s where b.g = s.g and b.c > (select /*+ no_parallel_scan */ s_seq.next_value from db_root) * 10000 and rownum <= 200000 group by s.name order by 1;
+show trace;
+select s_seq.current_value;
 
 set trace off;
 drop serial s_seq;
 drop function f_id;
-drop table t_big, t_part, t_res;
+drop table t_big, t_part, t_res, t_small;
