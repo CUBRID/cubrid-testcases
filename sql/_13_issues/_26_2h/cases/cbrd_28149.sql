@@ -7,10 +7,10 @@
  *  a generator of its own and the workers gave out the same values again: the rows held duplicate values and the
  *  result differed from the serial one, without an error. The same happens to a call that a worker evaluates at
  *  every outer row: in the key filter or the data filter of a nested-loop inner scan, or in a correlated subquery.
- *  The fix keeps a block with such a call from running in parallel. An uncorrelated subquery runs once for the block,
- *  so a call in its select list does not keep the block serial; a call in its WHERE clause still does, which costs
- *  the parallel scan but not the result. A call that reseeds on every row, such as RAND (id), and a call without a
- *  seed do not keep a generator and still run in parallel.
+ *  The fix keeps a block with such a call from running in parallel. A seed bound to a host variable at EXECUTE is
+ *  fixed in the statement too. An uncorrelated subquery runs once, before the scans of its block open, so a call in
+ *  its select list or in its WHERE clause does not keep the block serial. A call that reseeds on every row, such as
+ *  RAND (id), and a call without a seed do not keep a generator and still run in parallel.
  *
  *  The cases compare each query under PARALLEL (4) with the same query under NO_PARALLEL_SCAN, and the traces
  *  show the plan and which scans run in parallel. CTP masks the digits of a trace. Two runs that return other rows
@@ -32,8 +32,9 @@
  *    Case 8:  the scan with RAND (5) in its select list runs serially
  *    Case 9:  (control) RAND (id), which reseeds on every row, and DRAND (), which has no seed, still run in
  *             parallel, and so does a hash join with DRAND (a.id), which reseeds on every row, in a join term
- *    Case 10: (control) DRAND (5) in the select list of an uncorrelated subquery: the serial result, and the
- *             outer scan still runs in parallel
+ *    Case 10: DRAND (5) in the select list and in the WHERE clause of an uncorrelated subquery: the serial
+ *             results, the scan of the subquery runs serially, and the outer scan still runs in parallel
+ *    Case 11: RAND with its seed bound to a host variable through PREPARE and EXECUTE: the same as Case 1
  */
 
 drop table if exists t_28149;
@@ -166,14 +167,30 @@ select /*+ USE_HASH PARALLEL(4) */ count (*)
   where a.k = b.id - 1 and a.id * drand (a.id) < b.id * 0.5;
 show trace;
 
-evaluate 'Case 10: DRAND (5) in an uncorrelated subquery; result = the same count twice, the first with a parallel workers line';
+evaluate 'Case 10: DRAND (5) in an uncorrelated subquery; result = each count twice, the parallel runs with a parallel workers line on the outer scan';
 select /*+ PARALLEL(4) */ count (*)
   from t_28149 a
   where a.k < (select avg (drand (5)) * 20000 from t_28149 c where c.id < 10);
+show trace;
+-- the subquery runs once and its own scan stays serial; the outer scan does not evaluate the call
+select /*+ PARALLEL(4) */ count (*)
+  from t_28149 a
+  where a.k < (select count (*) from t_28149 c where drand (5) < 0.1);
 show trace;
 set trace off;
 select /*+ NO_PARALLEL_SCAN */ count (*)
   from t_28149 a
   where a.k < (select avg (drand (5)) * 20000 from t_28149 c where c.id < 10);
+select /*+ NO_PARALLEL_SCAN */ count (*)
+  from t_28149 a
+  where a.k < (select count (*) from t_28149 c where drand (5) < 0.1);
+
+evaluate 'Case 11: RAND with its seed bound to a host variable; result = 20000, 20000 and 20000';
+prepare q28149 from 'select count (*), count (distinct r) from (select /*+ PARALLEL(4) */ rand (?) r from t_28149) x';
+execute q28149 using 5;
+deallocate prepare q28149;
+prepare q28149 from 'select count (*) from (select /*+ PARALLEL(4) */ id, rand (?) r from t_28149) p, (select /*+ NO_PARALLEL_SCAN */ id, rand (?) r from t_28149) s where p.id = s.id and p.r = s.r';
+execute q28149 using 5, 5;
+deallocate prepare q28149;
 
 drop table t_28149;
