@@ -34,8 +34,8 @@
  *              whose hash exceeds max_hash_list_scan_size is read by each worker, and the counts are those of
  *              NO_HASH_LOOKUP
  *    Case 20:  uncorrelated subqueries executed in parallel, each with a hashed term, free each hash before its list
- *    Case 21:  PX hash join: a hash join input's term reads a subquery of the enclosing block, whose hash the workers
- *              borrow from the leader, and the same statement run again after the subquery's table changes gives the
+ *    Case 21:  PX hash join: a term of a hash join input reads a subquery of the enclosing block, whose hash the workers
+ *              borrow from the leader, and the same statement run again after the table of the subquery changes gives the
  *              counts of NO_HASH_LOOKUP
  *    Case 22:  PX merge join: each input, scanned in parallel, has a term that reads its own subquery of the enclosing
  *              block, and the same statement run again after the subquery tables change gives the counts of
