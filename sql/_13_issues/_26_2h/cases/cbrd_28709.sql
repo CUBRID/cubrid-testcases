@@ -11,12 +11,15 @@
  *  and runs the subqueries of a statement with a click counter below the top select serially.
  *  The classes that the click counters of a query write are collected when its XASL is generated, so a counter
  *  below such a wrapper still counts as a write of the query when a function runs it inside a DML statement.
+ *  The target of a click counter is looked up and checked for the UPDATE authorization inside such a wrapper too,
+ *  so an operand that a rewrite moved into a derived table, for its hidden ORDER BY column or for a LIMIT
+ *  on the UNION, increments for a user with UPDATE and is refused for a user without it.
  *
  *  Each case prints the rows of the UNION and then the counters of the table.
  *
  *  Coverage:
- *    Case 1:  DECR in the second operand returns the rows and decrements the counter
- *    Case 2:  INCR in the middle of three operands
+ *    Case 1:  DECR in the second operand returns the rows in the order of the operands and decrements the counter
+ *    Case 2:  INCR in the middle of three operands returns the rows in the order of the operands
  *    Case 3:  INCR in the first operand with ORDER BY on the UNION
  *    Case 4:  WITH INCREMENT FOR and ORDER BY with LIMIT on the UNION
  *    Case 5:  32 visible columns and INCR in the first operand keep the values of the second operand
@@ -27,9 +30,21 @@
  *    Case 10: a function that runs a click counter operand on the table that the outer UPDATE changes is refused
  *             and the counters stay unchanged, while the same function in an UPDATE of another table increments
  *    Case 11: nested UNION ALL groups with INCR and DECR operands return the rows in the serial order
+ *    Case 12: a click counter operand with a hidden ORDER BY column increments, as the second and as the first operand
+ *    Case 13: LIMIT on a UNION ALL with a click counter operand returns the rows in the order of the operands
+ *             and increments
+ *    Case 14: with only SELECT on the table, a click counter in a UNION operand is refused in each form,
+ *             and the counters stay unchanged
+ *    Case 15: with UPDATE on the table, the same user increments through a UNION operand
+ *    Case 16: a view column that reaches another class by a path is refused as a click counter target
+ *             in a UNION operand, the class stays unchanged, and a plain column of the view increments
  */
 
-drop table if exists t_cnt, t_wide;
+--+ holdcas on;
+
+drop view if exists v_cnt_path;
+drop table if exists t_cnt_link;
+drop table if exists t_cnt, t_wide, t_cnt_pref;
 
 create table t_cnt (id int primary key, nm varchar(10), cnt int, x int);
 insert into t_cnt values (1, 'a', 0, 1), (2, 'b', 0, 2), (3, 'c', 0, 3);
@@ -104,5 +119,63 @@ evaluate 'Case 11: nested UNION ALL groups with INCR and DECR operands return th
 ((select 'y', 0 from db_root) union all (select nm, incr(cnt) from t_cnt where id = 3)) union all ((select nm, cnt from t_cnt where id = 3) union all (select nm, decr(cnt) from t_cnt where id = 3));
 select id, cnt from t_cnt order by id;
 
+update t_cnt set cnt = 0;
+
+evaluate 'Case 12: a click counter operand with a hidden ORDER BY column increments, as the second and as the first operand';
+select 0 from db_root union all (select incr (cnt) from t_cnt where id = 1 order by x + 1) order by 1;
+(select incr (cnt) from t_cnt where id = 1 order by x + 1) union all select 0 from db_root order by 1;
+select id, cnt from t_cnt order by id;
+
+-- no ORDER BY on the UNION ALL: the rewrite of this case moves the whole UNION into a derived table only for a LIMIT without ORDER BY
+evaluate 'Case 13: LIMIT on a UNION ALL with a click counter operand returns the rows in the order of the operands and increments';
+(select nm, incr (cnt) from t_cnt where id = 2) union all (select 'z', 0 from db_root) limit 1;
+(select 'z', 0 from db_root) union all (select nm, incr (cnt) from t_cnt where id = 2) limit 2;
+select id, cnt from t_cnt order by id;
+
+create user u_cnt;
+grant select on t_cnt to u_cnt;
+
+evaluate 'Case 14: with only SELECT on the table, a click counter in a UNION operand is refused in each form, and the counters stay unchanged';
+call login('u_cnt', '') on class db_user;
+(select 'z', 0 from db_root) union all (select nm, incr (cnt) from dba.t_cnt where id = 3);
+(select nm, cnt from dba.t_cnt where id = 3 with increment for cnt) union all (select 'z', 0 from db_root);
+select 0 from db_root union all (select incr (cnt) from dba.t_cnt where id = 3 order by x + 1);
+(select nm, decr (cnt) from dba.t_cnt where id = 3) union all (select 'z', 0 from db_root) limit 1;
+call login('dba', '') on class db_user;
+select id, cnt from t_cnt order by id;
+
+grant update on t_cnt to u_cnt;
+
+evaluate 'Case 15: with UPDATE on the table, the same user increments through a UNION operand';
+call login('u_cnt', '') on class db_user;
+(select 'z', 0 from db_root) union all (select nm, incr (cnt) from dba.t_cnt where id = 3) order by 1;
+select 0 from db_root union all (select incr (cnt) from dba.t_cnt where id = 3 order by x + 1) order by 1;
+call login('dba', '') on class db_user;
+select id, cnt from t_cnt order by id;
+
+-- a column of an object type can refer only to a class with DONT_REUSE_OID, and so can a click counter through a view
+create table t_cnt_pref (id int primary key, hits int) dont_reuse_oid;
+insert into t_cnt_pref values (1, 100);
+create table t_cnt_link (id int primary key, pref t_cnt_pref, own int) dont_reuse_oid;
+insert into t_cnt_link select 1, p, 5 from t_cnt_pref p where p.id = 1;
+create view v_cnt_path as select l.id, l.pref.hits h, l.own from t_cnt_link l;
+grant select, update on v_cnt_path to u_cnt;
+
+-- u_cnt has SELECT and UPDATE on the view only, and h reaches t_cnt_pref, on which the view gives no UPDATE
+evaluate 'Case 16: a view column that reaches another class by a path is refused as a click counter target in a UNION operand, the class stays unchanged, and a plain column of the view increments';
+call login('u_cnt', '') on class db_user;
+select 0 from db_root union all select incr (h) from dba.v_cnt_path where id = 1;
+select 0 from db_root union all (select incr (h) from dba.v_cnt_path where id = 1 order by own + 1);
+select 0 from db_root union all select incr (h) from dba.v_cnt_path where id = 1 limit 2;
+select 0 from db_root union all select incr (own) from dba.v_cnt_path where id = 1 order by 1;
+call login('dba', '') on class db_user;
+select id, hits from t_cnt_pref order by id;
+select id, own from t_cnt_link order by id;
+
 drop function f_exec;
-drop table t_cnt, t_wide;
+drop view v_cnt_path;
+drop table t_cnt_link;
+drop table t_cnt, t_wide, t_cnt_pref;
+drop user u_cnt;
+
+--+ holdcas off;

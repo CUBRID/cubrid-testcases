@@ -9,7 +9,7 @@ create table target(
         col2 string not null,
         col3 timestamp default SYS_TIMESTAMP,
         col4 bit(20) unique,
-	col5 clob
+	col5 cfile
 );
 
 insert into target values(100, 'aaa', '2011-12-12 14:20:34', B'0001', 'AAA');
@@ -77,7 +77,7 @@ rollback;
 --TEST: function expressions in on clause, 6 rows merged
 merge into target t
 using source s
-on (floor(t.col1)=s.col1 and clob_to_char(s.col5)=clob_to_char(t.col5))
+on (floor(t.col1)=s.col1 and cfile_to_char(s.col5)=cfile_to_char(t.col5))
 when matched then
 update
 set t.col2='updated'
@@ -100,10 +100,10 @@ using source s
 on s.col1 < 400
 when matched then
 update
-set t.col2='updated', t.col5=char_to_clob('updated')
+set t.col2='updated', t.col5=char_to_cfile('updated')
 when not matched then
 insert
-values(default, 'inserted', default, default, char_to_clob('inserted'));
+values(default, 'inserted', default, default, char_to_cfile('inserted'));
 
 select if (count(*)=0, 'ok', 'nok') from target where col2='updated';
 select if (count(*)=0, 'ok', 'nok') from target where col2='inserted' and col4 is null;
@@ -117,10 +117,10 @@ using source s
 on s.col1 = 300
 when matched then
 update
-set t.col2='updated', t.col5=char_to_clob('updated')
+set t.col2='updated', t.col5=char_to_cfile('updated')
 when not matched then
 insert
-values(default, 'inserted', default, default, char_to_clob('inserted'));
+values(default, 'inserted', default, default, char_to_cfile('inserted'));
 
 select if (count(*)=6, 'ok', 'nok') from target where col2='updated';
 select if (count(*)=5, 'ok', 'nok') from target where col2='inserted' and col4 is null;
@@ -135,10 +135,10 @@ using source s
 on t.col1 < 400
 when matched then
 update
-set t.col2='updated', t.col5=char_to_clob('updated')
+set t.col2='updated', t.col5=char_to_cfile('updated')
 when not matched then
 insert
-values(default, 'inserted', default, default, char_to_clob('inserted'));
+values(default, 'inserted', default, default, char_to_cfile('inserted'));
 
 select if (count(*)=0, 'ok', 'nok') from target where col2='updated';
 select if (count(*)=0, 'ok', 'nok') from target where col2='inserted' and col4 is null;
@@ -153,10 +153,10 @@ using source s
 on t.col1 = 400
 when matched then
 update
-set t.col2='updated', t.col5=char_to_clob('updated')
+set t.col2='updated', t.col5=char_to_cfile('updated')
 when not matched then
 insert
-values(default, 'inserted', default, default, char_to_clob('inserted'));
+values(default, 'inserted', default, default, char_to_cfile('inserted'));
 
 select if (count(*)=0, 'ok', 'nok') from target where col2='updated';
 select if (count(*)=0, 'ok', 'nok') from target where col2='inserted' and col4 is null;
