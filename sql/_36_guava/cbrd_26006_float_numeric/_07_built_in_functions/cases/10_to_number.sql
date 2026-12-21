@@ -7,7 +7,9 @@
  *    Case 1:  valid conversions
  *    Case 2:  format mismatch / overflow (error)
  *    Case 3:  class-based tests
- *    Case 4:  Default format NUMERIC(38,0): fractional string is a format mismatch
+ *    Case 4:  Default format NUMERIC(38,0): fractional string is a format mismatch (error)
+ *
+ *  Case 1: known wrong result, CBRD-28890 (open)
  */
 
 -- Verify scale/format parsing boundary and overflow behavior.
@@ -58,7 +60,7 @@ insert into foo values('5');
 select /*+ recompile */ to_number(f) from foo order by 1;
 select /*+ recompile */ to_number(f) from foo order by 1 desc;
 
--- Known bug on develop: format mask as numeric literal
+-- the format given as a NUMERIC literal of 38 nines instead of a string
 select /*+ recompile */ to_number(f,99999999999999999999999999999999999999) from foo order by 1;
 
 drop table if exists foo;
@@ -81,7 +83,7 @@ drop table if exists foo;
 -- ===========================================================================
 -- Section 4: default format NUMERIC(38,0) validates the source (no coercion)
 -- ===========================================================================
-evaluate 'Case 4: Default format NUMERIC(38,0): fractional string is a format mismatch';
+evaluate 'Case 4: Default format NUMERIC(38,0): fractional string is a format mismatch (error)';
 -- With no format, TO_NUMBER validates the source string against the default format NUMERIC(38,0).
 -- It validates against the mask, it does not round the value to fit. A fractional string does not
 -- match the (38,0) mask (which has no fractional part), so it raises a format mismatch error (-494),
