@@ -2,8 +2,9 @@
  *  This test case verifies CBRD-27732: serial rows survive repeated partition merges.
  *  One-row partitions alternate with large partitions, exercising both nonempty
  *  and empty leader inputs before the next parallel merge.
- *  Ordered rows are checked against NO_PARALLEL_SCAN and literal expectations.
- *  TRACE asserts PARTITION and mergeable list tokens, not exact worker counts.
+ *  Ordered rows are checked against their NO_PARALLEL_SCAN twins.
+ *  Except in Case 5 and Case 7, which do not scan in parallel, TRACE shows the
+ *  mergeable list token under the scan, not exact worker counts.
  *  Coverage:
  *    Case 1: Two large partitions separated by a one-row partition
  *    Case 2: Descending order selects only large-partition rows
@@ -20,8 +21,8 @@
 
 drop table if exists t_chain;
 
--- Each large partition has 262144 SHA-padded rows, far above 3 times the 32-page test-mode floor
--- Each serial partition has one short row, far below one fifth of that floor
+-- Each large partition has 262144 SHA-padded rows in about 1800 heap pages, far past the parallel heap scan threshold of 32 pages under CTP, so that it is read in parallel
+-- Each serial partition has one short row in one heap page, below that threshold, so that it is read serially
 create table t_chain (id int, v int, pad varchar(200)) partition by range (id) (partition p_first values less than (1000), partition p_large values less than (300000), partition p_middle values less than (301000), partition p_last values less than MAXVALUE);
 insert into t_chain values (1, -1, NULL), (300001, -2, NULL);
 insert into t_chain select 1000 + rownum, 1000 + rownum, sha2(cast(rownum as varchar), 256) from db_class aa, db_class bb, db_class cc limit 2048;
@@ -95,6 +96,7 @@ evaluate 'Case 10: Full sort without top-N; result = NO_PARALLEL_SCAN';
 select /*+ recompile */ id, v from t_chain where v < 0 or v between 1001 and 1003 order by v, id;
 show trace;
 select /*+ recompile no_parallel_scan */ id, v from t_chain where v < 0 or v between 1001 and 1003 order by v, id;
+-- Case 11 reads t_chain with p_first emptied here, so the p_middle row is the only serial row
 delete from t_chain where id = 1;
 update statistics on t_chain with fullscan;
 
