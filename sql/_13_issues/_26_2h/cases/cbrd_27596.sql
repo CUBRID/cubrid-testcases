@@ -8,11 +8,12 @@
  *  optdebug server aborted at the first call. Now such a scan is serial, or row by row when the
  *  subquery is in the outer select list or an aggregate argument, the rule a function written there follows.
  *
- *  Every tested query is followed by its no_parallel_scan twin and the result blocks must match.
+ *  Every tested query is followed by its no_parallel_scan twin and the result blocks must match,
+ *  except the f_sq queries of Case 1 and Case 5, which must match the f_pn query next to them.
  *  The subqueries read a one-page table, so the hint on the outer block is the whole twin. f_pn and
- *  f_pp differ only in the declaration, and f_sq runs a query and returns the same values. The line
- *  "(parallel workers: ?, ... gather: ...)" under the scan of t_big shows the plan, and CTP masks
- *  digits, so only that line and its gather kind are checked.
+ *  f_pp differ only in the declaration, and f_sq runs a query and returns the same values. The
+ *  parallel workers line under the scan of t_big shows the plan, and CTP masks digits, so only that
+ *  line and its gather kind are checked.
  *
  *  Coverage:
  *    Case 1:  subquery select list (the issue), also under an outer GROUP BY, serial
@@ -26,7 +27,7 @@
  *    Case 9:  subqueries without a function keep their parallel plans
  *    Case 10: function in the predicate of the first table of the subquery, serial as before
  *    Case 11: function in the input or the WHERE of JSON_TABLE and TABLE () in the subquery, serial
- *    Case 12: function in the ratio of PERCENTILE_CONT/DISC, in the subquery and over the parallel scan
+ *    Case 12: function in the ratio of PERCENTILE_CONT/DISC, serial in the subquery, row by row over the parallel scan
  *    Case 13: function in START WITH, CONNECT BY or the WHERE of a hierarchical subquery, serial
  */
 
@@ -77,8 +78,8 @@ select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <=
 select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_nl */ max (z.b) from t_small z, t_small y where z.a = mod (t_big.a, 3) + 1 and y.a = z.a and f_pn (y.b) > 2);
 show trace;
 select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_nl */ max (z.b) from t_small z, t_small y where z.a = mod (t_big.a, 3) + 1 and y.a = z.a and f_pn (y.b) > 2);
--- the hash join and the UNION ALL are checked by their results only: show trace over such a
--- subquery without a function crashes a release server (a separate issue)
+-- the hash join and the UNION ALL are checked by their results only: f_sq runs SQL, which a parallel
+-- worker cannot run, so a worker that called it would not return these results
 select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_hash */ max (z.b) from t_small z, t_small y where z.a = mod (t_big.a, 3) + 1 and y.a = z.a and f_sq (y.b) > 2);
 select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_hash */ max (z.b) from t_small z, t_small y where z.a = mod (t_big.a, 3) + 1 and y.a = z.a and f_sq (y.b) > 2);
 select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select max (u.v) from (select f_sq (z.b) v from t_small z where z.a = mod (t_big.a, 3) + 1 union all select 0 from db_root) u);
@@ -166,10 +167,9 @@ show trace;
 select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select max (s.c) from table ({1, 2, 3}) as s (c) where f_pn (s.c) > mod (t_big.a, 3) + 1);
 
 
-evaluate 'Case 12: function in the ratio of PERCENTILE_CONT/DISC, in the subquery and over the parallel scan; result = no_parallel_scan';
+evaluate 'Case 12: function in the ratio of PERCENTILE_CONT/DISC, serial in the subquery, row by row over the parallel scan; result = no_parallel_scan';
 -- the ratio is evaluated with the operands for every row, by a worker too when the parallel scan
--- aggregates in its workers. Over t_big the scan stays parallel, but the main thread aggregates its
--- rows (gather: row by row)
+-- aggregates in its workers, so over t_big the main thread aggregates the rows of the parallel scan
 select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select percentile_cont (f_pn (0) / 10.0) within group (order by z.b) from t_small z where z.a <= mod (t_big.a, 3) + 1);
 show trace;
 select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select percentile_cont (f_pn (0) / 10.0) within group (order by z.b) from t_small z where z.a <= mod (t_big.a, 3) + 1);
@@ -180,7 +180,7 @@ select /*+ recompile no_parallel_scan */ percentile_disc (f_pn (0) / 10.0) withi
 
 evaluate 'Case 13: function in START WITH, CONNECT BY or the WHERE of a hierarchical subquery, serial; result = no_parallel_scan';
 -- these sit on the CONNECT BY node of the subquery: START WITH of a join, CONNECT BY with and without
--- PRIOR, and the WHERE. The chain 1 -> 2 -> 3 starts at mod (t_big.a, 3) + 1; the last subquery has no
+-- PRIOR, and the WHERE. The chain 1 -> 2 -> 3 starts at mod (t_big.a, 3) + 1, and the last subquery has no
 -- function and stays parallel. count (z.b), since count(*) here counts the START WITH rows (CBRD-27461)
 select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select count (z.b) from t_small z, t_small y where y.a = z.a start with f_pn (z.a) = mod (t_big.a, 3) + 2 connect by prior z.a + 1 = z.a);
 show trace;
