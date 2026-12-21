@@ -17,15 +17,19 @@
  *    Case 1:  with no procedure call before it, DROP MEMBERS run by a procedure takes SELECT away at once
  *    Case 2:  after a procedure call, DROP MEMBERS run by a procedure takes SELECT away at once
  *    Case 3:  after a procedure call, REVOKE EXECUTE ON PROCEDURE run by a procedure takes EXECUTE away at once
- *    Case 4:  after a procedure call, ALTER TABLE OWNER TO run by a procedure takes SELECT away from the old owner at once
+ *    Case 4:  after a procedure call, ALTER TABLE OWNER TO run by a procedure takes SELECT away from the old owner at once,
+ *             and the owner of the table is DBA until the rollback and the old owner after it
  *    Case 5:  after a procedure call, ALTER PROCEDURE OWNER TO run by a procedure takes EXECUTE away from the old owner at once
  *    Case 6:  after an INSERT whose trigger changed the owner of a function fails and rolls back, the old owner rule holds again
+ *    Case 7:  after a procedure call, ADD MEMBERS run by a procedure gives SELECT at once
  */
 
 drop table if exists t28855_grp, t28855_ins, t28855_log;
 
 create user u28855_g;
 create user u28855_m groups u28855_g;
+-- u28855_a is in no group, so only Case 7 makes it a member of u28855_g
+create user u28855_a;
 
 create table t28855_grp (a int);
 insert into t28855_grp values (1), (2);
@@ -37,12 +41,18 @@ create or replace procedure p28855_rm_member as begin execute immediate 'alter u
 create or replace procedure p28855_revoke as begin execute immediate 'revoke execute on procedure p28855_exec from u28855_m'; end;
 create or replace procedure p28855_chown_table as begin execute immediate 'alter table u28855_m.t28855_own owner to dba'; end;
 create or replace procedure p28855_chown_proc as begin execute immediate 'alter procedure u28855_m.p28855_own owner to dba'; end;
+create or replace procedure p28855_add_member as begin execute immediate 'alter user u28855_g add members u28855_a'; end;
+-- reads the owner with the rights of DBA, because u28855_m no longer sees the table in db_class once it loses the table
+create or replace function f28855_tbl_owner return varchar as n varchar; begin select owner_name into n from db_class where class_name = 't28855_own'; return n; end;
 grant execute on procedure p28855_noop to u28855_m;
 grant execute on procedure p28855_exec to u28855_m;
 grant execute on procedure p28855_rm_member to u28855_m;
 grant execute on procedure p28855_revoke to u28855_m;
 grant execute on procedure p28855_chown_table to u28855_m;
 grant execute on procedure p28855_chown_proc to u28855_m;
+grant execute on procedure f28855_tbl_owner to u28855_m;
+grant execute on procedure p28855_noop to u28855_a;
+grant execute on procedure p28855_add_member to u28855_a;
 
 -- Case 6: the trigger on row 1 makes u28855_m the owner of f28855_sp, the trigger after each row calls it
 -- through u28855_m, and the trigger on row 3 rejects the INSERT
@@ -94,14 +104,16 @@ rollback;
 call dba.p28855_exec ();
 autocommit on;
 
-evaluate 'Case 4: after a procedure call, ALTER TABLE OWNER TO run by a procedure takes SELECT away from the old owner at once; result = 3 4, error, 3 4';
+evaluate 'Case 4: after a procedure call, ALTER TABLE OWNER TO run by a procedure takes SELECT away from the old owner at once; result = 3 4, error, DBA, 3 4, U28855_M';
 autocommit off;
 call dba.p28855_noop ();
 select a from u28855_m.t28855_own order by a;
 call dba.p28855_chown_table ();
 select a from dba.t28855_own order by a;
+select dba.f28855_tbl_owner () from db_root;
 rollback;
 select a from u28855_m.t28855_own order by a;
+select dba.f28855_tbl_owner () from db_root;
 autocommit on;
 
 evaluate 'Case 5: after a procedure call, ALTER PROCEDURE OWNER TO run by a procedure takes EXECUTE away from the old owner at once; result = NULL, error, NULL';
@@ -124,6 +136,18 @@ rollback;
 call dba.f28855_sp ();
 autocommit on;
 
+call login ('u28855_a', '') on class db_user;
+
+evaluate 'Case 7: after a procedure call, ADD MEMBERS run by a procedure gives SELECT at once; result = error, 1 2, error';
+autocommit off;
+call dba.p28855_noop ();
+select a from dba.t28855_grp order by a;
+call dba.p28855_add_member ();
+select a from dba.t28855_grp order by a;
+rollback;
+select a from dba.t28855_grp order by a;
+autocommit on;
+
 call login ('dba', '') on class db_user;
 --+ holdcas off;
 
@@ -132,8 +156,9 @@ drop trigger tr28855_reject;
 drop trigger tr28855_after;
 drop table t28855_grp, t28855_ins, t28855_log;
 drop table u28855_m.t28855_own;
-drop procedure p28855_noop, p28855_exec, p28855_rm_member, p28855_revoke, p28855_chown_table, p28855_chown_proc;
+drop procedure p28855_noop, p28855_exec, p28855_rm_member, p28855_revoke, p28855_chown_table, p28855_chown_proc, p28855_add_member;
 drop procedure u28855_m.p28855_own, u28855_m.p28855_call_sp;
-drop function f28855_sp;
+drop function f28855_sp, f28855_tbl_owner;
+drop user u28855_a;
 drop user u28855_m;
 drop user u28855_g;
