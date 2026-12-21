@@ -136,7 +136,8 @@ select a, count (*), sum (cast (crc32 (s) as bigint)) from t_28649 where a > 0 g
 evaluate 'Case 5: the same rows read from the heap; result = the rows of Case 4';
 select a, count (*), sum (cast (crc32 (s) as bigint)) from t_28649 group by a using index none order by a;
 
-evaluate 'Case 6: the keys and leaf pages of the index of t_28649_rb before and after the rollback of the short keys; result = 4000 keys in more than 10 leaf pages, then 570 keys in at most 10';
+-- t_28649_rb, for Cases 6 to 8: the long keys of a = 1 and 2 committed, the short keys inserted with autocommit
+-- off and rolled back
 drop table if exists t_28649_rb;
 create table t_28649_rb (a int, i int, s varchar(4000));
 create index i_t_28649_rb on t_28649_rb (a, s);
@@ -153,6 +154,7 @@ insert into t_28649_rb
 insert into t_28649_rb
   select 2, r, lpad (cast (r as varchar), 6, '0') || substr (sha2 (concat (r, '0'), 512) || sha2 (concat (r, '1'), 512), 1, 194)
   from (select rownum r from db_class c1, db_class c2, db_class c3 limit 2000) x where mod (r, 7) <> 0;
+evaluate 'Case 6: the keys and leaf pages of the index of t_28649_rb before and after the rollback of the short keys; result = 4000 keys in more than 10 leaf pages, then 570 keys in at most 10';
 select x.k, if (x.n > 10, 'more than 10', cast (x.n as varchar)) from (select f_28649_capacity ('t_28649_rb.i_t_28649_rb', 'keys') k, f_28649_capacity ('t_28649_rb.i_t_28649_rb', 'leaf') n) x;
 rollback;
 autocommit on;
