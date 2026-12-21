@@ -21,6 +21,8 @@
  *    Case 10: a loop without NOCYCLE fails with the CONNECT BY loop error
  *    Case 11: START WITH with a host variable
  *    Case 12: view over the query
+ *    Case 13: aggregate with LIMIT and a LEVEL bound in CONNECT BY ignores the loop as the query without LIMIT does
+ *    Case 14: CONNECT_BY_ISLEAF and CONNECT_BY_ISCYCLE in CONNECT BY of an aggregate with LIMIT are rejected
  */
 
 drop view if exists v_29165;
@@ -85,4 +87,17 @@ create view v_29165 as select level lv, count(*) n, row_number() over (order by 
 select * from v_29165 order by 1;
 
 drop view v_29165;
+
+evaluate 'Case 13: aggregate with LIMIT and a LEVEL bound in CONNECT BY ignores the loop as the query without LIMIT does';
+select count(*) from db_root connect by level <= 5 limit 10;
+select count(*) from t_tree start with mgrid is null connect by nocycle level <= 2 limit 10;
+select count(*) from t_tree start with mgrid is null connect by nocycle level <= 2;
+select count(*) from t_cyc start with id = 1 connect by prior id = pid and level <= 5 limit 10;
+select count(*) from t_cyc start with id = 1 connect by nocycle prior id = pid and level <= 5 limit 10;
+select count(*), count(*) over () from t_cyc start with id = 1 connect by prior id = pid and level <= 5;
+
+evaluate 'Case 14: CONNECT_BY_ISLEAF and CONNECT_BY_ISCYCLE in CONNECT BY of an aggregate with LIMIT are rejected';
+select count(*) from t_tree start with mgrid is null connect by prior id = mgrid and connect_by_isleaf = 0 limit 1;
+select count(*) from t_cyc start with id = 1 connect by nocycle prior id = pid and connect_by_iscycle = 0 limit 1;
+
 drop table t_cb, t_tree, t_dept, t_cyc;
