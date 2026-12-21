@@ -14,12 +14,20 @@
  *
  *  p_29142_make () makes <pfx>_p and <n> subclasses <pfx>_c1 .. <pfx>_c<n> under it, each with <ncol> BFILE columns
  *  b0 .. b<ncol-1>, and inserts into each subclass one row with id = i and values in b0 and in the last column.
+ *  p_29142_make_mixed () does the same, but gives each subclass with an even i one INT column x and no LOB column,
+ *  so the subclasses have different LOB column lists: a list saved for one subclass and read for another one would
+ *  give the server LOB column ids that the subclass does not have, and a subclass without a LOB column has an empty
+ *  list.
  *
  *  Coverage:
  *    Case 1:  DELETE FROM ALL with 10 subclasses of 600 BFILE columns deletes the 10 rows
  *    Case 2:  DELETE FROM ALL with 54 subclasses of 10 BFILE columns deletes the 54 rows
  *    Case 3:  DELETE FROM ALL with a WHERE clause on the plan of Case 1 deletes only the matching rows, and the
  *             BFILE values of the remaining rows are still read back from the first and the last column
+ *    Case 4:  DELETE FROM ALL with subclasses of which every second one has no LOB column (54 subclasses of 10 BFILE
+ *             columns, then 10 subclasses of 600 BFILE columns) deletes all the rows; a list written to the slot of
+ *             another subclass is caught here, which Cases 1-3 do not catch as all their subclasses have the same
+ *             LOB columns
  */
 
 create or replace procedure p_29142_make (pfx varchar, n int, ncol int) as
@@ -39,6 +47,28 @@ begin
   end loop;
 end;
 
+create or replace procedure p_29142_make_mixed (pfx varchar, n int, ncol int) as
+  cols varchar(32767) := '';
+begin
+  execute immediate 'create table ' || pfx || '_p (id int)';
+  for j in 0 .. ncol - 1 loop
+    if j > 0 then
+      cols := cols || ', ';
+    end if;
+    cols := cols || 'b' || j || ' bfile';
+  end loop;
+  for i in 1 .. n loop
+    if mod (i, 2) = 0 then
+      execute immediate 'create table ' || pfx || '_c' || i || ' under ' || pfx || '_p (x int)';
+      execute immediate 'insert into ' || pfx || '_c' || i || ' (id, x) values (?, ?)' using i, i;
+    else
+      execute immediate 'create table ' || pfx || '_c' || i || ' under ' || pfx || '_p (' || cols || ')';
+      execute immediate 'insert into ' || pfx || '_c' || i || ' (id, b0, b' || (ncol - 1)
+                        || ') values (?, bit_to_bfile (x''4141''), bit_to_bfile (x''4242''))' using i;
+    end if;
+  end loop;
+end;
+
 create or replace procedure p_29142_drop (pfx varchar, n int) as
 begin
   for i in 1 .. n loop
@@ -49,6 +79,8 @@ end;
 
 call p_29142_drop ('t29142a', 10);
 call p_29142_drop ('t29142b', 54);
+call p_29142_drop ('t29142c', 54);
+call p_29142_drop ('t29142d', 10);
 
 
 -- Case 1: 10 subclasses of 600 BFILE columns: 10 rows deleted
@@ -75,7 +107,22 @@ select id, bfile_to_bit (b0), bfile_to_bit (b599) from t29142a_c9;
 select count(*) from t29142a_c10;
 
 
+
+-- Case 4: every second subclass has no LOB column: 54 and then 10 rows deleted
+call p_29142_make_mixed ('t29142c', 54, 10);
+select count(*) from all t29142c_p;
+delete from all t29142c_p;
+select count(*) from all t29142c_p;
+call p_29142_make_mixed ('t29142d', 10, 600);
+select count(*) from all t29142d_p;
+delete from all t29142d_p;
+select count(*) from all t29142d_p;
+
+
 call p_29142_drop ('t29142a', 10);
 call p_29142_drop ('t29142b', 54);
+call p_29142_drop ('t29142c', 54);
+call p_29142_drop ('t29142d', 10);
+drop procedure p_29142_make_mixed;
 drop procedure p_29142_make;
 drop procedure p_29142_drop;
