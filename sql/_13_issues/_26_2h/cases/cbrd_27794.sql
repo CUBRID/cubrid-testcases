@@ -164,7 +164,7 @@ evaluate 'Case 22: a composite unique key whose comparison converts only one col
 select /*+ recompile */ count(*) from rw o left join rc u on u.a = o.k and u.b + 0 = o.kv;
 select /*+ recompile no_eliminate_join */ count(*) from rw o left join rc u on u.a = o.k and u.b + 0 = o.kv;
 
--- Case 1-3 convert a number; this converts a datetime instead
+-- Case 1-3 convert the varchar column to a number; this converts it to a datetime instead
 create table rv (dte varchar(10) unique);
 insert into rv values ('2020-01-01'), ('2020-1-1'), ('01/01/2020');
 evaluate 'Case 23: varchar unique compared with a datetime column, three string forms of one date; the join is kept';
