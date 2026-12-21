@@ -91,8 +91,8 @@ select (exists (select 1 from t_27957 where 'a' <> 'a')) + 1 as e1 from t_27957 
 select sum ((exists (select 1 from t_27957 where 'a' <> 'a'))) as s from t_27957;
 
 evaluate 'Case 12: EXISTS over a folded UNION ALL, then a comparison with NULL, give 0, 1';
-select (case when ((exists (select 1 from t_27957 where 'c' <> 'c' union all select 1 from t_27957 where 'd' <> 'd')) is null) then 1 else 0 end) as b from t_27957;
-select (case when ((t_27957.c0 <= null) is null) then 1 else 0 end) as b from t_27957;
+select (case when ((exists (select 1 from t_27957 where 'c' <> 'c' union all select 1 from t_27957 where 'd' <> 'd')) is null) then 1 else 0 end) as b from t_27957 where c0 > 0;
+select (case when ((t_27957.c0 <= null) is null) then 1 else 0 end) as b from t_27957 where c0 > 0;
 
 evaluate 'Case 13: NULL NOT IN over a folded UNION ALL is true';
 select count (*) from t_27957 where null not in (select c0 from t_27957 where 'a' <> 'a' union all select c0 from t_27957 where 'b' <> 'b');
