@@ -28,10 +28,10 @@
  *    Case 20:  UNION ALL keeps all rows and preserves each form (ordered by ord)
  *    Case 21:  DISTINCT collapses to one value
  *    Case 22:  COUNT(DISTINCT) = 1, COUNT(*) = 3
- *    Case 23:  UNION negative control: equal scales merge but a different value survives
+ *    Case 23:  UNION negative control: equal values of different scales merge but a different value survives
  *    Case 24:  Trailing zero: GROUP BY key and aggregate output form
  *    Case 25:  GROUP BY: one group, verify key + aggregates
- *    Case 26:  GROUP BY multiple values: equal scales merge, different value and sign stay separate
+ *    Case 26:  GROUP BY multiple values: equal values of different scales merge, different value and sign stay separate
  *    Case 27:  DISTINCT and HAVING over the value-merged groups
  */
 
@@ -61,8 +61,8 @@ evaluate 'Case 3: Trailing zero: base-table form (per insert order) vs covering-
  *    so a covering-index scan on col1 prints the form inserted first for every row.
  *    Each case starts on a new table: after a DELETE the old key stays until vacuum
  *    removes it, and the form a covering scan prints would then depend on vacuum timing.
- *    The execution path is proven by the query-plan directive on 2-1 (non-covering)
- *    and 2-2 (index scan marked (covers)).
+ *    The execution path is proven by the query-plan directive on Case 4 (non-covering)
+ *    and Case 5 (index scan marked (covers)).
  * ------------------------------------------------------------ */
 
 -- Case A: insert 1 -> 1.0 -> 1.000
@@ -236,7 +236,7 @@ SELECT DISTINCT col1 FROM t1;
 evaluate 'Case 22: COUNT(DISTINCT) = 1, COUNT(*) = 3';
 SELECT COUNT(DISTINCT col1) AS distinct_cnt, COUNT(*) AS total_cnt FROM t1;
 
-evaluate 'Case 23: UNION negative control: equal scales merge but a different value survives';
+evaluate 'Case 23: UNION negative control: equal values of different scales merge but a different value survives';
 -- 2.0 and 2.00000 are equal (collapse to one), 2.01 differs and must remain -> two rows
 SELECT 2.0 AS v FROM dual
 UNION
@@ -273,7 +273,7 @@ SELECT col1 = 1 AS key_is_1, COUNT(*) AS cnt, MIN(col1) = 1 AS mn_is_1,
 DROP TABLE IF EXISTS t1;
 
 /* ------------------------------------------------------------
- * 6-2/6-3. Multiple values with negative controls: equal-value
+ * Case 26/27. Multiple values with negative controls: equal-value
  *   different-scale rows merge into one group, while a genuinely
  *   different value (2.01) and the opposite sign (-2) stay separate.
  *   The id column lets SUM(id) show which rows fell into each group.
@@ -288,7 +288,7 @@ INSERT INTO t2 VALUES (5, 2.01);
 INSERT INTO t2 VALUES (6, -2.0);
 INSERT INTO t2 VALUES (7, -2.00000);
 
-evaluate 'Case 26: GROUP BY multiple values: equal scales merge, different value and sign stay separate';
+evaluate 'Case 26: GROUP BY multiple values: equal values of different scales merge, different value and sign stay separate';
 -- Expect: three groups -> -2.0 (count 2), 2 (count 4), 2.01 (count 1)
 SELECT col1, COUNT(*) AS cnt FROM t2 GROUP BY col1 ORDER BY col1;
 

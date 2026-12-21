@@ -494,11 +494,11 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
 
   TABLE SCAN (dba.c)
 
-  rewritten query: with c(id, g, v, pad) as (select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select count(*), sum([dba.c].v), max([dba.c].id) from [dba.c] [dba.c]
+  rewritten query: with c(id, g, v, pad) as (select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select count(*), sum([dba.c].v), max([dba.c].id) from [dba.c] [dba.c]
 
 
 Trace Statistics:
@@ -787,7 +787,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap] where ([dba.t_heap].v< ?:? )
+  rewritten query: select /*+ NO_MERGE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap] where ([dba.t_heap].v< ?:? )
 
   TABLE SCAN (dba.c)
 
@@ -799,7 +799,7 @@ Query Plan:
 
   TABLE SCAN (db_root)
 
-  rewritten query: with c(id, g, v, pad) as (select [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap] where ([dba.t_heap].v< ?:? ))select (select count(*) from [dba.c] [dba.c]), (select sum([dba.c].v) from [dba.c] [dba.c]) from db_root db_root
+  rewritten query: with c(id, g, v, pad) as (select /*+ NO_MERGE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap] where ([dba.t_heap].v< ?:? ))select (select count(*) from [dba.c] [dba.c]), (select sum([dba.c].v) from [dba.c] [dba.c]) from db_root db_root
 
 
 Trace Statistics:
