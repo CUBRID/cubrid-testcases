@@ -20,8 +20,16 @@
  *    Case 8:  session variable in the probe key of the hash join - the outer scan stays serial
  *    Case 9:  stored function in the ON condition of a left outer hash join - serial
  *    Case 10: stored function in the build key of the hash join - serial
-    Case 11: the same cached plan runs again - the trace shows the hash join statistics of the new run,
-             as the serial twin does, and not those of the run before it
+ *    Case 11: the same cached plan runs again - the trace shows the hash join statistics of the new run,
+ *             as the serial twin does, and not those of the run before it
+ *    Case 12: hash join in a derived table of a correlated subquery in the SELECT list - parallel
+ *    Case 13: hash join directly in a correlated subquery in WHERE - parallel, and the trace shows the hash
+ *             join statistics of the subquery that the workers ran
+ *    Case 14: hash join of two partitioned tables in a correlated derived table - parallel
+ *    Case 15: the outer block runs its own hash join, and a correlated derived table runs another - parallel
+ *    Case 16: as Case 15 with no_parallel_hash_join - the outer scan stays serial (control: the hash join
+ *             of the outer block runs serially, so its driving scan does too)
+ *    Case 17: heap scan as the outer scan, with a hash join in a correlated derived table - parallel
  */
 
 drop table if exists t_drv, t_ia, t_tb;
@@ -138,6 +146,53 @@ show trace;
 select /*+ no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where b.v = a.g + 1 and a.k2 = o.k) d where o.k <= 300 using index i_drv_ks(+);
 show trace;
 
+evaluate 'Case 12: hash join in a derived table of a correlated subquery in the SELECT list - parallel';
+-- Case 11 deleted the rows of t_ia with k2 <= 300, so the subquery reads k2 301 to 600.
+select /*+ parallel(4) */ count(*), sum((select count(*) from (select /*+ use_hash no_merge */ a.v, a.k2 from t_ia a, t_tb b where b.v = a.g + 1 and a.k2 between 301 and 600) x where x.k2 = o.k + 300)) from t_drv o where o.k <= 300 using index i_drv_ks(+);
+show trace;
+select /*+ no_parallel_scan */ count(*), sum((select count(*) from (select /*+ use_hash no_merge */ a.v, a.k2 from t_ia a, t_tb b where b.v = a.g + 1 and a.k2 between 301 and 600) x where x.k2 = o.k + 300)) from t_drv o where o.k <= 300 using index i_drv_ks(+);
+
+evaluate 'Case 13: hash join directly in a correlated subquery in WHERE - parallel, the trace shows the hash join statistics of the workers';
+-- The parallel check let this form run in parallel before the fix as well; the case checks the hash join statistics
+-- of the subquery that the leader takes from the workers: the RUNTIME FILTER line under the hash build.
+select /*+ parallel(4) */ count(*), sum(o.k) from t_drv o where o.k <= 300 and (select /*+ use_hash */ count(*) from t_ia a, t_tb b where a.k2 = o.k + 300 and b.v = a.g + 1) > 0 using index i_drv_ks(+);
+show trace;
+select /*+ no_parallel_scan */ count(*), sum(o.k) from t_drv o where o.k <= 300 and (select /*+ use_hash */ count(*) from t_ia a, t_tb b where a.k2 = o.k + 300 and b.v = a.g + 1) > 0 using index i_drv_ks(+);
+
+evaluate 'Case 14: hash join of two partitioned tables in a correlated derived table - parallel';
+-- The rows of t_ia that Case 11 deleted go back, so that Case 14 to Case 17 read the data of Case 1.
+insert into t_ia select level, mod(level - 1, 3000) + 1, mod(level, 4), level from db_root where mod(level - 1, 3000) + 1 <= 300 connect by level <= 12000;
+drop table if exists t_iap, t_tbp;
+create table t_iap (k int, k2 int, g int, v int) partition by hash (k) partitions 4;
+insert into t_iap select k, k2, g, v from t_ia;
+create index i_iap_k2 on t_iap (k2, g, v);
+create table t_tbp (k int, v int, s varchar(200)) partition by hash (v) partitions 4;
+insert into t_tbp select k, v, s from t_tb;
+update statistics on t_iap, t_tbp with fullscan;
+select /*+ recompile parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_iap a, t_tbp b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_iap a, t_tbp b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 using index i_drv_ks(+);
+
+evaluate 'Case 15: the outer block runs its own hash join, and a correlated derived table runs another - parallel';
+-- t_tb c is the build side of the hash join of the outer block, and t_drv is the probe side that drives the scan.
+-- With o.k <= 300 the optimizer builds on t_drv instead, so the range goes to 3000.
+select /*+ recompile ordered use_hash(c) parallel(4) */ count(*), sum(d.v) from t_drv o, t_tb c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
+show trace;
+select /*+ recompile ordered use_hash(c) no_parallel_scan */ count(*), sum(d.v) from t_drv o, t_tb c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
+
+evaluate 'Case 16: as Case 15 with no_parallel_hash_join - the outer scan stays serial';
+select /*+ recompile ordered use_hash(c) no_parallel_hash_join parallel(4) */ count(*), sum(d.v) from t_drv o, t_tb c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
+show trace;
+select /*+ recompile ordered use_hash(c) no_parallel_hash_join no_parallel_scan */ count(*), sum(d.v) from t_drv o, t_tb c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
+
+evaluate 'Case 17: heap scan as the outer scan, with a hash join in a correlated derived table - parallel';
+-- 6,000 rows of about 260 bytes: the heap of t_drv has more than 90 pages, past the parallel heap scan threshold of
+-- 32 pages under CTP, so that the heap scan of t_drv can run in parallel
+select /*+ recompile parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 and o.s like 'x%' using index none;
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 and o.s like 'x%' using index none;
+
 set trace off;
 drop function f_ident;
+drop table t_iap, t_tbp;
 drop table t_drv, t_ia, t_tb;
