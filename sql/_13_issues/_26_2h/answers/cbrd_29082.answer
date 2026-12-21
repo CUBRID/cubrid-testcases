@@ -180,7 +180,7 @@ u2     2     20
 
 ===================================================
     
-Case 11: MERGE with an INSERT clause only into a join, an aggregate, a CHECK OPTION, a LIMIT and a partitioned table view; refused except the CHECK OPTION view for id 2 only     
+Case 11: MERGE with an INSERT clause only into a join, an aggregate, a CHECK OPTION, a LIMIT and a partitioned table view; the first four refused except the CHECK OPTION view for id 2 only, the partitioned table view inserts ids 2 and 3     
 
 ===================================================
 0
@@ -205,10 +205,12 @@ Error:-495
 ===================================================
 Error:-494
 ===================================================
-Error:-494
+2
 ===================================================
 t    id    n    
 p     1     10     
+p     2     200     
+p     3     300     
 u1     1     10     
 
 ===================================================

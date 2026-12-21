@@ -9,6 +9,13 @@
  *  message text, and every semantic error of the parser is -494. So each case prints the rows of the base tables
  *  after the statement, which show that the refused statement changed nothing.
  *
+ *  The tables are created with DONT_REUSE_OID because a view over a REUSE_OID table is not updatable: without it every
+ *  MERGE and INSERT below is refused for that reason ("... marked as REUSE_OID", -494 too), before and after the fix,
+ *  and the TC no longer tells them apart. Keep the keyword.
+ *
+ *  The cases do not restore the rows that a statement inserted, except Cases 6 and 7, so on a build where one case
+ *  differs the later cases differ as well; only the first difference tells where the regression is.
+ *
  *  Coverage:
  *    Case 1: MERGE with an INSERT clause only into a UNION ALL view is refused with -494, rows unchanged
  *            (before the fix: ids 2 and 3 were inserted into the first table, id 2 twice in the view)
@@ -26,8 +33,9 @@
  *    Case 10: MERGE with an UPDATE and an INSERT clause into the UNION ALL view is refused with -494 (CBRD-29025)
  *    Case 11: MERGE with an INSERT clause only into views of one query that the fix also sends through the fetch of
  *             the view for update: a join view, an aggregate view, a view with CHECK OPTION, a view with LIMIT and a
- *             view on a partitioned table. Each is refused (the CHECK OPTION view only for a row out of the view)
- *             and the rows show what was inserted
+ *             view on a partitioned table. The join, aggregate and LIMIT views are refused, the CHECK OPTION view
+ *             only for a row out of the view, and the view on the partitioned table inserts the rows not matched,
+ *             as a view of one query does; the rows show what was inserted
  *             (before the fix: the same, but the LIMIT view gave "Function called with missing or invalid
  *             arguments." (-758) instead of -494)
  */
@@ -36,6 +44,8 @@ drop view if exists v_29082_j, v_29082_g, v_29082_c, v_29082_l, v_29082_p;
 drop table if exists p_29082;
 drop view if exists v_29082_d, v_29082_i, v_29082_ud, v_29082_vq, v_29082_vu, v_29082_q, v_29082_u, v_29082_1;
 drop table if exists u1_29082, u2_29082, s_29082;
+-- a view over a REUSE_OID table is not updatable, so the tables keep dont_reuse_oid; without it every case below is
+-- refused for that reason
 create table u1_29082 (id int primary key, n int) dont_reuse_oid;
 create table u2_29082 (id int primary key, n int) dont_reuse_oid;
 create table s_29082 (id int, n int) dont_reuse_oid;
@@ -117,8 +127,8 @@ merge into v_29082_u d using s_29082 s on (d.id = s.id)
   when not matched then insert values (s.id, s.n);
 select 'u1' t, id, n from u1_29082 union all select 'u2' t, id, n from u2_29082 order by 1, 2;
 
-evaluate 'Case 11: MERGE with an INSERT clause only into a join, an aggregate, a CHECK OPTION, a LIMIT and a partitioned table view; refused except the CHECK OPTION view for id 2 only';
-create table p_29082 (id int primary key, n int) partition by range (id) (partition p0 values less than (3), partition p1 values less than maxvalue);
+evaluate 'Case 11: MERGE with an INSERT clause only into a join, an aggregate, a CHECK OPTION, a LIMIT and a partitioned table view; the first four refused except the CHECK OPTION view for id 2 only, the partitioned table view inserts ids 2 and 3';
+create table p_29082 (id int primary key, n int) dont_reuse_oid partition by range (id) (partition p0 values less than (3), partition p1 values less than maxvalue);
 insert into p_29082 values (1, 10);
 create view v_29082_j as select a.id, a.n from u1_29082 a, u2_29082 b where a.id < b.id;
 create view v_29082_g as select id, sum (n) n from u1_29082 group by id;
