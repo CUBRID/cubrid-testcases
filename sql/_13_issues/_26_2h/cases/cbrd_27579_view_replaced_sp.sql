@@ -3,9 +3,9 @@
  *  sees the function replaced after the first run.
  *
  *  A statement calling a stored function is not kept in the XASL cache. A statement that calls one
- *  only through a view did not know about the call, so its plan was cached and kept giving the old
- *  function's result after CREATE OR REPLACE FUNCTION. Now the view carries the call up to the
- *  statement, which is not cached either.
+ *  only through a view did not know about the call, so its plan was cached and kept giving the
+ *  result of the old function after CREATE OR REPLACE FUNCTION. Now the view carries the call up
+ *  to the statement, which is not cached either.
  *
  *  Coverage:
  *    Case 1: a UNION ALL view calling a function, before and after the function is replaced
