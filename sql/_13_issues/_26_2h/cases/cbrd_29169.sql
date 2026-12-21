@@ -5,7 +5,7 @@
  *  The check asked for the lock under the class OID of the partitioned table, while the row is locked under that of
  *  its partition. After the row locks are escalated, only the X lock on the partition covers the row, so the check
  *  failed and the server stopped. The check now asks under the partition of the row.
- *  A build without asserts, such as the release build, passes this TC with or without the fix.
+ *  A build without asserts, such as the release build, does not have this check.
  *
  *  Coverage:
  *    Case 1:  duplicate rows of one partition are updated past the lock escalation
