@@ -25,10 +25,13 @@
  *    Case 11: the catalog views show an index, a primary key and a foreign key on a _dedup_ column
  *    Case 12: db_index and information_schema.statistics have no deduplicate column
  *    Case 13: a _dedup_ column at the end of a key counts as a key column when an index is compared with a unique index
+ *    Case 14: the same holds for a foreign key compared with an index and with another foreign key, and a foreign key
+ *             on the key of an index keeps its _dedup_ column
  */
 
 drop view if exists v_name;
-drop table if exists t_alter, t_auto, t_child, t_index, t_name_child, t_name, t_range, t_unique;
+drop table if exists t_alter, t_auto, t_child, t_fk, t_index, t_name_child, t_name, t_range, t_unique;
+drop table if exists t_fk_parent;
 drop table if exists t_parent;
 
 -- every case below runs with this value, see the header
@@ -37,7 +40,7 @@ set system parameters 'deduplicate_key_level=7';
 evaluate 'Case 1: SET SYSTEM PARAMETERS with print_index_detail; result = the statement fails';
 set system parameters 'print_index_detail=yes';
 
--- the parent table of the foreign keys in Cases 3 to 8
+-- the parent table of the foreign keys in Cases 3 to 8 and 14
 create table t_parent (id int primary key, name varchar(20));
 insert into t_parent values (1, 'one'), (2, 'two'), (3, 'three');
 
@@ -185,6 +188,26 @@ create index i_v_added on t_name (v, _dedup_added);
 create index i_v_copy on t_name (v, _dedup_);
 select index_name, key_count, is_unique from db_index where class_name = 't_name' order by index_name;
 
+evaluate 'Case 14: foreign keys on (a, _dedup_x) next to an index on it, on (a, _dedup_y) and on (a), and a copy of the first; result = the first three are made with their own key columns and refuse an orphan row, the copy fails';
+create table t_fk_parent (pa int, pb int, primary key (pa, pb));
+insert into t_fk_parent values (1, 10), (1, 20);
+create table t_fk (a int, _dedup_x int, _dedup_y int);
+create index i_fk_x on t_fk (a, _dedup_x);
+alter table t_fk add constraint fk_x foreign key (a, _dedup_x) references t_fk_parent (pa, pb);
+alter table t_fk add constraint fk_y foreign key (a, _dedup_y) references t_fk_parent (pa, pb);
+alter table t_fk add constraint fk_a foreign key (a) references t_parent (id);
+-- expected to fail: the same key as fk_x
+alter table t_fk add constraint fk_x_copy foreign key (a, _dedup_x) references t_fk_parent (pa, pb);
+-- t_parent keeps id 1 and has lost id 2 since Case 6
+insert into t_fk values (1, 10, 20);
+-- the next three statements each break one foreign key and are expected to fail
+insert into t_fk values (1, 10, 30);
+insert into t_fk values (1, 30, 10);
+insert into t_fk values (2, null, null);
+select a, _dedup_x, _dedup_y from t_fk order by 1, 2, 3;
+select index_name, key_count, is_foreign_key from db_index where class_name = 't_fk' order by index_name;
+select index_name, key_order, key_attr_name from db_index_key where class_name = 't_fk' order by index_name, key_order;
+
 set system parameters 'deduplicate_key_level=default';
 drop view v_name;
-drop table t_name_child, t_name, t_range, t_unique, t_auto, t_alter, t_child, t_parent, t_index;
+drop table t_fk, t_fk_parent, t_name_child, t_name, t_range, t_unique, t_auto, t_alter, t_child, t_parent, t_index;
