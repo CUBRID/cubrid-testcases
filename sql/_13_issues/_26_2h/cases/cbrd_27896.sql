@@ -41,7 +41,7 @@
 drop view if exists v_gen;
 drop table if exists t_src, t_orders, t_keys, t_left, t_right, t_n1, t_n2, t_staging, t_dup, t_upd;
 drop serial if exists s_gen;
-drop table if exists t_del;
+drop table if exists t_del, t_match;
 
 create table t_src (c int);
 insert into t_src values (1), (2), (3);
@@ -67,6 +67,9 @@ insert into t_upd (id) values (1), (2), (3);
 -- the row (1, 2) has a different value in its two columns, so that a DELETE which matches one generated key with both columns keeps it
 create table t_del (id int, id2 int);
 insert into t_del values (1, 1), (2, 2), (3, 3), (1, 2);
+-- one row for each distinct value of t_dup, so that a term of Case 20 that is not pushed runs once per row of the join in either join order
+create table t_match (c int);
+insert into t_match values (3), (4), (5);
 
 evaluate 'Case 1: a generated key put into two columns of a row keeps one value; result = (1, ORD-1) (2, ORD-2) (3, ORD-3)';
 create serial s_gen start with 1 nocache;
@@ -244,10 +247,9 @@ select id, id2 from t_del order by 1, 2;
 select s_gen.current_value from db_root;
 drop serial s_gen;
 
--- the NO_MERGE hints keep the operands, so that the term on the generated key could be pushed into the UNION ALL derived table
 evaluate 'Case 16: a filter on a UNION ALL derived table with NEXT_VALUE only in its second operand sees the value that the row returns; result = (2, 2) (3, 3) (11, 11) (12, 12) (13, 13) and serial 3';
 create serial s_gen start with 1 nocache;
-select x.v, x.v + 0 v_again from (select /*+ NO_MERGE */ c + 10 v from t_src union all select /*+ NO_MERGE */ s_gen.next_value v from t_src) x where x.v > 1 order by 1;
+select x.v, x.v + 0 v_again from (select c + 10 v from t_src union all select s_gen.next_value v from t_src) x where x.v > 1 order by 1;
 select s_gen.current_value from db_root;
 drop serial s_gen;
 create serial s_gen start with 1 nocache;
@@ -285,16 +287,17 @@ select /*+ NO_PUSH_PRED */ x.v, x.v * 100 v_times_100 from (select /*+ NO_MERGE 
 select s_gen.current_value from db_root;
 drop serial s_gen;
 
--- the NO_MERGE hint keeps the derived table, so that the term with NEXT_VALUE could be pushed into it and read its three rows
-evaluate 'Case 20: a term with NEXT_VALUE on an inner joined derived table is evaluated once per row of the join; result = (1, 3) and serial 1';
+-- the NO_MERGE hint keeps the derived table, so that the term with NEXT_VALUE could be pushed into it and read the six rows of t_dup;
+-- each of its three rows has one partner in t_match, so the term that is not pushed runs three times whichever table the join reads first
+evaluate 'Case 20: a term with NEXT_VALUE on an inner joined derived table is evaluated once per row of the join; result = (3, 3) (4, 4) (5, 5) and serial 3';
 create serial s_gen start with 1 nocache;
-select a.id, b.c15 from t_n2 a, (select /*+ NO_MERGE */ c3, c15 from t_right) b where a.id = b.c3 and b.c15 >= s_gen.next_value order by 1;
+select a.c, b.c from t_match a, (select /*+ NO_MERGE */ distinct c from t_dup) b where a.c = b.c and b.c >= s_gen.next_value order by 1;
 select s_gen.current_value from db_root;
 drop serial s_gen;
 create serial s_gen start with 1 nocache;
-select /*+ NO_PUSH_PRED */ a.id, b.c15 from t_n2 a, (select /*+ NO_MERGE */ c3, c15 from t_right) b where a.id = b.c3 and b.c15 >= s_gen.next_value order by 1;
+select /*+ NO_PUSH_PRED */ a.c, b.c from t_match a, (select /*+ NO_MERGE */ distinct c from t_dup) b where a.c = b.c and b.c >= s_gen.next_value order by 1;
 select s_gen.current_value from db_root;
 drop serial s_gen;
 
 drop table t_src, t_orders, t_keys, t_left, t_right, t_n1, t_n2, t_staging, t_dup, t_upd;
-drop table t_del;
+drop table t_del, t_match;
