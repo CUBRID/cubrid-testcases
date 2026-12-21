@@ -20,15 +20,6 @@
 0
 
 ===================================================
-0
-
-===================================================
-0
-
-===================================================
-0
-
-===================================================
 3
 
 ===================================================
@@ -41,18 +32,6 @@
 0
 
 ===================================================
-0
-
-===================================================
-0
-
-===================================================
-2
-
-===================================================
-0
-
-===================================================
 1
 
 ===================================================
@@ -62,16 +41,22 @@
 0
 
 ===================================================
-1
-
-===================================================
-1
+0
 
 ===================================================
 0
 
 ===================================================
-2
+0
+
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+0
 
 ===================================================
 0
@@ -87,166 +72,180 @@
 
 ===================================================
     
-Case 1: writing a table of the statement (INSERT, UPDATE, DELETE, MERGE)     
+Case 1: DML in a function invoked by SELECT     
 
 
 ===================================================
 Error:-889
 Stored procedure execute error: 
-  (line 1, column 67) The stored procedure cannot modify table "dba.t" because the statement references it.
+  (line 1, column 62) Cannot perform a DML operation inside a query.
 
 ===================================================
 Error:-889
 Stored procedure execute error: 
-  (line 1, column 67) The stored procedure cannot modify table "dba.s" because the statement references it.
+  (line 1, column 67) Cannot perform a DML operation inside a query.
 
 ===================================================
 Error:-889
 Stored procedure execute error: 
-  (line 1, column 67) The stored procedure cannot modify table "dba.t" because the statement references it.
+  (line 1, column 67) Cannot perform a DML operation inside a query.
 
 ===================================================
 Error:-889
 Stored procedure execute error: 
-  (line 1, column 67) The stored procedure cannot modify table "dba.t" because the statement references it.
-
-===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 67) The stored procedure cannot modify table "dba.s" because the statement references it.
+  (line 1, column 67) Cannot perform a DML operation inside a query.
 
 ===================================================
     
-Case 2: writing another table     
+Case 2: a function invoked by a subquery, DO or a view     
 
 
 ===================================================
-1
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 62) Cannot perform a DML operation inside a query.
 
 ===================================================
-1
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 62) Cannot perform a DML operation inside a query.
 
 ===================================================
-1
-
-===================================================
-1
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 62) Cannot perform a DML operation inside a query.
 
 ===================================================
     
-Case 3: reading a table of the statement     
+Case 3: a write lock, INCR () and DECR () in a function invoked by SELECT     
 
 
 ===================================================
-1
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 67) Cannot perform a DML operation inside a query.
 
 ===================================================
-a    b    
-1     1     
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 67) Cannot perform a DML operation inside a query.
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 67) Cannot perform a DML operation inside a query.
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 67) Cannot perform a DML operation inside a query.
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 103) Cannot perform a DML operation inside a query.
+
+===================================================
+    
+Case 4: nested calls     
+
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 67) Stored procedure execute error: 
+  (line 1, column 57) Cannot perform a DML operation inside a query.
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 55) Stored procedure execute error: 
+  (line 1, column 62) Cannot perform a DML operation inside a query.
+
+===================================================
+    
+null     
+
+
+===================================================
+    
+Case 5: reading and a top-level CALL     
+
+
+===================================================
+a    c    
+1     3     
 2     3     
-3     0     
+3     3     
 
 
 ===================================================
     
-Case 4: static SQL     
+null     
 
-
-===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 56) The stored procedure cannot modify table "dba.t" because the statement references it.
 
 ===================================================
     
-Case 5: a view, a class hierarchy, a partitioned table and an FK CASCADE child     
+Case 6: a DML query called from a trigger condition     
 
 
 ===================================================
-Error:-2
+0
+
+===================================================
+Error:-527
+Error evaluating condition for "dba.tr_cond": Semantic: before ' )>0 )  FROM ON  [dba.t] new;'
 Stored procedure execute error: 
-  (line 1, column 67) The stored procedure cannot modify table "dba.t" because the statement references it.
+  (line 1, column 62) Cannot perform a DML operation inside a query. 
 
 ===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 67) The stored procedure cannot modify table "dba.sub" because the statement references it.
-
-===================================================
-1
-
-===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 67) The stored procedure cannot modify table "dba.pt" because the statement references it.
-
-===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 67) The stored procedure cannot modify table "dba.c_fk" because the statement references it.
-
-===================================================
-1
+0
 
 ===================================================
     
-Case 6: a statement with a constant false condition     
+Case 7: serial.NEXT_VALUE in a function invoked by SELECT is allowed and increments     
 
 
 ===================================================
-1
-
-===================================================
-    
-Case 7: rows written by the allowed cases only     
-
-
-===================================================
-a    b    
-1     1     
-2     3     
-3     1     
-
-
-===================================================
-a    
+f_serial()    
 1     
+
+
+===================================================
+f_serial()    
+2     
+
+
+===================================================
+    
+Case 8: rows written by the allowed cases only     
 
 
 ===================================================
 x    
-1     
-2     
+0     
 3     
 4     
 
 
 ===================================================
-a    b    
-1     0     
-2     1     
-5     0     
+cnt    
+0     
 
 
 ===================================================
-a    b    
-1     0     
-11     0     
-
-
-===================================================
-id    
+a    
 1     
 2     
 3     
 
 
 ===================================================
-id    pid    
-1     1     
-3     1     
-
-
+0
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
