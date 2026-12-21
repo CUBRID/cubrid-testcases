@@ -18,8 +18,8 @@ end;
 drop procedure test_proc1;
 
 -- unsupported type by javasp
-create or replace procedure test_proc2(a blob) as language java name 'SpTest9.testblob()';
+create or replace procedure test_proc2(a bfile) as language java name 'SpTest9.testbfile()';
 
 drop function test_proc2;
 
---_ server-message off
+--+ server-message off

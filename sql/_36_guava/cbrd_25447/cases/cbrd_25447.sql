@@ -112,7 +112,7 @@ show trace;
 
 
 evaluate '12. contains uncorrelated SUBQUERY (should work) -> row by row, mergeable list';
-select count(cola) from tbl where cola in (select cola from tbl);
+select count(cola) from tbl where cola in (select /*+ NO_UNNEST */ cola from tbl);
 show trace;
 
 
@@ -241,9 +241,9 @@ delete from new_tbl where colb <2;
 show trace;
 
 
-evaluate '28. Table scan with large BLOB/CLOB columns (should work) -> row by row';
+evaluate '28. Table scan with large BFILE/CFILE columns (should work) -> row by row';
 drop table if exists large_tbl;
-create table large_tbl (id int, data_blob BLOB, data_clob CLOB, dumy char(2048));
+create table large_tbl (id int, data_bfile BFILE, data_cfile CFILE, dumy char(2048));
 insert into large_tbl select rownum, X'0102030405060708090A' || repeat('FF', 1024), repeat('A', 10240),'' from db_class a, db_class b limit 300;
 
 select count(*) from large_tbl where id > 0;
@@ -258,12 +258,12 @@ show trace;
 
 
 evaluate '30. UPDATE statement with subquery in WHERE clause. subquery SELECT part (should work) -> mergeable list';
-update new_tbl set cola = 'updated' where id in (select /*+ PARALLEL(2) */ id from tbl where cola like '000%');
+update new_tbl set cola = 'updated' where id in (select /*+ PARALLEL(2) NO_UNNEST */ id from tbl where cola like '000%');
 show trace;
 
 
 evaluate '31. DELETE statement with subquery in WHERE clause. subquery SELECT part (should work) -> mergeable list';
-delete from new_tbl where id in (select /*+ PARALLEL(2) */ id from tbl where colb like '000%');
+delete from new_tbl where id in (select /*+ PARALLEL(2) NO_UNNEST */ id from tbl where colb like '000%');
 show trace;
 
 
