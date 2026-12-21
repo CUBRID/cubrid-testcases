@@ -367,7 +367,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.ta)
 
-  rewritten query: (select /*+ MATERIALIZE */ [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta])
+  rewritten query: (select /*+ MATERIALIZE */ [dba.ta].ca from [dba.ta] [dba.ta])
 
   SORT (distinct)
     TABLE SCAN (dba.cte)
@@ -378,7 +378,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte(ca, cb) as ((select /*+ MATERIALIZE */ [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte(ca) as ((select /*+ MATERIALIZE */ [dba.ta].ca from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -441,7 +441,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.ta)
 
-  rewritten query: (select /*+ MATERIALIZE */ [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta])
+  rewritten query: (select /*+ MATERIALIZE */ [dba.ta].ca from [dba.ta] [dba.ta])
 
   SORT (distinct)
     TABLE SCAN (dba.cte)
@@ -452,7 +452,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte(ca, cb) as ((select /*+ MATERIALIZE */ [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte(ca) as ((select /*+ MATERIALIZE */ [dba.ta].ca from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -1398,7 +1398,7 @@ trace
 Query Plan:
   TABLE SCAN (cte)
 
-  rewritten query: (select /*+ MATERIALIZE */ cte.ca, cte.cb from [dba.ta] cte)
+  rewritten query: (select /*+ MATERIALIZE */ cte.ca from [dba.ta] cte)
 
   SORT (distinct)
     TABLE SCAN (dba.cte_b)
@@ -1409,7 +1409,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte_b(ca, cb) as ((select /*+ MATERIALIZE */ cte.ca, cte.cb from [dba.ta] cte))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct [dba.cte_b].ca from [dba.cte_b] [dba.cte_b]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte_b(ca) as ((select /*+ MATERIALIZE */ cte.ca from [dba.ta] cte))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct [dba.cte_b].ca from [dba.cte_b] [dba.cte_b]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -1472,7 +1472,7 @@ trace
 Query Plan:
   TABLE SCAN (cte)
 
-  rewritten query: (select /*+ MATERIALIZE */ cte.ca, cte.cb from [dba.ta] cte)
+  rewritten query: (select /*+ MATERIALIZE */ cte.ca from [dba.ta] cte)
 
   SORT (distinct)
     TABLE SCAN (dba.cte_b)
@@ -1483,7 +1483,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte_b(ca, cb) as ((select /*+ MATERIALIZE */ cte.ca, cte.cb from [dba.ta] cte))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct [dba.cte_b].ca from [dba.cte_b] [dba.cte_b]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte_b(ca) as ((select /*+ MATERIALIZE */ cte.ca from [dba.ta] cte))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct [dba.cte_b].ca from [dba.cte_b] [dba.cte_b]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -1837,7 +1837,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.ta)
 
-  rewritten query: (select [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta])
+  rewritten query: (select [dba.ta].ca from [dba.ta] [dba.ta])
 
   TABLE SCAN (dba.cte)
 
@@ -1851,7 +1851,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte(ca, cb) as ((select [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select [dba.cte].ca from [dba.cte] [dba.cte] union select [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte(ca) as ((select [dba.ta].ca from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select [dba.cte].ca from [dba.cte] [dba.cte] union select [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -1921,7 +1921,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.ta)
 
-  rewritten query: (select [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta])
+  rewritten query: (select [dba.ta].ca from [dba.ta] [dba.ta])
 
   TABLE SCAN (dba.cte)
 
@@ -1935,7 +1935,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte(ca, cb) as ((select [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select [dba.cte].ca from [dba.cte] [dba.cte] union select [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte(ca) as ((select [dba.ta].ca from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select [dba.cte].ca from [dba.cte] [dba.cte] union select [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
