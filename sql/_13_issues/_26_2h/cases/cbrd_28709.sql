@@ -43,6 +43,11 @@
  *    Case 18: a prepared UNION ALL with host variables gives the values of a serial run and increments on each
  *             of two executions, for an operand that a later operand reads again and for a hidden ORDER BY column
  *             with a bound LIMIT
+ *    Case 19: DIFFERENCE and INTERSECT whose first operand is a UNION ALL with INCR compare only the visible
+ *             columns: DIFFERENCE removes and INTERSECT keeps the other row, and INTERSECT keeps the counter row
+ *    Case 20: a partitioned click counter target in an operand with a hidden ORDER BY column increments,
+ *             as the second operand of a UNION ALL and under ORDER BY
+ *    Case 21: 64 visible columns and INCR in the first operand keep the values of the second operand
  */
 
 --+ holdcas on;
@@ -206,6 +211,36 @@ execute st_cnt using 2, 2;
 execute st_cnt using 2, 2;
 deallocate prepare st_cnt;
 select id, cnt from t_cnt order by id;
+
+update t_cnt set cnt = 0;
+
+-- the counter operand is inside a UNION ALL that is itself the first operand of DIFFERENCE or INTERSECT
+evaluate 'Case 19: DIFFERENCE and INTERSECT over a UNION ALL with INCR in its first operand compare the visible columns only';
+((select nm, incr(cnt) from t_cnt where id = 1) union all (select 'z', 0 from db_root)) difference (select 'z', 0 from db_root) order by 1, 2;
+((select nm, incr(cnt) from t_cnt where id = 1) union all (select 'z', 0 from db_root)) intersect (select 'z', 0 from db_root) order by 1, 2;
+((select nm, incr(cnt) from t_cnt where id = 2) union all (select 'z', 0 from db_root)) intersect (select 'b', 0 from db_root) order by 1, 2;
+select id, cnt from t_cnt order by id;
+
+drop table if exists t_cnt_part;
+create table t_cnt_part (id int primary key, nm varchar(10), cnt int, x int) partition by hash (id) partitions 2;
+insert into t_cnt_part values (1, 'a', 0, 1), (2, 'b', 0, 2);
+
+-- no ORDER BY on the first UNION ALL: each operand returns one row, and the first operand reads the row before the counter operand changes it
+evaluate 'Case 20: a partitioned click counter target in an operand with a hidden ORDER BY column increments';
+(select nm, cnt from t_cnt_part where id = 1) union all (select nm, incr (cnt) from t_cnt_part where id = 1 order by x + 1);
+select 0 from db_root union all (select incr (cnt) from t_cnt_part where id = 2 order by x + 1) order by 1;
+select id, cnt from t_cnt_part order by id;
+
+drop table if exists t_wide64;
+create table t_wide64 (id int primary key, c1 int, c2 int, c3 int, c4 int, c5 int, c6 int, c7 int, c8 int, c9 int, c10 int, c11 int, c12 int, c13 int, c14 int, c15 int, c16 int, c17 int, c18 int, c19 int, c20 int, c21 int, c22 int, c23 int, c24 int, c25 int, c26 int, c27 int, c28 int, c29 int, c30 int, c31 int, c32 int, c33 int, c34 int, c35 int, c36 int, c37 int, c38 int, c39 int, c40 int, c41 int, c42 int, c43 int, c44 int, c45 int, c46 int, c47 int, c48 int, c49 int, c50 int, c51 int, c52 int, c53 int, c54 int, c55 int, c56 int, c57 int, c58 int, c59 int, c60 int, c61 int, c62 int, c63 int, cnt int);
+insert into t_wide64 values (1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 0);
+
+-- 64 visible columns and 65 with the hidden one lie on the two sides of a null bitmap boundary, as 32 and 33 do in Case 5
+evaluate 'Case 21: 64 visible columns and INCR in the first operand keep the values of the second operand';
+(select c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47, c48, c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59, c60, c61, c62, c63, incr(cnt) from t_wide64 where id = 1) union all (select null, 102, null, 104, null, 106, null, 108, null, 110, null, 112, null, 114, null, 116, null, 118, null, 120, null, 122, null, 124, null, 126, null, 128, null, 130, null, 132, null, 134, null, 136, null, 138, null, 140, null, 142, null, 144, null, 146, null, 148, null, 150, null, 152, null, 154, null, 156, null, 158, null, 160, null, 162, null, 164 from db_root);
+select id, cnt from t_wide64 order by id;
+
+drop table t_cnt_part, t_wide64;
 
 drop function f_exec;
 drop view v_cnt_path;
