@@ -17,6 +17,8 @@
  *    Case 9: NULL sort keys and hidden sort expressions
  *    Case 10: No LIMIT, hence no top-N heap
  *    Case 11: Empty first partition before repeated merges
+ *    Case 12: ORDER BY LIMIT in a derived table keeps the serial row
+ *    Case 13: LIMIT bound by EXECUTE USING keeps the serial row
  */
 
 drop table if exists t_chain;
@@ -104,8 +106,32 @@ update statistics on t_chain with fullscan;
 evaluate 'Case 11: Empty first partition; result = NO_PARALLEL_SCAN';
 select /*+ recompile */ id, v from t_chain order by v, id limit 3;
 show trace;
--- Disable tracing before the final untraced reference to avoid leaking a plan
+-- Disable tracing before the untraced reference to avoid leaking a plan
 set trace off;
 select /*+ recompile no_parallel_scan */ id, v from t_chain order by v, id limit 3;
+-- Case 12 and Case 13 read t_chain with the p_first row back, so a serial row comes before the first parallel merge
+-- Only a row read before the first merge waits in the leader top-N heap, which that merge clears, so the p_middle row alone would not take the bug path
+insert into t_chain values (1, -1, NULL);
+set trace on;
+
+
+evaluate 'Case 12: Derived table keeps the serial row; result = NO_PARALLEL_SCAN';
+select /*+ recompile */ x.id, x.v from (select id, v from t_chain order by v, id limit 3) x order by x.v, x.id;
+show trace;
+select /*+ recompile */ x.id, x.v from (select /*+ no_parallel_scan */ id, v from t_chain order by v, id limit 3) x order by x.v, x.id;
+-- Show the trace of the twin to check that the hint inside the derived table took effect
+show trace;
+
+
+evaluate 'Case 13: LIMIT bound by EXECUTE USING keeps the serial row; result = NO_PARALLEL_SCAN';
+prepare qpar from 'select id, v from t_chain order by v, id limit ?';
+execute qpar using 3;
+show trace;
+deallocate prepare qpar;
+prepare qser from 'select /*+ no_parallel_scan */ id, v from t_chain order by v, id limit ?';
+execute qser using 3;
+show trace;
+deallocate prepare qser;
+set trace off;
 
 drop table t_chain;
