@@ -1,0 +1,68 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: db_attribute reports instance/shared/class attributes with their constraints     
+
+===================================================
+class_name    attr_name    attr_type    def_order    from_class_name    from_attr_name    data_type    prec    scale    default_value    is_nullable    
+t_wide     c_tag     CLASS     0     null     null     STRING     30     0     null     YES     
+t_wide     c1     INSTANCE     0     null     null     INTEGER     10     0     null     NO     
+t_wide     c2     INSTANCE     1     null     null     STRING     100     0     hello     YES     
+t_wide     c3     INSTANCE     2     null     null     NUMERIC     10     2     null     YES     
+t_wide     c4     INSTANCE     3     null     null     DATETIME     23     3     SYS_DATETIME     YES     
+t_wide     c5     INSTANCE     4     null     null     INTEGER     10     0     null     YES     
+t_wide     c6     INSTANCE     5     null     null     STRING     20     0     null     YES     
+t_wide     c7     INSTANCE     6     null     null     INTEGER     10     0     42     YES     
+t_wide     c8     INSTANCE     7     null     null     BIGINT     19     0     null     YES     
+t_wide     c9     INSTANCE     8     null     null     DOUBLE     15     0     null     YES     
+t_wide     c10     INSTANCE     9     null     null     CHAR     5     0     null     YES     
+t_wide     c11     INSTANCE     10     null     null     INTEGER     10     0     null     NO     
+t_wide     c_shared     SHARED     11     null     null     INTEGER     10     0     0     YES     
+
+===================================================
+    
+Case 2: ALTER TABLE changes are reflected in db_attribute right after the statement     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+class_name    attr_name    attr_type    def_order    from_class_name    from_attr_name    data_type    prec    scale    default_value    is_nullable    
+t_wide     c_tag     CLASS     0     null     null     STRING     30     0     null     YES     
+t_wide     c1     INSTANCE     0     null     null     INTEGER     10     0     null     NO     
+t_wide     c2     INSTANCE     1     null     null     STRING     100     0     hello     YES     
+t_wide     c3     INSTANCE     2     null     null     NUMERIC     10     2     null     YES     
+t_wide     c4     INSTANCE     3     null     null     DATETIME     23     3     SYS_DATETIME     YES     
+t_wide     c6_renamed     INSTANCE     4     null     null     STRING     20     0     null     YES     
+t_wide     c7     INSTANCE     5     null     null     INTEGER     10     0     42     YES     
+t_wide     c8     INSTANCE     6     null     null     BIGINT     19     0     null     YES     
+t_wide     c9     INSTANCE     7     null     null     DOUBLE     15     0     null     YES     
+t_wide     c10     INSTANCE     8     null     null     CHAR     5     0     null     YES     
+t_wide     c11     INSTANCE     9     null     null     INTEGER     10     0     null     NO     
+t_wide     c_added     INSTANCE     11     null     null     INTEGER     10     0     7     YES     
+t_wide     c_shared     SHARED     10     null     null     INTEGER     10     0     0     YES     
+
+===================================================
+    
+Case 3: SELECT reads the dropped, renamed, and added columns correctly     
+
+===================================================
+1
+===================================================
+c1    c2    c6_renamed    c_added    c11    
+1     hello     null     7     1     
+
+===================================================
+0
+===================================================
+0
