@@ -163,6 +163,7 @@ select id, cast(round((u - unix_timestamp()) / 3600.0) as int) as hours from t_d
 
 evaluate 'Case 16: a session in the server time zone is unchanged; result = 0 hours';
 set system parameters 'timezone=default';
+select if (sessiontimezone() = dbtimezone(), 'server time zone', sessiontimezone()) as session_tz;
 insert /*+ insert_execution_mode(0) */ into t_cd values (161, current_date, sys_datetime);
 insert /*+ insert_execution_mode(0) */ into t_ux values (162, current_date, unix_timestamp());
 insert /*+ insert_execution_mode(0) */ into t_ux values (163, null, unix_timestamp());
@@ -179,6 +180,7 @@ select cast(round((@u_27607 - unix_timestamp()) / 3600.0) as int) as hours;
 evaluate 'Case 17: the DEFAULTs of view columns left out of INSERT ... SELECT are the statement time in server and client INSERTs; result = 0 hours';
 drop view if exists v_vu, v_vd;
 drop table if exists t_vu, t_vd;
+-- dont_reuse_oid: a view on a REUSE_OID table cannot be updated, and these INSERTs go through views
 create table t_vu (id int, u int default unix_timestamp()) dont_reuse_oid;
 create view v_vu as select id, u from t_vu;
 create table t_vd (id int, d date default current_date, v datetime default sys_datetime) dont_reuse_oid;
