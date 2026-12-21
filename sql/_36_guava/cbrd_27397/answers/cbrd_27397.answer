@@ -1771,7 +1771,7 @@ Trace Statistics:
 0
 ===================================================
     
-Case 11: NOT IN -> ANTI JOIN on a column the WHERE keeps non-NULL; no rewrite when the NULL exclusion would not hold     
+Case 11: NOT IN -> ANTI JOIN on a column the WHERE keeps non-NULL; NULL guards when the NULL exclusion would not hold     
 
 ===================================================
 0
@@ -2007,46 +2007,53 @@ a
 2     
 
 Query plan:
-temp(distinct)
-    subplan: sscan
-                 class: t_nn node[?]
-                 cost:  ? card ?
+sscan
+    class: t_nn node[?]
+    sargs: term[?]
     cost:  ? card ?
 Query stmt:
-(select distinct t_nn.x from t_nn t_nn)
+(select t_nn.x from t_nn t_nn where inst_num()<=?)
 Query plan:
 temp(order by)
-    subplan: sscan
-                 class: t_ns node[?]
-                 sargs: term[?] AND term[?]
+    subplan: nl-join (anti join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: t_ns node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_nn node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
                  cost:  ? card ?
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-select /*+ PARALLEL(?) */ t_ns.a from t_ns t_ns where t_ns.a<> all t_ns.s and t_ns.a not in (select distinct t_nn.x from t_nn t_nn) order by ?
+select /*+ PARALLEL(?) */ t_ns.a from t_ns t_ns anti join t_nn t_nn on t_ns.a=t_nn.x where t_ns.a<> all t_ns.s and (t_ns.a is not null  or  not  exists (select t_nn.x from t_nn t_nn where inst_num()<=?)) order by ?
 ===================================================
 trace    
 
 Query Plan:
-  SORT (distinct)
-    TABLE SCAN (dba.t_nn)
+  TABLE SCAN (dba.t_nn)
 
-  rewritten query: (select distinct [dba.t_nn].x from [dba.t_nn] [dba.t_nn])
+  rewritten query: (select [dba.t_nn].x from [dba.t_nn] [dba.t_nn] where inst_num()<=?)
 
   SORT (order by)
-    TABLE SCAN (dba.t_ns)
+    NESTED LOOPS (anti join)
+      TABLE SCAN (dba.t_ns)
+      TABLE SCAN (dba.t_nn)
 
-  rewritten query: select /*+ PARALLEL(?) */ [dba.t_ns].a from [dba.t_ns] [dba.t_ns] where [dba.t_ns].a<> all [dba.t_ns].s and [dba.t_ns].a not in (select distinct [dba.t_nn].x from [dba.t_nn] [dba.t_nn]) order by ?
+  rewritten query: select /*+ PARALLEL(?) */ [dba.t_ns].a from [dba.t_ns] [dba.t_ns] anti join [dba.t_nn] [dba.t_nn] on [dba.t_ns].a=[dba.t_nn].x where [dba.t_ns].a<> all [dba.t_ns].s and ([dba.t_ns].a is not null  or  not  exists (select [dba.t_nn].x from [dba.t_nn] [dba.t_nn] where inst_num()<=?)) order by ?
 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_ns), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (table: dba.t_nn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.t_nn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================

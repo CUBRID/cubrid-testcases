@@ -8,14 +8,14 @@
  *  row whose condition is not true was kept whether it had a match or not. Now the ON condition
  *  alone decides the match, and the condition is checked on the outer row that has no match.
  *
- *  A NOT IN subquery becomes the same ANTI JOIN only when neither of its two sides can be NULL:
+ *  A NOT IN subquery becomes the same ANTI JOIN alone only when neither of its two sides can be NULL:
  *  a NULL on either side makes NOT IN not true and removes the outer row, where an ANTI JOIN keeps
  *  it. A column is taken as never NULL when another WHERE condition rejects its NULL (case 12), or
  *  when it is declared NOT NULL (case 10) or PRIMARY KEY (case 14) and its table is not the one an
  *  outer join fills with NULL, where such a column is NULL on the rows the outer join adds.
- *  Otherwise NOT IN stays a nested subquery. Cases 10 to 14 print their plans
- *  to show which. Their join hints keep the ANTI JOIN a nested loop or an index join: a hash ANTI
- *  JOIN gave the right rows before the fix too.
+ *  Otherwise NOT IN becomes the ANTI JOIN with WHERE guards for the NULL (CBRD-28636). Cases 10
+ *  to 14 print their plans to show which. Their join hints keep the ANTI JOIN a nested loop or an
+ *  index join: a hash ANTI JOIN gave the right rows before the fix too.
  *
  *  t1 (c1)     = (1), (2), (3), (4), (5)
  *  t2 (c1, c2) = (1, 1), (3, 1), (4, 5)   outer joined on t2.c1 = t1.c1, no row for 2 and 5
@@ -54,8 +54,8 @@
  *       with NULL
  *  12   NOT IN over nullable columns whose NULL another WHERE condition rejects becomes the
  *       ANTI JOIN too
- *  13   NOT IN over nullable columns with nothing that rejects their NULL stays a nested
- *       subquery - a control, the same result before and after the fix
+ *  13   NOT IN over nullable columns with nothing that rejects their NULL becomes the ANTI JOIN
+ *       with the NULL guards (CBRD-28636) - a control, the same result before and after the fix
  *  14   the NOT IN of case 10 on a PRIMARY KEY column, the ANTI JOIN reads its index (idx-join)
  *  15   one join key with two outer join rows, one with a true and one with a false condition:
  *       the outer rows repeat with both, the ANTI JOIN answers them from memoize (its trace) and
@@ -133,7 +133,7 @@ select /*+ recompile */ t7.c1 as t7_c1 from t7 left outer join t8 on t8.c1 = t7.
  where t9.c1 = nvl (t8.c2, 2) and t9.c1 = t7.c2
    and not exists (select 1 from t10 where t10.c1 = nvl (t8.c2, 1));
 
--- Cases 10 to 14 read tables of their own: NOT IN becomes an ANTI JOIN only over columns that cannot be NULL
+-- Cases 10 to 14 read tables of their own: NOT IN becomes an ANTI JOIN with no NULL guard only over columns that cannot be NULL
 drop table if exists nn_drv, nn_sub, pk_sub, nl_drv, nl_sub, oj;
 create table nn_drv (id int not null, val int);
 create table nn_sub (sid int not null);
@@ -170,7 +170,7 @@ select /*+ recompile use_nl */ nl_drv.id as drv_id, oj.mark as oj_mark from nl_d
 
 
 -- the condition of case 13 is true on another row than in case 12, so its rows differ from those of case 12
-evaluate 'Case 13: NOT IN over nullable columns stays a nested subquery (control); only the nl_drv rows with no nl_sub match and a true condition stay';
+evaluate 'Case 13: NOT IN over nullable columns runs as the ANTI JOIN with NULL guards (control); only the nl_drv rows with no nl_sub match and a true condition stay';
 --@queryplan
 select /*+ recompile use_nl */ nl_drv.id as drv_id, oj.mark as oj_mark from nl_drv left outer join oj on oj.ref_id = nl_drv.id
  where nl_drv.id not in (select nl_sub.sid from nl_sub) and (oj.mark = 5 or nl_drv.val is null) order by 1;
