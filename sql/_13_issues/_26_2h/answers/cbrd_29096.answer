@@ -1,0 +1,499 @@
+===================================================
+0
+===================================================
+0
+===================================================
+50000
+===================================================
+0
+===================================================
+0
+===================================================
+50000
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+    
+Case 1: a range on the primary key with LIMIT scans the index; result = 3 rows from the start of the range     
+
+===================================================
+k    n    
+user0000010001     10001     
+user0000010002     10002     
+user0000010003     10003     
+
+Query plan:
+iscan
+    class: t_user node[?]
+    index: pk_t_user_k term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_user.k, t_user.n from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? )
+===================================================
+    
+Case 2: a LIMIT with an offset scans the index; result = 3 rows after the first 10 of the range     
+
+===================================================
+k    n    
+user0000010011     10011     
+user0000010012     10012     
+user0000010013     10013     
+
+Query plan:
+iscan
+    class: t_user node[?]
+    index: pk_t_user_k term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_user.k, t_user.n from t_user t_user where (t_user.k>= ?:? ) and (inst_num()> ?:?  and inst_num()<= ?:? )
+===================================================
+    
+Case 3: a LIMIT of 1000 rows scans the index; result = 1000 rows, the first of the range     
+
+===================================================
+count(*)    min(n)    max(n)    
+1000     10001     11000     
+
+Query plan:
+iscan
+    class: t_user node[?]
+    index: pk_t_user_k term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select /*+ NO_MERGE */ t_user.n, t_user.v from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? ))
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), min(x.n), max(x.n) from (select /*+ NO_MERGE */ t_user.n, t_user.v from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? )) x (n, v)
+===================================================
+    
+Case 4: a range on a secondary index with LIMIT scans that index; result = 3 rows from the start of the range     
+
+===================================================
+k    n    
+user0000010001     10001     
+user0000010002     10002     
+user0000010003     10003     
+
+Query plan:
+iscan
+    class: t_user node[?]
+    index: i_user_n term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_user.k, t_user.n from t_user t_user where (t_user.n> ?:? ) and (inst_num()<= ?:? )
+===================================================
+    
+Case 5: each arm of a UNION ALL with its own LIMIT scans the index; result = 2 rows of each arm     
+
+===================================================
+k    n    
+user0000010001     10001     
+user0000010002     10002     
+user0000020001     20001     
+user0000020002     20002     
+
+Query plan:
+iscan
+    class: t_user node[?]
+    index: pk_t_user_k term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_user.k, t_user.n from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? )
+Query plan:
+iscan
+    class: t_user node[?]
+    index: pk_t_user_k term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t_user.k, t_user.n from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? )
+===================================================
+    
+Case 6: a prepared range with a bound LIMIT scans the index; result = 3 rows, then 2 rows     
+
+===================================================
+0
+===================================================
+0
+===================================================
+k    n    
+user0000010001     10001     
+user0000010002     10002     
+user0000010003     10003     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_user.pk_t_user_k) (key range: ([dba.t_user].k>= ?:? ))
+
+  rewritten query: select [dba.t_user].k, [dba.t_user].n from [dba.t_user] [dba.t_user] where ([dba.t_user].k>= ?:? ) and (inst_num()<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_user.pk_t_user_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+k    n    
+user0000020001     20001     
+user0000020002     20002     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_user.pk_t_user_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 7: a prepared range whose first bound LIMIT takes most of the range scans the table; result = 35000 rows     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+35000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_user)
+
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.t_user].n, [dba.t_user].v from [dba.t_user] [dba.t_user] where ([dba.t_user].k>= ?:? ) and (inst_num()<= ?:? ))
+
+  TABLE SCAN (y)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.t_user].n, [dba.t_user].v from [dba.t_user] [dba.t_user] where ([dba.t_user].k>= ?:? ) and (inst_num()<= ?:? )) y (n, v)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_user), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 8: a filter left to the heap row that lets many rows pass scans the index; result = 3 rows from the start of the range     
+
+===================================================
+k    n    
+user0000010003     10003     
+user0000010013     10013     
+user0000010023     10023     
+
+Query plan:
+iscan
+    class: t_user node[?]
+    index: pk_t_user_k term[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+select t_user.k, t_user.n from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? ) and t_user.m= ?:? 
+===================================================
+    
+Case 9: guard - a LIMIT that takes most of the range keeps the sequential scan; result = 35000 rows     
+
+===================================================
+count(*)    
+35000     
+
+Query plan:
+sscan
+    class: t_user node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select /*+ NO_MERGE */ t_user.n, t_user.v from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? ))
+Query plan:
+sscan
+    class: x node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from (select /*+ NO_MERGE */ t_user.n, t_user.v from t_user t_user where (t_user.k>= ?:? ) and (inst_num()<= ?:? )) x (n, v)
+===================================================
+    
+Case 10: guard - the same range without LIMIT keeps the sequential scan; result = 40000 rows     
+
+===================================================
+count(v)    
+40000     
+
+Query plan:
+sscan
+    class: t_user node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_user.v) from t_user t_user where (t_user.k>= ?:? )
+===================================================
+    
+Case 11: the outer of an inner join with LIMIT scans the index of its range; result = 3 rows from the start of the range     
+
+===================================================
+k    dname    
+user0000010001     dept     
+user0000010002     dept     
+user0000010003     dept     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: u node[?]
+               index: i_user_n term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: d node[?]
+               index: pk_t_dept_id term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select u.k, d.dname from t_user u, t_dept d where (u.n> ?:? ) and d.id=u.n and (inst_num()<= ?:? )
+===================================================
+    
+Case 12: the outer of a left outer join with LIMIT scans the index of its range; result = 3 rows from the start of the range     
+
+===================================================
+k    dname    
+user0000010001     dept     
+user0000010002     dept     
+user0000010003     dept     
+
+Query plan:
+idx-join (left outer join)
+    outer: iscan
+               class: u node[?]
+               index: i_user_n term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: d node[?]
+               index: pk_t_dept_id term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select u.k, d.dname from t_user u left outer join t_dept d on d.id=u.n where (u.n> ?:? ) and (inst_num()<= ?:? )
+===================================================
+    
+Case 13: the outer of an EXISTS semi join with LIMIT scans the index of its range; result = 3 rows from the start of the range     
+
+===================================================
+n    k    
+10001     user0000010001     
+10002     user0000010002     
+10003     user0000010003     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: u node[?]
+               index: i_user_n term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: d node[?]
+               index: pk_t_dept_id term[?] (covers)
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select u.n, u.k from t_user u, t_dept d where (u.n> ?:? ) and (inst_num()<= ?:? ) and d.id=u.n
+===================================================
+    
+Case 14: the outer of a NOT EXISTS anti join with LIMIT scans the index of its range; result = 3 rows from the start of the range     
+
+===================================================
+n    k    
+10001     user0000010001     
+10002     user0000010002     
+10003     user0000010003     
+
+Query plan:
+idx-join (anti join)
+    outer: iscan
+               class: u node[?]
+               index: i_user_n term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: d node[?]
+               index: pk_t_dept_id term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select u.n, u.k from t_user u anti join t_dept d on d.sid= ?:?  and d.id=u.n where (u.n> ?:? ) and (inst_num()<= ?:? )
+===================================================
+    
+Case 15: the first table of a three-table left outer join with LIMIT scans the index of its range; result = 3 rows from the start of the range     
+
+===================================================
+k    dname    sname    
+user0000010001     dept     site     
+user0000010002     dept     site     
+user0000010003     dept     site     
+
+Query plan:
+idx-join (left outer join)
+    outer: idx-join (left outer join)
+               outer: iscan
+                          class: u node[?]
+                          index: i_user_n term[?]
+                          sargs: term[?]
+                          cost:  ? card ?
+               inner: iscan
+                          class: d node[?]
+                          index: pk_t_dept_id term[?]
+                          cost:  ? card ?
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: s node[?]
+               index: pk_t_site_id term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select u.k, d.dname, s.sname from t_user u left outer join t_dept d on d.id=u.n left outer join t_site s on s.id=d.sid where (u.n> ?:? ) and (inst_num()<= ?:? )
+===================================================
+    
+Case 16: a prepared join with a bound range and LIMIT scans the index of its range; result = 3 rows     
+
+===================================================
+0
+===================================================
+0
+===================================================
+k    dname    
+user0000010001     dept     
+user0000010002     dept     
+user0000010003     dept     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    INDEX SCAN (u.i_user_n) (key range: (u.n> ?:? ))
+    INDEX SCAN (d.pk_t_dept_id) (key range: d.id=u.n)
+
+  rewritten query: select u.k, d.dname from [dba.t_user] u, [dba.t_dept] d where (u.n> ?:? ) and d.id=u.n and (inst_num()<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_user.i_user_n), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      SCAN (index: dba.t_dept.pk_t_dept_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 17: a join whose outer rows find no match returns no row; result = 0 rows     
+
+===================================================
+k    dname    
+
+===================================================
+    
+Case 18: guard - a filter left to the heap row of the outer that lets fewer rows than the LIMIT pass keeps the sequential scan; result = 0 rows     
+
+===================================================
+k    dname    
+
+Query plan:
+idx-join (left outer join)
+    outer: sscan
+               class: u node[?]
+               sargs: term[?] AND term[?] AND term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: d node[?]
+               index: pk_t_dept_id term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select u.k, d.dname from t_user u left outer join t_dept d on d.id=u.n where (u.n> ?:? ) and (inst_num()<= ?:? ) and u.w= ?:? 
+===================================================
+    
+Case 19: guard - a left outer join without LIMIT keeps the sequential scan; result = 40000 rows     
+
+===================================================
+count(u.v)    count(d.dname)    
+40000     40000     
+
+Query plan:
+hash-join (left outer join)
+    edge:  term[?]
+    outer: sscan
+               class: u node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: d node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PARALLEL_SCAN */ count(u.v), count(d.dname) from t_user u left outer join t_dept d on d.id=u.n where (u.n> ?:? )
+===================================================
+    
+Case 20: the outer of a join with a filter left to its heap row that lets many rows pass scans the index of its range; result = 3 rows from the start of the range     
+
+===================================================
+k    dname    
+user0000010003     dept     
+user0000010013     dept     
+user0000010023     dept     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: u node[?]
+               index: i_user_n term[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: d node[?]
+               index: pk_t_dept_id term[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select u.k, d.dname from t_user u, t_dept d where (u.n> ?:? ) and d.id=u.n and (inst_num()<= ?:? ) and u.m= ?:? 
+===================================================
+0
