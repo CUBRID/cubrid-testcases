@@ -3,11 +3,14 @@
  *
  *  Before the fix, a hash join inside a correlated derived table, inside a derived table of a correlated
  *  subquery, or inside an uncorrelated derived table nested in a correlated derived table kept the outer
- *  index scan serial. The parallel check read the hash probe and hash build of such a join as a scan that
+ *  scan serial. The parallel check read the hash probe and hash build of such a join as a scan that
  *  must not run in a worker, although a worker runs the whole subquery serially on its own copy of the plan.
  *  The fix applies that check only to the hash join of the block that drives the parallel scan.
  *  Each case prints the result of the parallel(4) query and of its no_parallel_scan twin, and the trace of
- *  the parallel query. A parallel workers line under the outer index scan shows that the scan runs in parallel.
+ *  the parallel query. A parallel workers line under the outer scan of t_drv (an index scan, a heap scan in
+ *  Case 17) shows that the scan runs in parallel. The fix also takes the hash join statistics of a subquery that
+ *  the workers ran into the trace, and clears them when a cached plan runs again: Case 11 and Case 13 check
+ *  this by the RUNTIME FILTER line under the hash build.
  *
  *  Coverage:
  *    Case 1:  inner hash join in a correlated derived table - the outer scan runs in parallel
@@ -26,10 +29,13 @@
  *    Case 13: hash join directly in a correlated subquery in WHERE - parallel, and the trace shows the hash
  *             join statistics of the subquery that the workers ran
  *    Case 14: hash join of two partitioned tables in a correlated derived table - parallel
+ *             (the parallel trace prints no PARTITION lines under the partitioned scans: reported separately)
  *    Case 15: the outer block runs its own hash join, and a correlated derived table runs another - parallel
  *    Case 16: as Case 15 with no_parallel_hash_join - the outer scan stays serial (control: the hash join
  *             of the outer block runs serially, so its driving scan does too)
  *    Case 17: heap scan as the outer scan, with a hash join in a correlated derived table - parallel
+ *    Case 18: as Case 15 with a partitioned build table - the outer scan runs in parallel, the hash build of
+ *             the outer block stays serial
  */
 
 drop table if exists t_drv, t_ia, t_tb;
@@ -51,9 +57,10 @@ begin
   return n;
 end;
 
--- The parallel check is judged only by the parallel workers line under the outer index scan of t_drv.
--- The hash join statistics inside the subquery show the last run of one worker, as those of the serial twin show its
--- last run, so both traces print the same lines.
+-- The parallel check is judged by the parallel workers line under the outer scan of t_drv, and the hash join
+-- statistics by the RUNTIME FILTER line (Case 11 and Case 13). The hash join statistics inside the subquery show the
+-- last run of one worker, as those of the serial twin show its last run, so both traces print the same hash join
+-- lines. The per-partition lines of Case 14 are the exception: see the comment of Case 14.
 set trace on;
 
 evaluate 'Case 1: inner hash join in a correlated derived table - the outer scan runs in parallel';
@@ -169,28 +176,38 @@ create index i_iap_k2 on t_iap (k2, g, v);
 create table t_tbp (k int, v int, s varchar(200)) partition by hash (v) partitions 4;
 insert into t_tbp select k, v, s from t_tb;
 update statistics on t_iap, t_tbp with fullscan;
-select /*+ recompile parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_iap a, t_tbp b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 using index i_drv_ks(+);
+-- The serial twin prints PARTITION lines under the scans of t_tbp and t_iap, the parallel trace prints none:
+-- the statistics of a partitioned scan in a block that the workers run do not reach the trace. A partitioned
+-- scan that the leader or the outer scan runs prints them. This is reported separately from this issue.
+select /*+ parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_iap a, t_tbp b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 using index i_drv_ks(+);
 show trace;
-select /*+ recompile no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_iap a, t_tbp b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 using index i_drv_ks(+);
+select /*+ no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_iap a, t_tbp b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 using index i_drv_ks(+);
 
 evaluate 'Case 15: the outer block runs its own hash join, and a correlated derived table runs another - parallel';
 -- t_tb c is the build side of the hash join of the outer block, and t_drv is the probe side that drives the scan.
 -- With o.k <= 300 the optimizer builds on t_drv instead, so the range goes to 3000.
-select /*+ recompile ordered use_hash(c) parallel(4) */ count(*), sum(d.v) from t_drv o, t_tb c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
+select /*+ ordered use_hash(c) parallel(4) */ count(*), sum(d.v) from t_drv o, t_tb c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
 show trace;
-select /*+ recompile ordered use_hash(c) no_parallel_scan */ count(*), sum(d.v) from t_drv o, t_tb c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
+select /*+ ordered use_hash(c) no_parallel_scan */ count(*), sum(d.v) from t_drv o, t_tb c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
 
 evaluate 'Case 16: as Case 15 with no_parallel_hash_join - the outer scan stays serial';
-select /*+ recompile ordered use_hash(c) no_parallel_hash_join parallel(4) */ count(*), sum(d.v) from t_drv o, t_tb c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
+select /*+ ordered use_hash(c) no_parallel_hash_join parallel(4) */ count(*), sum(d.v) from t_drv o, t_tb c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
 show trace;
-select /*+ recompile ordered use_hash(c) no_parallel_hash_join no_parallel_scan */ count(*), sum(d.v) from t_drv o, t_tb c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
+select /*+ ordered use_hash(c) no_parallel_hash_join no_parallel_scan */ count(*), sum(d.v) from t_drv o, t_tb c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
 
 evaluate 'Case 17: heap scan as the outer scan, with a hash join in a correlated derived table - parallel';
 -- 6,000 rows of about 260 bytes: the heap of t_drv has more than 90 pages, past the parallel heap scan threshold of
 -- 32 pages under CTP, so that the heap scan of t_drv can run in parallel
-select /*+ recompile parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 and o.s like 'x%' using index none;
+select /*+ parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 using index none;
 show trace;
-select /*+ recompile no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 and o.s like 'x%' using index none;
+select /*+ no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 using index none;
+
+evaluate 'Case 18: as Case 15 with a partitioned build table - the outer scan runs in parallel, the hash build of the outer block stays serial';
+-- t_tbp c is partitioned, so the hash build of the outer block fills its table serially (no parallel workers line
+-- under HASH BUILD), while the outer scan of t_drv that probes it runs in parallel.
+select /*+ ordered use_hash(c) parallel(4) */ count(*), sum(d.v) from t_drv o, t_tbp c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
+show trace;
+select /*+ ordered use_hash(c) no_parallel_scan */ count(*), sum(d.v) from t_drv o, t_tbp c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
 
 set trace off;
 drop function f_ident;
