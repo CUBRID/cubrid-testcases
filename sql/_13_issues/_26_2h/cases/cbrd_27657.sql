@@ -36,9 +36,19 @@
  *    Case 15: a later derived table or JSON_TABLE reads an expression column of the null-padded view
  *    Case 16: a typed view whose columns are cast-wrapped is still merged on the null-padded side
  *    Case 17: a view on the null-padded side with plain columns is still merged
+ *    Case 18: the WHERE clause of the statement reads an NVL() or COUNT(*) item of the null-padded view - not
+ *             merged, so IS NULL finds the padding rows
+ *    Case 19: GROUP BY, HAVING, and an ORDER BY that the select list takes in, read an NVL() item of the
+ *             null-padded view - not merged, so the padding rows group and sort as NULL
+ *    Case 20: only the own ON clause of the null-padded view reads its NVL() item - the view is still merged
+ *    Case 21: UPDATE and DELETE read an NVL() item of the null-padded view in SET or WHERE - NULL on the padding rows
+ *    Case 22: a view made by CREATE VIEW on the null-padded side with a constant, an NVL() and a CASE item
+ *             (CBRD-27793) - not merged, all three are NULL on the padding rows
+ *    Case 23: the ON clause of a later LEFT JOIN reads an NVL() item of the null-padded view - not merged, so the
+ *             padding rows match no row of the later table
  */
 
-DROP VIEW IF EXISTS va, vt;
+DROP VIEW IF EXISTS va, vt, vn;
 DROP TABLE IF EXISTS ta, tb, tc;
 CREATE TABLE ta (ca INT, cb INT);
 CREATE TABLE tb (ca INT, cb INT);
@@ -219,6 +229,111 @@ evaluate 'Case 17: a view on the null-padded side with plain columns is still me
 SELECT /*+ RECOMPILE NO_USE_HASH */ ta.ca, d.cb
 FROM ta
   LEFT JOIN (SELECT ca, cb FROM tc) d ON d.ca = ta.ca
+ORDER BY 1, 2;
+
+-- Cases 18 to 23 use no join hint - the padding row carries the value of the expression whatever the join method,
+-- and without the hint the plan is still a nested loop and the build before the fix gives the same wrong rows
+-- no row of tc matches ta.ca + 100, so every row of ta gets a padding row, as in Case 9
+evaluate 'Case 18: the WHERE clause of the statement reads an NVL() or COUNT(*) item of the null-padded view - not merged, so IS NULL finds the padding rows; result = 1, 5, 7, 9';
+--@queryplan
+SELECT /*+ RECOMPILE */ ta.ca
+FROM ta
+  LEFT JOIN (SELECT ca, NVL(cb, -1) AS k FROM tc) d ON d.ca = ta.ca + 100
+WHERE d.k IS NULL
+ORDER BY 1;
+
+SELECT /*+ RECOMPILE */ ta.ca
+FROM ta
+  LEFT JOIN (SELECT ca, (SELECT COUNT(*) FROM tb x WHERE x.ca = tc.ca) AS k FROM tc) d ON d.ca = ta.ca + 100
+WHERE d.k IS NULL
+ORDER BY 1;
+
+-- the rows 7 and 9 of ta have no match in d
+-- the first three select lists leave d.k out, so that GROUP BY, then GROUP BY and HAVING, then HAVING alone read it
+-- in the first query, NVL(cb, 1) gives the padding rows the key 1 that the matched row 1 also has
+-- ORDER BY d.k in the last query puts d.k into the select list as a hidden column, so the select list reads it
+-- NVL(cb, 100) puts the padding value after the matched keys 1 and 5, while NULL sorts first
+evaluate 'Case 19: GROUP BY, HAVING, and an ORDER BY that the select list takes in, read an NVL() item of the null-padded view - not merged, so the padding rows group and sort as NULL; result = (1, 1, 1), (1, 5, 5), (2, 7, 9), then (7, 9, 2), then 7 and 9, then 7, 9, 1, 5';
+--@queryplan
+SELECT /*+ RECOMPILE */ COUNT(*), MIN(ta.ca), MAX(ta.ca)
+FROM ta
+  LEFT JOIN (SELECT ca, NVL(cb, 1) AS k FROM tc) d ON d.ca = ta.ca AND ta.ca < 6
+GROUP BY d.k
+ORDER BY 2;
+
+--@queryplan
+SELECT /*+ RECOMPILE */ MIN(ta.ca), MAX(ta.ca), COUNT(*)
+FROM ta
+  LEFT JOIN (SELECT ca, NVL(cb, -1) AS k FROM tc) d ON d.ca = ta.ca AND ta.ca < 6
+GROUP BY d.k
+HAVING d.k IS NULL;
+
+SELECT /*+ RECOMPILE */ ta.ca
+FROM ta
+  LEFT JOIN (SELECT ca, NVL(cb, -1) AS k FROM tc) d ON d.ca = ta.ca AND ta.ca < 6
+GROUP BY ta.ca
+HAVING MAX(d.k) IS NULL
+ORDER BY 1;
+
+SELECT /*+ RECOMPILE */ ta.ca
+FROM ta
+  LEFT JOIN (SELECT ca, NVL(cb, 100) AS k FROM tc) d ON d.ca = ta.ca AND ta.ca < 6
+ORDER BY d.k, ta.ca;
+
+-- a positive control for Cases 18 and 19 - a reference from the own ON clause only sees the rows of the view
+evaluate 'Case 20: only the own ON clause of the null-padded view reads its NVL() item - the view is still merged';
+--@queryplan
+SELECT /*+ RECOMPILE */ ta.ca, d.ca
+FROM ta
+  LEFT JOIN (SELECT ca, NVL(cb, -1) AS k FROM tc) d ON d.ca = ta.ca AND d.k > 6
+ORDER BY 1, 2;
+
+-- the rows 7 and 9 of ta have no match in d
+-- each statement after a DML restores the rows of ta for the next one
+evaluate 'Case 21: UPDATE and DELETE read an NVL() item of the null-padded view in SET or WHERE - NULL on the padding rows; result = rows 7 and 9';
+UPDATE ta
+  LEFT JOIN (SELECT ca, NVL(cb, -1) AS k FROM tc) d ON d.ca = ta.ca AND ta.ca < 6
+  SET ta.cb = d.k;
+SELECT * FROM ta ORDER BY 1;
+UPDATE ta SET cb = ca;
+
+UPDATE ta
+  LEFT JOIN (SELECT ca, NVL(cb, -1) AS k FROM tc) d ON d.ca = ta.ca AND ta.ca < 6
+  SET ta.cb = -1
+WHERE d.k IS NULL;
+SELECT * FROM ta ORDER BY 1;
+UPDATE ta SET cb = ca;
+
+DELETE ta FROM ta
+  LEFT JOIN (SELECT ca, NVL(cb, -1) AS k FROM tc) d ON d.ca = ta.ca AND ta.ca < 6
+WHERE d.k IS NULL;
+SELECT * FROM ta ORDER BY 1;
+INSERT INTO ta VALUES (7, 7), (9, 9);
+
+-- the rows 7 and 9 of ta have no match in vn
+evaluate 'Case 22: a view made by CREATE VIEW on the null-padded side with a constant, an NVL() and a CASE item (CBRD-27793) - not merged, all three are NULL on the padding rows; result = (7, NULL, NULL, NULL), (9, NULL, NULL, NULL), then 7 and 9';
+CREATE VIEW vn AS SELECT ca, 'Y' AS tag, NVL(cb, -1) AS k, CASE WHEN cb IS NULL THEN 'N' ELSE 'V' END AS ck FROM tc;
+--@queryplan
+SELECT /*+ RECOMPILE */ ta.ca, vn.tag, vn.k, vn.ck
+FROM ta
+  LEFT JOIN vn ON vn.ca = ta.ca AND ta.ca < 6
+ORDER BY 1;
+
+SELECT /*+ RECOMPILE */ ta.ca
+FROM ta
+  LEFT JOIN vn ON vn.ca = ta.ca AND ta.ca < 6
+WHERE vn.tag IS NULL
+ORDER BY 1;
+DROP VIEW vn;
+
+-- the rows 7 and 9 of ta have no match in d, and the rows of tb with ca = 1 would match the key 1
+-- ta holds the rows (1, 1), (5, 5), (7, 7), (9, 9) again after Case 21
+evaluate 'Case 23: the ON clause of a later LEFT JOIN reads an NVL() item of the null-padded view - not merged, so the padding rows match no row of the later table; result = (7, NULL) and (9, NULL)';
+--@queryplan
+SELECT /*+ RECOMPILE */ ta.ca, tb.cb
+FROM ta
+  LEFT JOIN (SELECT ca, NVL(cb, 1) AS k FROM tc) d ON d.ca = ta.ca AND ta.ca < 6
+  LEFT JOIN tb ON tb.ca = d.k
 ORDER BY 1, 2;
 
 DROP VIEW va;

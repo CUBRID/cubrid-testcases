@@ -541,6 +541,270 @@ temp(order by)
 Query stmt:
 select /*+ NO_USE_HASH */ ta.ca, d.cb from ta ta left outer join tc d on d.ca=ta.ca order by ?, ?
 ===================================================
+    
+Case 18: the WHERE clause of the statement reads an NVL() or COUNT(*) item of the null-padded view - not merged, so IS NULL finds the padding rows; result = 1, 5, 7, 9     
+
+===================================================
+ca    
+1     
+5     
+7     
+9     
+
+Query plan:
+sscan
+    class: tc node[?]
+    cost:  ? card ?
+Query stmt:
+(select tc.ca, (nvl(tc.cb, -?)) from tc tc)
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: d node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca from ta ta left outer join (select tc.ca, (nvl(tc.cb, -?)) from tc tc) d (ca, k) on d.ca=ta.ca+? where d.k is null  order by ?
+===================================================
+ca    
+1     
+5     
+7     
+9     
+
+===================================================
+    
+Case 19: GROUP BY, HAVING, and an ORDER BY that the select list takes in, read an NVL() item of the null-padded view - not merged, so the padding rows group and sort as NULL; result = (1, 1, 1), (1, 5, 5), (2, 7, 9), then (7, 9, 2), then 7 and 9, then 7, 9, 1, 5     
+
+===================================================
+count(*)    min(ta.ca)    max(ta.ca)    
+1     1     1     
+1     5     5     
+2     7     9     
+
+Query plan:
+sscan
+    class: tc node[?]
+    cost:  ? card ?
+Query stmt:
+(select tc.ca, (nvl(tc.cb, ?)) from tc tc)
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: nl-join (left outer join)
+                              edge:  term[?]
+                              outer: sscan
+                                         class: ta node[?]
+                                         cost:  ? card ?
+                              inner: sscan
+                                         class: d node[?]
+                                         sargs: term[?] AND term[?]
+                                         cost:  ? card ?
+                              during:term[?]
+                              cost:  ? card ?
+                 sort:  
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select count(*), min(ta.ca), max(ta.ca) from ta ta left outer join (select tc.ca, (nvl(tc.cb, ?)) from tc tc) d (ca, k) on (ta.ca< ?:? ) and d.ca=ta.ca group by d.k order by ?
+===================================================
+min(ta.ca)    max(ta.ca)    count(*)    
+7     9     2     
+
+Query plan:
+sscan
+    class: tc node[?]
+    cost:  ? card ?
+Query stmt:
+(select tc.ca, (nvl(tc.cb, -?)) from tc tc)
+Query plan:
+temp(group by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: d node[?]
+                            sargs: term[?] AND term[?] AND term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 after: term[?]
+                 cost:  ? card ?
+    sort:  
+    cost:  ? card ?
+Query stmt:
+select min(ta.ca), max(ta.ca), count(*) from ta ta left outer join (select tc.ca, (nvl(tc.cb, -?)) from tc tc) d (ca, k) on (ta.ca< ?:? ) and d.ca=ta.ca where d.k is null  group by d.k
+===================================================
+ca    
+7     
+9     
+
+===================================================
+ca    
+7     
+9     
+1     
+5     
+
+===================================================
+    
+Case 20: only the own ON clause of the null-padded view reads its NVL() item - the view is still merged     
+
+===================================================
+ca    ca    
+1     null     
+5     null     
+7     7     
+9     9     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: d node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca, d.ca from ta ta left outer join tc d on (nvl(d.cb, -?))>? and d.ca=ta.ca order by ?, ?
+===================================================
+    
+Case 21: UPDATE and DELETE read an NVL() item of the null-padded view in SET or WHERE - NULL on the padding rows; result = rows 7 and 9     
+
+===================================================
+4
+===================================================
+ca    cb    
+1     1     
+5     5     
+7     null     
+9     null     
+
+===================================================
+4
+===================================================
+2
+===================================================
+ca    cb    
+1     1     
+5     5     
+7     -1     
+9     -1     
+
+===================================================
+4
+===================================================
+2
+===================================================
+ca    cb    
+1     1     
+5     5     
+
+===================================================
+2
+===================================================
+    
+Case 22: a view made by CREATE VIEW on the null-padded side with a constant, an NVL() and a CASE item (CBRD-27793) - not merged, all three are NULL on the padding rows; result = (7, NULL, NULL, NULL), (9, NULL, NULL, NULL), then 7 and 9     
+
+===================================================
+0
+===================================================
+ca    tag    k    ck    
+1     Y     1     V     
+5     Y     5     V     
+7     null     null     null     
+9     null     null     null     
+
+Query plan:
+sscan
+    class: vn node[?]
+    cost:  ? card ?
+Query stmt:
+(select 'Y', (nvl(vn.cb, -?)), ( cast(case when vn.cb is null  then 'N' else 'V' end as varchar)), vn.ca from tc vn)
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: vn node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca, vn.tag, vn.k, vn.ck from ta ta left outer join (select 'Y', (nvl(vn.cb, -?)), ( cast(case when vn.cb is null  then 'N' else 'V' end as varchar)), vn.ca from tc vn) vn (tag, k, ck, ca) on (ta.ca< ?:? ) and vn.ca=ta.ca order by ?
+===================================================
+ca    
+7     
+9     
+
+===================================================
+0
+===================================================
+    
+Case 23: the ON clause of a later LEFT JOIN reads an NVL() item of the null-padded view - not merged, so the padding rows match no row of the later table; result = (7, NULL) and (9, NULL)     
+
+===================================================
+ca    cb    
+1     0     
+1     100     
+5     0     
+7     null     
+9     null     
+
+Query plan:
+sscan
+    class: tc node[?]
+    cost:  ? card ?
+Query stmt:
+(select tc.ca, (nvl(tc.cb, ?)) from tc tc)
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: nl-join (left outer join)
+                            edge:  term[?]
+                            outer: sscan
+                                       class: ta node[?]
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: d node[?]
+                                       sargs: term[?] AND term[?]
+                                       cost:  ? card ?
+                            during:term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: tb node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca, tb.cb from ta ta left outer join (select tc.ca, (nvl(tc.cb, ?)) from tc tc) d (ca, k) on (ta.ca< ?:? ) and d.ca=ta.ca left outer join tb tb on tb.ca=d.k order by ?, ?
+===================================================
 0
 ===================================================
 0
