@@ -17,6 +17,10 @@
 ===================================================
 0
 ===================================================
+    
+Case 1: the ON clause reads the correlated subquery column of an inline view - the unmatched rows stay, the same as with NO_MERGE; result = (5, NULL) and (9, NULL) kept     
+
+===================================================
 ca    cb    
 1     100     
 5     null     
@@ -29,6 +33,10 @@ ca    cb
 5     null     
 7     100     
 9     null     
+
+===================================================
+    
+Case 2: the same with USE_HASH and USE_MERGE - the view is not merged and the hinted join method is used     
 
 ===================================================
 ca    cb    
@@ -112,11 +120,19 @@ temp(order by)
 Query stmt:
 select /*+ USE_MERGE */ d.ca, tb.cb from (select ta.ca, ta.cb, (select min(x.cb) from tb x where x.ca=ta.ca) as [cc] from ta ta) d (ca, cb, cc) left outer join tb tb on (tb.cb>d.cb+d.cc) and tb.ca=d.cb order by ?, ?
 ===================================================
+    
+Case 3: the same with a view made by CREATE VIEW     
+
+===================================================
 ca    cb    
 1     100     
 5     null     
 7     100     
 9     null     
+
+===================================================
+    
+Case 4: the ON clause reads an uncorrelated subquery column - the view is still merged     
 
 ===================================================
 ca    cb    
@@ -148,6 +164,10 @@ temp(order by)
 Query stmt:
 select /*+ NO_USE_HASH */ d.ca, tb.cb from ta d left outer join tb tb on (tb.cb>d.cb+(select min(tb.cb) from tb tb)) and tb.ca=d.cb order by ?, ?
 ===================================================
+    
+Case 5: the ON clause of the second LEFT JOIN reads the correlated subquery column; result = (9, NULL, NULL) kept     
+
+===================================================
 ca    cb    cb    
 1     0     1     
 1     100     1     
@@ -157,11 +177,8 @@ ca    cb    cb
 9     null     null     
 
 ===================================================
-ca    cb    
-1     100     
-5     null     
-7     100     
-9     null     
+    
+Case 6: the view reaches the LEFT JOIN through an INNER JOIN, the same as with NO_MERGE; result = (5, NULL) and (9, NULL) kept     
 
 ===================================================
 ca    cb    
@@ -176,6 +193,50 @@ ca    cb
 5     null     
 7     100     
 9     null     
+
+===================================================
+    
+Case 7: the view is the preserved side of a RIGHT JOIN - not merged, as before the fix; result = (5, NULL) and (9, NULL) kept     
+
+===================================================
+ca    cb    
+1     100     
+5     null     
+7     100     
+9     null     
+
+Query plan:
+sscan
+    class: x node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select min(x.cb) from tb x where x.ca=ta.ca)
+Query plan:
+sscan
+    class: ta node[?]
+    cost:  ? card ?
+Query stmt:
+(select ta.ca, ta.cb, (select min(x.cb) from tb x where x.ca=ta.ca) from ta ta)
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?] AND term[?]
+                 outer: sscan
+                            class: d node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: tb node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_USE_HASH */ d.ca, tb.cb from tb tb right outer join (select ta.ca, ta.cb, (select min(x.cb) from tb x where x.ca=ta.ca) from ta ta) d (ca, cb, cc) on (tb.cb>d.cb+d.cc) and tb.ca=d.cb order by ?, ?
+===================================================
+    
+Case 8: no ON clause reads the correlated subquery column - the view is still merged     
 
 ===================================================
 ca    cc    cb    
@@ -210,6 +271,10 @@ temp(order by)
 Query stmt:
 select /*+ NO_USE_HASH */ d.ca, (select min(x.cb) from tb x where x.ca=d.ca), tb.cb from ta d left outer join tb tb on tb.ca=d.cb order by ?, ?, ?
 ===================================================
+    
+Case 9: a view on the null-padded side - its NVL() and COUNT(*) items are NULL on the padding rows     
+
+===================================================
 ca    k    
 1     null     
 5     null     
@@ -222,6 +287,10 @@ ca    k
 5     null     
 7     null     
 9     null     
+
+===================================================
+    
+Case 10: a view on the null-padded side whose WHERE holds a correlated subquery - not merged, the same as with NO_MERGE; result = (9, NULL) kept     
 
 ===================================================
 ca    cb    
@@ -269,6 +338,10 @@ ca    cb
 9     null     
 
 ===================================================
+    
+Case 11: a view on the null-padded side whose WHERE holds an uncorrelated subquery - not merged     
+
+===================================================
 ca    cb    
 1     0     
 5     0     
@@ -305,6 +378,10 @@ temp(order by)
 Query stmt:
 select /*+ NO_USE_HASH */ ta.ca, d.cb from ta ta left outer join (select tb.cb, tb.ca from tb tb where (tb.cb<(select max(tc.cb) from tc tc))) d (cb, ca) on d.ca=ta.ca order by ?, ?
 ===================================================
+    
+Case 12: UPDATE and DELETE through the shape of Case 6 change the unmatched rows; result = rows 5 and 9     
+
+===================================================
 2
 ===================================================
 ca    cb    
@@ -325,11 +402,55 @@ ca    cb
 ===================================================
 2
 ===================================================
+    
+Case 13: a correlated subquery nested in an argument after an uncorrelated subquery - not merged; result = (5, NULL) and (9, NULL) kept     
+
+===================================================
 ca    cb    
 1     100     
 5     null     
 7     100     
 9     null     
+
+Query plan:
+sscan
+    class: tb node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select min(tb.cb) from tb tb where (tb.cb> ?:? ))
+Query plan:
+sscan
+    class: x node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select min(x.cb) from tb x where x.ca=ta.ca)
+Query plan:
+sscan
+    class: ta node[?]
+    cost:  ? card ?
+Query stmt:
+(select ta.ca, ta.cb, (nvl((select min(tb.cb) from tb tb where (tb.cb> ?:? )), ?+(select min(x.cb) from tb x where x.ca=ta.ca))) from ta ta)
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?] AND term[?]
+                 outer: sscan
+                            class: d node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: tb node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_USE_HASH */ d.ca, tb.cb from (select ta.ca, ta.cb, (nvl((select min(tb.cb) from tb tb where (tb.cb> ?:? )), ?+(select min(x.cb) from tb x where x.ca=ta.ca))) as [cc] from ta ta) d (ca, cb, cc) left outer join tb tb on (tb.cb>d.cb+d.cc) and tb.ca=d.cb order by ?, ?
+===================================================
+    
+Case 14: a null-padded view WHERE with an uncorrelated term before the correlated one, and with an IN subquery - the rows without a match stay; result = (9, NULL) kept, then (5, NULL) and (9, NULL) kept     
 
 ===================================================
 ca    cb    
@@ -346,6 +467,10 @@ ca    cb
 9     null     
 
 ===================================================
+    
+Case 15: a later derived table or JSON_TABLE reads an expression column of the null-padded view; result = NULL for the padding rows, and no row from JSON_TABLE     
+
+===================================================
 ca    x    
 1     7     
 5     7     
@@ -356,6 +481,10 @@ ca    x
 ca    x    
 1     7     
 5     7     
+
+===================================================
+    
+Case 16: a typed view whose columns are cast-wrapped is still merged on the null-padded side     
 
 ===================================================
 0
@@ -384,6 +513,10 @@ Query stmt:
 select /*+ NO_USE_HASH */ ta.ca, ( cast(v.cb as bigint)) from ta ta left outer join tc v on v.ca=ta.ca order by ?, ?
 ===================================================
 0
+===================================================
+    
+Case 17: a view on the null-padded side with plain columns is still merged     
+
 ===================================================
 ca    cb    
 1     1     

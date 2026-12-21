@@ -1,11 +1,44 @@
--- CBRD-27657 LEFT OUTER JOIN drops unmatched rows when a merged inline view brings a correlated scalar subquery
---            into the ON clause
--- A single-table inline view on the preserved side of a LEFT JOIN is merged (CBRD-26260). When a select list
--- item holding a subquery is referenced by an ON clause, the merge must be refused: the subquery term would be
--- evaluated after the inner scan decided its NULL padding. A view on the null-padded side is not merged when the
--- statement reads a select list item that is not a plain column, so NVL()/COUNT(*) items are still padded with NULL.
+/**
+ *  This test case verifies CBRD-27657: LEFT OUTER JOIN drops unmatched rows when a merged inline view brings a
+ *  correlated scalar subquery into the ON clause
+ *
+ *  A single-table inline view on the preserved side of a LEFT JOIN is merged since CBRD-26260. When a select list
+ *  item holding a correlated subquery is referenced by the ON clause of an outer join, the merge moved the subquery
+ *  into that ON clause. The executor evaluates such a term after the inner scan of a nested loop outer join has
+ *  decided its NULL padding, so the unmatched rows were dropped. The fix refuses that merge. It also refuses to merge
+ *  a view on the null-padded side when its WHERE clause holds a subquery, or when the statement reads one of its
+ *  select list items that is not a plain column outside the own ON clause of the view, since the padding row would carry
+ *  the value of that expression instead of NULL.
+ *
+ *  Every query is compiled anew with RECOMPILE, because the merge is decided when a query is compiled.
+ *  In Cases 1 to 17, NO_USE_HASH keeps the nested loop outer join, the join that dropped the rows, except where
+ *  Case 2 asks for the other join methods.
+ *  Each Case that checks a merge decision prints the plan, whose statement shows whether the view was merged.
+ *
+ *  Coverage:
+ *    Case 1:  the ON clause reads the correlated subquery column of an inline view - the unmatched rows stay,
+ *             the same as with NO_MERGE
+ *    Case 2:  the same with USE_HASH and USE_MERGE - the view is not merged and the hinted join method is used
+ *    Case 3:  the same with a view made by CREATE VIEW
+ *    Case 4:  the ON clause reads an uncorrelated subquery column - the view is still merged
+ *    Case 5:  the ON clause of the second LEFT JOIN reads the correlated subquery column
+ *    Case 6:  the view reaches the LEFT JOIN through an INNER JOIN, the same as with NO_MERGE
+ *    Case 7:  the view is the preserved side of a RIGHT JOIN - not merged, as before the fix
+ *    Case 8:  no ON clause reads the correlated subquery column - the view is still merged
+ *    Case 9:  a view on the null-padded side - its NVL() and COUNT(*) items are NULL on the padding rows
+ *    Case 10: a view on the null-padded side whose WHERE holds a correlated subquery - not merged, the same as
+ *             with NO_MERGE
+ *    Case 11: a view on the null-padded side whose WHERE holds an uncorrelated subquery - not merged
+ *    Case 12: UPDATE and DELETE through the shape of Case 6 change the unmatched rows
+ *    Case 13: a correlated subquery nested in an argument after an uncorrelated subquery - not merged
+ *    Case 14: a null-padded view WHERE with an uncorrelated term before the correlated one, and with an IN subquery -
+ *             the rows without a match stay
+ *    Case 15: a later derived table or JSON_TABLE reads an expression column of the null-padded view
+ *    Case 16: a typed view whose columns are cast-wrapped is still merged on the null-padded side
+ *    Case 17: a view on the null-padded side with plain columns is still merged
+ */
 
-DROP VIEW IF EXISTS va;
+DROP VIEW IF EXISTS va, vt;
 DROP TABLE IF EXISTS ta, tb, tc;
 CREATE TABLE ta (ca INT, cb INT);
 CREATE TABLE tb (ca INT, cb INT);
@@ -15,19 +48,18 @@ INSERT INTO tb VALUES (1, 0), (1, 100), (5, 0), (7, 100), (7, 0);
 INSERT INTO tc VALUES (1, 1), (5, 5), (7, 7), (9, 9);
 CREATE VIEW va AS SELECT ca, cb, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = ta.ca) AS cc FROM ta;
 
--- 1. inline view, correlated scalar subquery column referenced by the ON clause: 4 rows, (5, NULL) and (9, NULL) kept
+evaluate 'Case 1: the ON clause reads the correlated subquery column of an inline view - the unmatched rows stay, the same as with NO_MERGE; result = (5, NULL) and (9, NULL) kept';
 SELECT /*+ RECOMPILE NO_USE_HASH */ d.ca, tb.cb
 FROM (SELECT ca, cb, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = ta.ca) AS cc FROM ta) d
   LEFT JOIN tb ON tb.ca = d.cb AND tb.cb > d.cb + d.cc
 ORDER BY 1, 2;
 
--- 2. same with NO_MERGE (reference)
 SELECT /*+ RECOMPILE NO_USE_HASH */ d.ca, tb.cb
 FROM (SELECT /*+ NO_MERGE */ ca, cb, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = ta.ca) AS cc FROM ta) d
   LEFT JOIN tb ON tb.ca = d.cb AND tb.cb > d.cb + d.cc
 ORDER BY 1, 2;
 
--- 3. same with the join hints: the view stays unmerged and the hinted join method is chosen
+evaluate 'Case 2: the same with USE_HASH and USE_MERGE - the view is not merged and the hinted join method is used';
 --@queryplan
 SELECT /*+ RECOMPILE USE_HASH */ d.ca, tb.cb
 FROM (SELECT ca, cb, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = ta.ca) AS cc FROM ta) d
@@ -40,27 +72,29 @@ FROM (SELECT ca, cb, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = ta.ca) AS cc FROM 
   LEFT JOIN tb ON tb.ca = d.cb AND tb.cb > d.cb + d.cc
 ORDER BY 1, 2;
 
--- 4. a view instead of the inline view
+evaluate 'Case 3: the same with a view made by CREATE VIEW';
 SELECT /*+ RECOMPILE NO_USE_HASH */ va.ca, tb.cb
 FROM va
   LEFT JOIN tb ON tb.ca = va.cb AND tb.cb > va.cb + va.cc
 ORDER BY 1, 2;
 
--- 5. uncorrelated scalar subquery column referenced by the ON clause: evaluated once, so the view is still merged
+-- an uncorrelated scalar subquery is evaluated once before the scan
+evaluate 'Case 4: the ON clause reads an uncorrelated subquery column - the view is still merged';
 --@queryplan
 SELECT /*+ RECOMPILE NO_USE_HASH */ d.ca, tb.cb
 FROM (SELECT ca, cb, (SELECT MIN(cb) FROM tb) AS cc FROM ta) d
   LEFT JOIN tb ON tb.ca = d.cb AND tb.cb > d.cb + d.cc
 ORDER BY 1, 2;
 
--- 6. the subquery column is referenced by the ON clause of the second LEFT JOIN: (9, NULL, NULL) kept
+evaluate 'Case 5: the ON clause of the second LEFT JOIN reads the correlated subquery column; result = (9, NULL, NULL) kept';
 SELECT /*+ RECOMPILE NO_USE_HASH */ d.ca, tb.cb, tc.cb
 FROM (SELECT ca, cb, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = ta.ca) AS cc FROM ta) d
   LEFT JOIN tb ON tb.ca = d.cb
   LEFT JOIN tc ON tc.ca = d.ca AND tc.cb > d.cc
 ORDER BY 1, 2, 3;
 
--- 6a. the view reaches the LEFT JOIN through an INNER JOIN (same defect in 11.4): (5, NULL) and (9, NULL) kept
+-- this shape was merged before CBRD-26260 as well, so 11.4 has the same defect
+evaluate 'Case 6: the view reaches the LEFT JOIN through an INNER JOIN, the same as with NO_MERGE; result = (5, NULL) and (9, NULL) kept';
 SELECT /*+ RECOMPILE NO_USE_HASH */ d.ca, tb.cb
 FROM (SELECT ca, cb, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = ta.ca) AS cc FROM ta) d
   JOIN tc ON tc.ca = d.ca
@@ -73,21 +107,23 @@ FROM (SELECT /*+ NO_MERGE */ ca, cb, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = ta
   LEFT JOIN tb ON tb.ca = d.cb AND tb.cb > d.cb + d.cc
 ORDER BY 1, 2;
 
--- 6b. the view is the preserved side of a RIGHT JOIN
+evaluate 'Case 7: the view is the preserved side of a RIGHT JOIN - not merged, as before the fix; result = (5, NULL) and (9, NULL) kept';
+--@queryplan
 SELECT /*+ RECOMPILE NO_USE_HASH */ d.ca, tb.cb
 FROM tb
   RIGHT JOIN (SELECT ca, cb, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = ta.ca) AS cc FROM ta) d
     ON tb.ca = d.cb AND tb.cb > d.cb + d.cc
 ORDER BY 1, 2;
 
--- 7. the subquery column is not referenced by an ON clause: the view is still merged
+evaluate 'Case 8: no ON clause reads the correlated subquery column - the view is still merged';
 --@queryplan
 SELECT /*+ RECOMPILE NO_USE_HASH */ d.ca, d.cc, tb.cb
 FROM (SELECT ca, cb, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = ta.ca) AS cc FROM ta) d
   LEFT JOIN tb ON tb.ca = d.cb
 ORDER BY 1, 2, 3;
 
--- 8. view on the null-padded side: NVL() and COUNT(*) items are padded with NULL
+-- no row of tc matches ta.ca + 100, so every row of ta gets a padding row
+evaluate 'Case 9: a view on the null-padded side - its NVL() and COUNT(*) items are NULL on the padding rows';
 SELECT /*+ RECOMPILE NO_USE_HASH */ ta.ca, d.k
 FROM ta
   LEFT JOIN (SELECT ca, NVL(cb, -1) AS k FROM tc) d ON d.ca = ta.ca + 100
@@ -98,8 +134,8 @@ FROM ta
   LEFT JOIN (SELECT ca, (SELECT COUNT(*) FROM tb x WHERE x.ca = tc.ca) AS k FROM tc) d ON d.ca = ta.ca + 100
 ORDER BY 1, 2;
 
--- 10. view on the null-padded side whose WHERE holds a correlated subquery: the merge would move it into the
---     ON clause, so the view stays unmerged and (9, NULL) is kept
+-- the merge would move the WHERE clause of the view into its ON clause
+evaluate 'Case 10: a view on the null-padded side whose WHERE holds a correlated subquery - not merged, the same as with NO_MERGE; result = (9, NULL) kept';
 --@queryplan
 SELECT /*+ RECOMPILE NO_USE_HASH */ ta.ca, d.cb
 FROM ta
@@ -112,17 +148,19 @@ FROM ta
     ON d.ca = ta.ca
 ORDER BY 1, 2;
 
--- 11. view on the null-padded side whose WHERE holds an uncorrelated subquery: not merged either (an IN subquery
---     there would break the outer join optimization), and correct
+-- an IN subquery there would break the outer join optimization, so any subquery keeps the view unmerged
+evaluate 'Case 11: a view on the null-padded side whose WHERE holds an uncorrelated subquery - not merged';
 --@queryplan
 SELECT /*+ RECOMPILE NO_USE_HASH */ ta.ca, d.cb
 FROM ta
   LEFT JOIN (SELECT ca, cb FROM tb WHERE cb < (SELECT MAX(cb) FROM tc)) d ON d.ca = ta.ca
 ORDER BY 1, 2;
 
--- 13. UPDATE / DELETE through the same shape: the unmatched rows 5 and 9 are the ones the DML must touch
+-- the rows 5 and 9 of ta have no row of tb that meets the ON clause
+-- each statement after a DML restores the rows of ta for the next one
+evaluate 'Case 12: UPDATE and DELETE through the shape of Case 6 change the unmatched rows; result = rows 5 and 9';
 UPDATE ta
-  JOIN (SELECT ca, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = t2.ca) AS cc FROM ta t2) d ON d.ca = ta.ca
+  JOIN (SELECT ca, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = tt.ca) AS cc FROM ta tt) d ON d.ca = ta.ca
   LEFT JOIN tb ON tb.ca = ta.cb AND tb.cb > ta.cb + d.cc
   SET ta.cb = -1
 WHERE tb.cb IS NULL;
@@ -130,20 +168,21 @@ SELECT * FROM ta ORDER BY 1;
 UPDATE ta SET cb = ca;
 
 DELETE ta FROM ta
-  JOIN (SELECT ca, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = t2.ca) AS cc FROM ta t2) d ON d.ca = ta.ca
+  JOIN (SELECT ca, (SELECT MIN(x.cb) FROM tb x WHERE x.ca = tt.ca) AS cc FROM ta tt) d ON d.ca = ta.ca
   LEFT JOIN tb ON tb.ca = ta.cb AND tb.cb > ta.cb + d.cc
 WHERE tb.cb IS NULL;
 SELECT * FROM ta ORDER BY 1;
 INSERT INTO ta VALUES (5, 5), (9, 9);
 
--- 14. a correlated subquery nested in the argument that follows an uncorrelated subquery: still refused
+evaluate 'Case 13: a correlated subquery nested in an argument after an uncorrelated subquery - not merged; result = (5, NULL) and (9, NULL) kept';
+--@queryplan
 SELECT /*+ RECOMPILE NO_USE_HASH */ d.ca, tb.cb
 FROM (SELECT ca, cb, NVL((SELECT MIN(cb) FROM tb WHERE cb > 1000), 0 + (SELECT MIN(x.cb) FROM tb x WHERE x.ca = ta.ca)) AS cc
       FROM ta) d
   LEFT JOIN tb ON tb.ca = d.cb AND tb.cb > d.cb + d.cc
 ORDER BY 1, 2;
 
--- 15. null-padded view WHERE: an uncorrelated term before the correlated one, and an IN subquery
+evaluate 'Case 14: a null-padded view WHERE with an uncorrelated term before the correlated one, and with an IN subquery - the rows without a match stay; result = (9, NULL) kept, then (5, NULL) and (9, NULL) kept';
 SELECT /*+ RECOMPILE NO_USE_HASH */ ta.ca, d.cb
 FROM ta
   LEFT JOIN (SELECT ca, cb FROM tb WHERE ca > (SELECT -100 FROM db_root) AND cb < (SELECT COUNT(*) FROM tc x WHERE x.ca = tb.ca)) d
@@ -155,7 +194,8 @@ FROM ta
   LEFT JOIN (SELECT ca, cb FROM tb WHERE ca IN (SELECT ca FROM tc)) d ON d.ca = ta.ca AND d.cb = 100
 ORDER BY 1, 2;
 
--- 16. a later derived table or JSON_TABLE reads an expression column of the null-padded view: padded rows give NULL
+-- the rows 7 and 9 of ta have no match in v
+evaluate 'Case 15: a later derived table or JSON_TABLE reads an expression column of the null-padded view; result = NULL for the padding rows, and no row from JSON_TABLE';
 SELECT /*+ RECOMPILE NO_USE_HASH */ ta.ca, q.x
 FROM ta
   LEFT JOIN (SELECT ca, 7 AS x FROM tc WHERE ca < 7) v ON v.ca = ta.ca,
@@ -168,13 +208,13 @@ FROM ta
   JSON_TABLE(v.one, '$' COLUMNS (x INT PATH '$')) AS j
 ORDER BY 1, 2;
 
--- 17. a typed view whose columns are cast-wrapped is still merged on the null-padded side
+evaluate 'Case 16: a typed view whose columns are cast-wrapped is still merged on the null-padded side';
 CREATE VIEW vt (ca INT, bb BIGINT) AS SELECT ca, cb FROM tc;
 --@queryplan
 SELECT /*+ RECOMPILE NO_USE_HASH */ ta.ca, v.bb FROM ta LEFT JOIN vt v ON v.ca = ta.ca ORDER BY 1, 2;
 DROP VIEW vt;
 
--- 18. view on the null-padded side with plain columns: still merged
+evaluate 'Case 17: a view on the null-padded side with plain columns is still merged';
 --@queryplan
 SELECT /*+ RECOMPILE NO_USE_HASH */ ta.ca, d.cb
 FROM ta
