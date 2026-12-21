@@ -75,23 +75,21 @@ k    c
 999     7     
 
 ===================================================
+1
+===================================================
 0
 ===================================================
-max(a)    
-999     
-
+2
 ===================================================
 trace    
 
-Query Plan:
-  TABLE SCAN (dba.t_big)
-
-  rewritten query: select /*+ PARALLEL(?) */ max([dba.t_big].a) from [dba.t_big] [dba.t_big]
-
 Trace Statistics:
-  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
      
 
 ===================================================
@@ -158,6 +156,20 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+b    f    
+1     0     
+2     1     
+335     334     
+668     667     
+
+===================================================
+b    f    
+1     0     
+2     1     
+335     334     
+668     667     
+
+===================================================
     
 Case 5: WITH n BUCKETS rejects 0, 8388608 and a BIGINT literal, and takes 300     
 
@@ -201,6 +213,22 @@ Case 7: INSERT ... SELECT COUNT(*) or MAX ... ON DUPLICATE KEY UPDATE c = b keep
 3
 ===================================================
 0
+===================================================
+1
+===================================================
+2
+===================================================
+k    c    
+3     7     
+
+===================================================
+1
+===================================================
+2
+===================================================
+k    c    
+3     7     
+
 ===================================================
 1
 ===================================================

@@ -12,10 +12,11 @@
  *    Case 1:  TRUNC of SMALLINT and INTEGER to negative places matches the BIGINT result
  *    Case 2:  in one row the serial draws left to right - c1 is below c2
  *    Case 3:  INSERT ... SELECT MAX ... ON DUPLICATE KEY UPDATE c = b keeps b under a parallel scan
- *    Case 4:  a partition scanned in parallel row by row projects its own a + 1
+ *    Case 4:  a partition and a table scanned in parallel row by row project their own a + 1
  *    Case 5:  WITH n BUCKETS rejects 0, 8388608 and a BIGINT literal, and takes 300
  *    Case 6:  TRUNC and ROUND of DOUBLE and MONETARY to negative places give the exact multiple of the power of ten
- *    Case 7:  INSERT ... SELECT COUNT(*) or MAX ... ON DUPLICATE KEY UPDATE c = b keeps b where the index answers the aggregate
+ *    Case 7:  INSERT ... SELECT COUNT(*) or MAX ... ON DUPLICATE KEY UPDATE c = b keeps b where the index answers the aggregate,
+ *             also when COUNT(*) reads only an index key range
  */
 
 evaluate 'Case 1: TRUNC of SMALLINT and INTEGER to negative places matches the BIGINT result';
@@ -50,8 +51,10 @@ select k, c from t_odku order by k;
 update t_odku set c = -1;
 insert into t_odku (k) select /*+ no_parallel_scan */ max(a) from t_big on duplicate key update c = b;
 select k, c from t_odku order by k;
+-- the trace of the INSERT itself shows the gather it takes, row by row since its output reads b
+update t_odku set c = -1;
 set trace on;
-select /*+ parallel(4) */ max(a) from t_big;
+insert into t_odku (k) select /*+ parallel(4) */ max(a) from t_big on duplicate key update c = b;
 show trace;
 set trace off;
 
@@ -69,6 +72,9 @@ set trace on;
 select /*+ parallel(4) */ a + 1 b, f_ident (a) f from t_part where a + 1 > 0 and id in (1, 2, 3, 50000, 99999) order by f;
 show trace;
 set trace off;
+-- a table that is not partitioned takes the same row by row gather: mod (id, 33333) keeps the primary key out of the scan
+select /*+ parallel(4) */ a + 1 b, f_ident (a) f from t_big where a + 1 > 0 and mod (id, 33333) = 1 order by f;
+select /*+ no_parallel_scan */ a + 1 b, f_ident (a) f from t_big where a + 1 > 0 and mod (id, 33333) = 1 order by f;
 
 evaluate 'Case 5: WITH n BUCKETS rejects 0, 8388608 and a BIGINT literal, and takes 300';
 update statistics on t_big with fullscan, 0 buckets;
@@ -94,6 +100,13 @@ insert into t_agg_dst (k) select count(*) from t_agg_src on duplicate key update
 select k, c from t_agg_dst order by k;
 update t_agg_dst set c = -1;
 insert into t_agg_dst (k) select max(id) from t_agg_src on duplicate key update c = b;
+select k, c from t_agg_dst order by k;
+-- an index key range lets COUNT(*) count the keys without a row
+update t_agg_dst set c = -1;
+insert into t_agg_dst (k) select count(*) from t_agg_src where id < 1000 on duplicate key update c = b;
+select k, c from t_agg_dst order by k;
+update t_agg_dst set c = -1;
+insert into t_agg_dst (k) select count(*) from t_agg_src where id between 1 and 999 on duplicate key update c = b;
 select k, c from t_agg_dst order by k;
 
 drop function f_ident;
