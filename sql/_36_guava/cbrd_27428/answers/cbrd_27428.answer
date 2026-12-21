@@ -166,7 +166,7 @@ pkg_full     PKG_OWNER
 
 ===================================================
     
-Case 10: a user with EXECUTE sees pkg_full only in db_package     
+Case 10: a user with EXECUTE sees pkg_full in db_package, and its spec source but not its body source in db_package_code     
 
 ===================================================
     
@@ -177,8 +177,11 @@ pkg_name    owner
 pkg_full     PKG_OWNER     
 
 ===================================================
-count(*)    
-0     
+pkg_name    owner    spec_code    body_code    
+pkg_full     PKG_OWNER     CREATE OR REPLACE PACKAGE [pkg_full] AS
+procedure p (a int);
+function f (a int) return int;
+end     null     
 
 ===================================================
     
@@ -198,7 +201,7 @@ count(*)
 
 ===================================================
     
-Case 12: after REVOKE EXECUTE the user no longer sees pkg_full in db_package     
+Case 12: after REVOKE EXECUTE the user no longer sees pkg_full in either view     
 
 ===================================================
     
@@ -215,30 +218,12 @@ count(*)
 0     
 
 ===================================================
-    
-Case 13: a member of a group with EXECUTE sees pkg_full only in db_package     
-
-===================================================
-    
-null     
-
-===================================================
-0
-===================================================
-    
-null     
-
-===================================================
-pkg_name    owner    
-pkg_full     PKG_OWNER     
-
-===================================================
 count(*)    
 0     
 
 ===================================================
     
-Case 14: with EXECUTE granted to PUBLIC, a user with no privilege of its own sees pkg_full only in db_package     
+Case 13: a member of a group with EXECUTE sees pkg_full in db_package, and only its spec source in db_package_code     
 
 ===================================================
     
@@ -255,8 +240,30 @@ pkg_name    owner
 pkg_full     PKG_OWNER     
 
 ===================================================
-count(*)    
-0     
+pkg_name    owner    has_spec    body_code    
+pkg_full     PKG_OWNER     1     null     
+
+===================================================
+    
+Case 14: with EXECUTE granted to PUBLIC, a user with no privilege of its own sees pkg_full in db_package, and only its spec source in db_package_code     
+
+===================================================
+    
+null     
+
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+pkg_name    owner    
+pkg_full     PKG_OWNER     
+
+===================================================
+pkg_name    owner    has_spec    body_code    
+pkg_full     PKG_OWNER     1     null     
 
 ===================================================
     
@@ -275,6 +282,30 @@ pkg_name    owner    spec_code    body_code
 pkg_spec_only     PKG_OWNER     CREATE OR REPLACE PACKAGE [pkg_spec_only] AS
 procedure r;
 end     null     
+
+===================================================
+    
+Case 16: a package with only a body is in db_package_code for its owner with its body source, and not for a user with no privilege     
+
+===================================================
+    
+null     
+
+===================================================
+pkg_name    owner    spec_code    has_body    
+pkg_body_only     PKG_OWNER     null     1     
+
+===================================================
+    
+null     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+null     
 
 ===================================================
 0

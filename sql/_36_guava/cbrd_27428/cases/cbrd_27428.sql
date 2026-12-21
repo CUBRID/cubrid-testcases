@@ -7,7 +7,9 @@
  *  package name without the owner. db_package leaves out system packages. A
  *  DBA group member, the owner and a member of the owner group see the rows of
  *  both views. A user with EXECUTE on the package, granted to the user, to a
- *  group of the user or to PUBLIC, sees only its db_package row.
+ *  group of the user or to PUBLIC, sees its db_package row and its
+ *  db_package_code row with the spec source only: the spec is the interface for
+ *  the callers, and body_code is NULL for them.
  *
  *  Coverage:
  *    Case 1:  db_package has its ten columns with their types in order
@@ -19,14 +21,19 @@
  *    Case 7:  a DBA group member sees pkg_full in both views
  *    Case 8:  the owner sees pkg_full in both views
  *    Case 9:  a member of the owner group sees pkg_full in both views
- *    Case 10: a user with EXECUTE sees pkg_full only in db_package
+ *    Case 10: a user with EXECUTE sees pkg_full in db_package, and its spec source
+ *             but not its body source in db_package_code
  *    Case 11: a user with no privilege sees pkg_full in neither view
- *    Case 12: after REVOKE EXECUTE the user no longer sees pkg_full in db_package
- *    Case 13: a member of a group with EXECUTE sees pkg_full only in db_package
+ *    Case 12: after REVOKE EXECUTE the user no longer sees pkg_full in either view
+ *    Case 13: a member of a group with EXECUTE sees pkg_full in db_package, and
+ *             only its spec source in db_package_code
  *    Case 14: with EXECUTE granted to PUBLIC, a user with no privilege of its own
- *             sees pkg_full only in db_package
+ *             sees pkg_full in db_package, and only its spec source in db_package_code
  *    Case 15: a package with only a spec has a db_package row and a db_package_code
  *             row with body_code NULL
+ *    Case 16: a package with only a body, which no one can be granted EXECUTE on,
+ *             is in db_package_code for its owner with its body source, and not
+ *             for a user with no privilege
  */
 
 --+ holdcas on;
@@ -103,42 +110,50 @@ call login('owner_member', '') on class db_user;
 select pkg_name, owner from db_package where pkg_name = 'pkg_full';
 select pkg_name, owner from db_package_code where pkg_name = 'pkg_full';
 
-evaluate 'Case 10: a user with EXECUTE sees pkg_full only in db_package';
+evaluate 'Case 10: a user with EXECUTE sees pkg_full in db_package, and its spec source but not its body source in db_package_code';
 call login('exec_grantee', '') on class db_user;
 select pkg_name, owner from db_package where pkg_name = 'pkg_full';
-select count(*) from db_package_code where pkg_name = 'pkg_full';
+select pkg_name, owner, spec_code, body_code from db_package_code where pkg_name = 'pkg_full';
 
 evaluate 'Case 11: a user with no privilege sees pkg_full in neither view';
 call login('no_priv_user', '') on class db_user;
 select count(*) from db_package where pkg_name = 'pkg_full';
 select count(*) from db_package_code where pkg_name = 'pkg_full';
 
-evaluate 'Case 12: after REVOKE EXECUTE the user no longer sees pkg_full in db_package';
+evaluate 'Case 12: after REVOKE EXECUTE the user no longer sees pkg_full in either view';
 call login('pkg_owner', '') on class db_user;
 revoke execute on package pkg_full from exec_grantee;
 call login('exec_grantee', '') on class db_user;
 select count(*) from db_package where pkg_name = 'pkg_full';
+select count(*) from db_package_code where pkg_name = 'pkg_full';
 
-evaluate 'Case 13: a member of a group with EXECUTE sees pkg_full only in db_package';
+evaluate 'Case 13: a member of a group with EXECUTE sees pkg_full in db_package, and only its spec source in db_package_code';
 call login('pkg_owner', '') on class db_user;
 grant execute on package pkg_full to exec_group;
 call login('group_member', '') on class db_user;
 select pkg_name, owner from db_package where pkg_name = 'pkg_full';
-select count(*) from db_package_code where pkg_name = 'pkg_full';
+select pkg_name, owner, spec_code is not null as has_spec, body_code from db_package_code where pkg_name = 'pkg_full';
 
-evaluate 'Case 14: with EXECUTE granted to PUBLIC, a user with no privilege of its own sees pkg_full only in db_package';
+evaluate 'Case 14: with EXECUTE granted to PUBLIC, a user with no privilege of its own sees pkg_full in db_package, and only its spec source in db_package_code';
 call login('pkg_owner', '') on class db_user;
--- every user is a member of PUBLIC, so this grant comes after Cases 11 and 12, which expect no db_package row
+-- every user is a member of PUBLIC, so this grant comes after Cases 11 and 12, which expect no row in either view
 grant execute on package pkg_full to public;
 call login('no_priv_user', '') on class db_user;
 select pkg_name, owner from db_package where pkg_name = 'pkg_full';
-select count(*) from db_package_code where pkg_name = 'pkg_full';
+select pkg_name, owner, spec_code is not null as has_spec, body_code from db_package_code where pkg_name = 'pkg_full';
 
 call login('dba', '') on class db_user;
 
 evaluate 'Case 15: a package with only a spec has a db_package row and a db_package_code row with body_code NULL';
 select pkg_name, owner, procedure_count from db_package where pkg_name = 'pkg_spec_only';
 select pkg_name, owner, spec_code, body_code from db_package_code where pkg_name = 'pkg_spec_only';
+
+evaluate 'Case 16: a package with only a body is in db_package_code for its owner with its body source, and not for a user with no privilege';
+call login('pkg_owner', '') on class db_user;
+select pkg_name, owner, spec_code, body_code is not null as has_body from db_package_code where pkg_name = 'pkg_body_only';
+call login('no_priv_user', '') on class db_user;
+select count(*) from db_package_code where pkg_name = 'pkg_body_only';
+call login('dba', '') on class db_user;
 
 drop package pkg_owner.pkg_full;
 drop package pkg_owner.pkg_spec_only;
