@@ -698,7 +698,7 @@ with q(cola, colb, colc) as (select /*+ INDEX_SS MATERIALIZE */ tbl_a.cola, tbl_
 trace    
 
 Query Plan:
-  INDEX SCAN (dba.tbl_a.i?_cola_colc_colb) (key range: [dba.tbl_a].colc= ?:? , covered: true)
+  INDEX SCAN (dba.tbl_a.i?_cola_colc_colb) (key range: [dba.tbl_a].colc= ?:? , covered: true, iss: true)
   skip order by: true
 
   rewritten query: select /*+ INDEX_SS MATERIALIZE */ [dba.tbl_a].cola, [dba.tbl_a].colb, [dba.tbl_a].colc from [dba.tbl_a] [dba.tbl_a] where [dba.tbl_a].colc= ?:?  order by ?, ?
@@ -714,7 +714,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       CTE (non_recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (index: dba.tbl_a.i?_cola_colc_colb), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SCAN (index: dba.tbl_a.i?_cola_colc_colb), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
      
 
 ===================================================
