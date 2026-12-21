@@ -3,7 +3,7 @@
  *
  *  A session variable has no type at compile time, so TO_CHAR over it has no data type either. The client
  *  evaluator (SET of a session variable, VALUES of INSERT_EXECUTION_MODE(0), an INSERT into a table with a
- *  trigger) computed it in the variable domain, whose codeset is not a string's. A debug client aborted in
+ *  trigger) computed it in the variable domain, whose codeset is not that of a string value. A debug client aborted in
  *  intl_char_count when the value was used as a string, a release client read it as zero characters (an
  *  INSERT stored an empty string), and a string or date argument failed with "Cannot evaluate".
  *  The fix computes it in VARCHAR, as the server does, so each case gives the same value as SELECT.
