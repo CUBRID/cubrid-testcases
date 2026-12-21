@@ -11,7 +11,8 @@
  *  not replaced in the original text, and the edited text fails to be verified.
  *  Case 11 checks the results of static SQLs with a PL/CSQL variable in LIMIT and in ORDER BY, and a TRUNCATE:
  *  LIMIT, an ORDER BY expression without DISTINCT and the TRUNCATE keep their original text; with DISTINCT, in a
- *  set operation and as an ORDER BY item the ORDER BY item is replaced with a position and the tree is printed.
+ *  set operation and as an ORDER BY item (a variable or a record field) the ORDER BY item is replaced with a
+ *  position and the tree is printed.
  *  Each case compares the routine result with the expected result in its label.
  *
  *  Coverage:
@@ -26,7 +27,8 @@
  *    Case 9:   the non-recursive part selects ORDERBY_NUM() ordered by a column it does not select, without LIMIT
  *    Case 10:  a view on a recursive CTE whose non-recursive part has ORDER BY and LIMIT
  *    Case 11:  a PL/CSQL variable in LIMIT, in an ORDER BY expression (without DISTINCT, with DISTINCT, in a set
- *              operation) and as an ORDER BY item, and a TRUNCATE
+ *              operation) and as an ORDER BY item (a variable, a FOR loop record field, a %ROWTYPE record field),
+ *              and a TRUNCATE
  */
 
 drop table if exists t28894;
@@ -169,7 +171,7 @@ create or replace view v28894 as
     select n from r;
 select * from v28894 order by 1;
 
-evaluate 'Case 11: a PL/CSQL variable in LIMIT and ORDER BY, and a TRUNCATE; result = 1,2, | 3,2,1, | 9,6,3, | 1,2,3,3,6,9, | 7:3,7:2,7:1, | 0';
+evaluate 'Case 11: a PL/CSQL variable in LIMIT and ORDER BY, and a TRUNCATE; result = 1,2, | 3,2,1, | 9,6,3, | 1,2,3,3,6,9, | 7:3,7:2,7:1, | 7:3,7:2,7:1, | 7:3,7:2,7:1, | 0';
 create or replace function f_28894_t_lim (p int) return varchar as
     v_s varchar (100) := '';
 begin
@@ -211,6 +213,31 @@ begin
     end loop;
     return v_s;
 end;
+-- a record field as an ORDER BY item: a FOR loop record and a %ROWTYPE record
+create or replace function f_28894_t_rf (p int) return varchar as
+    v_s varchar (100) := '';
+begin
+    for o in (select p as x from dual) loop
+        for r in (select o.x as c, i from t28894 order by o.x, i desc) loop
+            v_s := v_s || r.c || ':' || r.i || ',';
+        end loop;
+    end loop;
+    return v_s;
+end;
+create or replace function f_28894_t_rt (p int) return varchar as
+    cursor c1 is select i as f from t28894 where i = 1;
+    v_r c1%rowtype;
+    v_s varchar (100) := '';
+begin
+    open c1;
+    fetch c1 into v_r;
+    close c1;
+    v_r.f := p;
+    for r in (select v_r.f as c, i from t28894 order by v_r.f, i desc) loop
+        v_s := v_s || r.c || ':' || r.i || ',';
+    end loop;
+    return v_s;
+end;
 drop table if exists t28894_tr;
 create table t28894_tr (i int);
 insert into t28894_tr values (1), (2);
@@ -220,10 +247,11 @@ begin
 end;
 call p_28894_tr ();
 select f_28894_t_lim (2), f_28894_t_exp (-1), f_28894_t_dis (3), f_28894_t_set (3), f_28894_t_var (7),
+       f_28894_t_rf (7), f_28894_t_rt (7),
        (select count (*) from t28894_tr) from db_root;
 
 drop view v28894;
 drop function f_28894_g, f_28894_g_rm, f_28894_sc, f_28894_rec, f_28894_rm_sum, f_28894_rm_lim, f_28894_dl, f_28894_rm, f_28894_rm2, f_28894_obn;
-drop function f_28894_t_lim, f_28894_t_exp, f_28894_t_dis, f_28894_t_set, f_28894_t_var;
+drop function f_28894_t_lim, f_28894_t_exp, f_28894_t_dis, f_28894_t_set, f_28894_t_var, f_28894_t_rf, f_28894_t_rt;
 drop procedure p_28894_tr;
 drop table t28894, t28894_tr;
