@@ -368,6 +368,124 @@ id    own
 1     6     
 
 ===================================================
+3
+===================================================
+    
+Case 17: the trace of a UNION ALL without a click counter shows parallel workers, and with DECR in the second operand it shows none and a derived table     
+
+===================================================
+0
+===================================================
+nm    cnt    x    
+a     0     1     
+b     0     2     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_cnt.pk_t_cnt_id) (key range: [dba.t_cnt].id= ?:? )
+
+  rewritten query: select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x from [dba.t_cnt] [dba.t_cnt] where [dba.t_cnt].id= ?:? 
+
+  INDEX SCAN (dba.t_cnt.pk_t_cnt_id) (key range: [dba.t_cnt].id= ?:? )
+
+  rewritten query: select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x from [dba.t_cnt] [dba.t_cnt] where [dba.t_cnt].id= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_cnt.pk_t_cnt_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_cnt.pk_t_cnt_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+nm    cnt    x    
+a     0     1     
+b     0     2     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_cnt.pk_t_cnt_id) (key range: [dba.t_cnt].id= ?:? )
+
+  rewritten query: select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x from [dba.t_cnt] [dba.t_cnt] where [dba.t_cnt].id= ?:? 
+
+  INDEX SCAN (dba.t_cnt.pk_t_cnt_id) (key range: [dba.t_cnt].id= ?:? )
+
+  rewritten query: select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x,  decr([dba.t_cnt].cnt) from [dba.t_cnt] [dba.t_cnt] where [dba.t_cnt].id= ?:? 
+
+  TABLE SCAN (d?)
+
+  rewritten query: select d?.a_?, d?.a_?, d?.a_? from (select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x,  decr([dba.t_cnt].cnt) from [dba.t_cnt] [dba.t_cnt] where [dba.t_cnt].id= ?:? ) d? (a_?, a_?, a_?, a_?)
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_cnt.pk_t_cnt_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.t_cnt.pk_t_cnt_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+id    cnt    
+1     0     
+2     -1     
+3     0     
+
+===================================================
+3
+===================================================
+    
+Case 18: a prepared UNION ALL with host variables gives the values of a serial run and increments on each of two executions     
+
+===================================================
+0
+===================================================
+nm    cnt    
+c     0     
+c     0     
+c     1     
+
+===================================================
+nm    cnt    
+c     1     
+c     1     
+c     2     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0    
+0     
+0     
+
+===================================================
+0    
+0     
+1     
+
+===================================================
+0
+===================================================
+id    cnt    
+1     0     
+2     2     
+3     2     
+
+===================================================
 0
 ===================================================
 0

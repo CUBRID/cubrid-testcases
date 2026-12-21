@@ -38,6 +38,11 @@
  *    Case 15: with UPDATE on the table, the same user increments through a UNION operand
  *    Case 16: a view column that reaches another class by a path is refused as a click counter target
  *             in a UNION operand, the class stays unchanged, and a plain column of the view increments
+ *    Case 17: the trace of a UNION ALL without a click counter shows parallel workers (control), and the trace
+ *             of the same UNION ALL with DECR in the second operand shows none and that operand in a derived table
+ *    Case 18: a prepared UNION ALL with host variables gives the values of a serial run and increments on each
+ *             of two executions, for an operand that a later operand reads again and for a hidden ORDER BY column
+ *             with a bound LIMIT
  */
 
 --+ holdcas on;
@@ -52,11 +57,13 @@ create table t_wide (id int primary key, c1 int, c2 int, c3 int, c4 int, c5 int,
 insert into t_wide values (1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 0);
 
 -- no ORDER BY on the UNION ALL: a sort over the result takes another path than the operand lists that this case checks
+-- no NO_PARALLEL_SUBQUERY hint either: each operand returns one row, and the case checks that the engine itself runs the click counter operand in the serial order
 evaluate 'Case 1: DECR in the second operand returns the rows and decrements the counter';
 (select 'z', 0 from db_root) union all (select nm, decr(cnt) from t_cnt where id = 1);
 select id, cnt from t_cnt order by id;
 
 -- no ORDER BY on the UNION ALL: a sort over the result takes another path than the operand lists that this case checks
+-- no NO_PARALLEL_SUBQUERY hint either: each operand returns one row, and the case checks that the engine itself runs the click counter operand in the serial order
 evaluate 'Case 2: INCR in the middle of three operands';
 (select 'y', 0 from db_root) union all (select nm, incr(cnt) from t_cnt where id = 2) union all (select 'z', 0 from db_root);
 select id, cnt from t_cnt order by id;
@@ -83,6 +90,7 @@ select id, cnt from t_wide order by id;
 update t_cnt set cnt = 0;
 
 -- no ORDER BY on the UNION ALL: a sort over the result takes another path than the operand lists that this case checks
+-- no NO_PARALLEL_SUBQUERY hint either: each operand returns one row, and the case checks that the engine itself runs the click counter operand in the serial order
 evaluate 'Case 7: another operand that reads the same row sees the counter in the order of the operands';
 (select nm, cnt from t_cnt where id = 1) union all (select nm, decr(cnt) from t_cnt where id = 1);
 (select nm, cnt from t_cnt where id = 1) union all (select nm, incr(cnt) from t_cnt where id = 1) union all (select nm, cnt from t_cnt where id = 1);
@@ -115,6 +123,7 @@ select id, cnt from t_wide order by id;
 update t_cnt set cnt = 0;
 
 -- no ORDER BY on the UNION ALL: a sort over the result takes another path than the operand lists that this case checks
+-- no NO_PARALLEL_SUBQUERY hint either: each operand returns one row, and the case checks that the engine itself runs the click counter operand in the serial order
 evaluate 'Case 11: nested UNION ALL groups with INCR and DECR operands return the rows in the serial order';
 ((select 'y', 0 from db_root) union all (select nm, incr(cnt) from t_cnt where id = 3)) union all ((select nm, cnt from t_cnt where id = 3) union all (select nm, decr(cnt) from t_cnt where id = 3));
 select id, cnt from t_cnt order by id;
@@ -171,6 +180,32 @@ select 0 from db_root union all select incr (own) from dba.v_cnt_path where id =
 call login('dba', '') on class db_user;
 select id, hits from t_cnt_pref order by id;
 select id, own from t_cnt_link order by id;
+
+update t_cnt set cnt = 0;
+
+-- CTP prints the numbers of a trace as ?, so the parallel workers line under UNION shows only that the operands ran as parallel jobs
+-- the column x gives these statements a form that no earlier statement has, so that each trace prints its query plan
+evaluate 'Case 17: the trace of a UNION ALL without a click counter shows parallel workers, and with DECR in the second operand it shows none and a derived table';
+set trace on;
+(select nm, cnt, x from t_cnt where id = 1) union all (select nm, cnt, x from t_cnt where id = 2);
+show trace;
+(select nm, cnt, x from t_cnt where id = 1) union all (select nm, decr(cnt), x from t_cnt where id = 2);
+show trace;
+set trace off;
+select id, cnt from t_cnt order by id;
+
+update t_cnt set cnt = 0;
+
+evaluate 'Case 18: a prepared UNION ALL with host variables gives the values of a serial run and increments on each of two executions';
+prepare st_cnt from '(select nm, cnt from t_cnt where id = ?) union all (select nm, incr (cnt) from t_cnt where id = ?) union all (select nm, cnt from t_cnt where id = ?)';
+execute st_cnt using 3, 3, 3;
+execute st_cnt using 3, 3, 3;
+deallocate prepare st_cnt;
+prepare st_cnt from 'select 0 from db_root union all (select incr (cnt) from t_cnt where id = ? order by x + 1) limit ?';
+execute st_cnt using 2, 2;
+execute st_cnt using 2, 2;
+deallocate prepare st_cnt;
+select id, cnt from t_cnt order by id;
 
 drop function f_exec;
 drop view v_cnt_path;
