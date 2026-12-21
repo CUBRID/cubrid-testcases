@@ -18,12 +18,13 @@
  *    Case 5:  an index and a foreign key without the clause get no hidden column from the parameter
  *    Case 6:  the foreign keys of Cases 3 to 5 refuse an orphan row and cascade or restrict a delete
  *    Case 7:  a unique index takes the clause and still refuses a duplicate key
- *    Case 8:  a level outside the old range of 0 to 14 is ignored
+ *    Case 8:  levels 0 and 14 at the ends of the old range, and 15, 99 and a number past INT outside it, are ignored
  *    Case 9:  a clause without an unsigned integer stays a syntax error, and so does a repeated clause or a bad PARALLEL
  *             value next to the clause
  *    Case 10: a column name can start with _dedup_, in a table, an added column, a column comment and a view
  *    Case 11: the catalog views show an index, a primary key and a foreign key on a _dedup_ column
  *    Case 12: db_index and information_schema.statistics have no deduplicate column
+ *    Case 13: a _dedup_ column at the end of a key counts as a key column when an index is compared with a unique index
  */
 
 drop view if exists v_name;
@@ -176,6 +177,13 @@ select class_name, attr_name from db_attribute where class_name = 'statistics' a
 -- the next two statements name the removed columns and are expected to fail
 select deduplicate_key_level from db_index where class_name = 't_index';
 select deduplicate_level from information_schema.statistics where table_name = 't_index';
+
+evaluate 'Case 13: a unique index on v next to i_name (v, _dedup_), an index on (v, _dedup_added) next to that unique index, and a copy of i_name; result = the first two are made, the copy fails';
+create unique index u_v on t_name (v);
+create index i_v_added on t_name (v, _dedup_added);
+-- expected to fail: the same key as i_name
+create index i_v_copy on t_name (v, _dedup_);
+select index_name, key_count, is_unique from db_index where class_name = 't_name' order by index_name;
 
 set system parameters 'deduplicate_key_level=default';
 drop view v_name;
