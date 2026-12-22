@@ -9,8 +9,9 @@
  *  evaluates the condition again when it writes the result rows.
  *
  *  The queries have no ORDER BY (it would turn LIMIT into orderby_num ()), so LIMIT and ROWNUM count the
- *  rows in the order of the analytic sort. row_number () over (order by k, v) shares that sort, makes
- *  it a total order, and shows the position of each row in it.
+ *  rows in the order of the last analytic sort. In Cases 1 to 7 row_number () over (order by k, v)
+ *  shares that sort, makes it a total order, and shows the position of each row in it. In Case 8 the
+ *  last sort is by v, which has no duplicates.
  *
  *  Coverage:
  *    Case 1:  RANK and DENSE_RANK with LIMIT 1, 3 - each row after the offset takes the rank of its own peer group
@@ -18,6 +19,9 @@
  *    Case 3:  ROWNUM > 1 instead of a LIMIT offset - each returned row takes the rank of its own peer group
  *    Case 4:  LIMIT 3 without an offset - the first three rows take their ranks (control, right before the fix too)
  *    Case 5:  the index on (k, v) skips the sort - the rows of Case 2 (control, right before the fix too)
+ *    Case 6:  a prepared LIMIT runs twice with other offsets - each returned row takes the rank of its own peer group
+ *    Case 7:  two sorts with LIMIT 1, 3 - SUM of the first sort covers all rows, and RANK of the last sort takes its own peer group
+ *    Case 8:  the index skips the first sort only, with LIMIT 1, 3 - each row takes the RANK of the last sort at its own position
  */
 
 drop table if exists t_heap, t_idx;
@@ -49,6 +53,24 @@ select rank () over (order by k) as rk, dense_rank () over (order by k) as drk, 
 evaluate 'Case 5: the index on (k, v) skips the sort - the rows of Case 2 (control, right before the fix too); result = ANALYTIC line with sort: false';
 set trace on;
 select count (*) over (partition by k) as cnt, sum (v) over (partition by k) as sm, row_number () over (order by k, v) as rn, k, v from t_idx where k > 0 using index i_idx_kv(+) limit 1, 3;
+show trace;
+set trace off;
+
+
+evaluate 'Case 6: a prepared LIMIT runs twice with other offsets - each returned row takes the rank of its own peer group';
+prepare st_limit from 'select rank () over (order by k) as rk, dense_rank () over (order by k) as drk, row_number () over (order by k, v) as rn, k, v from t_heap limit ?, ?';
+execute st_limit using 1, 3;
+execute st_limit using 2, 2;
+deallocate prepare st_limit;
+
+
+evaluate 'Case 7: two sorts with LIMIT 1, 3 - SUM of the first sort covers all rows, and RANK of the last sort takes its own peer group';
+select sum (v) over (partition by v mod 20) as sm, rank () over (order by k) as rk, row_number () over (order by k, v) as rn, k, v from t_heap limit 1, 3;
+
+
+evaluate 'Case 8: the index skips the first sort only, with LIMIT 1, 3 - each row takes the RANK of the last sort at its own position; result = ANALYTIC lines with sort: false and then sort: true';
+set trace on;
+select sum (v) over (partition by k) as sm, rank () over (order by v desc) as rk, k, v from t_idx where k > 0 using index i_idx_kv(+) limit 1, 3;
 show trace;
 set trace off;
 

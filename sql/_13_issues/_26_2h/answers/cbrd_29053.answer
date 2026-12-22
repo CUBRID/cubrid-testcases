@@ -80,4 +80,62 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+    
+Case 6: a prepared LIMIT runs twice with other offsets - each returned row takes the rank of its own peer group     
+
+===================================================
+0
+===================================================
+rk    drk    rn    k    v    
+1     1     2     1     20     
+3     2     3     2     30     
+3     2     4     2     40     
+
+===================================================
+rk    drk    rn    k    v    
+3     2     3     2     30     
+3     2     4     2     40     
+
+===================================================
+0
+===================================================
+    
+Case 7: two sorts with LIMIT 1, 3 - SUM of the first sort covers all rows, and RANK of the last sort takes its own peer group     
+
+===================================================
+sm    rk    rn    k    v    
+60     1     2     1     20     
+90     3     3     2     30     
+60     3     4     2     40     
+
+===================================================
+    
+Case 8: the index skips the first sort only, with LIMIT 1, 3 - each row takes the RANK of the last sort at its own position; result = ANALYTIC lines with sort: false and then sort: true     
+
+===================================================
+0
+===================================================
+sm    rk    k    v    
+120     2     2     40     
+120     3     2     30     
+30     4     1     20     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_idx.i_idx_kv) (key range: ([dba.t_idx].k> ?:? ), covered: true)
+
+  rewritten query: select sum([dba.t_idx].v) over (partition by ?), rank() over (order by ? desc ), [dba.t_idx].k, [dba.t_idx].v from [dba.t_idx] [dba.t_idx] where ([dba.t_idx].k> ?:? ) and (inst_num()> ?:?  and inst_num()<= ?:? ) using index [dba.t_idx].i_idx_kv(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_idx.i_idx_kv), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?)
+    ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
 0
