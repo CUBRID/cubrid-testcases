@@ -1813,3 +1813,490 @@ rep desc     6000     0     null
 
 ===================================================
 0
+===================================================
+0
+===================================================
+    
+Case 9: a sort merges up to 8 runs at a time and stays in key order; result = 1, 2 and 3 merge passes     
+
+===================================================
+0
+===================================================
+'warm up'    count(*)    sum(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then 1 else 0 end)    min(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then id end)    
+warm up     80000     0     null     
+
+===================================================
+1
+===================================================
+0
+===================================================
+'4M'    count(*)    sum(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then 1 else 0 end)    min(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then id end)    
+4M     80000     0     null     
+
+===================================================
+1
+===================================================
+0
+===================================================
+'1536K'    count(*)    sum(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then 1 else 0 end)    min(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then id end)    
+1536K     80000     0     null     
+
+===================================================
+1
+===================================================
+0
+===================================================
+'256K'    count(*)    sum(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then 1 else 0 end)    min(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then id end)    
+256K     80000     0     null     
+
+===================================================
+1
+===================================================
+0
+===================================================
+'128K'    count(*)    sum(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then 1 else 0 end)    min(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then id end)    
+128K     80000     0     null     
+
+===================================================
+1
+===================================================
+0
+===================================================
+step    merge_passes    
+1536K     1     
+256K     2     
+128K     3     
+
+===================================================
+0
+===================================================
+60000
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+    
+Case 10: sorts of more than 8 runs on NUMERIC, ci, long prefix and euckr keys are in key order; result = rows, 0, NULL     
+
+===================================================
+'numeric desc'    count(*)    sum(case when p<n or (p=n and r>id) then 1 else 0 end)    min(case when p<n or (p=n and r>id) then id end)    
+numeric desc     60000     0     null     
+
+===================================================
+'ci'    count(*)    sum(case when p>ci or (p=ci and r>id) then 1 else 0 end)    min(case when p>ci or (p=ci and r>id) then id end)    
+ci     60000     0     null     
+
+===================================================
+'long prefix'    count(*)    sum(case when p>pre or (p=pre and r>id) then 1 else 0 end)    min(case when p>pre or (p=pre and r>id) then id end)    
+long prefix     10000     0     null     
+
+===================================================
+'numeric then euckr'    count(*)    sum(case when p>n or (p=n and (q<g or (q=g and r>id))) then 1 else 0 end)    min(case when p>n or (p=n and (q<g or (q=g and r>id))) then id end)    
+numeric then euckr     80000     0     null     
+
+===================================================
+    
+Case 11: DISTINCT and GROUP BY of more than 8 runs keep each key once; result = 12000 keys, 71994000, 5 rows each     
+
+===================================================
+count(*)    sum( cast( substr(ci, 12, 6) as integer))    min( lower(ci))    max( lower(ci))    
+12000     71994000     key of row 000000 xxxxxxxxxxxx     key of row 011999 xxxxxxxxxxxx     
+
+===================================================
+count(*)    sum( cast( substr(lk, 12, 6) as integer))    min(c)    max(c)    sum( cast(s as bigint))    
+12000     71994000     5     5     1799970000     
+
+===================================================
+count(*)    sum(v)    min(v)    max(v)    
+12000     -1500.00     -1500.00     1499.75     
+
+===================================================
+0
+===================================================
+60000
+===================================================
+    
+Case 12: input already in key order, in reverse order and in two ordered halves; result = 60000 rows, 0, 1799970000     
+
+===================================================
+'in order'    count(*)    sum(case when p>up then 1 else 0 end)    sum( cast(id as bigint))    
+in order     60000     0     1799970000     
+
+===================================================
+'reverse'    count(*)    sum(case when p<up then 1 else 0 end)    sum( cast(id as bigint))    
+reverse     60000     0     1799970000     
+
+===================================================
+'reverse, no equal keys'    count(*)    sum(case when p<up or (p=up and r<id) then 1 else 0 end)    sum( cast(id as bigint))    
+reverse, no equal keys     60000     0     1799970000     
+
+===================================================
+'two halves'    count(*)    sum(case when p>half or (p=half and r>id) then 1 else 0 end)    sum( cast(id as bigint))    
+two halves     60000     0     1799970000     
+
+===================================================
+    
+Case 13: a parallel sort returns what its parallel(0) twin returns; only its trace has parallel workers     
+
+===================================================
+0
+===================================================
+id    vs    n    
+78280     klmnopqrst999     -368.50     
+37577     lmnop1     426.05     
+76097     lmnop10     -568.28     
+7247     lmnop100     596.81     
+45227     lmnop1000     74.37     
+43697     lmnop1002     -255.30     
+42167     lmnop1004     -584.97     
+40637     lmnop1006     -914.64     
+39107     lmnop1008     755.72     
+51887     lmnop101     921.16     
+5717     lmnop102     267.14     
+50357     lmnop103     591.49     
+4187     lmnop104     -62.53     
+48827     lmnop105     261.82     
+2657     lmnop106     -392.20     
+47297     lmnop107     -67.85     
+1127     lmnop108     -721.87     
+45767     lmnop109     -397.52     
+29927     lmnop11     777.73     
+44237     lmnop111     -727.19     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_runs)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.t_runs].id, [dba.t_runs].vs, [dba.t_runs].n from [dba.t_runs] [dba.t_runs] order by ?, ?, ? for orderby_num()> ?:?  and orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_runs), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, topnsort: true, gather: mergeable list)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+id    vs    n    
+78280     klmnopqrst999     -368.50     
+37577     lmnop1     426.05     
+76097     lmnop10     -568.28     
+7247     lmnop100     596.81     
+45227     lmnop1000     74.37     
+43697     lmnop1002     -255.30     
+42167     lmnop1004     -584.97     
+40637     lmnop1006     -914.64     
+39107     lmnop1008     755.72     
+51887     lmnop101     921.16     
+5717     lmnop102     267.14     
+50357     lmnop103     591.49     
+4187     lmnop104     -62.53     
+48827     lmnop105     261.82     
+2657     lmnop106     -392.20     
+47297     lmnop107     -67.85     
+1127     lmnop108     -721.87     
+45767     lmnop109     -397.52     
+29927     lmnop11     777.73     
+44237     lmnop111     -727.19     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_runs)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.t_runs].id, [dba.t_runs].vs, [dba.t_runs].n from [dba.t_runs] [dba.t_runs] order by ?, ?, ? for orderby_num()> ?:?  and orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_runs), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, topnsort: true)
+     
+
+===================================================
+count(*)    sum(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then 1 else 0 end)    min(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then id end)    sum( cast(id as bigint))    
+80000     0     null     3199960000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_runs)
+
+  rewritten query: (select /*+ PARALLEL(?) */ lag([dba.t_runs].vs, ?, null) over (order by ?, ?, ?), [dba.t_runs].vs, lag([dba.t_runs].n, ?, null) over (order by ?, ?, ?), [dba.t_runs].n, lag([dba.t_runs].id, ?, null) over (order by ?, ?, ?), [dba.t_runs].id from [dba.t_runs] [dba.t_runs])
+
+  TABLE SCAN (x)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(case when x.p>x.vs or (x.p=x.vs and (x.q>x.n or (x.q=x.n and x.r>x.id))) then ? else ? end), min(case when x.p>x.vs or (x.p=x.vs and (x.q>x.n or (x.q=x.n and x.r>x.id))) then x.id end), sum( cast(x.id as bigint)) from (select /*+ PARALLEL(?) */ lag([dba.t_runs].vs, ?, null) over (order by ?, ?, ?) as [p], [dba.t_runs].vs, lag([dba.t_runs].n, ?, null) over (order by ?, ?, ?) as [q], [dba.t_runs].n, lag([dba.t_runs].id, ?, null) over (order by ?, ?, ?) as [r], [dba.t_runs].id from [dba.t_runs] [dba.t_runs]) x (p, vs, q, n, r, id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_runs), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+count(*)    sum(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then 1 else 0 end)    min(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then id end)    sum( cast(id as bigint))    
+80000     0     null     3199960000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_runs)
+
+  rewritten query: (select /*+ PARALLEL(?) */ lag([dba.t_runs].vs, ?, null) over (order by ?, ?, ?), [dba.t_runs].vs, lag([dba.t_runs].n, ?, null) over (order by ?, ?, ?), [dba.t_runs].n, lag([dba.t_runs].id, ?, null) over (order by ?, ?, ?), [dba.t_runs].id from [dba.t_runs] [dba.t_runs])
+
+  TABLE SCAN (x)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(case when x.p>x.vs or (x.p=x.vs and (x.q>x.n or (x.q=x.n and x.r>x.id))) then ? else ? end), min(case when x.p>x.vs or (x.p=x.vs and (x.q>x.n or (x.q=x.n and x.r>x.id))) then x.id end), sum( cast(x.id as bigint)) from (select /*+ PARALLEL(?) */ lag([dba.t_runs].vs, ?, null) over (order by ?, ?, ?) as [p], [dba.t_runs].vs, lag([dba.t_runs].n, ?, null) over (order by ?, ?, ?) as [q], [dba.t_runs].n, lag([dba.t_runs].id, ?, null) over (order by ?, ?, ?) as [r], [dba.t_runs].id from [dba.t_runs] [dba.t_runs]) x (p, vs, q, n, r, id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_runs), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum( cast( substr(ci, 12, 6) as integer))    min( lower(ci))    max( lower(ci))    
+12000     71994000     key of row 000000 xxxxxxxxxxxx     key of row 011999 xxxxxxxxxxxx     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.t_dup)
+
+  rewritten query: (select /*+ PARALLEL(?) */ distinct [dba.t_dup].ci from [dba.t_dup] [dba.t_dup])
+
+  TABLE SCAN (x)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum( cast( substr(x.ci, ?, ?) as integer)), min( lower(x.ci)), max( lower(x.ci)) from (select /*+ PARALLEL(?) */ distinct [dba.t_dup].ci from [dba.t_dup] [dba.t_dup]) x (ci)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_dup), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+count(*)    sum( cast( substr(ci, 12, 6) as integer))    min( lower(ci))    max( lower(ci))    
+12000     71994000     key of row 000000 xxxxxxxxxxxx     key of row 011999 xxxxxxxxxxxx     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.t_dup)
+
+  rewritten query: (select /*+ PARALLEL(?) */ distinct [dba.t_dup].ci from [dba.t_dup] [dba.t_dup])
+
+  TABLE SCAN (x)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum( cast( substr(x.ci, ?, ?) as integer)), min( lower(x.ci)), max( lower(x.ci)) from (select /*+ PARALLEL(?) */ distinct [dba.t_dup].ci from [dba.t_dup] [dba.t_dup]) x (ci)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_dup), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+count(*)    min(c)    max(c)    sum( cast(s as bigint))    
+12000     5     5     1799970000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_dup)
+
+  rewritten query: (select /*+ NO_HASH_AGGREGATE PARALLEL(?) */ count(*), sum([dba.t_dup].id) from [dba.t_dup] [dba.t_dup] group by [dba.t_dup].ci)
+
+  TABLE SCAN (x)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), min(x.c), max(x.c), sum( cast(x.s as bigint)) from (select /*+ NO_HASH_AGGREGATE PARALLEL(?) */ count(*) as [c], sum([dba.t_dup].id) as [s] from [dba.t_dup] [dba.t_dup] group by [dba.t_dup].ci) x (c, s)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_dup), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        GROUPBY (time: ?, hash: false, sort: true, page: ?, ioread: ?, readrows: ?, rows: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+count(*)    min(c)    max(c)    sum( cast(s as bigint))    
+12000     5     5     1799970000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_dup)
+
+  rewritten query: (select /*+ NO_HASH_AGGREGATE PARALLEL(?) */ count(*), sum([dba.t_dup].id) from [dba.t_dup] [dba.t_dup] group by [dba.t_dup].ci)
+
+  TABLE SCAN (x)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), min(x.c), max(x.c), sum( cast(x.s as bigint)) from (select /*+ NO_HASH_AGGREGATE PARALLEL(?) */ count(*) as [c], sum([dba.t_dup].id) as [s] from [dba.t_dup] [dba.t_dup] group by [dba.t_dup].ci) x (c, s)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_dup), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: false, sort: true, page: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+0
+===================================================
+12000
+===================================================
+    
+Case 14: sort records longer than a page are merged in key order with short ones; result = 12000 rows, 0, 40 long keys     
+
+===================================================
+count(*)    sum(case when p>v or (p=v and r>id) then 1 else 0 end)    sum(case when  char_length(v)>17000 then 1 else 0 end)    sum( cast(id as bigint))    
+12000     0     40     71994000     
+
+===================================================
+count(*)    sum( cast( substr(v, 1, 5) as integer))    sum(case when  char_length(v)>17000 then 1 else 0 end)    
+4040     8076000     40     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2001
+===================================================
+8
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 15: index searches on NUMERIC find what a scan without the index finds - negative, zero, NULL and other scales     
+
+===================================================
+id    n    
+1286     -0.02     
+1572     -0.01     
+1858     0.00     
+3001     0.00     
+3002     0.00     
+3003     0.00     
+3004     0.00     
+3005     0.00     
+143     0.01     
+429     0.02     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_num node[?]
+                 index: i_num_value term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_num.id, t_num.n from t_num t_num where (t_num.n>= ?:?  and t_num.n<= ?:? ) using index t_num.i_num_value(+) order by ?, ?
+===================================================
+id    n    
+1286     -0.02     
+1572     -0.01     
+1858     0.00     
+3001     0.00     
+3002     0.00     
+3003     0.00     
+3004     0.00     
+3005     0.00     
+143     0.01     
+429     0.02     
+
+===================================================
+count(*)    min(id)    max(id)    sum(n)    
+1000     0     1857     -5005.00     
+
+===================================================
+count(*)    min(id)    max(id)    sum(n)    
+1000     0     1857     -5005.00     
+
+===================================================
+id    n    
+286     -9.99     
+979     -1.50     
+736     1.50     
+1429     9.99     
+
+===================================================
+id    n    
+286     -9.99     
+979     -1.50     
+736     1.50     
+1429     9.99     
+
+===================================================
+count(*)    min(n)    max(n)    
+2002     -9.98     9.98     
+
+===================================================
+count(*)    min(n)    max(n)    
+2002     -9.98     9.98     
+
+===================================================
+n    count(*)    
+null     3     
+-0.01     1     
+0.00     6     
+0.01     1     
+
+===================================================
+0
