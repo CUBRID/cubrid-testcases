@@ -9,6 +9,10 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
 10000
 ===================================================
 0
@@ -198,17 +202,17 @@ Query Plan:
     TABLE SCAN (a)
     TABLE SCAN (b)
 
-  rewritten query: select /*+ USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(*) from [dba.t_h?] a, [dba.t_h?] b where a.id=b.id and a.v+b.v+?*[dba.f_pe](serial_next_value([dba.s_a], ?))>=?
+  rewritten query: select /*+ USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(*) from [dba.t_ha] a, [dba.t_hb] b where a.id=b.id and a.v+b.v+?*[dba.f_pe](serial_next_value([dba.s_a], ?))>=?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
-    SCAN (table: dba.t_h?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.t_ha), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
            (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
-          SCAN (table: dba.t_h?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.t_hb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -227,18 +231,18 @@ Query Plan:
     TABLE SCAN (a)
     TABLE SCAN (b)
 
-  rewritten query: select /*+ USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(*) from [dba.t_h?] a, [dba.t_h?] b where a.id=b.id and a.v+b.v+?*[dba.f_pe](a.v)>=?
+  rewritten query: select /*+ USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(*) from [dba.t_ha] a, [dba.t_hb] b where a.id=b.id and a.v+b.v+?*[dba.f_pe](a.v)>=?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
-    SCAN (table: dba.t_h?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.t_ha), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
            (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
            (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
-          SCAN (table: dba.t_h?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.t_hb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -253,18 +257,18 @@ Query Plan:
     TABLE SCAN (a)
     TABLE SCAN (b)
 
-  rewritten query: select /*+ USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(*) from [dba.t_h?] a, [dba.t_h?] b where a.id=b.id and  cast(a.v+b.v+?*[dba.f_pe](a.v) as numeric)+ cast(? as numeric)*serial_next_value([dba.s_a], ?)>=?
+  rewritten query: select /*+ USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(*) from [dba.t_ha] a, [dba.t_hb] b where a.id=b.id and  cast(a.v+b.v+?*[dba.f_pe](a.v) as numeric)+ cast(? as numeric)*serial_next_value([dba.s_a], ?)>=?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
-    SCAN (table: dba.t_h?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.t_ha), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
            (parallel workers: ?, time: ?..?, readrows: ?..?, rows: ?..?, input: exchange queue)
            (spill: parallel workers: ?, time: ?..?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
-          SCAN (table: dba.t_h?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.t_hb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -359,6 +363,43 @@ Trace Statistics:
               SCAN (table: dba.t_u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+0
+===================================================
+    
+Case 9: PARALLEL_ENABLE function over NEXTVAL of two serials on different heap pages; count = distinct = 4000, max = 102001, current_val = 2000     
+
+===================================================
+count(*)    count(distinct x)    max(x)    
+4000     4000     102001     
+
+===================================================
+name    current_val    
+s_first     2000     
+s_last     2000     
+
+===================================================
+    
+null     
+
+===================================================
+0
 ===================================================
 0
 ===================================================
