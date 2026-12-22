@@ -19,7 +19,8 @@
  *  Cases 10-12 are more forms that reach the same check after translation (crashed before the fix): nested views,
  *  a source SELECT that reads a view, and the same PREPARE twice. Case 13 is a control: mq_translate_insert () makes
  *  that check only when the source is a single SELECT, so with UNION ALL as the source it is not made and the
- *  statement is refused with -227 as before.
+ *  statement is refused with -227 as before. Case 14 runs the statement with EXECUTE IMMEDIATE in a stored
+ *  procedure: the client that called the procedure compiles it, so the client crashed there too.
  *
  *  Coverage:
  *    Case 1:  INSERT ... SELECT ... ON DUPLICATE KEY UPDATE of two view columns over one base column is refused
@@ -45,6 +46,9 @@
  *             An INSERT ... SELECT ... ON DUPLICATE KEY UPDATE of one column, prepared once and executed twice,
  *             runs both times (control: as before the fix)
  *    Case 13: Case 1 with UNION ALL as the source is refused with -227, rows unchanged (control: as before the fix)
+ *    Case 14: Case 1 with EXECUTE IMMEDIATE in a stored procedure makes the CALL fail with -889, rows unchanged
+ *             (crashed before the fix), and the one-column form in the same procedure runs (control: as before
+ *             the fix)
  */
 
 drop view if exists v_28978_dup, v_28978_m, v_28978_inv, v_28978_u;
@@ -132,6 +136,17 @@ evaluate 'Case 13: Case 1 with UNION ALL as the source; refused with -227 as bef
 insert into v_28978_dup (id, x) select id, a from s_28978 union all select 5, 5 from db_root on duplicate key update x = 1, y = 2;
 select id, a, b from t_28978 order by id;
 
+evaluate 'Case 14: Case 1 with EXECUTE IMMEDIATE in a stored procedure; refused, rows unchanged; the one-column form runs';
+create or replace procedure p_28978 (q varchar) as
+begin
+  execute immediate q;
+end;
+call p_28978 ('insert into v_28978_dup (id, x) select id, a from s_28978 on duplicate key update x = 1, y = 2');
+select id, a, b from t_28978 order by id;
+call p_28978 ('insert into v_28978_dup (id, x) select id, a from s_28978 on duplicate key update y = 9');
+select id, a, b from t_28978 order by id;
+
+drop procedure p_28978;
 drop view v_28978_n1, v_28978_n2;
 drop view v_28978_dup, v_28978_m, v_28978_inv, v_28978_u;
 drop table t_28978, t2_28978, s_28978, c_28978;
