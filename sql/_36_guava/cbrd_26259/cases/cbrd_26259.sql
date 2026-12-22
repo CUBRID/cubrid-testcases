@@ -182,7 +182,7 @@ select a, b from wn using index none order by a, b;
 
 -- Case 10 to 12, 16 to 19, 21 and 22 put the nullable term on the sorted column a, which the check before
 -- the fix already read, so a build that takes the term for a NOT NULL proof skips the sort and drops the row (NULL, NULL).
--- Case 13 to 15, 20, 23 and 24 put it on ob.j of a LEFT OUTER JOIN, and a build that takes it for a proof
+-- Case 13 to 15, 20, 23, 24 and 31 to 33 put it on ob.j of a LEFT OUTER JOIN, and a build that takes it for a proof
 -- reduces the join to an INNER JOIN and drops the padding rows
 evaluate 'Case 10: u, a = ALL (empty subquery) keeps the sort and the row (NULL, NULL); result = rows of the control';
 set trace on;
