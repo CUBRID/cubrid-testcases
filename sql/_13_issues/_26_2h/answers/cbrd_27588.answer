@@ -596,10 +596,6 @@ count(*)    min(c)
 90000     10001     
 
 ===================================================
-count(*)    min(c)    
-80000     20001     
-
-===================================================
 trace    
 
 Query Plan:
@@ -611,6 +607,22 @@ Query Plan:
 
   rewritten query: select count(*), min([dba.t_big].c) from [dba.t_big] [dba.t_big] where ([dba.t_big].c>(select serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and (rownum<= ?:? )
 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+count(*)    min(c)    
+80000     20001     
+
+===================================================
+trace    
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -634,10 +646,6 @@ count(*)    min(c)
 90000     10001     
 
 ===================================================
-count(*)    min(c)    
-80000     20001     
-
-===================================================
 trace    
 
 Query Plan:
@@ -649,6 +657,21 @@ Query Plan:
 
   rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), min([dba.t_big].c) from [dba.t_big] [dba.t_big] where ([dba.t_big].c>(select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and (rownum<= ?:? )
 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+count(*)    min(c)    
+80000     20001     
+
+===================================================
+trace    
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)

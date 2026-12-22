@@ -147,12 +147,14 @@ evaluate 'Case 8: the same statement run a second time filters with the next ser
 -- no recompile here, so the second run of each statement can reuse the plan that the first run
 -- compiled, and its subquery takes the next value of the serial
 select count(*), min(c) from t_big where c > (select s_seq.next_value from db_root) * 10000 and rownum <= 200000;
+show trace;
 select count(*), min(c) from t_big where c > (select s_seq.next_value from db_root) * 10000 and rownum <= 200000;
 show trace;
 select s_seq.current_value;
 drop serial s_seq;
 create serial s_seq;
 select /*+ no_parallel_scan */ count(*), min(c) from t_big where c > (select /*+ no_parallel_scan */ s_seq.next_value from db_root) * 10000 and rownum <= 200000;
+show trace;
 select /*+ no_parallel_scan */ count(*), min(c) from t_big where c > (select /*+ no_parallel_scan */ s_seq.next_value from db_root) * 10000 and rownum <= 200000;
 show trace;
 select s_seq.current_value;
@@ -161,7 +163,7 @@ create serial s_seq;
 
 
 evaluate 'Case 9: nested loop join with the parallel scan as the outer table, GROUP BY with ROWNUM; result = no_parallel_scan';
--- ordered use_nl keeps t_big as the outer scan, gathered row by row, and each worker scans t_small for its rows
+-- ordered use_nl keeps t_big as the outer scan, gathered row by row: the workers filter t_big, and the main thread joins each gathered row with t_small
 select /*+ recompile ordered use_nl */ s.name, count(*), min(b.c) from t_big b, t_small s where b.g = s.g and b.c > (select s_seq.next_value from db_root) * 10000 and rownum <= 200000 group by s.name order by 1;
 show trace;
 select s_seq.current_value;
