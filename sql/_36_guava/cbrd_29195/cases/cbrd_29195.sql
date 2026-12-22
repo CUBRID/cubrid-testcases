@@ -19,6 +19,10 @@
  *    Case 8:  of two operands that fail, the one that the filter evaluates first raises its error, and the other raises
  *             none when no row reaches it
  *    Case 9:  an execution after a failed one computes the operand from its own value
+ *    Case 10:  one prepared statement executed with values of different types
+ *    Case 11:  a parallel hint, executed again with another value and after a failed execution
+ *    Case 12:  the filter of an inner table of a nested loop join, of a correlated subquery and of an index key
+ *    Case 13:  a NUMERIC column and BIGINT values up to the ends of their range
  */
 
 drop table if exists t_fixed, t_empty, t_null;
@@ -160,5 +164,57 @@ execute q using '91';
 deallocate prepare q;
 select count(*), sum (id) from t_fixed where i > 51;
 select count(*), sum (id) from t_fixed where i > 91;
+
+evaluate 'Case 10: one prepared statement executed with values of different types';
+prepare q from 'select count(*), sum (id), min (i) from t_fixed where i > ? + 1';
+execute q using 50;
+execute q using 50.5;
+execute q using '50';
+execute q using 2147483647;
+execute q using 50;
+deallocate prepare q;
+select count(*), sum (id), min (i) from t_fixed where i > 51.5;
+
+evaluate 'Case 11: a parallel hint, executed again with another value and after a failed execution';
+prepare q from 'select /*+ parallel(4) */ count(*), sum (id) from t_fixed where i > cast (cast (? as varchar (10)) as int)';
+execute q using '51';
+execute q using 'x';
+execute q using '91';
+deallocate prepare q;
+
+evaluate 'Case 12: an inner table of a nested loop join, a correlated subquery and an index key';
+prepare q from 'select /*+ ordered use_nl(t_in) */ count(*), sum (t_in.id) from t_fixed t_out, t_fixed t_in where t_out.id <= 5 and t_in.k = t_out.k and t_in.i > ? + 1';
+execute q using 50;
+execute q using 90;
+deallocate prepare q;
+select /*+ ordered use_nl(t_in) */ count(*), sum (t_in.id) from t_fixed t_out, t_fixed t_in where t_out.id <= 5 and t_in.k = t_out.k and t_in.i > 51;
+select /*+ ordered use_nl(t_in) */ count(*), sum (t_in.id) from t_fixed t_out, t_fixed t_in where t_out.id <= 5 and t_in.k = t_out.k and t_in.i > 91;
+prepare q from 'select count(*), sum (t_out.id) from t_fixed t_out where t_out.id <= 50 and t_out.i < (select min (t_in.i) from t_fixed t_in where t_in.k = t_out.k and t_in.i > ? + 1)';
+execute q using 20;
+deallocate prepare q;
+select count(*), sum (t_out.id) from t_fixed t_out where t_out.id <= 50 and t_out.i < (select min (t_in.i) from t_fixed t_in where t_in.k = t_out.k and t_in.i > 21);
+create index i_fixed_k_i on t_fixed (k, i);
+prepare q from 'select count(*), sum (i) from t_fixed where k = 3 and i > ? + 1 using index i_fixed_k_i';
+execute q using 50;
+deallocate prepare q;
+select count(*), sum (i) from t_fixed where k = 3 and i > 51 using index i_fixed_k_i;
+
+evaluate 'Case 13: a NUMERIC column and BIGINT values up to the ends of their range';
+drop table if exists t_wide;
+create table t_wide (id int primary key, n numeric(38,10), m numeric(38,0));
+insert into t_wide values (1, 1000000000000000.5, 9223372036854775807), (2, 999999999999999, 9223372036854775808), (3, 9223372036854775807, -9223372036854775808), (4, -9223372036854775808.5, -9223372036854775809), (5, 9999999999999999999999999999.5, 0);
+prepare q from 'select id from t_wide where n > cast (? as bigint) + 0 order by id';
+execute q using 999999999999999;
+execute q using 1000000000000000;
+execute q using 9223372036854775807;
+execute q using -9223372036854775807;
+deallocate prepare q;
+prepare q from 'select id from t_wide where m = cast (? as bigint) + 0 or m < cast (? as bigint) - 1 order by id';
+execute q using 9223372036854775807, -9223372036854775807;
+deallocate prepare q;
+prepare q from 'select id from t_wide where m >= ? order by id';
+execute q using 9223372036854775807;
+deallocate prepare q;
+drop table t_wide;
 
 drop table t_fixed, t_empty, t_null;
