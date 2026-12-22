@@ -10,9 +10,10 @@
  *  select list items that is not a plain column outside the own ON clause of the view, since the padding row would carry
  *  the value of that expression instead of NULL.
  *
- *  Every query is compiled anew with RECOMPILE, because the merge is decided when a query is compiled.
- *  In Cases 1 to 17, NO_USE_HASH keeps the nested loop outer join, the join that dropped the rows, except where
- *  Case 2 asks for the other join methods.
+ *  Every SELECT that joins a view is compiled anew with RECOMPILE, because the merge is decided when a query is
+ *  compiled. The UPDATE and DELETE statements of Cases 12 and 21 carry no hint, and the text of each runs once.
+ *  In the SELECT statements of Cases 1 to 17, NO_USE_HASH keeps the nested loop outer join, the join that dropped
+ *  the rows, except where Case 2 asks for the other join methods.
  *  Each Case that checks a merge decision prints the plan, whose statement shows whether the view was merged.
  *
  *  Coverage:
@@ -182,7 +183,8 @@ DELETE ta FROM ta
   LEFT JOIN tb ON tb.ca = ta.cb AND tb.cb > ta.cb + d.cc
 WHERE tb.cb IS NULL;
 SELECT * FROM ta ORDER BY 1;
-INSERT INTO ta VALUES (5, 5), (9, 9);
+DELETE FROM ta;
+INSERT INTO ta VALUES (1, 1), (5, 5), (7, 7), (9, 9);
 
 evaluate 'Case 13: a correlated subquery nested in an argument after an uncorrelated subquery - not merged; result = (5, NULL) and (9, NULL) kept';
 --@queryplan
