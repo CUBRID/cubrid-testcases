@@ -33,6 +33,14 @@
 ===================================================
 0
 ===================================================
+200000
+===================================================
+0
+===================================================
+200000
+===================================================
+0
+===================================================
 0
 ===================================================
     
@@ -451,6 +459,323 @@ grp    count(*)    mx
 7     20000     null     
 8     20000     null     
 9     20000     null     
+
+===================================================
+    
+Case 8: the reported query with parallel(2) and parallel(8), hash and sort; result = parallel(0)     
+
+===================================================
+0
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     20000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.t].grp, count(*), max(case when [dba.t].flag=? then ? end) from [dba.t] [dba.t] group by [dba.t].grp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     20000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     20000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     20000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     20000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     20000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+    
+Case 9: NUMERIC, DATE and DOUBLE operands, hash and sort; result = parallel(0)     
+
+===================================================
+grp    count(*)    nm    ns    dt    dx    ds    
+0     20000     1.25     1.25     2026-12-22     1.5     1.5     
+1     20000     null     null     null     null     null     
+2     20000     null     null     null     null     null     
+3     20000     null     null     null     null     null     
+4     20000     null     null     null     null     null     
+5     20000     null     null     null     null     null     
+6     20000     null     null     null     null     null     
+7     20000     null     null     null     null     null     
+8     20000     null     null     null     null     null     
+9     20000     null     null     null     null     null     
+
+===================================================
+grp    count(*)    nm    ns    dt    dx    ds    
+0     20000     1.25     1.25     2026-12-22     1.5     1.5     
+1     20000     null     null     null     null     null     
+2     20000     null     null     null     null     null     
+3     20000     null     null     null     null     null     
+4     20000     null     null     null     null     null     
+5     20000     null     null     null     null     null     
+6     20000     null     null     null     null     null     
+7     20000     null     null     null     null     null     
+8     20000     null     null     null     null     null     
+9     20000     null     null     null     null     null     
+
+===================================================
+grp    count(*)    nm    ns    dt    dx    ds    
+0     20000     1.25     1.25     2026-12-22     1.5     1.5     
+1     20000     null     null     null     null     null     
+2     20000     null     null     null     null     null     
+3     20000     null     null     null     null     null     
+4     20000     null     null     null     null     null     
+5     20000     null     null     null     null     null     
+6     20000     null     null     null     null     null     
+7     20000     null     null     null     null     null     
+8     20000     null     null     null     null     null     
+9     20000     null     null     null     null     null     
+
+===================================================
+grp    count(*)    nm    ns    dt    dx    ds    
+0     20000     1.25     1.25     2026-12-22     1.5     1.5     
+1     20000     null     null     null     null     null     
+2     20000     null     null     null     null     null     
+3     20000     null     null     null     null     null     
+4     20000     null     null     null     null     null     
+5     20000     null     null     null     null     null     
+6     20000     null     null     null     null     null     
+7     20000     null     null     null     null     null     
+8     20000     null     null     null     null     null     
+9     20000     null     null     null     null     null     
+
+===================================================
+    
+Case 10: the row with the non-NULL operand is the first row of the table, hash and sort; result = parallel(0)     
+
+===================================================
+grp    flag    
+0     1     
+
+===================================================
+0
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     20000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.tf)
+
+  rewritten query: select [dba.tf].grp, count(*), max(case when [dba.tf].flag=? then ? end) from [dba.tf] [dba.tf] group by [dba.tf].grp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.tf), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     20000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     20000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+grp    count(*)    mx    
+0     20000     555     
+1     20000     null     
+2     20000     null     
+3     20000     null     
+4     20000     null     
+5     20000     null     
+6     20000     null     
+7     20000     null     
+8     20000     null     
+9     20000     null     
+
+===================================================
+    
+Case 11: STDDEV and VARIANCE, whose accumulators keep a second value, hash and sort; result = parallel(0)     
+
+===================================================
+0
+===================================================
+grp    count(*)    sd    vr    ss    
+0     20000     5.0     25.0     7.0710678118654755     
+1     20000     null     null     null     
+2     20000     null     null     null     
+3     20000     null     null     null     
+4     20000     null     null     null     
+5     20000     null     null     null     
+6     20000     null     null     null     
+7     20000     null     null     null     
+8     20000     null     null     null     
+9     20000     null     null     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.ts)
+
+  rewritten query: select [dba.ts].grp, count(*), stddev(case when [dba.ts].flag>? then [dba.ts].flag*? end), variance(case when [dba.ts].flag>? then [dba.ts].flag*? end), stddev_samp(case when [dba.ts].flag>? then [dba.ts].flag*? end) from [dba.ts] [dba.ts] group by [dba.ts].grp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.ts), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+grp    count(*)    sd    vr    ss    
+0     20000     5.0     25.0     7.0710678118654755     
+1     20000     null     null     null     
+2     20000     null     null     null     
+3     20000     null     null     null     
+4     20000     null     null     null     
+5     20000     null     null     null     
+6     20000     null     null     null     
+7     20000     null     null     null     
+8     20000     null     null     null     
+9     20000     null     null     null     
+
+===================================================
+grp    count(*)    sd    vr    ss    
+0     20000     5.0     25.0     7.0710678118654755     
+1     20000     null     null     null     
+2     20000     null     null     null     
+3     20000     null     null     null     
+4     20000     null     null     null     
+5     20000     null     null     null     
+6     20000     null     null     null     
+7     20000     null     null     null     
+8     20000     null     null     null     
+9     20000     null     null     null     
+
+===================================================
+grp    count(*)    sd    vr    ss    
+0     20000     5.0     25.0     7.0710678118654755     
+1     20000     null     null     null     
+2     20000     null     null     null     
+3     20000     null     null     null     
+4     20000     null     null     null     
+5     20000     null     null     null     
+6     20000     null     null     null     
+7     20000     null     null     null     
+8     20000     null     null     null     
+9     20000     null     null     null     
 
 ===================================================
 0
