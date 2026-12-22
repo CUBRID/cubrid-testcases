@@ -12,13 +12,13 @@
  *    Case 2:  a CTE with a column list, plain and WITH RECURSIVE, and a filter on the view
  *    Case 3:  WITH in a derived table, an IN subquery and a scalar subquery
  *    Case 4:  WITH with ORDER BY and LIMIT
- *    Case 5:  UNION ALL with a WITH clause is stored as one query spec and reads back
+ *    Case 5:  UNION ALL with a WITH clause is stored as one query spec and reads back, and without one as one spec per operand
  *    Case 6:  a materialized CTE, two CTEs and a view column list
  *    Case 7:  views whose WITH clause remains, read twice, and a view on CTE views
  *    Case 8:  the stored definition of a view keeps its WITH clause
  *    Case 9:  UPDATE, DELETE and INSERT on a view with a CTE are refused and t is unchanged
  *    Case 10: a view named like its own CTE
- *    Case 11: a view named like the CTE of the view it reads is not a cyclic reference
+ *    Case 11: a view named like the CTE of the view it reads is not a cyclic reference, and a real cycle through a WITH clause is refused
  *    Case 12: ALTER VIEW AS, with a plain and a recursive CTE, and CREATE OR REPLACE VIEW
  *    Case 13: ALTER VIEW ADD QUERY and CHANGE QUERY with a WITH clause
  *    Case 14: CREATE TABLE AS WITH, which worked before the fix
@@ -28,7 +28,7 @@
  *    Case 18: a query whose own CTE is named like the CTE of the view it reads keeps the two apart
  */
 
-drop view if exists v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, cte, verr;
+drop view if exists vcyc, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, cte, verr;
 drop table if exists t, tx;
 
 create table t (c int, d varchar(10));
@@ -42,7 +42,7 @@ with cte as (select c from t) select c from cte order by 1;
 
 
 evaluate 'Case 2: a CTE with a column list, plain and WITH RECURSIVE, and a filter on the view';
--- the plain CTE is inlined as a derived table with the column x, while the recursive CTE keeps its WITH clause
+-- by the engine code, the plain CTE is inlined as a derived table with the column x, while the recursive CTE keeps its WITH clause
 create view v11 as with cte (x) as (select c from t) select x from cte;
 select * from v11 order by 1;
 create view v2 as with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 3) select n from cte;
@@ -64,13 +64,16 @@ create view v6 as with cte as (select c, d from t) select c, d from cte order by
 select * from v6 order by c desc;
 
 
-evaluate 'Case 5: UNION ALL with a WITH clause is stored as one query spec and reads back';
--- without a WITH clause, a UNION ALL with no ORDER BY or LIMIT is stored as one query spec per operand
+evaluate 'Case 5: UNION ALL with a WITH clause is stored as one query spec and reads back, and without one as one spec per operand';
 -- db_vclass has one row per query spec of a view
 create view v7 as with cte as (select c from t) select c from cte where c = 1 union all select c from cte where c = 3;
 select vclass_name, vclass_def from db_vclass where vclass_name = 'v7' and owner_name = 'DBA' order by 1, 2;
 select * from v7 order by 1;
 select * from (select * from v7 where c > 1) x;
+-- v14 is the same UNION ALL without a WITH clause, so it is the control that prints two spec rows
+create view v14 as select c from t where c = 1 union all select c from t where c = 3;
+select vclass_name, vclass_def from db_vclass where vclass_name = 'v14' and owner_name = 'DBA' order by 1, 2;
+select * from v14 order by 1;
 
 
 evaluate 'Case 6: a materialized CTE, two CTEs and a view column list';
@@ -83,7 +86,7 @@ select * from v9 a, v2 b where a.x - 10 = b.n order by 1;
 
 
 evaluate 'Case 7: views whose WITH clause remains, read twice, and a view on CTE views';
--- the WITH clause of the materialized CTE of v8 and the recursive CTE of v2 is kept in a derived table
+-- by the engine code, a CTE that is recursive, has the materialize hint or is referenced twice (v2, v8, and v7 of Case 5) keeps its WITH clause in a derived table
 select * from v8 a, v8 b where a.c = b.c order by 1;
 select * from v2 a, v2 b where a.n = b.n order by 1;
 create view v10 as select a.c, b.n from v1 a, v2 b where a.c = b.n;
@@ -106,10 +109,15 @@ create view cte as with cte as (select c from t) select c from cte;
 select * from cte order by 1;
 
 
-evaluate 'Case 11: a view named like the CTE of the view it reads is not a cyclic reference';
+evaluate 'Case 11: a view named like the CTE of the view it reads is not a cyclic reference, and a real cycle through a WITH clause is refused';
 -- v1 has a CTE named cte, so the check for a cyclic reference must not take that CTE for the new view cte
 drop view cte;
 create view cte as select c from v1;
+select * from cte order by 1;
+-- cte -> w -> vcyc -> cte is a real cycle through a WITH clause: the CREATE OR REPLACE VIEW is expected to be refused,
+-- and cte keeps its definition
+create view vcyc as select c from cte;
+create or replace view cte as with w as (select c from vcyc) select c from w;
 select * from cte order by 1;
 
 
@@ -162,12 +170,12 @@ select * from tx order by 1;
 
 
 evaluate 'Case 18: a query whose own CTE is named like the CTE of the view it reads keeps the two apart';
--- v11 is the view of Case 2, whose CTE is inlined, and v2 is the view as Case 12 redefined it, which keeps its WITH clause
+-- v11 is the view of Case 2, whose CTE is inlined by the engine code, and v2 is the view as Case 12 redefined it, which keeps its WITH clause
 -- the CTE cte of each query holds values that differ from the CTE cte of the view, so a mix-up of the two changes the rows
 with cte as (select c + 500 c from t) select a.x, b.c from v11 a, cte b where a.x + 500 = b.c order by 1;
 with cte (n) as (select c * 10 + 1 from t) select a.n, b.n from v2 a, cte b where a.n + 1 = b.n order by 1;
 
 
 drop view if exists verr;
-drop view v10, cte, v1, v2, v3, v4, v5, v6, v7, v8, v9, v11, v12, v13;
+drop view if exists vcyc, v10, cte, v1, v2, v3, v4, v5, v6, v7, v8, v9, v11, v12, v13, v14;
 drop table t, tx;

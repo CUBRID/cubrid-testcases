@@ -88,7 +88,7 @@ c    d
 
 ===================================================
     
-Case 5: UNION ALL with a WITH clause is stored as one query spec and reads back     
+Case 5: UNION ALL with a WITH clause is stored as one query spec and reads back, and without one as one spec per operand     
 
 ===================================================
 0
@@ -103,6 +103,18 @@ c
 
 ===================================================
 c    
+3     
+
+===================================================
+0
+===================================================
+vclass_name    vclass_def    
+v14     select [dba.t].[c] from [dba.t] [dba.t] where [dba.t].[c]=1     
+v14     select [dba.t].[c] from [dba.t] [dba.t] where [dba.t].[c]=3     
+
+===================================================
+c    
+1     
 3     
 
 ===================================================
@@ -195,12 +207,22 @@ c
 
 ===================================================
     
-Case 11: a view named like the CTE of the view it reads is not a cyclic reference     
+Case 11: a view named like the CTE of the view it reads is not a cyclic reference, and a real cycle through a WITH clause is refused     
 
 ===================================================
 0
 ===================================================
 0
+===================================================
+c    
+1     
+2     
+3     
+
+===================================================
+0
+===================================================
+Error:-494
 ===================================================
 c    
 1     
