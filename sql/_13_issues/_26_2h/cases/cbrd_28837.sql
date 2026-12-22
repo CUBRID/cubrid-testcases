@@ -37,6 +37,8 @@
  *             the outer block stays serial
  *    Case 19: session variable in the probe key of the hash join in a derived table of a correlated subquery -
  *             the outer scan stays serial
+ *    Case 20: JSON_TABLE as the build side of the hash join in a correlated derived table - the outer scan stays
+ *             serial (a worker opens no JSON_TABLE scan)
  *
  *  Case 14: known wrong result, CBRD-29198 (open)
  */
@@ -63,7 +65,7 @@ end;
 -- The parallel check is judged by the parallel workers line under the outer scan of t_drv, and the hash join
 -- statistics by the RUNTIME FILTER line (Case 11 and Case 13). The hash join statistics inside the subquery show the
 -- last run of one worker, as those of the serial twin show its last run, so both traces print the same hash join
--- lines. The per-partition lines of Case 14 are the exception: see the comment of Case 14.
+-- lines. The per-partition lines of Case 14 are the exception: see the header.
 set trace on;
 
 evaluate 'Case 1: inner hash join in a correlated derived table - the outer scan runs in parallel';
@@ -179,9 +181,7 @@ create index i_iap_k2 on t_iap (k2, g, v);
 create table t_tbp (k int, v int, s varchar(200)) partition by hash (v) partitions 4;
 insert into t_tbp select k, v, s from t_tb;
 update statistics on t_iap, t_tbp with fullscan;
--- The serial twin prints PARTITION lines under the scans of t_tbp and t_iap, the parallel trace prints none:
--- the statistics of a partitioned scan in a block that the workers run do not reach the trace. A partitioned
--- scan that the leader or the outer scan runs prints them. This is CBRD-29198, a defect apart from this issue.
+-- The serial twin prints its trace too, to compare the per-partition lines with the parallel trace (see the header).
 select /*+ parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_iap a, t_tbp b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 using index i_drv_ks(+);
 show trace;
 select /*+ no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_iap a, t_tbp b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 using index i_drv_ks(+);
@@ -219,6 +219,12 @@ select /*+ parallel(4) */ count(*), sum(o.k) from t_drv o where o.k <= 300 and (
 show trace;
 select /*+ no_parallel_scan */ count(*), sum(o.k) from t_drv o where o.k <= 300 and (select count(*) from (select /*+ use_hash no_merge */ a.v, a.k2 from t_ia a, t_tb b where b.v + (@x := 0) = a.g + 1 and a.k2 <= 300) x where x.k2 = o.k) > 0 using index i_drv_ks(+);
 drop variable @x;
+
+evaluate 'Case 20: JSON_TABLE as the build side of the hash join in a correlated derived table - the outer scan stays serial';
+-- Case 1 with a JSON_TABLE that has the join keys in place of t_tb: the hash build reads it
+select /*+ parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, json_table('[1, 2, 3, 4]', '$[*]' columns (v int path '$')) j where a.k2 = o.k and j.v = a.g + 1) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+select /*+ no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_ia a, json_table('[1, 2, 3, 4]', '$[*]' columns (v int path '$')) j where a.k2 = o.k and j.v = a.g + 1) d where o.k <= 300 using index i_drv_ks(+);
 
 set trace off;
 drop function f_ident;

@@ -1210,6 +1210,48 @@ count(*)    sum(o.k)
 ===================================================
 0
 ===================================================
+    
+Case 20: JSON_TABLE as the build side of the hash join in a correlated derived table - the outer scan stays serial     
+
+===================================================
+count(*)    sum(d.v)    
+1200     5580600     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, covered: true)
+    TABLE SCAN (j)
+
+  rewritten query: (select /*+ USE_HASH */ a.v from [dba.t_ia] a, (json_table ('[?, ?, ?, ?]', '$[*]' columns (v integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as j) where a.k?=o.k and j.v=a.g+?)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v) from [dba.t_drv] o, (select /*+ USE_HASH */ a.v from [dba.t_ia] a, (json_table ('[?, ?, ?, ?]', '$[*]' columns (v integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as j) where a.k?=o.k and j.v=a.g+?) d (v) where (o.k<= ?:? ) using index o.i_drv_ks(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_drv.i_drv_ks), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              SCAN (noscan time: ?, fetch: ?, ioread: ?)
+     
+
+===================================================
+count(*)    sum(d.v)    
+1200     5580600     
+
+===================================================
 0
 ===================================================
 0
