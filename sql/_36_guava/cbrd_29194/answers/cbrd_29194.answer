@@ -1,0 +1,535 @@
+===================================================
+0
+===================================================
+0
+===================================================
+2000
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: index (a desc, b, id) - key list with ORDER BY a, b desc, id desc and the sort skipped     
+
+===================================================
+a    b    id    
+1     97     1971     
+1     97     1871     
+1     97     1771     
+1     97     1671     
+1     97     1571     
+1     97     1471     
+1     97     1371     
+1     97     1271     
+1     97     1171     
+1     97     1071     
+1     97     971     
+1     97     871     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_mix.i_mix) (key range: (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )), covered: true, desc_index: true, iss: true)
+  skip order by: true
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_mix].a, [dba.t_mix].b, [dba.t_mix].id from [dba.t_mix] [dba.t_mix] where (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )) order by ?, ? desc , ? desc  for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_mix.i_mix), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+     
+
+===================================================
+a    b    id    
+1     97     1971     
+1     97     1871     
+1     97     1771     
+1     97     1671     
+1     97     1571     
+1     97     1471     
+1     97     1371     
+1     97     1271     
+1     97     1171     
+1     97     1071     
+1     97     971     
+1     97     871     
+
+===================================================
+    
+Case 2: index (a desc, b, id) - key list with ORDER BY desc and GROUP BY, the sort skipped     
+
+===================================================
+a    b    id    
+2     14     2     
+2     14     102     
+2     14     202     
+2     14     302     
+2     14     402     
+2     14     502     
+2     14     602     
+2     14     702     
+2     14     802     
+2     14     902     
+2     14     1002     
+2     14     1102     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_mix.i_mix) (key range: (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )), covered: true, iss: true)
+  skip order by: true
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_mix].a, [dba.t_mix].b, [dba.t_mix].id from [dba.t_mix] [dba.t_mix] where (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )) order by ? desc , ?, ? for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_mix.i_mix), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+     
+
+===================================================
+a    b    id    
+2     14     2     
+2     14     102     
+2     14     202     
+2     14     302     
+2     14     402     
+2     14     502     
+2     14     602     
+2     14     702     
+2     14     802     
+2     14     902     
+2     14     1002     
+2     14     1102     
+
+===================================================
+a    b    count(*)    
+1     97     20     
+1     7     20     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_mix.i_mix) (key range: (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )), covered: true, desc_index: true, iss: true)
+  group by nosort: true
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_mix].a, [dba.t_mix].b, count(*) from [dba.t_mix] [dba.t_mix] where (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )) group by [dba.t_mix].a, [dba.t_mix].b desc 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_mix.i_mix), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+a    b    count(*)    
+1     97     20     
+1     7     20     
+
+===================================================
+    
+Case 3: index (a, b, c) - a term on c skips a and b, with nulls in a and b     
+
+===================================================
+a    b    c    count(*)    
+null     2     7     1     
+1     null     7     1     
+1     0     7     10     
+1     1     7     9     
+1     2     7     9     
+3     null     7     1     
+3     0     7     10     
+3     1     7     10     
+3     2     7     9     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    INDEX SCAN (dba.t_k.i_k) (key range: [dba.t_k].c= ?:? , covered: true, iss: true)
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_k].a, [dba.t_k].b, [dba.t_k].c, count(*) from [dba.t_k] [dba.t_k] where [dba.t_k].c= ?:?  group by [dba.t_k].a, [dba.t_k].b, [dba.t_k].c
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_k.i_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+     
+
+===================================================
+a    b    c    count(*)    
+null     2     7     1     
+1     null     7     1     
+1     0     7     10     
+1     1     7     9     
+1     2     7     9     
+3     null     7     1     
+3     0     7     10     
+3     1     7     10     
+3     2     7     9     
+
+===================================================
+count(*)    sum(id)    
+180     267480     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_k.i_k) (key range: ([dba.t_k].c>= ?:?  and [dba.t_k].c<= ?:? ), iss: true)
+
+  rewritten query: select /*+ INDEX_SS */ count(*), sum([dba.t_k].id) from [dba.t_k] [dba.t_k] where ([dba.t_k].c>= ?:?  and [dba.t_k].c<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_k.i_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum(id)    
+180     267480     
+
+===================================================
+    
+Case 4: index (a desc, b, c desc) - a term on c skips a and b, ORDER BY a desc, b and descending     
+
+===================================================
+a    b    c    count(*)    
+3     null     7     1     
+3     0     7     10     
+3     1     7     10     
+3     2     7     9     
+1     null     7     1     
+1     0     7     10     
+1     1     7     9     
+1     2     7     9     
+null     2     7     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      INDEX SCAN (dba.t_kd.i_kd) (key range: [dba.t_kd].c= ?:? , covered: true, iss: true)
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_kd].a, [dba.t_kd].b, [dba.t_kd].c, count(*) from [dba.t_kd] [dba.t_kd] where [dba.t_kd].c= ?:?  group by [dba.t_kd].a, [dba.t_kd].b, [dba.t_kd].c order by ? desc , ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_kd.i_kd), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+a    b    c    count(*)    
+3     null     7     1     
+3     0     7     10     
+3     1     7     10     
+3     2     7     9     
+1     null     7     1     
+1     0     7     10     
+1     1     7     9     
+1     2     7     9     
+null     2     7     1     
+
+===================================================
+a    b    c    
+null     2     7     
+null     2     8     
+null     0     8     
+0     2     8     
+0     2     8     
+0     2     8     
+0     2     8     
+0     2     8     
+0     2     8     
+0     2     8     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_kd.i_kd) (key range: (([dba.t_kd].c= ?:? ) or ([dba.t_kd].c= ?:? )), covered: true, desc_index: true, iss: true)
+  skip order by: true
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_kd].a, [dba.t_kd].b, [dba.t_kd].c from [dba.t_kd] [dba.t_kd] where (([dba.t_kd].c= ?:? ) or ([dba.t_kd].c= ?:? )) order by ?, ? desc , ? for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_kd.i_kd), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+     
+
+===================================================
+a    b    c    
+null     2     7     
+null     2     8     
+null     0     8     
+0     2     8     
+0     2     8     
+0     2     8     
+0     2     8     
+0     2     8     
+0     2     8     
+0     2     8     
+
+===================================================
+    
+Case 5: index (a, b, c, d) - a term on d skips a, b and c, and a key list on c skips a and b     
+
+===================================================
+count(*)    sum(id)    
+75     111975     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_k?.i_k?) (key range: [dba.t_k?].d= ?:? , iss: true)
+
+  rewritten query: select /*+ INDEX_SS */ count(*), sum([dba.t_k?].id) from [dba.t_k?] [dba.t_k?] where [dba.t_k?].d= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_k?.i_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?, sequential: true) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum(id)    
+75     111975     
+
+===================================================
+a    b    c    count(*)    
+0     1     1     25     
+1     1     1     25     
+2     1     1     25     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_k?.i_k?) (key range: ([dba.t_k?].d< ?:? )key range: (([dba.t_k?].c= ?:? ) or ([dba.t_k?].c= ?:? )), covered: true, iss: true)
+  group by nosort: true
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_k?].a, [dba.t_k?].b, [dba.t_k?].c, count(*) from [dba.t_k?] [dba.t_k?] where (([dba.t_k?].c= ?:? ) or ([dba.t_k?].c= ?:? )) and ([dba.t_k?].d< ?:? ) group by [dba.t_k?].a, [dba.t_k?].b, [dba.t_k?].c
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_k?.i_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+a    b    c    count(*)    
+0     1     1     25     
+1     1     1     25     
+2     1     1     25     
+
+===================================================
+    
+Case 6: index (a, b, c) - a range on a and a term on b skip the values of a within the range     
+
+===================================================
+a    count(*)    sum(c)    
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_r.i_r) (key range: [dba.t_r].b= ?:? , key filter: ([dba.t_r].a>= ?:?  and [dba.t_r].a<= ?:? ), covered: true, iss: true)
+  group by nosort: true
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_r].a, count(*), sum([dba.t_r].c) from [dba.t_r] [dba.t_r] where ([dba.t_r].a>= ?:?  and [dba.t_r].a<= ?:? ) and [dba.t_r].b= ?:?  group by [dba.t_r].a
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_r.i_r), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+a    count(*)    sum(c)    
+
+===================================================
+a    b    c    
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_r.i_r) (key range: [dba.t_r].b= ?:? , key filter: ([dba.t_r].a> ?:?  and [dba.t_r].a<= ?:? ), covered: true, iss: true)
+  skip order by: true
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_r].a, [dba.t_r].b, [dba.t_r].c from [dba.t_r] [dba.t_r] where ([dba.t_r].a> ?:?  and [dba.t_r].a<= ?:? ) and [dba.t_r].b= ?:?  order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_r.i_r), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+     
+
+===================================================
+a    b    c    
+
+===================================================
+    
+Case 7: index (a desc, b, c) - one sided and reversed ranges on a, with nulls in a     
+
+===================================================
+a    count(*)    
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    INDEX SCAN (dba.t_rd.i_rd) (key range: [dba.t_rd].b= ?:? , key filter: ([dba.t_rd].a>= ?:? ), covered: true, desc_index: true, iss: true)
+  group by nosort: true
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_rd].a, count(*) from [dba.t_rd] [dba.t_rd] where ([dba.t_rd].a>= ?:? ) and [dba.t_rd].b= ?:?  group by [dba.t_rd].a order by ? desc 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_rd.i_rd), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+a    count(*)    
+
+===================================================
+a    count(*)    
+1     49     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_rd.i_rd) (key range: [dba.t_rd].b= ?:? , key filter: ([dba.t_rd].a< ?:? ), covered: true, desc_index: true, iss: true)
+  group by nosort: true
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_rd].a, count(*) from [dba.t_rd] [dba.t_rd] where ([dba.t_rd].a< ?:? ) and [dba.t_rd].b= ?:?  group by [dba.t_rd].a
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_rd.i_rd), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+a    count(*)    
+1     49     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_rd.i_rd) (key range: [dba.t_rd].b= ?:? , key filter: ([dba.t_rd].a>= ?:?  and [dba.t_rd].a<= ?:? ), covered: true, iss: true)
+
+  rewritten query: select /*+ INDEX_SS */ count(*) from [dba.t_rd] [dba.t_rd] where ([dba.t_rd].a>= ?:?  and [dba.t_rd].a<= ?:? ) and [dba.t_rd].b= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_rd.i_rd), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 8: index (s, b) on char(6) - a range on s with trailing spaces     
+
+===================================================
+s    count(*)    
+ab         100     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_ch.i_ch) (key range: [dba.t_ch].b= ?:? , key filter: ([dba.t_ch].s>= ?:?  and [dba.t_ch].s<= ?:? ), covered: true, iss: true)
+  group by nosort: true
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_ch].s, count(*) from [dba.t_ch] [dba.t_ch] where ([dba.t_ch].s>= ?:?  and [dba.t_ch].s<= ?:? ) and [dba.t_ch].b= ?:?  group by [dba.t_ch].s
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_ch.i_ch), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+s    count(*)    
+ab         100     
+
+===================================================
+s    count(*)    
+b          100     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_ch.i_ch) (key range: [dba.t_ch].b= ?:? , key filter: ([dba.t_ch].s> ?:? ), covered: true, iss: true)
+  group by nosort: true
+
+  rewritten query: select /*+ INDEX_SS */ [dba.t_ch].s, count(*) from [dba.t_ch] [dba.t_ch] where ([dba.t_ch].s> ?:? ) and [dba.t_ch].b= ?:?  group by [dba.t_ch].s
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_ch.i_ch), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+s    count(*)    
+b          100     
+
+===================================================
+0
+===================================================
+0
