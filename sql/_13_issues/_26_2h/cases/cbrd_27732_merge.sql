@@ -3,8 +3,9 @@
  *  One-row partitions alternate with large partitions, exercising both nonempty
  *  and empty leader inputs before the next parallel merge.
  *  Ordered rows are checked against their NO_PARALLEL_SCAN twins.
- *  Except in Case 5 and Case 7, which do not scan in parallel, TRACE shows the
- *  mergeable list token under the scan, not exact worker counts.
+ *  Except in Case 5 and Case 7, which do not scan in parallel, the TRACE of each
+ *  parallel query shows the mergeable list token under the scan, not exact worker
+ *  counts. The TRACE of the twins in Case 12 and Case 13 shows a serial scan.
  *  Coverage:
  *    Case 1: Two large partitions separated by a one-row partition
  *    Case 2: Descending order selects only large-partition rows
@@ -23,7 +24,7 @@
 
 drop table if exists t_chain;
 
--- Each large partition has 262144 SHA-padded rows in about 1800 heap pages, far past the parallel heap scan threshold of 32 pages under CTP, so that it is read in parallel
+-- Each large partition has 16384 SHA-padded rows in 117 or 121 heap pages, about 3.7 times the parallel heap scan threshold of 32 pages under CTP, so that it is read in parallel
 -- Each serial partition has one short row in one heap page, below that threshold, so that it is read serially
 create table t_chain (id int, v int, pad varchar(200)) partition by range (id) (partition p_first values less than (1000), partition p_large values less than (300000), partition p_middle values less than (301000), partition p_last values less than MAXVALUE);
 insert into t_chain values (1, -1, NULL), (300001, -2, NULL);
@@ -31,10 +32,6 @@ insert into t_chain select 1000 + rownum, 1000 + rownum, sha2(cast(rownum as var
 insert into t_chain select id + 2048, v + 2048, pad from t_chain where v > 0;
 insert into t_chain select id + 4096, v + 4096, pad from t_chain where v > 0;
 insert into t_chain select id + 8192, v + 8192, pad from t_chain where v > 0;
-insert into t_chain select id + 16384, v + 16384, pad from t_chain where v > 0;
-insert into t_chain select id + 32768, v + 32768, pad from t_chain where v > 0;
-insert into t_chain select id + 65536, v + 65536, pad from t_chain where v > 0;
-insert into t_chain select id + 131072, v + 131072, pad from t_chain where v > 0;
 insert into t_chain select id + 300000, v + 300000, pad from t_chain where v > 0;
 update statistics on t_chain with fullscan;
 set trace on;
