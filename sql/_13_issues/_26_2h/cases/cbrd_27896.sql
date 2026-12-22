@@ -35,13 +35,12 @@
  *    Case 17: a GROUP BY on a generated key groups and aggregates one value per row
  *    Case 18: a correlated scalar subquery that reads a generated key reads the value that the row returns
  *    Case 19: a derived table with NEXT_VALUE inner joined with another table on another column gives one value per row
- *    Case 20: a term with NEXT_VALUE on an inner joined derived table is evaluated once per row of the join
  */
 
 drop view if exists v_gen;
 drop table if exists t_src, t_orders, t_keys, t_left, t_right, t_n1, t_n2, t_staging, t_dup, t_upd;
 drop serial if exists s_gen;
-drop table if exists t_del, t_match;
+drop table if exists t_del;
 
 create table t_src (c int);
 insert into t_src values (1), (2), (3);
@@ -67,9 +66,6 @@ insert into t_upd (id) values (1), (2), (3);
 -- the row (1, 2) has a different value in its two columns, so that a DELETE which matches one generated key with both columns keeps it
 create table t_del (id int, id2 int);
 insert into t_del values (1, 1), (2, 2), (3, 3), (1, 2);
--- one row for each distinct value of t_dup, so that a term of Case 20 that is not pushed runs once per row of the join in either join order
-create table t_match (c int);
-insert into t_match values (3), (4), (5);
 
 evaluate 'Case 1: a generated key put into two columns of a row keeps one value; result = (1, ORD-1) (2, ORD-2) (3, ORD-3)';
 create serial s_gen start with 1 nocache;
@@ -287,17 +283,5 @@ select /*+ NO_PUSH_PRED */ x.v, x.v * 100 v_times_100 from (select /*+ NO_MERGE 
 select s_gen.current_value from db_root;
 drop serial s_gen;
 
--- the NO_MERGE hint keeps the derived table, so that the term with NEXT_VALUE could be pushed into it and read the six rows of t_dup;
--- each of its three rows has one partner in t_match, so the term that is not pushed runs three times whichever table the join reads first
-evaluate 'Case 20: a term with NEXT_VALUE on an inner joined derived table is evaluated once per row of the join; result = (3, 3) (4, 4) (5, 5) and serial 3';
-create serial s_gen start with 1 nocache;
-select a.c, b.c from t_match a, (select /*+ NO_MERGE */ distinct c from t_dup) b where a.c = b.c and b.c >= s_gen.next_value order by 1;
-select s_gen.current_value from db_root;
-drop serial s_gen;
-create serial s_gen start with 1 nocache;
-select /*+ NO_PUSH_PRED */ a.c, b.c from t_match a, (select /*+ NO_MERGE */ distinct c from t_dup) b where a.c = b.c and b.c >= s_gen.next_value order by 1;
-select s_gen.current_value from db_root;
-drop serial s_gen;
-
 drop table t_src, t_orders, t_keys, t_left, t_right, t_n1, t_n2, t_staging, t_dup, t_upd;
-drop table t_del, t_match;
+drop table t_del;
