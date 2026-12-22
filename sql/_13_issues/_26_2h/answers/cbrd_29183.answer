@@ -6,7 +6,7 @@
 2
 ===================================================
     
-Case 1: two UNION ALL branches with a 300-byte string expression - counts 2 rows     
+Case 1: two UNION ALL branches with a 300-byte string expression; result = 2 rows     
 
 ===================================================
 count(*)    
@@ -23,11 +23,27 @@ id    substr('AbCdEfGhIjAbCdEfGhIjAbCdEfGhIjAbCdEfGhIjAbCdEfGhIjAbCdEfGhIjAbCdEf
 
 ===================================================
     
-Case 3: three branches over a table and db_root - counts 5 rows     
+Case 3: three branches over a table and db_root; result = 5 rows     
 
 ===================================================
 count(*)    
 5     
+
+===================================================
+    
+Case 4: derived column names of 254, 255 and 256 bytes; result = 2 rows for each     
+
+===================================================
+count(*)    
+2     
+
+===================================================
+count(*)    
+2     
+
+===================================================
+count(*)    
+2     
 
 ===================================================
 0
