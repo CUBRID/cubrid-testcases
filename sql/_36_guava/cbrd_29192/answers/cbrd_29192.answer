@@ -219,8 +219,8 @@ asc     1597,297,1207,997,1907,607,1697,397,1307,7,1097,707,1797,497,1407,107,11
 trace    
 
 Query Plan:
-  SORT (order by)
-    INDEX SCAN (dba.tss.ix_tss_abi) (key range: (([dba.tss].b= ?:? ) or ([dba.tss].b= ?:? )), covered: true, iss: true)
+  INDEX SCAN (dba.tss.ix_tss_abi) (key filter: (([dba.tss].b= ?:? ) or ([dba.tss].b= ?:? )), covered: true, desc_index: true)
+  skip order by: true
 
   rewritten query: (select /*+ INDEX_SS_ASC NO_MERGE */ [dba.tss].id, [dba.tss].a, [dba.tss].b from [dba.tss] [dba.tss] where (([dba.tss].b= ?:? ) or ([dba.tss].b= ?:? )) order by ? desc , ? desc , ? desc )
 
@@ -234,8 +234,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
-        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
      
 
 ===================================================
@@ -258,8 +257,8 @@ desc     97,507,1807,897,1107,197,1497,407,1707,797,1007,1397,307,1607,697,1997,
 trace    
 
 Query Plan:
-  SORT (order by)
-    INDEX SCAN (dba.tss.ix_tss_abi) (key range: (([dba.tss].b= ?:? ) or ([dba.tss].b= ?:? )), covered: true, desc_index: true, iss: true)
+  INDEX SCAN (dba.tss.ix_tss_abi) (key filter: (([dba.tss].b= ?:? ) or ([dba.tss].b= ?:? )), covered: true)
+  skip order by: true
 
   rewritten query: (select /*+ INDEX_SS_DESC NO_MERGE */ [dba.tss].id, [dba.tss].a, [dba.tss].b from [dba.tss] [dba.tss] where (([dba.tss].b= ?:? ) or ([dba.tss].b= ?:? )) order by ?, ?, ?)
 
@@ -273,8 +272,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
-        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
      
 
 ===================================================
@@ -350,8 +348,8 @@ asc     12:32,11:32,10:32,9:32,8:33,7:32,6:33,5:32,4:32,3:32,2:33,1:32,0:33
 trace    
 
 Query Plan:
-  SORT (group by)
-    INDEX SCAN (dba.tss.ix_tss_abi) (key range: ([dba.tss].b>= ?:?  and [dba.tss].b<= ?:? ), covered: true, iss: true)
+  INDEX SCAN (dba.tss.ix_tss_abi) (key filter: ([dba.tss].b>= ?:?  and [dba.tss].b<= ?:? ), covered: true, desc_index: true)
+  group by nosort: true
 
   rewritten query: (select /*+ INDEX_SS_ASC NO_MERGE */ [dba.tss].a, count(*) from [dba.tss] [dba.tss] where ([dba.tss].b>= ?:?  and [dba.tss].b<= ?:? ) group by [dba.tss].a desc )
 
@@ -365,8 +363,8 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
-        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+        SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -385,8 +383,8 @@ desc     0:33,1:32,2:33,3:32,4:32,5:32,6:33,7:32,8:33,9:32,10:32,11:32,12:32
 trace    
 
 Query Plan:
-  SORT (group by)
-    INDEX SCAN (dba.tss.ix_tss_abi) (key range: ([dba.tss].b>= ?:?  and [dba.tss].b<= ?:? ), covered: true, desc_index: true, iss: true)
+  INDEX SCAN (dba.tss.ix_tss_abi) (key filter: ([dba.tss].b>= ?:?  and [dba.tss].b<= ?:? ), covered: true)
+  group by nosort: true
 
   rewritten query: (select /*+ INDEX_SS_DESC NO_MERGE */ [dba.tss].a, count(*) from [dba.tss] [dba.tss] where ([dba.tss].b>= ?:?  and [dba.tss].b<= ?:? ) group by [dba.tss].a)
 
@@ -400,8 +398,8 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
-        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+        SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -1086,13 +1084,14 @@ temp
     order: a[?]
     subplan: m-join (inner join)
                  edge:  term[?]
-                 outer: temp
-                            order: a[?]
-                            subplan: iscan
-                                         class: x node[?]
-                                         index: ix_tss_abi term[?] (covers) (index skip scan) (desc_index)
-                                         cost:  ? card ?
-                            cost:  ? card ?
+                 outer(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: x node[?]
+                                                 index: ix_tss_abi (covers)
+                                                 filtr: term[?]
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
                  inner: temp
                             order: x[?]
                             subplan: iscan
