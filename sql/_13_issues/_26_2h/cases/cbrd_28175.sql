@@ -21,7 +21,7 @@
  *    Case 9:  SUM (DISTINCT) of a single distinct fixed value, aggregate and analytic, has its digits
  *    Case 10: TO_NUMBER and an ENUM converted to NUMERIC have the size of their digits
  *    Case 11: ROUND and TRUNC of a floating NUMERIC column at a place past its digits still size the
- *             result by its own digits, not by the column's stored digits
+ *             result by its own digits, not by the stored digits of the column
  */
 
 drop table if exists t_fix;
