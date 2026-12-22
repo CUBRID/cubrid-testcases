@@ -8,8 +8,10 @@
  *  (through the server), so they did not find private members, and replacing the spec failed to
  *  recompile the body (X3). Now a qualifier that names the unit being compiled (SP:
  *  <owner>.<sp>, package: <pkg>, <owner>.<pkg>) looks up the name only at the top level of that
- *  unit and makes a local call; if it is not there, it is a compile error. Other qualified calls
- *  (dba.tag () etc.) are global calls.
+ *  unit and makes a local call; if it is not there, it is a compile error. Since CBRD-26072,
+ *  <pkg>.<name> of a package that has no member <name> is a global call instead: the routine
+ *  <name> of the user <pkg>, as SQL reads it. Other qualified calls (dba.tag () etc.) are global
+ *  calls.
  *
  *  Standalone function tag35 returns the text standalone, standalone procedure ptag35 (o) sets o
  *  to the same text, and the package members return pkg. Each case calls the package through
@@ -23,12 +25,16 @@
  *    Case 4:  private member: pk.h () and dba.pk.h () call the private member
  *    Case 5:  pk.tag35 () in a routine with a local function tag35 calls the package member
  *    Case 6:  another package pk35_o.f () is a global call to that package (regression)
- *    Case 7:  pk.nosuch35 () is an error (no such function) even if standalone nosuch35 exists
- *    Case 8:  pk.nosuchp () is an error (no such procedure)
+ *    Case 7:  pk.nosuch35 () is not a member: a global call, which finds no routine nosuch35 of a
+ *             user pk (standalone nosuch35 of dba does not count)
+ *    Case 8:  pk.nosuchp () is not a member: a global call, which finds no procedure
  *    Case 9:  dba.g35 () in package routine g35 without a standalone g35 is an error
  *    Case 10: X3, replacing the spec when the body has pk.tag35 () succeeds, and the call still
  *             calls the package member
  *    Case 11: <owner>.<name> recursion of a standalone function and procedure (regression)
+ *    Case 12: in the body of the package u35_12, u35_12.g12 (), which the package does not have,
+ *             calls the function g12 of the user u35_12, and u35_12.tag35 () calls the package member
+ *             even though the user u35_12 has a function tag35 too
  */
 
 --+ server-message on
@@ -44,6 +50,7 @@ drop package if exists pk35_7;
 drop package if exists pk35_8;
 drop package if exists pk35_9;
 drop package if exists pk35_10;
+drop package if exists u35_12;
 create or replace function tag35 return varchar as begin return 'standalone'; end;
 create or replace function nosuch35 return varchar as begin return 'standalone nosuch'; end;
 create or replace procedure ptag35 (o out varchar) as begin o := 'standalone'; end;
@@ -93,12 +100,12 @@ create or replace function w35 return varchar as begin return pk35_6.f (); end;
 select w35 () from dual;
 
 
-evaluate 'Case 7: pk35_7.nosuch35 () is refused: no such function';
+evaluate 'Case 7: pk35_7.nosuch35 () is not a member, and there is no user pk35_7: Neither stored function pk35_7.nosuch35 ...';
 create or replace package pk35_7 as function f return varchar; end;
 create or replace package body pk35_7 as function f return varchar as begin return pk35_7.nosuch35 (); end; end;
 
 
-evaluate 'Case 8: pk35_8.nosuchp () is refused: no such procedure';
+evaluate 'Case 8: pk35_8.nosuchp () is not a member, and there is no user pk35_8: Neither stored procedure pk35_8.nosuchp ...';
 create or replace package pk35_8 as procedure p; end;
 create or replace package body pk35_8 as procedure p as begin pk35_8.nosuchp (); end; end;
 
@@ -122,6 +129,16 @@ create or replace procedure sp35 (n int, o in out int) as begin if n > 0 then o 
 create or replace function w35 return varchar as o int := 0; begin sp35 (4, o); return sf35 (4) || '/' || o; end;
 select w35 () from dual;
 
+
+evaluate 'Case 12: u35_12.g12 () is the function of the user u35_12, u35_12.tag35 () the package member: user/pkg';
+create user u35_12;
+create or replace function u35_12.g12 return varchar as begin return 'user'; end;
+create or replace function u35_12.tag35 return varchar as begin return 'user'; end;
+create or replace package u35_12 as function f return varchar; function tag35 return varchar; end;
+create or replace package body u35_12 as function f return varchar as begin return u35_12.g12 () || '/' || u35_12.tag35 (); end; function tag35 return varchar as begin return 'pkg'; end; end;
+create or replace function w35 return varchar as begin return u35_12.f (); end;
+select w35 () from dual;
+
 drop function w35, sf35, tag35, nosuch35;
 drop procedure sp35, ptag35;
 drop package pk35_o;
@@ -135,5 +152,8 @@ drop package pk35_7;
 drop package pk35_8;
 drop package pk35_9;
 drop package pk35_10;
+drop package u35_12;
+drop function u35_12.g12, u35_12.tag35;
+drop user u35_12;
 
 --+ server-message off
