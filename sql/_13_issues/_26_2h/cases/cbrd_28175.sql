@@ -14,8 +14,8 @@
  *    Case 3:  expressions whose common type is a floating NUMERIC convert the fixed side by its digits
  *    Case 4:  UNION ALL and UNION with a floating NUMERIC column convert the fixed side by its digits
  *    Case 5:  a fixed value inserted or updated into a floating NUMERIC column is stored by its digits
- *    Case 6:  fixed columns of a negative scale and of scale 0 convert and round by their digits, also when
- *             rounding carries into a new digit and when the value is 0
+ *    Case 6:  fixed columns of a negative scale and of scale 0 convert, round and truncate by their digits,
+ *             also when rounding carries into a new digit and when the value is 0
  *    Case 7:  operators that return a fixed operand as it is give a floating NUMERIC of its digits
  *    Case 8:  PRIOR and CONNECT_BY_ROOT of a fixed column give a floating NUMERIC of its digits
  *    Case 9:  SUM (DISTINCT) of a single distinct fixed value, aggregate and analytic, has its digits
@@ -23,6 +23,8 @@
  *    Case 11: ROUND and TRUNC of a floating NUMERIC column at a place past its digits still size the
  *             result by its own digits, not by the stored digits of the column
  *    Case 12: a carry past the 40-digit boundary from CEIL or FLOOR drops the trailing fraction zero
+ *    Case 13: FLOOR and CEIL of a floating NUMERIC column size a 0 result and a carried-up result each
+ *             by their own digits
  */
 
 drop table if exists t_fix;
@@ -63,8 +65,10 @@ insert into t_float values (2, 0);
 update t_float set v = (select y from t_fix) where id = 2;
 select id, v, disk_size (v) from t_float order by id;
 
-evaluate 'Case 6: fixed columns of a negative scale and of scale 0 convert and round by their digits, also when rounding carries into a new digit and when the value is 0';
+evaluate 'Case 6: fixed columns of a negative scale and of scale 0 convert, round and truncate by their digits, also when rounding carries into a new digit and when the value is 0';
 select id, cast (a as numeric), disk_size (cast (a as numeric)), round (a, -6), disk_size (round (a, -6)), disk_size (floor (a)) from t_scale order by id;
+-- a's negative scale takes TRUNC past the 128-bit path into the string path, which rescales separately
+select id, trunc (a, -6), disk_size (trunc (a, -6)) from t_scale order by id;
 select id, cast (b as numeric), disk_size (cast (b as numeric)), disk_size (floor (b)), disk_size (ceil (b)) from t_scale order by id;
 
 evaluate 'Case 7: operators that return a fixed operand as it is give a floating NUMERIC of its digits';
@@ -117,6 +121,10 @@ select ceil (999999999999999999999999999999999999999.5) from db_root;
 select floor (-999999999999999999999999999999999999999.5) from db_root;
 select ceil (123456789012345678901234567890123456789.5) from db_root;
 select floor (-123456789012345678901234567890123456789.5) from db_root;
+
+evaluate 'Case 13: FLOOR of a floating NUMERIC column that rounds down to 0 sizes the result by that single digit, while CEIL of the same column carries up and keeps its own digits';
+insert into t_floatv values (4, 0.123456789012345);
+select floor (v), disk_size (floor (v)), ceil (v), disk_size (ceil (v)) from t_floatv where id = 4;
 
 drop table t_fix;
 drop table t_scale;

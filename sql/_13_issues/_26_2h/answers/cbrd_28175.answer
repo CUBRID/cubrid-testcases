@@ -87,7 +87,7 @@ id    v    disk_size(v)
 
 ===================================================
     
-Case 6: fixed columns of a negative scale and of scale 0 convert and round by their digits, also when rounding carries into a new digit and when the value is 0     
+Case 6: fixed columns of a negative scale and of scale 0 convert, round and truncate by their digits, also when rounding carries into a new digit and when the value is 0     
 
 ===================================================
 id    cast(a as numeric)    disk_size( cast(a as numeric))    round(a, -6)    disk_size( round(a, -6))    disk_size( floor(a))    
@@ -95,6 +95,13 @@ id    cast(a as numeric)    disk_size( cast(a as numeric))    round(a, -6)    di
 2     9500000     4     10000000     8     4     
 3     -9500000     4     -10000000     8     4     
 4     0     4     0     4     4     
+
+===================================================
+id    trunc(a, -6)    disk_size( trunc(a, -6))    
+1     1000000     4     
+2     9000000     4     
+3     -9000000     4     
+4     0     4     
 
 ===================================================
 id    cast(b as numeric)    disk_size( cast(b as numeric))    disk_size( floor(b))    disk_size( ceil(b))    
@@ -225,6 +232,16 @@ ceil(123456789012345678901234567890123456789.5)
 ===================================================
 floor(-123456789012345678901234567890123456789.5)    
 -123456789012345678901234567890123456790.0     
+
+===================================================
+    
+Case 13: FLOOR of a floating NUMERIC column that rounds down to 0 sizes the result by that single digit, while CEIL of the same column carries up and keeps its own digits     
+
+===================================================
+1
+===================================================
+floor(v)    disk_size( floor(v))    ceil(v)    disk_size( ceil(v))    
+0E-15     4     1.000000000000000     12     
 
 ===================================================
 0
