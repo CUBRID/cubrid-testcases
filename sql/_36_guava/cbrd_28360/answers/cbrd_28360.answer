@@ -2331,3 +2331,180 @@ null     3
 
 ===================================================
 0
+===================================================
+240
+===================================================
+240
+===================================================
+0
+===================================================
+    
+Case 16: GROUP BY and DISTINCT put equal keys longer than a page together; result = 80 keys of 3 rows, 60 long, 3160     
+
+===================================================
+count(*)    min(c)    max(c)    sum(case when mn<>mx then 1 else 0 end)    sum(mn)    sum(s)    
+80     3     3     0     3160     28680     
+
+===================================================
+count(*)    min(c)    max(c)    sum(case when mn<>mx then 1 else 0 end)    sum(mn)    sum(s)    
+80     3     3     0     3160     86280     
+
+===================================================
+count(*)    sum(case when  char_length(v)>17000 then 1 else 0 end)    sum( cast( substr(v, 1, 3) as integer))    
+80     60     3160     
+
+===================================================
+count(*)    sum(case when  char_length(v)>17000 then 1 else 0 end)    sum( cast( right(v, 3) as integer))    
+80     60     3160     
+
+===================================================
+0
+===================================================
+4000
+===================================================
+4000
+===================================================
+4000
+===================================================
+0
+===================================================
+    
+Case 17: UNION, INTERSECT, EXCEPT and merge joins match equal keys of other scale or case; result = 4000, 2000, 1000 keys, 2000 pairs     
+
+===================================================
+id    n    ci    c    
+2395     1.25     Key 2005     c2005                    
+6395     1.250000     KEY 2005     c2005                    
+10395     1.2500000000     key 2005     c2005                    
+
+===================================================
+op    count(*)    sum( cast(n as numeric(12,2)))    
+1 union     4000     -500.00     
+2 intersect     2000     -250.00     
+3 except     1000     -375125.00     
+
+===================================================
+op    count(*)    sum( cast( substr(ci, 5) as integer))    
+1 union     4000     7998000     
+2 intersect     2000     3999000     
+3 except     1000     499500     
+
+===================================================
+op    count(*)    sum( cast( substr( trim(both  from c), 2) as integer))    
+1 union     4000     7998000     
+2 intersect     2000     3999000     
+3 except     1000     499500     
+
+===================================================
+count(*)    sum(case when a.q<>b.q then 1 else 0 end)    sum(a.q)    
+2000     0     3996000     
+
+Query plan:
+temp
+    order: UNORDERED
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: n[?]
+                            subplan: sscan
+                                         class: a node[?]
+                                         sargs: term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: temp
+                            order: n[?]
+                            subplan: sscan
+                                         class: b node[?]
+                                         sargs: term[?] AND term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ count(*), sum(case when a.q<>b.q then ? else ? end), sum(a.q) from t_set a, t_set b where a.n=b.n and (a.id< ?:? ) and (b.id>= ?:? ) and  mod(b.q, ?)=?
+===================================================
+count(*)    sum(case when a.q<>b.q then 1 else 0 end)    sum(a.q)    
+2000     0     3996000     
+
+Query plan:
+temp
+    order: UNORDERED
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: ci[?]
+                            subplan: sscan
+                                         class: a node[?]
+                                         sargs: term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: temp
+                            order: ci[?]
+                            subplan: sscan
+                                         class: b node[?]
+                                         sargs: term[?] AND term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ count(*), sum(case when a.q<>b.q then ? else ? end), sum(a.q) from t_set a, t_set b where a.ci=b.ci and (a.id< ?:? ) and (b.id>= ?:? ) and  mod(b.q, ?)=?
+===================================================
+count(*)    sum(case when a.q<>b.q then 1 else 0 end)    sum(a.q)    
+2000     0     3996000     
+
+Query plan:
+temp
+    order: UNORDERED
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: c[?]
+                            subplan: sscan
+                                         class: a node[?]
+                                         sargs: term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: temp
+                            order: c[?]
+                            subplan: sscan
+                                         class: b node[?]
+                                         sargs: term[?] AND term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ count(*), sum(case when a.q<>b.q then ? else ? end), sum(a.q) from t_set a, t_set b where a.c=b.c and (a.id< ?:? ) and (b.id>= ?:? ) and  mod(b.q, ?)=?
+===================================================
+0
+===================================================
+0
+===================================================
+51
+===================================================
+0
+===================================================
+2040
+===================================================
+    
+Case 18: NUMERIC without precision sorts and groups by value at its extremes; result = 2040 rows, 0, NULL; 37 values, 0, 666     
+
+===================================================
+'extreme'    count(*)    sum(case when p>r or (p=r and q>id) then 1 else 0 end)    min(case when p>r or (p=r and q>id) then id end)    
+extreme     2040     0     null     
+
+===================================================
+'extreme desc'    count(*)    sum(case when p<r or (p=r and q>id) then 1 else 0 end)    min(case when p<r or (p=r and q>id) then id end)    
+extreme desc     2040     0     null     
+
+===================================================
+count(*)    sum(case when mn<>mx then 1 else 0 end)    sum(mn)    
+37     0     666     
+
+===================================================
+count(*)    
+37     
+
+===================================================
+0

@@ -1,11 +1,11 @@
 /**
  *  This test case verifies CBRD-28360: sort on a normalized key
  *
- *  A list sort whose keys hold a NUMERIC or a string key now orders the records of each run in the sort buffer on a
- *  normalized key of its leading keys (integers, floating point, date and time with and without time zone, ENUM,
- *  NUMERIC and strings of most collations): a byte string built from the key values whose memcmp orders the rows as
- *  the keys do. A key without such an encoding (BIT, euckr_bin) ends it, and the keys from it on compare as before.
- *  NUMERIC keys also compare on their disk bytes. The rows each statement returns stay the same.
+ *  A list sort now orders the records of each run in the sort buffer on a normalized key of its leading keys (integers,
+ *  floating point, date and time with and without time zone, ENUM, NUMERIC and strings of most collations): a byte
+ *  string built from the key values whose memcmp orders the rows as the keys do. A key without such an encoding (BIT,
+ *  euckr_bin) ends it, and the keys from it on compare as before. NUMERIC keys also compare on their disk bytes. The
+ *  rows each statement returns stay the same.
  *
  *  Coverage:
  *    Case 1:  the order of every key type, collation and direction - each sort is checked row by row against the
@@ -32,18 +32,23 @@
  *    Case 14: sort records longer than a page among short ones
  *    Case 15: index searches on NUMERIC with negative and zero keys, and past NULL keys in an index on two columns,
  *             each followed by its twin without the index, and a GROUP BY that has NULL rows
+ *    Case 16: GROUP BY and DISTINCT on equal keys longer than a page, which differ from the other keys in their first
+ *             or in their last characters
+ *    Case 17: UNION, INTERSECT, EXCEPT and merge joins whose equal keys are NUMERIC values of other scales, strings of
+ *             other case under utf8_en_ci, and CHAR
+ *    Case 18: NUMERIC without precision - 40 digits, scales up to 61, powers of ten up to 60, zeros of several scales
  *
  *  Only Case 9 prints something else on a build without the change. The other cases are controls: the change must not
  *  alter their rows, so they print the same on both builds.
  *
  *  This TC also covers the sub-issues of CBRD-28360:
- *    CBRD-28356 (NUMERIC compared on its disk bytes):       Cases 1, 2, 4, 10 and 15
- *    CBRD-28357 (normalized key, keys that have none):      Cases 1 to 5, and 10
+ *    CBRD-28356 (NUMERIC compared on its disk bytes):       Cases 1, 2, 4, 10, 15, 17 and 18
+ *    CBRD-28357 (normalized key, keys that have none):      Cases 1 to 5, 10, and 16 to 18
  *    CBRD-28358 (sort in the buffer, in parallel workers):  Cases 1, 8, 12 and 13
- *    CBRD-28359 (up to 8 runs per merge):                   Cases 6, 9, 10, 11, 13 and 14
+ *    CBRD-28359 (up to 8 runs per merge):                   Cases 6, 9, 10, 11, 13, 14 and 16
  */
 
-drop table if exists t_nk, t_runs, t_rep, t_pages, t_dup, t_prefix, t_order, t_seed, t_long, t_num;
+drop table if exists t_nk, t_runs, t_rep, t_pages, t_dup, t_prefix, t_order, t_seed, t_long, t_num, t_lkey, t_set, t_ext0, t_ext;
 
 create table t_nk (
   id int, i int, sh short, b bigint, d double, f float, m monetary, dt date, tm time, ts timestamp, dtt datetime,
@@ -92,8 +97,8 @@ select k,
   cast (hex (mod(k, 40)) as bit varying(16))
 from (select rownum - 1 as k from db_class a, db_class b, db_class c limit 5000) x;
 
--- Each check sorts with an analytic function on a key list that holds a NUMERIC or a string key (so the sort takes
--- the normalized key) and counts the rows that come after a row that the comparison operators put after them
+-- Each check sorts with an analytic function on a key list whose first key has a normalized key (so the sort takes it)
+-- and counts the rows that come after a row that the comparison operators put after them
 evaluate 'Case 1: every sort is in key order; result = rows, 0, NULL';
 select 'int varchar', count(*), sum(case when p > i or (p = i and (q > vs or (q = vs and r > id))) then 1 else 0 end), min(case when p > i or (p = i and (q > vs or (q = vs and r > id))) then id end)
   from (select id, i, vs, lag (i) over (order by i, vs, id) p, lag (vs) over (order by i, vs, id) q, lag (id) over (order by i, vs, id) r from t_nk where i is not null and vs is not null) x;
@@ -383,4 +388,94 @@ select /*+ recompile */ count(*), count(n), max(id), sum(n) from t_num where g =
 -- the NULL rows are one group
 select n, count(*) from t_num where n is null or n between -0.01 and 0.01 group by n order by n;
 
-drop table t_nk, t_runs, t_rep, t_pages, t_dup, t_prefix, t_order, t_seed, t_long, t_num;
+-- t_lkey: 240 rows of 80 keys for each kind, each key in 3 rows far apart. The keys of 60 numbers hold the string of
+-- t_seed, so they are longer than a page: 'early' keys differ in their first 3 characters, 'late' keys in their last 3
+create table t_lkey (id int, kind varchar(5), q int, v varchar(20000) collate utf8_bin);
+insert into t_lkey select k, 'early', q, lpad(to_char(q), 3, '0') || case when q < 60 then s else ' short' end
+  from (select rownum - 1 as k, mod(rownum - 1, 80) as q from db_class a, db_class b, db_class c limit 240) x, t_seed;
+insert into t_lkey select k + 240, 'late', q, case when q < 60 then s else 'short ' end || lpad(to_char(q), 3, '0')
+  from (select rownum - 1 as k, mod(rownum - 1, 80) as q from db_class a, db_class b, db_class c limit 240) x, t_seed;
+
+set system parameters 'sort_buffer_size=256K';
+evaluate 'Case 16: GROUP BY and DISTINCT put equal keys longer than a page together; result = 80 keys of 3 rows, 60 long, 3160';
+select /*+ recompile parallel(0) */ count(*), min(c), max(c), sum(case when mn <> mx then 1 else 0 end), sum(mn), sum(s)
+  from (select /*+ parallel(0) no_hash_aggregate */ count(*) c, min(q) mn, max(q) mx, sum(id) s from t_lkey where kind = 'early' group by v) x;
+select /*+ recompile parallel(0) */ count(*), min(c), max(c), sum(case when mn <> mx then 1 else 0 end), sum(mn), sum(s)
+  from (select /*+ parallel(0) no_hash_aggregate */ count(*) c, min(q) mn, max(q) mx, sum(id) s from t_lkey where kind = 'late' group by v) x;
+select /*+ recompile parallel(0) */ count(*), sum(case when length (v) > 17000 then 1 else 0 end), sum(cast (substr (v, 1, 3) as int))
+  from (select /*+ parallel(0) */ distinct v from t_lkey where kind = 'early') x;
+select /*+ recompile parallel(0) */ count(*), sum(case when length (v) > 17000 then 1 else 0 end), sum(cast (right (v, 3) as int))
+  from (select /*+ parallel(0) */ distinct v from t_lkey where kind = 'late') x;
+
+-- t_set: 4,000 keys, each in 3 rows. The rows of a key hold equal values that are written in other ways: n in 3 scales
+-- (a NUMERIC without precision keeps the scale of each value), ci in 3 mixes of case. q is the number of the key
+create table t_set (id int, q int, n numeric, ci varchar(40) collate utf8_en_ci, c char(20));
+insert into t_set select k, q, cast ((q - 2000) / 4.0 as numeric(10,2)), 'Key ' || lpad(to_char(q), 4, '0'), 'c' || q
+  from (select rownum - 1 as k, mod((rownum - 1) * 7919, 4000) as q from db_class a, db_class b, db_class c limit 4000) x;
+insert into t_set select k + 4000, q, cast ((q - 2000) / 4.0 as numeric(20,6)), 'KEY ' || lpad(to_char(q), 4, '0'), 'c' || q
+  from (select rownum - 1 as k, mod((rownum - 1) * 7919, 4000) as q from db_class a, db_class b, db_class c limit 4000) x;
+insert into t_set select k + 8000, q, cast ((q - 2000) / 4.0 as numeric(30,10)), 'key ' || lpad(to_char(q), 4, '0'), 'c' || q
+  from (select rownum - 1 as k, mod((rownum - 1) * 7919, 4000) as q from db_class a, db_class b, db_class c limit 4000) x;
+
+-- each side of a set operation has a key in two rows: the left side has the keys below 3000, the right side those from
+-- 1000 on. The sums are over the key numbers (n: over the values), which do not depend on the row a key is taken from
+set system parameters 'sort_buffer_size=128K';
+evaluate 'Case 17: UNION, INTERSECT, EXCEPT and merge joins match equal keys of other scale or case; result = 4000, 2000, 1000 keys, 2000 pairs';
+select id, n, ci, c from t_set where q = 2005 order by id;
+select /*+ recompile */ '1 union' op, count(*), sum(cast (n as numeric(12,2))) from (select n from t_set where id < 8000 and q < 3000 union select n from t_set where id >= 4000 and q >= 1000) x
+union all select '2 intersect', count(*), sum(cast (n as numeric(12,2))) from (select n from t_set where id < 8000 and q < 3000 intersect select n from t_set where id >= 4000 and q >= 1000) x
+union all select '3 except', count(*), sum(cast (n as numeric(12,2))) from (select n from t_set where id < 8000 and q < 3000 except select n from t_set where id >= 4000 and q >= 1000) x order by 1;
+select /*+ recompile */ '1 union' op, count(*), sum(cast (substr (ci, 5) as int)) from (select ci from t_set where id < 8000 and q < 3000 union select ci from t_set where id >= 4000 and q >= 1000) x
+union all select '2 intersect', count(*), sum(cast (substr (ci, 5) as int)) from (select ci from t_set where id < 8000 and q < 3000 intersect select ci from t_set where id >= 4000 and q >= 1000) x
+union all select '3 except', count(*), sum(cast (substr (ci, 5) as int)) from (select ci from t_set where id < 8000 and q < 3000 except select ci from t_set where id >= 4000 and q >= 1000) x order by 1;
+select /*+ recompile */ '1 union' op, count(*), sum(cast (substr (trim (c), 2) as int)) from (select c from t_set where id < 8000 and q < 3000 union select c from t_set where id >= 4000 and q >= 1000) x
+union all select '2 intersect', count(*), sum(cast (substr (trim (c), 2) as int)) from (select c from t_set where id < 8000 and q < 3000 intersect select c from t_set where id >= 4000 and q >= 1000) x
+union all select '3 except', count(*), sum(cast (substr (trim (c), 2) as int)) from (select c from t_set where id < 8000 and q < 3000 except select c from t_set where id >= 4000 and q >= 1000) x order by 1;
+-- each of 1,000 rows of b meets the two rows of a with its key. Printed: the pairs, the pairs of two different keys,
+-- and the sum of the key numbers
+--@queryplan
+select /*+ recompile use_merge */ count(*), sum(case when a.q <> b.q then 1 else 0 end), sum(a.q) from t_set a, t_set b where a.n = b.n and a.id < 8000 and b.id >= 8000 and mod(b.q, 4) = 0;
+--@queryplan
+select /*+ recompile use_merge */ count(*), sum(case when a.q <> b.q then 1 else 0 end), sum(a.q) from t_set a, t_set b where a.ci = b.ci and a.id < 8000 and b.id >= 8000 and mod(b.q, 4) = 0;
+--@queryplan
+select /*+ recompile use_merge */ count(*), sum(case when a.q <> b.q then 1 else 0 end), sum(a.q) from t_set a, t_set b where a.c = b.c and a.id < 8000 and b.id >= 8000 and mod(b.q, 4) = 0;
+set system parameters 'sort_buffer_size=default';
+
+-- a NUMERIC without precision: up to 40 digits, scales up to 61, 10 to the power of 60, zeros of several scales, and
+-- neighbours that differ in the last digit. r is the place of the value in the exact order, the same for equal values.
+-- t_ext has each value 40 times, in rows far apart
+create table t_ext0 (id int, r int, v numeric);
+insert into t_ext0 values
+  (0, 11, 0), (1, 11, 0.0), (2, 11, 0.000), (3, 11, -0.000), (4, 11, cast('-0.00' as numeric(10,2))),
+  (5, 11, 0 * -1.5), (6, 17, 1), (7, 17, 1.0), (8, 17, 1.00), (9, 6, -1), (10, 6, -1.0), (11, 6, -1.00),
+  (12, 19, 1.5), (13, 19, 1.50), (14, 5, -1.5), (15, 5, -1.50), (16, 15, 0.1), (17, 15, 0.10), (18, 8, -0.1),
+  (19, 20, 10), (20, 20, 10.0), (21, 21, 100), (22, 30, 99999999999999999999999999999999999999),
+  (23, 3, -99999999999999999999999999999999999999), (24, 27, 10000000000000000000000000000000000000),
+  (25, 14, 0.00000000000000000000000000000000000001), (26, 9, -0.00000000000000000000000000000000000001),
+  (27, 16, 0.99999999999999999999999999999999999999), (28, 7, -0.99999999999999999999999999999999999999),
+  (29, 23, 12345678901234567890.123456789012345678), (30, 4, -12345678901234567890.123456789012345678),
+  (31, 22, 12345678901234567890.12345678901234567), (32, 24, 18446744073709551615),
+  (33, 26, 18446744073709551616), (34, 25, 18446744073709551615.5),
+  (35, 31, 340282366920938463463374607431768211455), (36, 32, 340282366920938463463374607431768211456),
+  (37, 2, -340282366920938463463374607431768211456), (38, 28, 34028236692093846346337460743176821145.5),
+  (39, 29, 34028236692093846346337460743176821145.6), (40, 34, 9999999999999999999999999999999999999999),
+  (41, 1, -9999999999999999999999999999999999999999), (42, 33, 1000000000000000000000000000000000000000),
+  (43, 12, 0.000000000000000000000000000000000000000000000000000000000001),
+  (44, 13, 0.0000000000000000000000000000000000000000000000000000000000012),
+  (45, 10, -0.000000000000000000000000000000000000000000000000000000000001),
+  (46, 35, cast('1000000000000000000000000000000000000000000000000000000000000' as numeric)),
+  (47, 36, cast('1200000000000000000000000000000000000000000000000000000000000' as numeric)),
+  (48, 0, cast('-1000000000000000000000000000000000000000000000000000000000000' as numeric)),
+  (49, 15, cast(0.1 as numeric(38,37))), (50, 18, 1.0000000000000000000000000000000000001);
+create table t_ext (id int, r int, v numeric);
+insert into t_ext select a.id + 51 * b.k, a.r, a.v from t_ext0 a, (select rownum - 1 as k from db_class a, db_class b limit 40) b;
+
+evaluate 'Case 18: NUMERIC without precision sorts and groups by value at its extremes; result = 2040 rows, 0, NULL; 37 values, 0, 666';
+select /*+ recompile */ 'extreme', count(*), sum(case when p > r or (p = r and q > id) then 1 else 0 end), min(case when p > r or (p = r and q > id) then id end)
+  from (select id, r, lag (r) over (order by v, id) p, lag (id) over (order by v, id) q from t_ext) x;
+select /*+ recompile */ 'extreme desc', count(*), sum(case when p < r or (p = r and q > id) then 1 else 0 end), min(case when p < r or (p = r and q > id) then id end)
+  from (select id, r, lag (r) over (order by v desc, id) p, lag (id) over (order by v desc, id) q from t_ext) x;
+select /*+ recompile */ count(*), sum(case when mn <> mx then 1 else 0 end), sum(mn) from (select /*+ no_hash_aggregate */ min(r) mn, max(r) mx from t_ext group by v) x;
+select /*+ recompile */ count(*) from (select distinct v from t_ext) x;
+
+drop table t_nk, t_runs, t_rep, t_pages, t_dup, t_prefix, t_order, t_seed, t_long, t_num, t_lkey, t_set, t_ext0, t_ext;
