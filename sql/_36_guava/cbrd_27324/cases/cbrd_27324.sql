@@ -3,7 +3,8 @@
  *
  *  CBRD-24478 split a skewed key with a hidden key column, _dedup_NN. CBRD-24094 took its place, and the
  *  feature is gone. For backward compatibility the WITH DEDUPLICATE = n clause still parses in every place
- *  that took it, and its value is ignored. The parameter deduplicate_key_level is deprecated and ignored.
+ *  that took it, and its value is ignored. The parameter deduplicate_key_level is deprecated and has no effect,
+ *  but it keeps its range check from -1 to 14: a value outside the range is an error, as before the removal.
  *  The default of the parameter, -1, already turned the clause off before the removal, so the cases set the
  *  parameter to 7, where a build that still has the feature adds the hidden column. The views db_index and
  *  db_index_key left that column out, so the cases read the key columns from the catalog table _db_index_key.
@@ -27,6 +28,7 @@
  *    Case 13: a _dedup_ column at the end of a key counts as a key column when an index is compared with a unique index
  *    Case 14: the same holds for a foreign key compared with an index and with another foreign key, and a foreign key
  *             on the key of an index keeps its _dedup_ column
+ *    Case 15: the parameter deduplicate_key_level still refuses a value outside -1 to 14, unlike the clause in Case 8
  */
 
 drop view if exists v_name;
@@ -207,6 +209,13 @@ insert into t_fk values (2, null, null);
 select a, _dedup_x, _dedup_y from t_fk order by 1, 2, 3;
 select index_name, key_count, is_foreign_key from db_index where class_name = 't_fk' order by index_name;
 select index_name, key_order, key_attr_name from db_index_key where class_name = 't_fk' order by index_name, key_order;
+
+evaluate 'Case 15: deduplicate_key_level set to 15 and -2 outside the range, and to -1 and 14 at its ends; result = 15 and -2 fail, -1 and 14 are set';
+-- the next two statements are expected to fail, while WITH DEDUPLICATE = 99 in Case 8 is ignored
+set system parameters 'deduplicate_key_level=15';
+set system parameters 'deduplicate_key_level=-2';
+set system parameters 'deduplicate_key_level=-1';
+set system parameters 'deduplicate_key_level=14';
 
 set system parameters 'deduplicate_key_level=default';
 drop view v_name;
