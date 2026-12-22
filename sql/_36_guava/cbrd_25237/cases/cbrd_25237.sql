@@ -70,8 +70,8 @@ order by object_name, grantee_name, auth_type;
 evaluate 'Case 8: the built-in users DBA, PUBLIC and INFORMATION_SCHEMA are rows of _db_user';
 select name from db_user where name in ('DBA', 'PUBLIC', 'INFORMATION_SCHEMA') order by name;
 
--- No catalog view shows arg_count, the num_args of the signature that the definition writes. A SQL call does not
--- check it: 0 means any number of arguments, so find_user takes one argument with arg_count 0.
+-- No catalog view shows arg_count, the num_args of the signature that the definition writes. A CALL statement does
+-- not check it, so find_user takes one argument with arg_count 0 (Cases 12 and 13). A method expression does check it.
 -- meth_type is 0 for an instance method and 1 for a class method.
 evaluate 'Case 9: only check_authorization declares arguments in its signature, two of them';
 select s.meth_of.class_of.class_name as class_name, s.meth_of.meth_name as meth_name, s.meth_of.meth_type as meth_type, s.arg_count
