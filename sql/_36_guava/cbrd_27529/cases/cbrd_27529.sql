@@ -40,10 +40,14 @@
  *    Case 22:  PX merge join: each input, scanned in parallel, has a term that reads its own subquery of the enclosing
  *              block, and the same statement run again after the subquery tables change gives the counts of
  *              NO_HASH_LOOKUP
+ *    Case 23:  exact numbers of two types, NUMERIC against INT and BIGINT and the reverse, NUMERIC beyond the BIGINT
+ *              range among them: the hash answers and the rows are those of NO_HASH_LOOKUP
+ *    Case 24:  a list value the comparison's conversion does not read (an INT of a TIME comparison): the lookups read
+ *              the list and the rows are those of NO_HASH_LOOKUP
  */
 
 -- PREPARE TEST
-drop table if exists ta, tb, tc, td, te, po, pl, ps, mo, ml, ms1, ms2;
+drop table if exists ta, tb, tc, td, te, tf, tg, th, tj, po, pl, ps, mo, ml, ms1, ms2;
 create table ta (id int, ca int, cb bigint, cc numeric(10,2), cd double, ce char(10), cf varchar(20),
                  cg varchar(20) collate utf8_en_ci, ch varchar(20), ci datetime, cj date);
 create table tb (k varchar(10), ca int, cb bigint, cc numeric(12,3), cd double, ce char(10), cf varchar(20),
@@ -428,6 +432,61 @@ delete from ms1 where c > 1;
 select /*+ use_merge parallel(4) */ count (*) from mo, ml where mo.k = ml.k and mo.c not in (select ms1.c from ms1) and ml.c not in (select ms2.c from ms2);
 select /*+ use_merge parallel(4) */ count (*) from mo, ml where mo.k = ml.k and mo.c not in (select /*+ NO_HASH_LOOKUP */ ms1.c from ms1) and ml.c not in (select /*+ NO_HASH_LOOKUP */ ms2.c from ms2);
 drop table mo, ml, ms1, ms2;
+
+evaluate 'Case 23: exact numbers of two types: the hash answers and the rows are those of NO_HASH_LOOKUP';
+
+-- tf holds the outer values; the 'plain' rows of tg hold 5 and 6.5 in each type, the BIGINT limit, and NUMERIC(38) values beyond the BIGINT range
+create table tf (id int, ia int, nx numeric(10,2), ba bigint, ny numeric(38,0));
+create table tg (k varchar(10), ib int, nz numeric(12,3), bb bigint, nw numeric(38,0));
+insert into tf values (1, 5, 5.00, 5, 5);
+insert into tf values (2, 6, 6.50, 6, 9223372036854775808);
+insert into tf values (3, null, null, null, null);
+insert into tf values (4, -1, -1.00, 9223372036854775807, 99999999999999999999999999999999999999);
+insert into tg values ('plain', 5, 5.000, 5, 5);
+insert into tg values ('plain', -1, 6.500, 9223372036854775807, 99999999999999999999999999999999999999);
+insert into tg values ('null', null, null, null, null);
+
+select id from tf where tf.nx not in (select tg.ib from tg where tg.k = 'plain') order by 1;
+select id from tf where tf.nx not in (select /*+ NO_HASH_LOOKUP */ tg.ib from tg where tg.k = 'plain') order by 1;
+select id from tf where tf.ia not in (select tg.nz from tg where tg.k = 'plain') order by 1;
+select id from tf where tf.ia not in (select /*+ NO_HASH_LOOKUP */ tg.nz from tg where tg.k = 'plain') order by 1;
+select id from tf where tf.ba not in (select tg.nw from tg where tg.k = 'plain') order by 1;
+select id from tf where tf.ba not in (select /*+ NO_HASH_LOOKUP */ tg.nw from tg where tg.k = 'plain') order by 1;
+select id from tf where tf.ny not in (select tg.bb from tg where tg.k = 'plain') order by 1;
+select id from tf where tf.ny not in (select /*+ NO_HASH_LOOKUP */ tg.bb from tg where tg.k = 'plain') order by 1;
+select id from tf where tf.nx in (select tg.nz from tg where tg.k = 'plain') or tf.nx is null order by 1;
+select id from tf where tf.nx in (select /*+ NO_HASH_LOOKUP */ tg.nz from tg where tg.k = 'plain') or tf.nx is null order by 1;
+select id from tf where tf.ia not in (select tg.nz from tg where tg.k = 'null') order by 1;
+select id from tf where tf.ia not in (select /*+ NO_HASH_LOOKUP */ tg.nz from tg where tg.k = 'null') order by 1;
+
+set trace on;
+
+select /*+ recompile */ count (*) from tf where tf.nx not in (select tg.ib from tg where tg.k = 'plain');
+show trace;
+select /*+ recompile */ count (*) from tf where tf.ia not in (select tg.nz from tg where tg.k = 'plain');
+show trace;
+set trace off;
+drop table tf, tg;
+
+evaluate 'Case 24: a list value the conversion does not read: the rows are those of NO_HASH_LOOKUP';
+
+-- -1 is no TIME: the build of the hash stops at it, and the lookups read the list
+create table th (id int, t time);
+create table tj (k varchar(10), i int);
+insert into th values (1, time'10:00:00');
+insert into th values (2, time'00:00:00');
+insert into th values (3, null);
+insert into tj values ('conv', 0);
+insert into tj values ('conv', 5);
+insert into tj values ('bad', -1);
+
+select id from th where th.t not in (select tj.i from tj where tj.k = 'conv') order by 1;
+select id from th where th.t not in (select /*+ NO_HASH_LOOKUP */ tj.i from tj where tj.k = 'conv') order by 1;
+select id from th where th.t not in (select tj.i from tj) order by 1;
+select id from th where th.t not in (select /*+ NO_HASH_LOOKUP */ tj.i from tj) order by 1;
+select tj.i from tj where tj.i not in (select th.t from th where th.t is not null) order by 1;
+select tj.i from tj where tj.i not in (select /*+ NO_HASH_LOOKUP */ th.t from th where th.t is not null) order by 1;
+drop table th, tj;
 
 -- CLEAN UP
 drop table ta, tb;
