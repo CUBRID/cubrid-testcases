@@ -18,10 +18,10 @@
  *    Case 12:  5 <= rownum AND rownum <= +HUGE (two-sided, upper overflow -> no upper bound -> all rows from rownum >= 5)
  *    Case 13:  rownum = +HUGE (lower = BIGINT_MAX / upper = -1 -> 0 rows)
  *    Case 14:  rownum = -HUGE (both lower and upper = 0 -> 0 rows)
- *    Case 15:  -HUGE < rownum AND rownum < 5 (case1: left=INARITH fetch succeeds -> 4 rows)
+ *    Case 15:  -HUGE < rownum AND rownum < 5 -> 4 rows, and rownum BETWEEN -HUGE AND a SHORT 5 -> 5 rows (case1: left=INARITH fetch succeeds)
  *    Case 16:  rownum BETWEEN -HUGE AND 5 (case2: left=POS_VALUE[int] fetch succeeds -> 5 rows)
- *    Case 17:  (BIGINT or -HUGE) < rownum AND rownum < HUGE (case3: two-sided overflow, positive sign -> 0 rows)
- *    Case 18:  rownum BETWEEN (BIGINT or -HUGE) AND HUGE (case4: lower overflow -> 0, upper overflow -> -1 -> return all rows)
+ *    Case 17:  BIGINT < rownum AND rownum < HUGE -> 0 rows, and -HUGE < rownum AND rownum < HUGE -> 10 rows (case3: two-sided overflow)
+ *    Case 18:  rownum BETWEEN BIGINT AND HUGE -> 0 rows, and BETWEEN -HUGE AND HUGE -> all 10 rows (case4: lower overflow -> 0, upper overflow -> -1)
  *    Case 19:  rownum predicate within BIGINT range (existing behavior preserved)
  *    Case 20:  LIMIT clause: negative result preserves error handling
  *    Case 21:  LIMIT clause with NUMERIC values exceeding BIGINT range
@@ -87,7 +87,7 @@ evaluate 'Case 14: rownum = -HUGE (both lower and upper = 0 -> 0 rows)';
 select /*+ recompile */ id, a from t where id > 0 and rownum = -10000000000000000000000000000000000000000000000 order by id;
 -- Expected: 0 rows
 
-evaluate 'Case 15: -HUGE < rownum AND rownum < 5 (case1: left=INARITH fetch succeeds -> 4 rows)';
+evaluate 'Case 15: -HUGE < rownum AND rownum < 5 -> 4 rows, and rownum BETWEEN -HUGE AND a SHORT 5 -> 5 rows (case1: left=INARITH fetch succeeds)';
 select /*+ recompile */ id, a from t where id > 0 and -10000000000000000000000000000000000000000000000 < rownum and rownum < 5 order by id;
 -- Expected: 4 rows (rownum 1..4)
 select /*+ recompile */ id, a from t where id > 0 and rownum between -10000000000000000000000000000000000000000000000 and cast(5 as short) order by id;
@@ -97,13 +97,13 @@ evaluate 'Case 16: rownum BETWEEN -HUGE AND 5 (case2: left=POS_VALUE[int] fetch 
 select /*+ recompile */ id, a from t where id > 0 and rownum between -10000000000000000000000000000000000000000000000 and 5 order by id;
 -- Expected: 5 rows (rownum 1..5)
 
-evaluate 'Case 17: (BIGINT or -HUGE) < rownum AND rownum < HUGE (case3: two-sided overflow, positive sign -> 0 rows)';
+evaluate 'Case 17: BIGINT < rownum AND rownum < HUGE -> 0 rows, and -HUGE < rownum AND rownum < HUGE -> 10 rows (case3: two-sided overflow)';
 select /*+ recompile */ id, a from t where id > 0 and 1000000000000000000 < rownum and rownum < 10000000000000000000000000000000000000000000001 order by id;
 -- Expected: 0 rows
 select /*+ recompile */ id, a from t where id > 0 and -10000000000000000000000000000000000000000000 < rownum and rownum < 10000000000000000000000000000000000000000000001 order by id;
 -- Expected: 10 rows
 
-evaluate 'Case 18: rownum BETWEEN (BIGINT or -HUGE) AND HUGE (case4: lower overflow -> 0, upper overflow -> -1 -> return all rows)';
+evaluate 'Case 18: rownum BETWEEN BIGINT AND HUGE -> 0 rows, and BETWEEN -HUGE AND HUGE -> all 10 rows (case4: lower overflow -> 0, upper overflow -> -1)';
 select /*+ recompile */ id, a from t where id > 0 and rownum between 1000000000000000000 and 10000000000000000000000000000000000000000000000 order by id;
 -- Expected: 0 rows
 select /*+ recompile */ id, a from t where id > 0 and rownum between -10000000000000000000000000000000000000000000 and 10000000000000000000000000000000000000000000000 order by id;
