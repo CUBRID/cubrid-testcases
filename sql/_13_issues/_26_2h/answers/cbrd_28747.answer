@@ -1,0 +1,682 @@
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: a SELECT is planned under its first value - a table scan for a = 1     
+
+===================================================
+0
+===================================================
+count(c)    
+19800     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
+
+===================================================
+0
+===================================================
+    
+Case 2: a UNION ALL is planned under its first values - a table scan in both members     
+
+===================================================
+0
+===================================================
+count(c)    
+19800     
+19800     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
+
+===================================================
+0
+===================================================
+    
+Case 3: without the hint a UNION ALL keeps the plan of its first values - index scans for a = 1 too     
+
+===================================================
+0
+===================================================
+count(c)    
+0     
+0     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (t_x.i_skew_a) (key range: t_x.a= ?:? )
+
+  rewritten query: select count(t_x.c) from [dba.t_skew] t_x where t_x.a= ?:? 
+
+  INDEX SCAN (t_y.i_skew_a) (key range: t_y.a= ?:? )
+
+  rewritten query: select count(t_y.c) from [dba.t_skew] t_y where t_y.a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(c)    
+19800     
+19800     
+
+===================================================
+trace    
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 4: BIND_SENSITIVE in the first member - an index scan for a rare value, then a table scan for a = 1     
+
+===================================================
+0
+===================================================
+count(c)    
+0     
+0     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select /*+ BIND_SENSITIVE */ count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(c)    
+19800     
+19800     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select /*+ BIND_SENSITIVE */ count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
+
+===================================================
+0
+===================================================
+    
+Case 5: BIND_SENSITIVE in the second member - the same as Case 4     
+
+===================================================
+0
+===================================================
+count(c)    
+0     
+0     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select /*+ BIND_SENSITIVE */ count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(c)    
+19800     
+19800     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select /*+ BIND_SENSITIVE */ count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
+
+===================================================
+0
+===================================================
+    
+Case 6: a nested UNION ALL with its host variable in the innermost first member - a table scan there for a = 1     
+
+===================================================
+0
+===================================================
+count(c)    
+19800     
+1     
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 7: a DIFFERENCE and an INTERSECTION are planned under their first value - a table scan for a = 1     
+
+===================================================
+0
+===================================================
+count(c)    
+19800     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  DIFFERENCE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(c)    
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  INTERSECTION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+               (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
+
+===================================================
+0
+===================================================
+    
+Case 8: a UNION with ORDER BY and LIMIT is planned under its first value - a table scan for a = 1     
+
+===================================================
+0
+===================================================
+n    
+1     
+19800     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 9: a UNION ALL that reads a CTE is planned under its first value - a table scan for a = 1     
+
+===================================================
+0
+===================================================
+count(c)    
+19800     
+10     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  INDEX SCAN (c_rare.i_skew_a) (key range: (c_rare.a> ?:? ), covered: true)
+
+  rewritten query: select count(*) from [dba.t_skew] c_rare where (c_rare.a> ?:? )
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+0
+===================================================
+    
+Case 10: BIND_SENSITIVE in a member of other set operations - an index scan for a rare value, then a table scan for a = 1     
+
+===================================================
+0
+===================================================
+count(c)    
+0     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select /*+ BIND_SENSITIVE */ count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  DIFFERENCE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(c)    
+19800     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select /*+ BIND_SENSITIVE */ count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  DIFFERENCE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(c)    
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select /*+ BIND_SENSITIVE */ count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  INTERSECTION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+               (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(c)    
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select /*+ BIND_SENSITIVE */ count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  INTERSECTION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+               (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+n    
+0     
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select /*+ BIND_SENSITIVE */ count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+n    
+1     
+19800     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select /*+ BIND_SENSITIVE */ count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 11: BIND_SENSITIVE in a derived table inside a member - an index scan for a rare value, then still an index scan for a = 1     
+
+===================================================
+0
+===================================================
+count(c)    
+0     
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: (select /*+ BIND_SENSITIVE NO_MERGE */ [dba.t_skew].c from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? )
+
+  TABLE SCAN (t_in)
+
+  rewritten query: select count(t_in.c) from (select /*+ BIND_SENSITIVE NO_MERGE */ [dba.t_skew].c from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? ) t_in (c)
+
+  INDEX SCAN (dba.t_skew.i_skew_a) (key range: [dba.t_skew].a= ?:? )
+
+  rewritten query: select count([dba.t_skew].c) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(c)    
+19800     
+1     
+
+===================================================
+trace    
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SUBQUERY (uncorrelated)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_skew.i_skew_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
