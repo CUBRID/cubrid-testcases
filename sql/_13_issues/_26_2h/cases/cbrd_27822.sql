@@ -22,6 +22,11 @@
  *  The OVER order of ROW_NUMBER in Case 12 starts with g desc, although g is the partition key, because
  *  it gives the partition key the direction of the scan: keep it, or the index does not cover that order.
  *
+ *  Cases 19 to 26 read the same tables and t_null, which holds NULL in x and p. Their rows come in the
+ *  order of the forced indexes too: in Case 19 the index on (g, x, p), so that the rows with equal g and x
+ *  have one order, and then the index on (g, x desc), and in Case 20 the inner rows come in the order of
+ *  the index on (g, y). Case 21 prints no column of a table.
+ *
  *  Coverage:
  *  1    an empty OVER clause: the skipped row is counted
  *  2    PARTITION BY c1 ORDER BY c2: the first returned row in the partition of the skipped row, then
@@ -55,12 +60,26 @@
  *  18   a nested-loop join with several inner rows for an outer row, where the offset ends between the
  *       inner rows of one outer row, and a left outer join, where the offset skips an outer row
  *       without a match
+ *  19   NULL keys and values: FIRST_VALUE keeps the NULL of the skipped row, and a row with a NULL key is
+ *       its peer. Over an index with a descending column, the rows with a NULL key rank after the skipped
+ *       row, and FIRST_VALUE keeps the value of that row
+ *  20   other nested-loop joins: a semi join made from EXISTS, a left outer join that keeps the rows
+ *       without a match, and three tables
+ *  21   a hash join: the skipped row is a peer of the returned rows for RANK
+ *  22   conditions on the index columns: with two key ranges the offset ends in the first one, and with
+ *       a key filter the rows it drops do not count while the skipped rows do
+ *  23   one partition named in the query: the count and the rank go on from the row skipped in it
+ *  24   the limited query as a derived table, and as the source of a new table, which stores the values
+ *  25   a cursor of a stored function that takes the offset and the row count from its parameters, called
+ *       with three offsets, the last one 0 (a control: the same value before the fix)
+ *  26   ROWNUM and RANK in one expression
  */
 
 drop table if exists t1;
 drop table if exists t2;
 drop table if exists t3;
 drop table if exists t_ord, t_part, t_in;
+drop table if exists t_null, t_res;
 
 create table t1 (c1 int, c2 int);
 insert into t1 values (1, 10), (1, 20), (2, 30), (2, 40);
@@ -79,6 +98,10 @@ create index i_part_gx on t_part (g, x);
 create table t_in (g int, y int);
 insert into t_in values (1, 100), (1, 200), (3, 300);
 create index i_in_gy on t_in (g, y);
+create table t_null (g int, x int, p varchar(10));
+insert into t_null values (1, null, null), (1, null, 'b'), (1, 10, 'c'), (2, null, null), (2, 20, 'e'), (2, 20, 'f');
+create index i_null_gxp on t_null (g, x, p);
+create index i_null_gx_desc on t_null (g, x desc);
 
 
 evaluate 'Case 1: an empty OVER clause -- ROW_NUMBER counts the row the offset skips';
@@ -155,6 +178,7 @@ select /*+ recompile */ rank() over (order by g) as k, row_number() over (partit
 
 
 evaluate 'Case 16: an empty OVER clause with USING INDEX NONE -- the skipped row is a peer of the returned rows for RANK and DENSE_RANK';
+--@queryplan
 select /*+ recompile */ row_number() over () as n, rank() over () as k, dense_rank() over () as d from t_ord using index none limit 1, 3;
 
 
@@ -168,7 +192,59 @@ select /*+ recompile ordered use_nl */ row_number() over (partition by o.g order
 select /*+ recompile ordered use_nl */ row_number() over (partition by o.g order by o.x) as r, rank() over (order by o.g) as k, o.g, o.x, i.y from t_ord o left outer join t_in i on o.g = i.g where o.g > 1 using index o.i_ord_gx(+), i.i_in_gy(+) limit 1, 3;
 
 
+evaluate 'Case 19: NULL keys and values -- FIRST_VALUE keeps the NULL of the skipped row and a NULL key is its peer, then over an index with x descending the rows with a NULL key rank after the skipped row';
+select /*+ recompile */ first_value(p) over (partition by g order by x) as f, rank() over (partition by g order by x) as k, dense_rank() over (partition by g order by x) as d, g, x, p from t_null where g > 0 using index i_null_gxp(+) limit 1, 4;
+select /*+ recompile */ rank() over (partition by g order by x desc) as k, first_value(x) over (partition by g order by x desc) as f, g, x from t_null where g > 0 using index i_null_gx_desc(+) limit 1, 4;
+
+
+evaluate 'Case 20: other nested-loop joins, with their plans -- EXISTS, a left outer join that keeps the rows without a match, and three tables';
+--@queryplan
+select /*+ recompile ordered use_nl */ row_number() over (partition by o.g order by o.x) as r, rank() over (order by o.g) as k, o.g, o.x from t_ord o where o.g > 0 and exists (select 1 from t_in i where i.g = o.g) using index o.i_ord_gx(+) limit 2, 4;
+--@queryplan
+select /*+ recompile ordered use_nl */ row_number() over (partition by o.g order by o.x) as r, rank() over (order by o.g) as k, o.g, o.x from t_ord o left outer join t_in i on o.g = i.g where o.g > 0 and i.g is null using index o.i_ord_gx(+) limit 1, 2;
+--@queryplan
+select /*+ recompile ordered use_nl */ row_number() over (partition by o.g order by o.x) as r, rank() over (order by o.g) as k, o.g, o.x, a.y as ya, b.y as yb from t_ord o, t_in a, t_in b where o.g = a.g and a.g = b.g and o.g > 0 using index o.i_ord_gx(+), a.i_in_gy(+), b.i_in_gy(+) limit 3, 4;
+
+
+evaluate 'Case 21: a hash join, with its plan -- the skipped row is a peer of the returned rows for RANK';
+--@queryplan
+select /*+ recompile ordered use_hash */ row_number() over () as n, rank() over () as k from t_ord o, t_in i where o.g = i.g limit 1, 3;
+
+
+evaluate 'Case 22: conditions on the index columns -- the offset ends in the first of two key ranges, then a key filter drops rows that do not count';
+select /*+ recompile */ row_number() over (partition by g order by x) as r, rank() over (order by g) as k, g, x from t_ord where g in (3, 1) using index i_ord_gx(+) limit 2, 4;
+select /*+ recompile */ row_number() over (partition by g order by x) as r, rank() over (order by g) as k, g, x from t_ord where g > 0 and x <> 20 using index i_ord_gx(+) limit 1, 4;
+
+
+evaluate 'Case 23: one partition named in the query -- ROW_NUMBER and RANK count the row the offset skips in that partition';
+select /*+ recompile */ row_number() over (partition by g order by x) as r, rank() over (order by g) as k, g, x from t_part partition (p_high) where g > 0 using index i_part_gx(+) limit 1, 3;
+
+
+evaluate 'Case 24: the limited query as a derived table, then as the source of CREATE TABLE AS SELECT -- the values count the skipped rows, and the table stores them';
+select /*+ recompile */ * from (select /*+ recompile */ row_number() over (partition by g order by x) as r, rank() over (order by g) as k, g, x from t_ord where g > 0 using index i_ord_gx(+) limit 2, 4) d;
+create table t_res as select /*+ recompile */ row_number() over (partition by g order by x) as r, rank() over (order by g) as k, g, x from t_ord where g > 0 using index i_ord_gx(+) limit 2, 3;
+select r, k, g, x from t_res order by g, x, r;
+
+
+evaluate 'Case 25: a cursor of a stored function with parameters for the offset and the row count -- each call counts the rows its offset skips, and offset 0 skips none (a control: the same value before the fix)';
+create or replace function f_off (p_off int, p_cnt int) return varchar as
+  s varchar := '';
+begin
+  for c in (select row_number() over (partition by g order by x) as r, rank() over (order by g) as k, x from t_ord where g > 0 using index i_ord_gx(+) limit p_off, p_cnt) loop
+    s := s || c.r || ',' || c.k || ',' || c.x || ' ';
+  end loop;
+  return s;
+end;
+select f_off(1, 4) as s_one, f_off(6, 5) as s_six, f_off(0, 2) as s_none;
+
+
+evaluate 'Case 26: ROWNUM and RANK in one expression -- both go on from the skipped rows';
+select /*+ recompile */ rownum * 10 + rank() over (order by g) as v, g, x from t_ord where g > 0 using index i_ord_gx(+) limit 3, 3;
+
+
 drop table t1;
 drop table t2;
 drop table t3;
 drop table t_ord, t_part, t_in;
+drop table t_null, t_res;
+drop function f_off;
