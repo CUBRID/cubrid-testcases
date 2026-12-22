@@ -35,8 +35,8 @@
  *    Case 14: UNIX_TIMESTAMP with an argument still reads it in the session time zone
  *    Case 15: a session in the +14:00 time zone, ahead of the server, gets the statement time
  *    Case 16: a session in the server time zone is unchanged
- *    Case 17: the DEFAULTs of view columns left out of INSERT ... SELECT are the statement time
- *             in a client INSERT (the server INSERT is the control)
+ *    Case 17: the DEFAULTs of view columns left out of INSERT ... SELECT and INSERT ... VALUES are
+ *             the statement time in a client INSERT (the server INSERT ... SELECT is the control)
  */
 
 --+ holdcas on;
@@ -175,9 +175,10 @@ select id, cast(round((u - unix_timestamp()) / 3600.0) as int) as hours from t_d
 select cast(round((@u_27607 - unix_timestamp()) / 3600.0) as int) as hours;
 
 
--- a client INSERT ... SELECT on a view gives the left-out view columns their DEFAULTs on the client
--- id 171 and 173 run on the server and were already right before the fix (control); id 172 and 174 run on the client
-evaluate 'Case 17: the DEFAULTs of view columns left out of INSERT ... SELECT are the statement time in server and client INSERTs; result = 0 hours';
+-- a client INSERT on a view gives the left-out view columns their DEFAULTs on the client
+-- id 171 and 173 run on the server and were already right before the fix (control); id 172, 174 and 175 run on the client
+-- id 175 is INSERT ... VALUES: the DEFAULTs become values of its row, apart from the INSERT ... SELECT path
+evaluate 'Case 17: the DEFAULTs of view columns left out of INSERT ... SELECT and INSERT ... VALUES are the statement time in server and client INSERTs; result = 0 hours';
 drop view if exists v_vu, v_vd;
 drop table if exists t_vu, t_vd;
 -- dont_reuse_oid: a view on a REUSE_OID table cannot be updated, and these INSERTs go through views
@@ -190,6 +191,7 @@ insert into v_vu (id) select 171 from db_root;
 insert /*+ insert_execution_mode(0) */ into v_vu (id) select 172 from db_root;
 insert into v_vd (id) select 173 from db_root;
 insert /*+ insert_execution_mode(0) */ into v_vd (id) select 174 from db_root;
+insert /*+ insert_execution_mode(0) */ into v_vd (id) values (175);
 select id, cast(round((u - unix_timestamp()) / 3600.0) as int) as hours from t_vu order by id;
 select id, cast(round((v - sys_datetime) / 3600000.0) as int) as hours from t_vd order by id;
 
