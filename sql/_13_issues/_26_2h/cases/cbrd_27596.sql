@@ -31,7 +31,8 @@
  *    Case 12: function in the ratio of PERCENTILE_CONT/DISC, serial in the subquery, row by row over the parallel scan
  *    Case 13: function in START WITH, CONNECT BY or the WHERE of a hierarchical subquery, serial
  *    Case 14: Java function that runs SQL, serial in the subquery select list, row by row in the outer select list
- *    Case 15: function in the filter of a covering index scan in the subquery, serial, declared function parallel
+ *    Case 15: function in the WHERE of a subquery that reads a covering index (a key filter before CBRD-28426),
+ *             serial, declared function parallel
  *    Case 16: function in the ROWNUM and ORDERBY_NUM bounds of the subquery, serial, declared function parallel
  *    Case 17: function in the aggregates, HAVING and GROUPBY_NUM of a GROUP BY subquery, over an aggregate
  *             and in an analytic function, serial, declared function parallel
@@ -237,8 +238,10 @@ select /*+ recompile no_parallel_scan */ a, (select f_jq ('t_one') + z.b from t_
 set trace on;
 
 
-evaluate 'Case 15: function in the filter of a covering index scan in the subquery, serial, declared function parallel; result = no_parallel_scan';
--- unlike Case 10, the index covers the subquery, so the function is evaluated on the keys of i_key_ab
+evaluate 'Case 15: function in the WHERE of a subquery that reads a covering index, a key filter before CBRD-28426, serial, declared function parallel; result = no_parallel_scan';
+-- the index covers the subquery. Before CBRD-28426 the call was a key filter of i_key_ab, which the fix checks.
+-- Since CBRD-28426 a covering scan leaves a call that may wait to the if predicate of the subquery block
+-- (is_covered_if_term), which made the outer scan serial before the fix too, so this case no longer reaches that check
 -- each query with f_pn is followed by the same query with f_pp, whose plan the fix must keep parallel
 select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select max (k.b) from t_key k where k.a = mod (t_big.a, 3) + 1 and f_pn (k.b) > 0 using index i_key_ab);
 show trace;
