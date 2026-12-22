@@ -20,16 +20,18 @@
  *    Case 7:  the trace shows the sort of ORDER BY and of GROUP BY
  *    Case 8:  equal keys that come one after another - the same bytes 300 in a row, and keys that differ only in case
  *             under utf8_en_ci - are grouped and ordered with the other keys
- *    Case 9:  a sort merges up to 8 runs at a time - merge passes of a sort of 6 runs (one), about 34 (two) and about 70
- *             (three). Before the change a merge took 4 runs, and the same sorts took 2, 3 and 4 passes
+ *    Case 9:  a merge takes more than 4 runs - merge passes of the same sort with three sort buffer sizes. The change
+ *             raised the runs per merge from 4 to 8, and each sort took one pass more before it. The passes tell more
+ *             than 4 runs per merge from 4, not 8 from 7
  *    Case 10: sorts of more than 8 runs on NUMERIC, utf8_en_ci, a prefix longer than the normalized key, and euckr_bin
- *             after NUMERIC are in key order
+ *             after a NUMERIC key that repeats are in key order
  *    Case 11: DISTINCT and GROUP BY of more than 8 runs keep each key once
  *    Case 12: input that is in key order already, in reverse order, and in two ordered halves
  *    Case 13: ORDER BY, analytic sort, DISTINCT and GROUP BY sorted by parallel workers, each followed by its
  *             parallel(0) twin - the same rows, and only the trace of the first shows the workers
  *    Case 14: sort records longer than a page among short ones
- *    Case 15: index searches on NUMERIC with negative, zero and NULL keys, each followed by its twin without the index
+ *    Case 15: index searches on NUMERIC with negative and zero keys, and past NULL keys in an index on two columns,
+ *             each followed by its twin without the index, and a GROUP BY that has NULL rows
  *
  *  Only Case 9 prints something else on a build without the change. The other cases are controls: the change must not
  *  alter their rows, so they print the same on both builds.
@@ -226,14 +228,14 @@ select 'rep desc', count(*), sum(case when p < g2 or (p = g2 and r > id) then 1 
 -- under CTP (test_mode) a sort of two pages or more runs in parallel workers without it, each with its own sort buffer.
 -- Num_sort_data_pages and Num_sort_io_pages (read from the disk) count the temporary pages a sort writes and reads,
 -- about the same number in each merge pass.
--- The 80,000 rows of t_runs take about 9 MB of sort records: 3 runs with 4 MB, which one pass merges, so the pages of
--- each other step divided by the pages of the 4 MB step are its merge passes. 1536 KB makes 6 runs, 256 KB about 34,
--- and 128 KB about 70 (that buffer has 8 pages, one of them for the output, so a merge reads 7 runs).
+-- With 4 MB the runs of the 80,000 rows of t_runs are few enough for one pass on every build, so the pages of each
+-- other step divided by the pages of the 4 MB step are its merge passes. A smaller buffer makes more runs. The buffer of
+-- 128 KB has 8 pages, one of them for the output, so a merge reads 7 runs there.
 -- The first step only warms up: pages that are new to the page buffer add to the count of the first large sort
 create table t_pages (step varchar(20), pages bigint);
 set @collect_exec_stats = 1;
 
-evaluate 'Case 9: a sort merges up to 8 runs at a time and stays in key order; result = 1, 2 and 3 merge passes';
+evaluate 'Case 9: a merge takes more than 4 runs and the sort stays in key order; result = 1, 2 and 3 merge passes';
 set system parameters 'sort_buffer_size=128K';
 select /*+ recompile parallel(0) */ 'warm up', count(*), sum(case when p > vs or (p = vs and (q > n or (q = n and r > id))) then 1 else 0 end), min(case when p > vs or (p = vs and (q > n or (q = n and r > id))) then id end)
   from (select /*+ parallel(0) */ id, vs, n, lag (vs) over (order by vs, n, id) p, lag (n) over (order by vs, n, id) q, lag (id) over (order by vs, n, id) r from t_runs) x;
@@ -254,6 +256,7 @@ set system parameters 'sort_buffer_size=128K';
 select /*+ recompile parallel(0) */ '128K', count(*), sum(case when p > vs or (p = vs and (q > n or (q = n and r > id))) then 1 else 0 end), min(case when p > vs or (p = vs and (q > n or (q = n and r > id))) then id end)
   from (select /*+ parallel(0) */ id, vs, n, lag (vs) over (order by vs, n, id) p, lag (n) over (order by vs, n, id) q, lag (id) over (order by vs, n, id) r from t_runs) x;
 insert into t_pages select '128K', exec_stats ('Num_sort_data_pages') + exec_stats ('Num_sort_io_pages') from db_root;
+set @collect_exec_stats = 0;
 drop variable @collect_exec_stats;
 select p.step, cast (round (p.pages * 1.0 / one.pages) as int) merge_passes from t_pages p, t_pages one where one.step = '4M' and p.step in ('1536K', '256K', '128K') order by 2, 1;
 
@@ -278,11 +281,12 @@ select /*+ recompile parallel(0) */ 'ci', count(*), sum(case when p > ci or (p =
   from (select /*+ parallel(0) */ id, ci, lag (ci) over (order by ci, id) p, lag (id) over (order by ci, id) r from t_dup) x;
 select /*+ recompile parallel(0) */ 'long prefix', count(*), sum(case when p > pre or (p = pre and r > id) then 1 else 0 end), min(case when p > pre or (p = pre and r > id) then id end)
   from (select /*+ parallel(0) */ id, pre, lag (pre) over (order by pre, id) p, lag (id) over (order by pre, id) r from t_prefix) x;
-select /*+ recompile parallel(0) */ 'numeric then euckr', count(*), sum(case when p > n or (p = n and (q < g or (q = g and r > id))) then 1 else 0 end), min(case when p > n or (p = n and (q < g or (q = g and r > id))) then id end)
-  from (select /*+ parallel(0) */ id, n, g, lag (n) over (order by n, g desc, id) p, lag (g) over (order by n, g desc, id) q, lag (id) over (order by n, g desc, id) r
-        from (select id, n, cast (cast (vs as varchar(40) charset euckr) as varchar(40) charset euckr collate euckr_bin) g from t_runs) y) x;
+-- n8 has 8,000 values, each in 10 rows far apart whose g are all different, so g decides the order of those rows
+select /*+ recompile parallel(0) */ 'numeric then euckr', count(*), sum(case when p > n8 or (p = n8 and (q < g or (q = g and r > id))) then 1 else 0 end), min(case when p > n8 or (p = n8 and (q < g or (q = g and r > id))) then id end)
+  from (select /*+ parallel(0) */ id, n8, g, lag (n8) over (order by n8, g desc, id) p, lag (g) over (order by n8, g desc, id) q, lag (id) over (order by n8, g desc, id) r
+        from (select id, cast (mod (id, 8000) as numeric(12,2)) n8, cast (cast (vs as varchar(40) charset euckr) as varchar(40) charset euckr collate euckr_bin) g from t_runs) y) x;
 
--- the merges of a DISTINCT drop the equal keys of different runs; the digits of the 12,000 keys add up to 71,994,000
+-- the merges of a DISTINCT drop the equal keys of different runs
 evaluate 'Case 11: DISTINCT and GROUP BY of more than 8 runs keep each key once; result = 12000 keys, 71994000, 5 rows each';
 select /*+ recompile parallel(0) */ count(*), sum(cast (substr (ci, 12, 6) as int)), min(lower (ci)), max(lower (ci)) from (select /*+ parallel(0) */ distinct ci from t_dup) x;
 select /*+ recompile parallel(0) */ count(*), sum(cast (substr (lk, 12, 6) as int)), min(c), max(c), sum(cast (s as bigint))
@@ -306,14 +310,19 @@ select /*+ recompile parallel(0) */ 'reverse, no equal keys', count(*), sum(case
 select /*+ recompile parallel(0) */ 'two halves', count(*), sum(case when p > half or (p = half and r > id) then 1 else 0 end), sum(cast (id as bigint))
   from (select /*+ parallel(0) */ id, half, lag (half) over (order by half, id) p, lag (id) over (order by half, id) r from t_order) x;
 
--- the outer query always has parallel(0), so that the parallel workers lines belong to the scan and the sort inside
+-- the parallel workers lines appear only on a host with 3 or more cores. In the pairs with a subquery the outer query
+-- has parallel(0), so that those lines belong to the scan and the sort inside
 evaluate 'Case 13: a parallel sort returns what its parallel(0) twin returns; only its trace has parallel workers';
 set trace on;
--- the serial twin of this first query keeps its rows in a top-N heap and sorts no run: a check from another path
+-- the serial twin of this first query keeps its rows in a top-N heap and sorts no run: a check from another path. The
+-- heap is used when the rows up to the limit fit in sort_buffer_size. The server keeps the value it reads for that at its
+-- first ORDER BY, so this pair runs with the default size, which gives the same trace if it reads the current one
+set system parameters 'sort_buffer_size=default';
 select /*+ recompile parallel(4) */ id, vs, n from t_runs order by vs, n, id limit 40000, 20;
 show trace;
 select /*+ recompile parallel(0) */ id, vs, n from t_runs order by vs, n, id limit 40000, 20;
 show trace;
+set system parameters 'sort_buffer_size=256K';
 select /*+ recompile parallel(0) */ count(*), sum(case when p > vs or (p = vs and (q > n or (q = n and r > id))) then 1 else 0 end), min(case when p > vs or (p = vs and (q > n or (q = n and r > id))) then id end), sum(cast (id as bigint))
   from (select /*+ parallel(4) */ id, vs, n, lag (vs) over (order by vs, n, id) p, lag (n) over (order by vs, n, id) q, lag (id) over (order by vs, n, id) r from t_runs) x;
 show trace;
@@ -347,14 +356,16 @@ select /*+ recompile parallel(0) */ count(*), sum(case when p > v or (p = v and 
 select /*+ recompile parallel(0) */ count(*), sum(cast (substr (v, 1, 5) as int)), sum(case when length (v) > 17000 then 1 else 0 end) from (select /*+ parallel(0) */ distinct v from t_long) x;
 set system parameters 'sort_buffer_size=default';
 
--- 2,001 values from -10.00 to 10.00, five rows with a zero made in other ways, and three NULL rows
-create table t_num (id int, n numeric(15,2));
-insert into t_num select k, (mod(k * 7, 2001) - 1000) / 100.0 from (select rownum - 1 as k from db_class a, db_class b, db_class c limit 2001) x;
-insert into t_num values (3001, 0), (3002, -0.00), (3003, -1 * 0.00), (3004, 0.001), (3005, -0.001), (3006, null), (3007, null), (3008, null);
+-- 2,001 values from -10.00 to 10.00, five rows with a zero made in other ways, and three NULL rows. A row whose only
+-- key is NULL is not in i_num_value; i_num_pair has the NULL rows under g = 0, in front of the values
+create table t_num (id int, n numeric(15,2), g int);
+insert into t_num select k, (mod(k * 7, 2001) - 1000) / 100.0, mod(k, 3) from (select rownum - 1 as k from db_class a, db_class b, db_class c limit 2001) x;
+insert into t_num values (3001, 0, 0), (3002, -0.00, 0), (3003, -1 * 0.00, 0), (3004, 0.001, 0), (3005, -0.001, 0), (3006, null, 0), (3007, null, 0), (3008, null, 0);
 create index i_num_value on t_num (n);
+create index i_num_pair on t_num (g, n);
 update statistics on t_num with fullscan;
 
-evaluate 'Case 15: index searches on NUMERIC find what a scan without the index finds - negative, zero, NULL and other scales';
+evaluate 'Case 15: index searches on NUMERIC find what a scan without the index finds - negative, zero, other scales, and past NULL keys';
 --@queryplan
 select /*+ recompile */ id, n from t_num where n between -0.02 and 0.02 using index i_num_value(+) order by n, id;
 select /*+ recompile */ id, n from t_num where n between -0.02 and 0.02 using index none order by n, id;
@@ -364,6 +375,12 @@ select /*+ recompile */ id, n from t_num where n in (-9.99, -1.500, 1.5, 9.9900)
 select /*+ recompile */ id, n from t_num where n in (-9.99, -1.500, 1.5, 9.9900) using index none order by n, id;
 select /*+ recompile */ count(*), min(n), max(n) from t_num where n > -9.985 and n <= 9.985 using index i_num_value(+);
 select /*+ recompile */ count(*), min(n), max(n) from t_num where n > -9.985 and n <= 9.985 using index none;
+--@queryplan
+select /*+ recompile */ count(*), min(id), max(id), sum(n) from t_num where g = 0 and n <= 0.000 using index i_num_pair(+);
+select /*+ recompile */ count(*), min(id), max(id), sum(n) from t_num where g = 0 and n <= 0.000 using index none;
+select /*+ recompile */ count(*), count(n), max(id), sum(n) from t_num where g = 0 using index i_num_pair(+);
+select /*+ recompile */ count(*), count(n), max(id), sum(n) from t_num where g = 0 using index none;
+-- the NULL rows are one group
 select n, count(*) from t_num where n is null or n between -0.01 and 0.01 group by n order by n;
 
 drop table t_nk, t_runs, t_rep, t_pages, t_dup, t_prefix, t_order, t_seed, t_long, t_num;

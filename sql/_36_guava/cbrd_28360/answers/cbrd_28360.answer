@@ -1817,7 +1817,7 @@ rep desc     6000     0     null
 0
 ===================================================
     
-Case 9: a sort merges up to 8 runs at a time and stays in key order; result = 1, 2 and 3 merge passes     
+Case 9: a merge takes more than 4 runs and the sort stays in key order; result = 1, 2 and 3 merge passes     
 
 ===================================================
 0
@@ -1862,6 +1862,8 @@ warm up     80000     0     null
 ===================================================
 0
 ===================================================
+0
+===================================================
 step    merge_passes    
 1536K     1     
 256K     2     
@@ -1894,7 +1896,7 @@ ci     60000     0     null
 long prefix     10000     0     null     
 
 ===================================================
-'numeric then euckr'    count(*)    sum(case when p>n or (p=n and (q<g or (q=g and r>id))) then 1 else 0 end)    min(case when p>n or (p=n and (q<g or (q=g and r>id))) then id end)    
+'numeric then euckr'    count(*)    sum(case when p>n8 or (p=n8 and (q<g or (q=g and r>id))) then 1 else 0 end)    min(case when p>n8 or (p=n8 and (q<g or (q=g and r>id))) then id end)    
 numeric then euckr     80000     0     null     
 
 ===================================================
@@ -1941,6 +1943,8 @@ two halves     60000     0     1799970000
     
 Case 13: a parallel sort returns what its parallel(0) twin returns; only its trace has parallel workers     
 
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -2021,6 +2025,8 @@ Trace Statistics:
     ORDERBY (time: ?, topnsort: true)
      
 
+===================================================
+0
 ===================================================
 count(*)    sum(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then 1 else 0 end)    min(case when p>vs or (p=vs and (q>n or (q=n and r>id))) then id end)    sum( cast(id as bigint))    
 80000     0     null     3199960000     
@@ -2222,8 +2228,10 @@ count(*)    sum( cast( substr(v, 1, 5) as integer))    sum(case when  char_lengt
 ===================================================
 0
 ===================================================
+0
+===================================================
     
-Case 15: index searches on NUMERIC find what a scan without the index finds - negative, zero, NULL and other scales     
+Case 15: index searches on NUMERIC find what a scan without the index finds - negative, zero, other scales, and past NULL keys     
 
 ===================================================
 id    n    
@@ -2290,6 +2298,29 @@ count(*)    min(n)    max(n)
 ===================================================
 count(*)    min(n)    max(n)    
 2002     -9.98     9.98     
+
+===================================================
+count(*)    min(id)    max(id)    sum(n)    
+339     0     3005     -1671.67     
+
+Query plan:
+iscan
+    class: t_num node[?]
+    index: i_num_pair term[?] AND term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(*), min(t_num.id), max(t_num.id), sum(t_num.n) from t_num t_num where (t_num.n<= ?:? ) and t_num.g= ?:?  using index t_num.i_num_pair(+)
+===================================================
+count(*)    min(id)    max(id)    sum(n)    
+339     0     3005     -1671.67     
+
+===================================================
+count(*)    count(n)    max(id)    sum(n)    
+675     672     3008     -6.67     
+
+===================================================
+count(*)    count(n)    max(id)    sum(n)    
+675     672     3008     -6.67     
 
 ===================================================
 n    count(*)    
