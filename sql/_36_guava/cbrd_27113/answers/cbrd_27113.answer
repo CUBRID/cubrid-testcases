@@ -21,7 +21,23 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
 1000
+===================================================
+20000
+===================================================
+10000
+===================================================
+20000
 ===================================================
 20000
 ===================================================
@@ -47,8 +63,20 @@ count(*)
 20000     
 
 ===================================================
+count(*)    
+10000     
+
+===================================================
+count(*)    
+20000     
+
+===================================================
+count(*)    
+20000     
+
+===================================================
     
-[1] selective non-covering predicate: iscan on i_ic_fact_grp     
+Case 1: selective non-covering predicate; result = iscan on i_ic_fact_grp     
 
 ===================================================
 count(pad)    
@@ -63,7 +91,7 @@ Query stmt:
 select count(ic_fact.pad) from ic_fact ic_fact where ic_fact.grp= ?:? 
 ===================================================
     
-[2] non-selective non-covering predicate: sscan on ic_heap     
+Case 2: non-selective non-covering predicate; result = sscan on ic_heap     
 
 ===================================================
 count(pad)    
@@ -78,7 +106,7 @@ Query stmt:
 select count(ic_heap.pad) from ic_heap ic_heap where ((ic_heap.rem= ?:? ) or (ic_heap.rem= ?:? ))
 ===================================================
     
-[3] NL join: idx-join with outer sscan ic_dim and inner iscan ic_fact (i_ic_fact_dim)     
+Case 3: NL join; result = idx-join, outer sscan ic_dim, inner iscan ic_fact on i_ic_fact_dim     
 
 ===================================================
 count(ft.pad)    
@@ -99,7 +127,7 @@ Query stmt:
 select count(ft.pad) from ic_dim dm, ic_fact ft where dm.id=ft.dim_id and dm.grp= ?:? 
 ===================================================
     
-[4] chain dim -> fact -> sub: inner iscan i_ic_fact_dim then inner iscan i_ic_sub_fact     
+Case 4: chain dim, fact, sub; result = inner iscan on i_ic_fact_dim, then inner iscan on i_ic_sub_fact     
 
 ===================================================
 count(sb.pad)    
@@ -124,5 +152,91 @@ idx-join (inner join)
     cost:  ? card ?
 Query stmt:
 select count(sb.pad) from ic_dim dm, ic_fact ft, ic_sub sb where dm.id=ft.dim_id and ft.id=sb.fact_id and dm.grp= ?:? 
+===================================================
+    
+Case 5: 4,000 probes of a covering index range over several leaf pages; result = hash-join     
+
+===================================================
+count(w.v)    sum(w.j)    
+4000     394000     
+
+Query plan:
+hash-join (inner join)
+    edge:  term[?] AND term[?]
+    outer: sscan
+               class: dr node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: parallel sscan
+               class: w node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(w.v), sum(w.j) from ic_drv dr, ic_wide w where dr.k=w.k and dr.j=w.j and (dr.flag< ?:? )
+===================================================
+    
+Case 6: 4,000 one-row primary-key probes; result = idx-join, inner iscan on the primary key of ic_wide     
+
+===================================================
+count(w.v)    sum(w.j)    
+4000     198000     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: dr node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: w node[?]
+               index: pk_ic_wide_id term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(w.v), sum(w.j) from ic_drv dr, ic_wide w where dr.id=w.id and (dr.flag< ?:? )
+===================================================
+    
+Case 7: 8,000 probes of a non-covering index, 20 heap rows a matching probe; result = hash-join     
+
+===================================================
+count(ft.pad)    sum(ft.id)    
+16000     159832000     
+
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: dr node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: ft node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(ft.pad), sum(ft.id) from ic_drv dr, ic_fact ft where dr.id=ft.dim_id and (dr.flag< ?:? )
+===================================================
+    
+Case 8: 100 probes of a covering index skip scan inner; result = nl-join, inner iscan on i_ic_skip_gkv (index skip scan)     
+
+===================================================
+count(s.v)    sum(s.k)    
+2500     162500     
+
+Query plan:
+nl-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: o node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: s node[?]
+               index: i_ic_skip_gkv term[?] (covers) (index skip scan)
+               filtr: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_SS(s) */ count(s.v), sum(s.k) from ic_drv o, ic_skip s where o.j=s.k+? and (s.k>= ?:?  and s.k<= ?:? ) and o.flag= ?:? 
 ===================================================
 0
