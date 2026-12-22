@@ -99,7 +99,8 @@ insert into t_enum values ('bb');
 select disk_size (to_number ('5')), disk_size (to_number ('12.3', '9999.99')) from db_root;
 select disk_size (cast (e as numeric)) from t_enum;
 
--- unlike the fixed columns of Case 6, these digit counts stay far below the -38 and -10 places below
+-- unlike the fixed columns of Case 6, v is a floating NUMERIC column, and each of its values has fewer
+-- digits than the -38 and -10 places that Case 11 cuts at
 create table t_floatv (id int, v numeric);
 insert into t_floatv values (1, 123456789012345.678);
 insert into t_floatv values (2, 9.99);
