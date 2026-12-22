@@ -6,6 +6,7 @@
  *  trigger) computed it in the variable domain, whose codeset is not that of a string value. A debug client aborted in
  *  intl_char_count when the value was used as a string, a release client read it as zero characters (an
  *  INSERT stored an empty string), and a string or date argument failed with "Cannot evaluate".
+ *  A host variable is computed in the same way, and it is the form that passes a date value itself.
  *  The fix computes it in VARCHAR, as the server does, so each case gives the same value as SELECT.
  *
  *  Coverage:
@@ -16,6 +17,7 @@
  *    Case 5: INSERT_EXECUTION_MODE(0) and an INSERT into a table with a trigger
  *    Case 6: string and date arguments (a string argument keeps its collation, as SELECT does)
  *    Case 7: a NULL session variable and a literal argument (unchanged)
+ *    Case 8: date, number and string host variables in VALUES of INSERT_EXECUTION_MODE(0)
  */
 drop table if exists t_tbl, t_ins, t_trg, t_trg_log;
 create table t_tbl (i int, v varchar(20));
@@ -100,6 +102,21 @@ set @r = to_char(@z);
 select @r is null from db_root;
 set @r = to_char(123456);
 select @r, char_length(@r), charset(@r) = charset('x') from db_root;
+
+
+evaluate 'Case 8: date, number and string host variables in VALUES of INSERT_EXECUTION_MODE(0)';
+prepare st from 'insert /*+ INSERT_EXECUTION_MODE(0) */ into t_ins values (?, to_char(?, ''YYYY''))';
+execute st using 4, date'2026-01-01';
+deallocate prepare st;
+prepare st from 'insert /*+ INSERT_EXECUTION_MODE(0) */ into t_ins values (?, to_char(?))';
+execute st using 5, 123456;
+execute st using 6, 'abc';
+deallocate prepare st;
+select k, a, char_length(a), charset(a) = charset('x') from t_ins where k >= 4 order by k;
+-- the same expressions computed by the server
+prepare st from 'select to_char(?, ''YYYY''), to_char(?), to_char(?) from db_root';
+execute st using date'2026-01-01', 123456, 'abc';
+deallocate prepare st;
 
 
 drop trigger t_trg_tr;
