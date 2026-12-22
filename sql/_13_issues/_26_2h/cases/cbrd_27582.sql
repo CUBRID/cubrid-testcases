@@ -19,7 +19,9 @@
  *  takes the plan that Case 2 left in the cache. They are the scenarios of the
  *  issue. At the fix (11.5.0.2698) the recompilation of Cases 1-6 bound the
  *  values. Since CBRD-27583 it no longer does (checked with gdb on 11.5.0.3586),
- *  so these cases keep the intended behavior of the issue.
+ *  so on current builds the fix does not change how Cases 1-7 compile. They stay
+ *  as checks of the behavior of the issue, and only Cases 8-9 reach the fixed
+ *  code with bound values.
  *  Cases 8-9 bind the values through the driver on a table with statistics,
  *  no ALTER TABLE. The first execution then makes the plan under the bound
  *  values (bind peek, CBRD-26959, and the plan left to the first execution,
