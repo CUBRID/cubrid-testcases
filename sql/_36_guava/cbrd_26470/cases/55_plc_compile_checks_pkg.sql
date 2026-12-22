@@ -28,8 +28,8 @@
  *    Case 7:  private member called from outside           -> neither ... exists
  *    Case 8:  wrong number of arguments                     -> the number of arguments ... does not match
  *    Case 9:  literal to an OUT parameter                   -> must be updatable
- *    Case 10: package function called as a procedure        -> neither ... exists
- *    Case 11: package procedure called as a function        -> neither ... exists
+ *    Case 10: package function called as a procedure        -> invalid stored procedure type
+ *    Case 11: package procedure called as a function        -> invalid stored procedure type
  *    Case 12: correct calls (regression) compile and run
  *    Case 13: AUTHID on a local procedure                   -> s084 at the AUTHID clause (the column of AUTHID in its line)
  *    Case 14: %TYPE of table columns in spec and body: the IN parameter drops the NUMERIC precision
@@ -108,11 +108,11 @@ evaluate 'Case 9: literal to an OUT parameter -> argument 2 to the call of PZ55.
 create or replace procedure e55_3 as begin pz55.p(1, 2); end;
 
 
-evaluate 'Case 10: package function called as a procedure -> Neither stored procedure pz55.f nor package procedure dba.pz55.f exists';
+evaluate 'Case 10: package function called as a procedure -> Invalid stored procedure type: dba.pz55.f is the FUNCTION';
 create or replace procedure e55_4 as begin pz55.f(1); end;
 
 
-evaluate 'Case 11: package procedure called as a function -> Neither stored function pz55.p nor package function dba.pz55.p exists';
+evaluate 'Case 11: package procedure called as a function -> Invalid stored procedure type: dba.pz55.p is the PROCEDURE';
 create or replace function e55_5 return int as begin return pz55.p(1, 2); end;
 
 

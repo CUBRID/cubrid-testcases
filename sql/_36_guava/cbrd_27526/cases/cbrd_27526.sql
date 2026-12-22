@@ -2,10 +2,10 @@
  *  This test case verifies CBRD-27526: calling a package routine in SQL.
  *
  *  SELECT pkg.f (...), SELECT u.pkg.f (...), CALL pkg.p (...) and CALL u.pkg.p (...) call a
- *  package routine. A name <a>.<b> reads as the routine <b> of the user <a> and also as the
- *  routine <b> of the package <a> of the current user. A name that matches both is ambiguous.
- *  In an expression only functions are counted, and in a CALL statement functions and
- *  procedures are. Before the fix SQL could not call a package routine at all.
+ *  package routine. A name <a>.<b> reads as the routine <b> of the package <a> of the current
+ *  user when there is one, and only otherwise as the routine <b> of the user <a>, as in Oracle
+ *  (CBRD-26072: it was ambiguous when both existed). Before the fix SQL could not call a package
+ *  routine at all.
  *
  *  Users: ux27526 owns standalone routines and is also the name of a package of u1_27526,
  *  uw27526 owns the routines that the views call, uz27526 owns the routine that a PL/CSQL
@@ -14,33 +14,36 @@
  *  through an OUT parameter, so that a CALL shows which procedure ran.
  *
  *  Coverage:
- *    Case 1:  SELECT ux27526.ff () - a standalone function and a package function - is ambiguous
- *    Case 2:  CALL ux27526.ff () is ambiguous too
- *    Case 3:  SELECT ux27526.fp () - a standalone function and a package procedure - calls the function
- *    Case 4:  CALL ux27526.fp () is ambiguous
- *    Case 5:  SELECT ux27526.pf () - a standalone procedure and a package function - calls the function
- *    Case 6:  CALL ux27526.pf () is ambiguous
+ *    Case 1:  SELECT ux27526.ff () - a standalone function and a package function - calls the package function
+ *    Case 2:  CALL ux27526.ff () calls the package function too
+ *    Case 3:  SELECT ux27526.fp () - a standalone function and a package procedure - fails as the package
+ *             procedure called in an expression
+ *    Case 4:  CALL ux27526.fp () calls the package procedure
+ *    Case 5:  SELECT ux27526.pf () - a standalone procedure and a package function - calls the package function
+ *    Case 6:  CALL ux27526.pf () calls the package function
  *    Case 7:  SELECT ux27526.pp () - two procedures - fails as a procedure called in an expression
- *    Case 8:  CALL ux27526.pp () is ambiguous
+ *    Case 8:  CALL ux27526.pp () calls the package procedure
  *    Case 9:  a name of a standalone routine only calls it
  *    Case 10: a name of a package function only calls it in the select list, WHERE, a subquery,
  *             with default arguments, in INSERT, UPDATE and ORDER BY, and in a prepared statement
  *    Case 11: CALL of a package procedure, and CALL of a package function with and without INTO
- *    Case 12: user.package.routine is never ambiguous, in SELECT and in CALL
+ *    Case 12: user.package.routine is the routine of the package, in SELECT and in CALL
  *    Case 13: a routine that does not exist fails
  *    Case 14: a routine of a package without a body fails when it runs
- *    Case 15: an unqualified name is not read as a routine of a package named after the current user
+ *    Case 15: an unqualified name is not read as a routine of a package named after the current user,
+ *             and a qualified one is
  *    Case 16: package names of 31, 32, and 41 bytes, around the 32-byte bound of a user name,
  *             in SELECT and in CALL, in any letter case, and a 31-byte name of a user and of a
- *             package, which is ambiguous
+ *             package, which is the package
  *    Case 17: a view reads its routine names again as the view owner
- *    Case 18: EXECUTE on the package is checked, and a routine that is not granted is still counted
+ *    Case 18: EXECUTE on the package is checked, a routine of another user without EXECUTE fails
+ *             with the authorization error, and a package of the current user is read first
  *    Case 19: static SQL of a PL/CSQL function reads its names as the owner of the function and
- *             runs with the privileges of the owner, and an ambiguous name in it fails the compile
- *    Case 20: static SQL is read again when it runs, so a package created later makes a name ambiguous
+ *             runs with the privileges of the owner, and a name of a package of the owner in it is the package
+ *    Case 20: static SQL is read again when it runs, so a package created later is read first
  *    Case 21: static SQL in a package body does not read an unqualified name as a routine of the package
  *    Case 22: the same SQL text run by two users calls the package of each user
- *    Case 23: dbms_output.put_line called by the user public is not ambiguous
+ *    Case 23: dbms_output.put_line called by the user public
  *    Case 24: a package routine takes the DEFAULT rules of a standalone routine: the catalog keeps
  *             the value of each DEFAULT, each argument omitted in SQL or in a PL/CSQL call gets
  *             it, and a DEFAULT that a standalone routine refuses is refused. A DEFAULT that PL/CSQL
@@ -176,34 +179,36 @@ end;
 call login('u1_27526', '') on class db_user;
 select cast ('' as varchar) into :h27526 from db_root;
 
--- an ambiguous name, a name that is not defined, and a procedure in an expression all fail with -494,
+-- a name that is not defined and a procedure in an expression both fail with -494,
 -- so the messages tell them apart; Case 23 also checks the DBMS_OUTPUT of dbms_output.put_line
 --+ server-message on
 
 
-evaluate 'Case 1: SELECT ux27526.ff () - two functions - is ambiguous';
+evaluate 'Case 1: SELECT ux27526.ff () - two functions - calls the package function';
 select ux27526.ff () from db_root;
 
-evaluate 'Case 2: CALL ux27526.ff () - two functions - is ambiguous';
+evaluate 'Case 2: CALL ux27526.ff () - two functions - calls the package function';
 call ux27526.ff ();
 
-evaluate 'Case 3: SELECT ux27526.fp () calls the standalone function, not the package procedure';
+evaluate 'Case 3: SELECT ux27526.fp () fails as the package procedure in an expression, not the standalone function';
 select ux27526.fp () from db_root;
 
-evaluate 'Case 4: CALL ux27526.fp () - a function and a procedure - is ambiguous';
-call ux27526.fp ();
+evaluate 'Case 4: CALL ux27526.fp (:h27526) - a function and a procedure - calls the package procedure';
+call ux27526.fp (:h27526);
+select :h27526 from db_root;
 
 evaluate 'Case 5: SELECT ux27526.pf () calls the package function, not the standalone procedure';
 select ux27526.pf () from db_root;
 
-evaluate 'Case 6: CALL ux27526.pf (:h27526) - a procedure and a function - is ambiguous';
-call ux27526.pf (:h27526);
+evaluate 'Case 6: CALL ux27526.pf () - a procedure and a function - calls the package function';
+call ux27526.pf ();
 
 evaluate 'Case 7: SELECT ux27526.pp () - two procedures - fails as a procedure in an expression';
 select ux27526.pp () from db_root;
 
-evaluate 'Case 8: CALL ux27526.pp (:h27526) - two procedures - is ambiguous';
+evaluate 'Case 8: CALL ux27526.pp (:h27526) - two procedures - calls the package procedure';
 call ux27526.pp (:h27526);
+select :h27526 from db_root;
 
 
 evaluate 'Case 9: ux27526.so () is a standalone routine only; result = ux27526.so (standalone)';
@@ -235,7 +240,7 @@ call ux27526.po () into :r27526;
 select :r27526 from db_root;
 
 
-evaluate 'Case 12: u1_27526.ux27526.<routine> is never ambiguous';
+evaluate 'Case 12: u1_27526.ux27526.<routine> is the routine of the package';
 select u1_27526.ux27526.ff () from db_root;
 select u1_27526.ux27526.pa (5) from db_root;
 call u1_27526.ux27526.ff ();
@@ -260,12 +265,13 @@ select nobody27526.f () from db_root;
 call nobody27526.p ();
 
 
-evaluate 'Case 15: g () and q () are the standalone routines of u1_27526, u1_27526.g () is ambiguous';
+evaluate 'Case 15: g () and q () are the standalone routines of u1_27526, u1_27526.g () and u1_27526.q () the routines of the package u1_27526';
 select g () from db_root;
 call q (:h27526);
 select :h27526 from db_root;
 select u1_27526.g () from db_root;
 call u1_27526.q (:h27526);
+select :h27526 from db_root;
 select u1_27526.u1_27526.g () from db_root;
 call u1_27526.u1_27526.q (:h27526);
 select :h27526 from db_root;
@@ -285,7 +291,7 @@ select :h27526 from db_root;
 -- a procedure in an expression and a routine that does not exist fail
 select pkg_named_longer_than_any_user_name_27526.lp () from db_root;
 select pkg_named_longer_than_any_user_name_27526.nosuch () from db_root;
--- a 31-byte name is read as a user name too: a user and a package of the name make it ambiguous
+-- a 31-byte name is read as a user name too: of a user and a package of the name, the package is read
 select u_31_bytes_name_for_27526_abcde.f () from db_root;
 call u_31_bytes_name_for_27526_abcde.f ();
 
@@ -310,7 +316,8 @@ create or replace package body uw27526 as
 end;
 select s from u1_27526.v_vt;
 select s from u1_27526.v_po;
--- a package uw27526 of the view owner makes uw27526.vs ambiguous, for the owner and for u2_27526
+-- a package uw27526 of the view owner is read for uw27526.vs, for the owner and for u2_27526, which has
+-- no EXECUTE on it
 call login('u1_27526', '') on class db_user;
 create or replace package uw27526 as function vs return varchar; end;
 create or replace package body uw27526 as
@@ -321,14 +328,16 @@ call login('u2_27526', '') on class db_user;
 select s from u1_27526.v_vs;
 
 
-evaluate 'Case 18: EXECUTE on the package is checked, and a routine not granted is still counted';
+evaluate 'Case 18: EXECUTE on the package is checked, a routine not granted fails, and a package of the current user is read first';
 -- u2_27526 has EXECUTE on the package u1_27526.ux27526 since Case 17
 select u1_27526.ux27526.po () from db_root;
 call login('u1_27526', '') on class db_user;
 revoke execute on package ux27526 from u2_27526;
 call login('u2_27526', '') on class db_user;
 select u1_27526.ux27526.po () from db_root;
--- ux27526.np is not granted to u2_27526, and it is ambiguous with the package ux27526 of u2_27526
+-- ux27526.np is not granted to u2_27526: the authorization error, not "not found"
+select ux27526.np () from db_root;
+-- a package ux27526 of u2_27526 is read first, whether ux27526.np is granted or not
 create or replace package ux27526 as function np return varchar; end;
 create or replace package body ux27526 as
   function np return varchar as begin return 'u2_27526.ux27526.np (package)'; end;
@@ -337,7 +346,7 @@ select ux27526.np () from db_root;
 select u2_27526.ux27526.np () from db_root;
 
 
-evaluate 'Case 19: static SQL reads ux27526.po () as the owner u1_27526 and runs with its privileges, also for u2_27526, and sf_amb fails to compile';
+evaluate 'Case 19: static SQL reads ux27526.po () as the owner u1_27526 and runs with its privileges, also for u2_27526, and ux27526.ff () in sf_ff is the package function';
 call login('u1_27526', '') on class db_user;
 create or replace function sf_def return varchar as
   r varchar;
@@ -345,13 +354,14 @@ begin
   select ux27526.po () into r from db_root;
   return r;
 end;
-create or replace function sf_amb return varchar as
+create or replace function sf_ff return varchar as
   r varchar;
 begin
   select ux27526.ff () into r from db_root;
   return r;
 end;
 select sf_def () from db_root;
+select sf_ff () from db_root;
 grant execute on procedure sf_def to u2_27526;
 call login('u2_27526', '') on class db_user;
 -- u2_27526 has no EXECUTE on the package u1_27526.ux27526 since Case 18: it fails called directly,
@@ -360,7 +370,7 @@ select u1_27526.ux27526.po () from db_root;
 select u1_27526.sf_def () from db_root;
 
 
-evaluate 'Case 20: a package uz27526 created after sf_late makes uz27526.zf ambiguous when sf_late runs';
+evaluate 'Case 20: a package uz27526 created after sf_late is read first when sf_late runs';
 call login('u1_27526', '') on class db_user;
 create or replace function sf_late return varchar as
   r varchar;
@@ -402,7 +412,7 @@ call login('u1_27526', '') on class db_user;
 select pc27526.cc () from db_root;
 
 
-evaluate 'Case 23: dbms_output.put_line called by the user public is not ambiguous';
+evaluate 'Case 23: dbms_output.put_line called by the user public';
 call login('public', '') on class db_user;
 call dbms_output.put_line ('called by public');
 
@@ -493,7 +503,7 @@ drop package pn26_27526;
 
 drop view u1_27526.v_vs, u1_27526.v_vt, u1_27526.v_po;
 drop table u1_27526.t27526;
-drop function u1_27526.sf_def, u1_27526.sf_late, u1_27526.h, u1_27526.g, u1_27526.wd27526;
+drop function u1_27526.sf_def, u1_27526.sf_ff, u1_27526.sf_late, u1_27526.h, u1_27526.g, u1_27526.wd27526;
 drop procedure u1_27526.q;
 drop package u1_27526.ux27526;
 drop package u1_27526.nobody27526;

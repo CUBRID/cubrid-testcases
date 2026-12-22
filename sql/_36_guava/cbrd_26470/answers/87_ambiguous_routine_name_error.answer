@@ -17,22 +17,58 @@
 0
 
 ===================================================
+0
+
+===================================================
     
-Case 1: function call amb87.q() -> Ambiguous     
+Case 1: function call amb87.q() -> the package function, 2     
+
+
+===================================================
+0
+
+===================================================
+c87()    
+2     
+
+
+===================================================
+    
+Case 2: procedure call amb87.p(r); -> the package procedure     
+
+
+===================================================
+0
+
+===================================================
+d87()    
+amb87.p (package)     
+
+
+===================================================
+    
+Case 3: function call amb87.r() -> the function r of the user amb87, 3     
+
+
+===================================================
+0
+
+===================================================
+e87()    
+3     
+
+
+===================================================
+    
+Case 4: function call amb87.nox() -> not found     
 
 
 ===================================================
 Error:-1360
-Stored procedure compile error: Ambiguous: 'AMB87.Q' matches both <user>.<name> pattern and <package>.<name> pattern.
+Stored procedure compile error: Neither stored function 'amb87.nox' nor package function 'dba.amb87.nox' exists.
 
 ===================================================
-    
-Case 2: procedure call amb87.p(); -> Ambiguous     
-
-
-===================================================
-Error:-1360
-Stored procedure compile error: Ambiguous: 'AMB87.P' matches both <user>.<name> pattern and <package>.<name> pattern.
+0
 
 ===================================================
 0

@@ -98,43 +98,48 @@ cast('' as varchar)
 
 ===================================================
     
-Case 1: SELECT ux27526.ff () - two functions - is ambiguous     
+Case 1: SELECT ux27526.ff () - two functions - calls the package function     
+
+
+===================================================
+ux27526.ff()    
+u1_27526.ux27526.ff (package)     
+
+
+===================================================
+    
+Case 2: CALL ux27526.ff () - two functions - calls the package function     
+
+
+===================================================
+    
+u1_27526.ux27526.ff (package)     
+
+
+===================================================
+    
+Case 3: SELECT ux27526.fp () fails as the package procedure in an expression, not the standalone function     
 
 
 ===================================================
 Error:-494
 Semantic: before '  from db_root; '
-Ambiguous: 'ux27526.ff' matches both <user>.<name> pattern and <package>.<name> pattern. select ux27526.ff() from db_root db_root
+Stored Procedures can be invoked only through CALL statements. select ux27526.fp() from db_root db_root
 
 ===================================================
     
-Case 2: CALL ux27526.ff () - two functions - is ambiguous     
-
-
-===================================================
-Error:-494
-Semantic: before ' ; '
-Ambiguous: 'ux27526.ff' matches both <user>.<name> pattern and <package>.<name> pattern. call ux27526.ff()
-
-===================================================
-    
-Case 3: SELECT ux27526.fp () calls the standalone function, not the package procedure     
-
-
-===================================================
-ux27526.fp()    
-ux27526.fp (standalone)     
+Case 4: CALL ux27526.fp (:h27526) - a function and a procedure - calls the package procedure     
 
 
 ===================================================
     
-Case 4: CALL ux27526.fp () - a function and a procedure - is ambiguous     
+null     
 
 
 ===================================================
-Error:-494
-Semantic: before ' ; '
-Ambiguous: 'ux27526.fp' matches both <user>.<name> pattern and <package>.<name> pattern. call ux27526.fp()
+:h27526    
+u1_27526.ux27526.fp (package)     
+
 
 ===================================================
     
@@ -148,13 +153,13 @@ u1_27526.ux27526.pf (package)
 
 ===================================================
     
-Case 6: CALL ux27526.pf (:h27526) - a procedure and a function - is ambiguous     
+Case 6: CALL ux27526.pf () - a procedure and a function - calls the package function     
 
 
 ===================================================
-Error:-494
-Semantic: before ' ; '
-Ambiguous: 'ux27526.pf' matches both <user>.<name> pattern and <package>.<name> pattern. call ux27526.pf(:h27526)
+    
+u1_27526.ux27526.pf (package)     
+
 
 ===================================================
     
@@ -168,13 +173,18 @@ Stored Procedures can be invoked only through CALL statements. select ux27526.pp
 
 ===================================================
     
-Case 8: CALL ux27526.pp (:h27526) - two procedures - is ambiguous     
+Case 8: CALL ux27526.pp (:h27526) - two procedures - calls the package procedure     
 
 
 ===================================================
-Error:-494
-Semantic: before ' ; '
-Ambiguous: 'ux27526.pp' matches both <user>.<name> pattern and <package>.<name> pattern. call ux27526.pp(:h27526)
+    
+null     
+
+
+===================================================
+:h27526    
+u1_27526.ux27526.pp (package)     
+
 
 ===================================================
     
@@ -272,7 +282,7 @@ u1_27526.ux27526.po (package)
 
 ===================================================
     
-Case 12: u1_27526.ux27526.<routine> is never ambiguous     
+Case 12: u1_27526.ux27526.<routine> is the routine of the package     
 
 
 ===================================================
@@ -360,7 +370,7 @@ Stored procedure execute error:
 
 ===================================================
     
-Case 15: g () and q () are the standalone routines of u1_27526, u1_27526.g () is ambiguous     
+Case 15: g () and q () are the standalone routines of u1_27526, u1_27526.g () and u1_27526.q () the routines of the package u1_27526     
 
 
 ===================================================
@@ -379,14 +389,19 @@ u1_27526.q (standalone)
 
 
 ===================================================
-Error:-494
-Semantic: before '  from db_root; '
-Ambiguous: 'u1_27526.g' matches both <user>.<name> pattern and <package>.<name> pattern. select u1_27526.g() from db_root db_root
+u1_27526.g()    
+u1_27526.u1_27526.g (package)     
+
 
 ===================================================
-Error:-494
-Semantic: before ' ; '
-Ambiguous: 'u1_27526.q' matches both <user>.<name> pattern and <package>.<name> pattern. call u1_27526.q(:h27526)
+    
+null     
+
+
+===================================================
+:h27526    
+u1_27526.u1_27526.q (package)     
+
 
 ===================================================
 u1_27526.u1_27526.g()    
@@ -469,14 +484,14 @@ Semantic: before ' .nosuch () from db_root; '
 Attribute "pkg_named_longer_than_any_user_name_27526" was not found. select pkg_named_longer_than_any_user_name_27526.nosuch() fr...
 
 ===================================================
-Error:-494
-Semantic: before '  from db_root; '
-Ambiguous: 'u_31_bytes_name_for_27526_abcde.f' matches both <user>.<name> pattern and <package>.<name> pattern. select u_31_bytes_name_for_27526_abcde.f() from db_root db_root
+u_31_bytes_name_for_27526_abcde.f()    
+u1_27526.u_31_bytes_name_for_27526_abcde.f (package)     
+
 
 ===================================================
-Error:-494
-Semantic: before ' ; '
-Ambiguous: 'u_31_bytes_name_for_27526_abcde.f' matches both <user>.<name> pattern and <package>.<name> pattern. call u_31_bytes_name_for_27526_abcde.f()
+    
+u1_27526.u_31_bytes_name_for_27526_abcde.f (package)     
+
 
 ===================================================
     
@@ -555,9 +570,9 @@ null
 0
 
 ===================================================
-Error:-494
-Semantic: before '  from [db_root] [db_root]'
-Ambiguous: 'uw27526.vs' matches both <user>.<name> pattern and <package>.<name> pattern. select [u1_27526.v_vs].s from [u1_27526.v_vs] [u1_27526.v_vs]
+s    
+u1_27526.uw27526.vs (package)     
+
 
 ===================================================
     
@@ -565,13 +580,12 @@ null
 
 
 ===================================================
-Error:-494
-Semantic: before '  from [db_root] [db_root]'
-Ambiguous: 'uw27526.vs' matches both <user>.<name> pattern and <package>.<name> pattern. select [u1_27526.v_vs].s from [u1_27526.v_vs] [u1_27526.v_vs]
+Error:-163
+EXECUTE authorization failure.
 
 ===================================================
     
-Case 18: EXECUTE on the package is checked, and a routine not granted is still counted     
+Case 18: EXECUTE on the package is checked, a routine not granted fails, and a package of the current user is read first     
 
 
 ===================================================
@@ -597,15 +611,19 @@ Error:-163
 EXECUTE authorization failure.
 
 ===================================================
-0
+Error:-163
+EXECUTE authorization failure.
 
 ===================================================
 0
 
 ===================================================
-Error:-494
-Semantic: before '  from db_root; '
-Ambiguous: 'ux27526.np' matches both <user>.<name> pattern and <package>.<name> pattern. select ux27526.np() from db_root db_root
+0
+
+===================================================
+ux27526.np()    
+u2_27526.ux27526.np (package)     
+
 
 ===================================================
 u2_27526.ux27526.np()    
@@ -614,7 +632,7 @@ u2_27526.ux27526.np (package)
 
 ===================================================
     
-Case 19: static SQL reads ux27526.po () as the owner u1_27526 and runs with its privileges, also for u2_27526, and sf_amb fails to compile     
+Case 19: static SQL reads ux27526.po () as the owner u1_27526 and runs with its privileges, also for u2_27526, and ux27526.ff () in sf_ff is the package function     
 
 
 ===================================================
@@ -626,13 +644,16 @@ null
 0
 
 ===================================================
-Error:-1360
-Stored procedure compile error: Semantic: before '  into r from db_root'
-Ambiguous: 'ux27526.ff' matches both <user>.<name> pattern and <package>.<name> pattern. select ux27526.ff() into :r from db_root db_root
+0
 
 ===================================================
 sf_def()    
 u1_27526.ux27526.po (package)     
+
+
+===================================================
+sf_ff()    
+u1_27526.ux27526.ff (package)     
 
 
 ===================================================
@@ -654,7 +675,7 @@ u1_27526.ux27526.po (package)
 
 ===================================================
     
-Case 20: a package uz27526 created after sf_late makes uz27526.zf ambiguous when sf_late runs     
+Case 20: a package uz27526 created after sf_late is read first when sf_late runs     
 
 
 ===================================================
@@ -677,10 +698,9 @@ uz27526.zf (standalone)
 0
 
 ===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 4, column 1) Semantic: before '    from db_root'
-Ambiguous: 'uz27526.zf' matches both <user>.<name> pattern and <package>.<name> pattern. select uz27526.zf() from db_root db_root
+sf_late()    
+u1_27526.uz27526.zf (package)     
+
 
 ===================================================
     
@@ -733,7 +753,7 @@ u1_27526.pc27526.cc (package)
 
 ===================================================
     
-Case 23: dbms_output.put_line called by the user public is not ambiguous     
+Case 23: dbms_output.put_line called by the user public     
 
 
 ===================================================
