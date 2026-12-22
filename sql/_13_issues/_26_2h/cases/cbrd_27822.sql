@@ -15,9 +15,12 @@
  *
  *  Cases 10 to 18 read tables of their own: t_ord, with three groups, repeated keys and a column p that
  *  its index on (g, x) does not hold, t_part, the g and x of t_ord in two partitions, and t_in, the inner
- *  table of the joins. Their rows come in the order of the forced index on (g, x), and Cases 16 and 17
- *  print no column of a table, so the order of the scan does not matter there. Case 10 shows in the trace
- *  that such a query takes the LIMIT optimization: (stopkey) on its ANALYTIC line.
+ *  table of the joins. Their rows come in the order of the forced index on (g, x), which Case 12 reads
+ *  backwards, and in Case 18 the inner rows of one outer row come in the order of the index on (g, y).
+ *  Cases 16 and 17 print no column of a table, so the order of the scan does not matter there. Case 10
+ *  shows in the trace that such a query takes the LIMIT optimization: (stopkey) on its ANALYTIC line.
+ *  The OVER order of ROW_NUMBER in Case 12 starts with g desc, although g is the partition key, because
+ *  it gives the partition key the direction of the scan: keep it, or the index does not cover that order.
  *
  *  Coverage:
  *  1    an empty OVER clause: the skipped row is counted
