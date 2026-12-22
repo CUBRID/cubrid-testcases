@@ -3,8 +3,8 @@
  *  a derived table or CTE, or of a query on them
  *
  *  Name binding sets no error for a name that it does not find in a derived table or a CTE. Before the fix, a variable
- *  in GROUP BY or HAVING of a query whose own FROM holds only derived tables or CTEs was therefore not made a host
- *  variable: CREATE failed because the variable was not defined.
+ *  in GROUP BY, HAVING or ORDER BY of a query whose own FROM holds only derived tables or CTEs was therefore not made
+ *  a host variable: CREATE failed because the variable was not defined, and in Case 11 CREATE passed and the call failed.
  *  The cases check that each routine is created and that its result follows the values of its variables.
  *  Case 1, Case 2, Case 8 and f_a_cte of Case 3 need only the fix of CBRD-27633, and f_a_cte_rec of Case 3 and Case 6
  *  need both fixes. They stay as regression checks.
@@ -18,7 +18,12 @@
  *    Case 6:  HAVING of a derived table on a CTE
  *    Case 7:  the FIELD query of Case 1 and the derived table query of Case 4 run as plain SQL with host variables
  *    Case 8:  a select list alias wins over a variable of the same name
- *    Case 9:  an undefined name zz fails at CREATE FUNCTION
+ *    Case 9:  an undefined name zz fails at CREATE FUNCTION and leaves no routine
+ *    Case 10: ORDER BY of a query on a derived table
+ *    Case 11: a subquery in HAVING that reads a derived table takes a variable
+ *    Case 12: a CTE that reads another CTE
+ *    Case 13: a query on json_table
+ *    Case 14: varchar, numeric and date parameters, a constant, a cursor parameter and NULL work in HAVING and ORDER BY
  */
 
 drop table if exists t27927, t27927b;
@@ -85,6 +90,16 @@ begin
 end;
 select f_a_cte (2), f_a_cte (5) from db_root;
 select f_a_cte_rec (1), f_a_cte_rec (2) from db_root;
+create or replace function f_b_cte_rec (v int) return int as
+    n int;
+begin
+    with recursive c (k) as (select 1 from db_root
+                             union all
+                             select k + 1 from c where k < 5 group by k having k < v)
+    select count (*) into n from c;
+    return n;
+end;
+select f_b_cte_rec (3), f_b_cte_rec (1) from db_root;
 
 evaluate 'Case 4: GROUP BY and HAVING of a query on a CTE or a derived table take a variable';
 create or replace function f_b_cte (v int) return int as
@@ -171,7 +186,7 @@ end;
 select f_alias_first (100) from db_root;
 select f_alias_first_dt (100), f_alias_first_cte (100) from db_root;
 
-evaluate 'Case 9: an undefined name zz fails at CREATE FUNCTION; result = 3 expected errors';
+evaluate 'Case 9: an undefined name zz fails at CREATE FUNCTION and leaves no routine; result = 4 expected errors, only f_b_derived';
 create or replace function f_undefined_dt (v int) return int as
     n int;
 begin
@@ -190,6 +205,86 @@ begin
     select max (i) into n from t27927 group by i having i = zz;
     return n;
 end;
+create or replace function f_undefined_sub (v int) return int as
+    n int;
+begin
+    select max (k) into n from (select i k from t27927) x group by k
+    having exists (select 1 from (select i j from t27927) y where y.j = x.k and y.j = zz);
+    return n;
+end;
+-- f_b_derived of Case 4 is in the list as a control: it shows that this query finds a routine
+select sp_name from db_stored_procedure where sp_name in ('f_b_derived', 'f_undefined_dt', 'f_undefined_cte', 'f_undefined_table', 'f_undefined_sub') order by sp_name;
+
+evaluate 'Case 10: ORDER BY of a query on a derived table takes a variable';
+create or replace function f_b_order (v int) return varchar as
+    res varchar := '';
+begin
+    for r in (select k from (select i k from t27927) x order by abs (k - v), k) loop
+        res := res || r.k || ' ';
+    end loop;
+    return res;
+end;
+select f_b_order (1), f_b_order (3) from db_root;
+select k from (select i k from t27927) x order by abs (k - 3), k;
+
+evaluate 'Case 11: a subquery in HAVING that reads a derived table takes a variable';
+create or replace function f_b_subquery (v int) return int as
+    n int;
+begin
+    select max (k) into n from (select i k from t27927) x group by k
+    having exists (select 1 from (select i j from t27927) y where y.j = x.k and y.j = v);
+    return n;
+end;
+select f_b_subquery (2), f_b_subquery (3) from db_root;
+
+evaluate 'Case 12: a CTE that reads another CTE takes variables in both HAVING clauses';
+create or replace function f_b_nested (v int, w int) return varchar as
+    res varchar := '';
+begin
+    for r in (with c1 (k) as (select i from t27927),
+                   c2 as (select k, count (*) c from c1 group by k having k >= v)
+              select k, sum (c) c from c2 group by k having k <= w order by k) loop
+        res := res || r.k || ':' || r.c || ' ';
+    end loop;
+    return res;
+end;
+select f_b_nested (2, 3), f_b_nested (1, 2) from db_root;
+
+evaluate 'Case 13: HAVING of a query on json_table takes a variable';
+create or replace function f_b_json_table (v int) return varchar as
+    res varchar := '';
+begin
+    for r in (select k, count (*) c from json_table ('[1, 2, 2, 3]', '$[*]' columns (k int path '$')) x
+              group by k having k >= v order by k) loop
+        res := res || r.k || ':' || r.c || ' ';
+    end loop;
+    return res;
+end;
+select f_b_json_table (2), f_b_json_table (3) from db_root;
+
+evaluate 'Case 14: varchar, numeric and date parameters, a constant, a cursor parameter and NULL work in HAVING and ORDER BY';
+create or replace function f_b_types (vs varchar, vn numeric, vd date) return varchar as
+    mid constant int := 3;
+    cursor cur (lo int) is
+        select s, max (n) m from (select i, s, i * 1.5 n, date '2026-01-01' + i d from t27927) x
+        group by s having s >= vs and max (n) > vn and max (d) < vd and max (i) >= lo
+        order by abs (max (i) - mid), s;
+    cs varchar;
+    cm numeric (10, 2);
+    res varchar := '';
+begin
+    open cur (2);
+    loop
+        fetch cur into cs, cm;
+        exit when cur%notfound;
+        res := res || cs || ':' || cm || ' ';
+    end loop;
+    close cur;
+    return res;
+end;
+select f_b_types ('a', 1, date '2026-01-05'), f_b_types ('c', 2.9, date '2026-01-05') from db_root;
+select f_b_types ('a', 3, date '2026-01-05'), f_b_types ('a', 1, date '2026-01-04') from db_root;
+select '[' || f_b_types (null, 1, date '2026-01-05') || ']' from db_root;
 
 drop function f_a_field;
 drop function f_a_decode;
@@ -198,6 +293,7 @@ drop function f_a_group;
 drop function f_a_alias;
 drop function f_a_cte;
 drop function f_a_cte_rec;
+drop function f_b_cte_rec;
 drop function f_b_cte;
 drop function f_b_derived;
 drop function f_b_group;
@@ -207,4 +303,9 @@ drop function f_ab;
 drop function f_alias_first;
 drop function f_alias_first_dt;
 drop function f_alias_first_cte;
+drop function f_b_order;
+drop function f_b_subquery;
+drop function f_b_nested;
+drop function f_b_json_table;
+drop function f_b_types;
 drop table t27927, t27927b;
