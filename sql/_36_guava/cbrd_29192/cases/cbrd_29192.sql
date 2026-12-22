@@ -46,11 +46,19 @@
  *             same statements without it
  *    Case 13: a parallel heap scan drives an index skip scan inner, the trace adds up the
  *             skips of the workers, the result matches the serial twin
+ *    Case 14: INDEX_SS_DESC on a class hierarchy scan reads every class in descending order,
+ *             INDEX_SS_ASC every class in ascending order, the rows of each class match the twins
+ *    Case 15: with optimizer_enable_merge_join=yes, a merge join marks an ascending skip scan
+ *             as its sorted outer input and not a descending one, both match the twin
+ *    Case 16: an analytic function ordered by a desc, b desc, id desc skips its sort over
+ *             INDEX_SS_DESC and matches the twin
  */
 drop view if exists vss;
 drop table if exists tss;
 drop table if exists uss;
 drop table if exists gss;
+drop table if exists hc_child;
+drop table if exists hc_par;
 create table tss (id int primary key, a int, b int, c int);
 insert into tss select rownum, case when mod(rownum, 97) = 0 then null else mod(rownum * 7, 13) end, mod(rownum, 100), rownum * 3 from db_class x, db_class y, db_class z limit 2000;
 create index ix_tss_abi on tss (a, b, id);
@@ -219,6 +227,48 @@ select /*+ recompile ORDERED USE_NL(tss) INDEX_SS(tss) PARALLEL(4) */ count(*), 
 show trace;
 set trace off;
 select /*+ ORDERED USE_NL(tss) INDEX_SS(tss) NO_PARALLEL_SCAN */ count(*), sum(tss.id) from gss, tss where tss.b = 7 and tss.a + 0 = mod(gss.id, 13);
+
+evaluate 'Case 14: INDEX_SS_DESC and INDEX_SS_ASC turn the skip scan of every class of a class hierarchy';
+create table hc_par (id int, a int, b int);
+create table hc_child under hc_par (z int);
+create index ix_hc_par on hc_par (a, b, id);
+create index ix_hc_child on hc_child (a, b, id);
+insert into hc_par select rownum, mod(rownum, 13), mod(rownum, 100) from db_class x, db_class y limit 1500;
+insert into hc_child (id, a, b, z) select rownum + 5000, mod(rownum, 11), mod(rownum, 100), 1 from db_class x, db_class y limit 1500;
+update statistics on hc_par with fullscan;
+update statistics on hc_child with fullscan;
+-- the rows of hc_child have the ids over 5000, so the outer WHERE splits the rows of one scan by class
+set trace on;
+select 'desc child', group_concat(id) from (select /*+ recompile NO_MERGE INDEX_SS_DESC */ id from all hc_par where b = 7) x where id > 5000;
+show trace;
+set trace off;
+select 'desc child twin', group_concat(id) from (select /*+ NO_MERGE */ id from all hc_par where b = 7 and id > 5000 order by a desc, b desc, id desc) x;
+select 'desc parent', group_concat(id) from (select /*+ recompile NO_MERGE INDEX_SS_DESC */ id from all hc_par where b = 7) x where id < 5000;
+select 'desc parent twin', group_concat(id) from (select /*+ NO_MERGE */ id from all hc_par where b = 7 and id < 5000 order by a desc, b desc, id desc) x;
+select 'asc child', group_concat(id) from (select /*+ recompile NO_MERGE INDEX_SS_ASC */ id from all hc_par where b = 7) x where id > 5000;
+select 'asc child twin', group_concat(id) from (select /*+ NO_MERGE */ id from all hc_par where b = 7 and id > 5000 order by a, b, id) x;
+select 'asc parent', group_concat(id) from (select /*+ recompile NO_MERGE INDEX_SS_ASC */ id from all hc_par where b = 7) x where id < 5000;
+select 'asc parent twin', group_concat(id) from (select /*+ NO_MERGE */ id from all hc_par where b = 7 and id < 5000 order by a, b, id) x;
+select /*+ recompile INDEX_SS_DESC */ count(*), sum(id), count(a) from all hc_par where b = 7;
+select /*+ recompile NO_INDEX_SS */ count(*), sum(id), count(a) from all hc_par where b = 7;
+drop table hc_child;
+drop table hc_par;
+
+evaluate 'Case 15: a merge join marks an ascending skip scan as its sorted outer input and not a descending one';
+set system parameters 'optimizer_enable_merge_join=yes';
+--@queryplan
+select /*+ recompile USE_MERGE ORDERED INDEX_SS */ count(*), sum(x.id * y.id), sum(x.a * y.id) from tss x, uss y where x.b = 7 and x.a = y.x and y.id < 40;
+--@queryplan
+select /*+ recompile USE_MERGE ORDERED INDEX_SS_DESC(x) */ count(*), sum(x.id * y.id), sum(x.a * y.id) from tss x, uss y where x.b = 7 and x.a = y.x and y.id < 40;
+set system parameters 'optimizer_enable_merge_join=default';
+select count(*), sum(x.id * y.id), sum(x.a * y.id) from tss x, uss y where x.b = 7 and x.a = y.x and y.id < 40;
+
+evaluate 'Case 16: an analytic function ordered by a desc, b desc, id desc skips its sort over INDEX_SS_DESC';
+set trace on;
+select 'desc', group_concat(concat(id, ':', rn)) from (select /*+ recompile NO_MERGE INDEX_SS_DESC */ id, row_number() over (order by a desc, b desc, id desc) rn from tss where b in (7, 97)) x;
+show trace;
+set trace off;
+select 'twin', group_concat(concat(id, ':', rn)) from (select /*+ NO_MERGE */ id, row_number() over (order by a desc, b desc, id desc) rn from tss where b in (7, 97) order by rn) x;
 
 drop table gss;
 drop table uss;

@@ -9,6 +9,10 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
 2000
 ===================================================
 0
@@ -949,6 +953,200 @@ Trace Statistics:
 ===================================================
 count(*)    sum(tss.id)    
 9230     8833110     
+
+===================================================
+    
+Case 14: INDEX_SS_DESC and INDEX_SS_ASC turn the skip scan of every class of a class hierarchy     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+1500
+===================================================
+1500
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+'desc child'    group_concat(id)    
+desc child     6407,5307,6307,5207,6207,5107,6107,5007,6007,5907,5807,5707,5607,5507,5407     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.hc_par.ix_hc_par) (key range: [dba.hc_par].b= ?:? key range: ([dba.hc_par].id> ?:? ), covered: true, desc_index: true, iss: true)
+
+  rewritten query: (select /*+ INDEX_SS_DESC NO_MERGE */ [dba.hc_par].id from  all [dba.hc_par] [dba.hc_par] where [dba.hc_par].b= ?:?  and ([dba.hc_par].id> ?:? ))
+
+  TABLE SCAN (x)
+
+  rewritten query: select 'desc child', group_concat(x.id) from (select /*+ INDEX_SS_DESC NO_MERGE */ [dba.hc_par].id from  all [dba.hc_par] [dba.hc_par] where [dba.hc_par].b= ?:?  and ([dba.hc_par].id> ?:? )) x (id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.hc_child.ix_hc_child), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+             (index: dba.hc_par.ix_hc_par), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+     
+
+===================================================
+0
+===================================================
+'desc child twin'    group_concat(id)    
+desc child twin     6407,5307,6307,5207,6207,5107,6107,5007,6007,5907,5807,5707,5607,5507,5407     
+
+===================================================
+'desc parent'    group_concat(id)    
+desc parent     207,1207,907,607,307,1307,7,1007,707,407,1407,107,1107,807,507     
+
+===================================================
+'desc parent twin'    group_concat(id)    
+desc parent twin     207,1207,907,607,307,1307,7,1007,707,407,1407,107,1107,807,507     
+
+===================================================
+'asc child'    group_concat(id)    
+asc child     5407,5507,5607,5707,5807,5907,6007,5007,6107,5107,6207,5207,6307,5307,6407     
+
+===================================================
+'asc child twin'    group_concat(id)    
+asc child twin     5407,5507,5607,5707,5807,5907,6007,5007,6107,5107,6207,5207,6307,5307,6407     
+
+===================================================
+'asc parent'    group_concat(id)    
+asc parent     507,807,1107,107,1407,407,707,1007,7,1307,307,607,907,1207,207     
+
+===================================================
+'asc parent twin'    group_concat(id)    
+asc parent twin     507,807,1107,107,1407,407,707,1007,7,1307,307,607,907,1207,207     
+
+===================================================
+count(*)    sum(id)    count(a)    
+30     96210     30     
+
+===================================================
+count(*)    sum(id)    count(a)    
+30     96210     30     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 15: a merge join marks an ascending skip scan as its sorted outer input and not a descending one     
+
+===================================================
+0
+===================================================
+count(*)    sum(x.id*y.id)    sum(x.a*y.id)    
+61     1241517     3655     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: x node[?]
+                                                 index: ix_tss_abi term[?] (covers) (index skip scan)
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 inner: temp
+                            order: x[?]
+                            subplan: iscan
+                                         class: y node[?]
+                                         index: pk_uss_id term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED INDEX_SS USE_MERGE */ count(*), sum(x.id*y.id), sum(x.a*y.id) from tss x, uss y where x.a=y.x and (y.id< ?:? ) and x.b= ?:? 
+===================================================
+count(*)    sum(x.id*y.id)    sum(x.a*y.id)    
+61     1241517     3655     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: a[?]
+                            subplan: iscan
+                                         class: x node[?]
+                                         index: ix_tss_abi term[?] (covers) (index skip scan) (desc_index)
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: temp
+                            order: x[?]
+                            subplan: iscan
+                                         class: y node[?]
+                                         index: pk_uss_id term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED INDEX_SS_DESC(x) USE_MERGE */ count(*), sum(x.id*y.id), sum(x.a*y.id) from tss x, uss y where x.a=y.x and (y.id< ?:? ) and x.b= ?:? 
+===================================================
+0
+===================================================
+count(*)    sum(x.id*y.id)    sum(x.a*y.id)    
+61     1241517     3655     
+
+===================================================
+    
+Case 16: an analytic function ordered by a desc, b desc, id desc skips its sort over INDEX_SS_DESC     
+
+===================================================
+0
+===================================================
+'desc'    group_concat( concat(id, ':', rn))    
+desc     1597:1,297:2,1207:3,997:4,1907:5,607:6,1697:7,397:8,1307:9,7:10,1097:11,707:12,1797:13,497:14,1407:15,107:16,1197:17,807:18,1897:19,597:20,1507:21,207:22,1297:23,907:24,1997:25,697:26,1607:27,307:28,1397:29,1007:30,797:31,1707:32,407:33,1497:34,197:35,1107:36,897:37,1807:38,507:39,97:40     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.tss.ix_tss_abi) (key range: (([dba.tss].b= ?:? ) or ([dba.tss].b= ?:? )), covered: true, desc_index: true, iss: true)
+
+  rewritten query: (select /*+ INDEX_SS_DESC NO_MERGE */ [dba.tss].id, row_number() over (order by ? desc , ? desc , ? desc ) from [dba.tss] [dba.tss] where (([dba.tss].b= ?:? ) or ([dba.tss].b= ?:? )))
+
+  TABLE SCAN (x)
+
+  rewritten query: select 'desc', group_concat( concat( cast(x.id as varchar), ':',  cast(x.rn as varchar))) from (select /*+ INDEX_SS_DESC NO_MERGE */ [dba.tss].id, row_number() over (order by ? desc , ? desc , ? desc ) as [rn] from [dba.tss] [dba.tss] where (([dba.tss].b= ?:? ) or ([dba.tss].b= ?:? ))) x (id, rn)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+        ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+'twin'    group_concat( concat(id, ':', rn))    
+twin     1597:1,297:2,1207:3,997:4,1907:5,607:6,1697:7,397:8,1307:9,7:10,1097:11,707:12,1797:13,497:14,1407:15,107:16,1197:17,807:18,1897:19,597:20,1507:21,207:22,1297:23,907:24,1997:25,697:26,1607:27,307:28,1397:29,1007:30,797:31,1707:32,407:33,1497:34,197:35,1107:36,897:37,1807:38,507:39,97:40     
 
 ===================================================
 0
