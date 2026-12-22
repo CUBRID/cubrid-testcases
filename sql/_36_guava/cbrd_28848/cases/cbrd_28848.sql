@@ -10,7 +10,7 @@
  *    Case 2:  MANUAL policy returns identical results and plans
  *    Case 3:  AUTO policy repeated nested CTE query with empty join result
  *    Case 4:  AUTO policy repeated nested CTE query with matching join rows
- *    Case 5:  Parallel sort under tight runtime_memory_target honors worker floor
+ *    Case 5:  A sort with a PARALLEL hint under a tight runtime_memory_target gives the right count
  */
 
 DROP VIEW IF EXISTS v_rt_3, v_rt_2, v_rt_1;
@@ -164,7 +164,7 @@ FROM (WITH c AS (SELECT t4.x1 x0
 ORDER BY 1, 2
 LIMIT 5;
 
-evaluate 'Case 5: Parallel sort under tight runtime_memory_target honors worker floor';
+evaluate 'Case 5: A sort with a PARALLEL hint under a tight runtime_memory_target gives the right count';
 SET SYSTEM PARAMETERS 'work_memory_policy=auto';
 SET SYSTEM PARAMETERS 'runtime_memory_target=10M';
 
