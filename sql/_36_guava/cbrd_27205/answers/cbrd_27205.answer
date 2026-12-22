@@ -1121,13 +1121,13 @@ Query Plan:
   SORT (order by)
     INDEX SCAN (i.ix_i?_k?) (key range: i.k?=o.k, covered: true)
 
-  rewritten query: (select i.v, i.g from [dba.i?] i where i.k?=o.k order by ?, ?)
+  rewritten query: (select /*+ NO_MERGE */ i.v, i.g from [dba.i?] i where i.k?=o.k order by ?, ?)
 
   NESTED LOOPS (inner join)
     INDEX SCAN (o.ix_o?) (key range: (o.k<= ?:? ), covered: true)
     TABLE SCAN (d)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), min(d.v), max(d.v) from [dba.o?] o, (select i.v, i.g from [dba.i?] i where i.k?=o.k order by ?, ?) d (v, ha_?) where (o.k<= ?:? ) using index o.ix_o?(+)
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), min(d.v), max(d.v) from [dba.o?] o, (select /*+ NO_MERGE */ i.v, i.g from [dba.i?] i where i.k?=o.k order by ?, ?) d (v, ha_?) where (o.k<= ?:? ) using index o.ix_o?(+)
 
 
 Trace Statistics:
@@ -1151,13 +1151,13 @@ Query Plan:
   INDEX SCAN (i.ix_i?_k?) (key range: i.k?=o.k, covered: true)
   skip order by: true
 
-  rewritten query: (select i.v, i.g from [dba.i?] i where i.k?=o.k order by ?, ?)
+  rewritten query: (select /*+ NO_MERGE */ i.v, i.g from [dba.i?] i where i.k?=o.k order by ?, ?)
 
   NESTED LOOPS (inner join)
     INDEX SCAN (o.ix_o?) (key range: (o.k<= ?:? ), covered: true)
     TABLE SCAN (d)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), min(d.v), max(d.v) from [dba.o?] o, (select i.v, i.g from [dba.i?] i where i.k?=o.k order by ?, ?) d (v, ha_?) where (o.k<= ?:? ) using index o.ix_o?(+)
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), min(d.v), max(d.v) from [dba.o?] o, (select /*+ NO_MERGE */ i.v, i.g from [dba.i?] i where i.k?=o.k order by ?, ?) d (v, ha_?) where (o.k<= ?:? ) using index o.ix_o?(+)
 
 
 Trace Statistics:
@@ -1409,13 +1409,13 @@ Query Plan:
   SORT (order by)
     INDEX SCAN (i.ix_i?_k?) (key range: (i.k?>=o.k), covered: true)
 
-  rewritten query: (select /*+ PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>=o.k) order by ?, ?)
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>=o.k) order by ?, ?)
 
   NESTED LOOPS (inner join)
     INDEX SCAN (o.ix_o?) (key range: (o.k<= ?:? ), covered: true)
     TABLE SCAN (d)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), min(d.v), max(d.v) from [dba.o?] o, (select /*+ PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>=o.k) order by ?, ?) d (v, ha_?) where (o.k<= ?:? ) using index o.ix_o?(+)
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v), min(d.v), max(d.v) from [dba.o?] o, (select /*+ NO_MERGE PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>=o.k) order by ?, ?) d (v, ha_?) where (o.k<= ?:? ) using index o.ix_o?(+)
 
 
 Trace Statistics:
@@ -1439,13 +1439,13 @@ Query Plan:
   SORT (order by)
     INDEX SCAN (i.ix_i?_k?) (key range: (i.k?>=o.k), covered: true)
 
-  rewritten query: (select /*+ PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>=o.k) order by ?, ?)
+  rewritten query: (select /*+ NO_MERGE PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>=o.k) order by ?, ?)
 
   NESTED LOOPS (inner join)
     INDEX SCAN (o.ix_o?) (key range: (o.k<= ?:? ), covered: true)
     TABLE SCAN (d)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.v), min(d.v), max(d.v) from [dba.o?] o, (select /*+ PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>=o.k) order by ?, ?) d (v, ha_?) where (o.k<= ?:? ) using index o.ix_o?(+)
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.v), min(d.v), max(d.v) from [dba.o?] o, (select /*+ NO_MERGE PARALLEL(?) */ i.v, i.g from [dba.i?] i where (i.k?>=o.k) order by ?, ?) d (v, ha_?) where (o.k<= ?:? ) using index o.ix_o?(+)
 
 
 Trace Statistics:

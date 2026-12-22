@@ -202,19 +202,18 @@ count(*)    sum(d.c)    sum(d.sv)
 trace    
 
 Query Plan:
-  SORT (order by)
-    SORT (group by)
-      HASH JOIN (inner join)
-        INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, covered: true)
-        TABLE SCAN (b)
+  SORT (group by)
+    HASH JOIN (inner join)
+      INDEX SCAN (a.i_ia_k?) (key range: a.k?=o.k, covered: true)
+      TABLE SCAN (b)
 
-  rewritten query: (select /*+ USE_HASH */ count(*), sum(a.v), b.k from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v=a.g+? group by b.k order by ?)
+  rewritten query: (select /*+ USE_HASH */ count(*), sum(a.v), b.k from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v=a.g+? group by b.k)
 
   NESTED LOOPS (inner join)
     INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
     TABLE SCAN (d)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.c), sum(d.sv) from [dba.t_drv] o, (select /*+ USE_HASH */ count(*), sum(a.v), b.k from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v=a.g+? group by b.k order by ?) d (c, sv, bk) where (o.k<= ?:? ) using index o.i_drv_ks(+)
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.c), sum(d.sv) from [dba.t_drv] o, (select /*+ USE_HASH */ count(*), sum(a.v), b.k from [dba.t_ia] a, [dba.t_tb] b where a.k?=o.k and b.v=a.g+? group by b.k) d (c, sv, bk) where (o.k<= ?:? ) using index o.i_drv_ks(+)
 
 
 Trace Statistics:
@@ -230,7 +229,7 @@ Trace Statistics:
             HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
               RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
               SCAN (index: dba.t_ia.i_ia_k?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
-        GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, readrows: ?, rows: ?)
      
 
 ===================================================
