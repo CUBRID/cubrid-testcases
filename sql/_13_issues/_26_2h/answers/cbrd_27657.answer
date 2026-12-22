@@ -722,6 +722,8 @@ ca    cb
 ===================================================
 2
 ===================================================
+4
+===================================================
     
 Case 22: a view made by CREATE VIEW on the null-padded side with a constant, an NVL() and a CASE item (CBRD-27793) - not merged, all three are NULL on the padding rows; result = (7, NULL, NULL, NULL), (9, NULL, NULL, NULL), then 7 and 9     
 
@@ -806,6 +808,44 @@ temp(order by)
     cost:  ? card ?
 Query stmt:
 select ta.ca, tb.cb from ta ta left outer join (select tc.ca, (nvl(tc.cb, ?)) from tc tc) d (ca, k) on (ta.ca< ?:? ) and d.ca=ta.ca left outer join tb tb on tb.ca=d.k order by ?, ?
+===================================================
+    
+Case 24: a typed view whose NVL() column is cast-wrapped is not merged on the null-padded side - its item is NULL on the padding rows; result = (1, 1), (5, 5), (7, NULL), (9, NULL)     
+
+===================================================
+0
+===================================================
+ca    bb    
+1     1     
+5     5     
+7     null     
+9     null     
+
+Query plan:
+sscan
+    class: v node[?]
+    cost:  ? card ?
+Query stmt:
+(select ( cast(nvl(v.cb, -?) as bigint)), v.ca from tc v)
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: v node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca, v.bb from ta ta left outer join (select ( cast(nvl(v.cb, -?) as bigint)), v.ca from tc v) v (bb, ca) on (ta.ca< ?:? ) and v.ca=ta.ca order by ?, ?
+===================================================
+0
 ===================================================
 0
 ===================================================

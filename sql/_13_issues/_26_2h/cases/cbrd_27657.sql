@@ -47,9 +47,11 @@
  *             (CBRD-27793) - not merged, all three are NULL on the padding rows
  *    Case 23: the ON clause of a later LEFT JOIN reads an NVL() item of the null-padded view - not merged, so the
  *             padding rows match no row of the later table
+ *    Case 24: a typed view whose NVL() column is cast-wrapped is not merged on the null-padded side - its item is
+ *             NULL on the padding rows
  */
 
-DROP VIEW IF EXISTS va, vt, vn;
+DROP VIEW IF EXISTS va, vt, vn, vk;
 DROP TABLE IF EXISTS ta, tb, tc;
 CREATE TABLE ta (ca INT, cb INT);
 CREATE TABLE tb (ca INT, cb INT);
@@ -310,7 +312,8 @@ DELETE ta FROM ta
   LEFT JOIN (SELECT ca, NVL(cb, -1) AS k FROM tc) d ON d.ca = ta.ca AND ta.ca < 6
 WHERE d.k IS NULL;
 SELECT * FROM ta ORDER BY 1;
-INSERT INTO ta VALUES (7, 7), (9, 9);
+DELETE FROM ta;
+INSERT INTO ta VALUES (1, 1), (5, 5), (7, 7), (9, 9);
 
 -- the rows 7 and 9 of ta have no match in vn
 evaluate 'Case 22: a view made by CREATE VIEW on the null-padded side with a constant, an NVL() and a CASE item (CBRD-27793) - not merged, all three are NULL on the padding rows; result = (7, NULL, NULL, NULL), (9, NULL, NULL, NULL), then 7 and 9';
@@ -337,6 +340,13 @@ FROM ta
   LEFT JOIN (SELECT ca, NVL(cb, 1) AS k FROM tc) d ON d.ca = ta.ca AND ta.ca < 6
   LEFT JOIN tb ON tb.ca = d.k
 ORDER BY 1, 2;
+
+-- the rows 7 and 9 of ta have no match in vk
+evaluate 'Case 24: a typed view whose NVL() column is cast-wrapped is not merged on the null-padded side - its item is NULL on the padding rows; result = (1, 1), (5, 5), (7, NULL), (9, NULL)';
+CREATE VIEW vk (ca INT, bb BIGINT) AS SELECT ca, NVL(cb, -1) FROM tc;
+--@queryplan
+SELECT /*+ RECOMPILE */ ta.ca, v.bb FROM ta LEFT JOIN vk v ON v.ca = ta.ca AND ta.ca < 6 ORDER BY 1, 2;
+DROP VIEW vk;
 
 DROP VIEW va;
 DROP TABLE ta, tb, tc;
