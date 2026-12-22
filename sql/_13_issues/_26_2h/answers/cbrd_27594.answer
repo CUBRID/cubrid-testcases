@@ -28,11 +28,11 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
 
   TABLE SCAN (dba.c)
 
-  rewritten query: with c(id, g, v, pad) as (select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.c].v) from [dba.c] [dba.c]
+  rewritten query: with c(id, g, v, pad) as (select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.c].v) from [dba.c] [dba.c]
 
 
 Trace Statistics:
@@ -63,11 +63,11 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
+  rewritten query: select /*+ NO_MERGE NO_PARALLEL_SCAN MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
 
   TABLE SCAN (dba.c)
 
-  rewritten query: with c(id, g, v, pad) as (select /*+ NO_PARALLEL_SCAN MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.c].v) from [dba.c] [dba.c]
+  rewritten query: with c(id, g, v, pad) as (select /*+ NO_MERGE NO_PARALLEL_SCAN MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.c].v) from [dba.c] [dba.c]
 
 
 Trace Statistics:
@@ -97,11 +97,11 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
+  rewritten query: select /*+ NO_MERGE NO_PARALLEL_SCAN MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
 
   TABLE SCAN (dba.c)
 
-  rewritten query: with c(id, g, v, pad) as (select /*+ NO_PARALLEL_SCAN MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select count(*), sum([dba.c].v) from [dba.c] [dba.c]
+  rewritten query: with c(id, g, v, pad) as (select /*+ NO_MERGE NO_PARALLEL_SCAN MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select count(*), sum([dba.c].v) from [dba.c] [dba.c]
 
 
 Trace Statistics:
@@ -132,11 +132,11 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
 
   TABLE SCAN (dba.c)
 
-  rewritten query: with c(id, g, v, pad) as (select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select count(*), sum([dba.c].v) from [dba.c] [dba.c]
+  rewritten query: with c(id, g, v, pad) as (select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select count(*), sum([dba.c].v) from [dba.c] [dba.c]
 
 
 Trace Statistics:
@@ -168,11 +168,11 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
 
   TABLE SCAN (dba.c)
 
-  rewritten query: with c(id, g, v, pad) as (select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ PARALLEL(?) */ count(*), sum([dba.c].v) from [dba.c] [dba.c]
+  rewritten query: with c(id, g, v, pad) as (select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ PARALLEL(?) */ count(*), sum([dba.c].v) from [dba.c] [dba.c]
 
 
 Trace Statistics:
@@ -199,11 +199,11 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
 
   TABLE SCAN (dba.c)
 
-  rewritten query: with c(id, g, v, pad) as (select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ PARALLEL(?) */ count(*), sum([dba.c].v) from [dba.c] [dba.c]
+  rewritten query: with c(id, g, v, pad) as (select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ PARALLEL(?) */ count(*), sum([dba.c].v) from [dba.c] [dba.c]
 
 
 Trace Statistics:
@@ -234,11 +234,11 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
 
   TABLE SCAN (dba.c)
 
-  rewritten query: with c(id, g, v, pad) as (select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ PARALLEL(?) */ count(*), sum([dba.c].v) from [dba.c] [dba.c]
+  rewritten query: with c(id, g, v, pad) as (select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ PARALLEL(?) */ count(*), sum([dba.c].v) from [dba.c] [dba.c]
 
 
 Trace Statistics:
@@ -271,7 +271,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
 
   TABLE SCAN (dba.c)
 
@@ -316,7 +316,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
 
   TABLE SCAN (dba.c)
 
@@ -324,7 +324,7 @@ Query Plan:
 
   TABLE SCAN (x)
 
-  rewritten query: with c(id, g, v, pad) as (select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select x.cnt, x.s from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ count(*) as [cnt], sum([dba.c].v) as [s] from [dba.c] [dba.c]) x (cnt, s)
+  rewritten query: with c(id, g, v, pad) as (select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select x.cnt, x.s from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ count(*) as [cnt], sum([dba.c].v) as [s] from [dba.c] [dba.c]) x (cnt, s)
 
 
 Trace Statistics:
@@ -357,13 +357,13 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
 
   HASH JOIN (inner join)
     TABLE SCAN (a)
     TABLE SCAN (b)
 
-  rewritten query: with c(id, g, v, pad) as (select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ ORDERED USE_HASH NO_PARALLEL_SCAN */ count(*), sum(b.v) from [dba.c] a, [dba.c] b where a.id=b.id
+  rewritten query: with c(id, g, v, pad) as (select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ ORDERED USE_HASH NO_PARALLEL_SCAN */ count(*), sum(b.v) from [dba.c] a, [dba.c] b where a.id=b.id
 
 
 Trace Statistics:
@@ -398,11 +398,11 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_heap)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap]
 
   TABLE SCAN (dba.c)
 
-  rewritten query: with c(id, g, v, pad) as (select /*+ MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ NO_PARALLEL_SCAN */ [dba.c].id, [dba.c].v from [dba.c] [dba.c]
+  rewritten query: with c(id, g, v, pad) as (select /*+ NO_MERGE MATERIALIZE */ [dba.t_heap].id, [dba.t_heap].g, [dba.t_heap].v, [dba.t_heap].pad from [dba.t_heap] [dba.t_heap])select /*+ NO_PARALLEL_SCAN */ [dba.c].id, [dba.c].v from [dba.c] [dba.c]
 
 
 Trace Statistics:
