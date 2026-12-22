@@ -8,7 +8,7 @@
  *  on an assert. Release builds returned the right results. The fix steps over an escape only when
  *  a character follows it.
  *
- *  ESCAPE '_', '%' and multi-byte escapes take the LIKE loop that calls the collation matcher, while
+ *  ESCAPE _, ESCAPE % and multi-byte escapes take the LIKE loop that calls the collation matcher, while
  *  other single-byte escapes go to the CBRD-27181 fast path. No hint or parameter selects another
  *  matcher, so the expected values are literal: they equal the release build before and after the
  *  fix, and the pre-fix debug build aborts on Case 1.

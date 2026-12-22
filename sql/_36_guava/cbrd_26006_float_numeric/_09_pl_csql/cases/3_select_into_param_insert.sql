@@ -1,14 +1,8 @@
 /**
  *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
  *
- *  1) (PL/CSQL) Literal Range Validation
- *  2) (PL/CSQL) Internal Arithmetic / Comparison Validation
- *
- *  Goals
- *   - FUNCTION RETURN NUMERIC: verify it returns float numeric (domain numeric)
- *   - PROCEDURE DBMS_OUTPUT.put_line: verify output matches server SELECT output
- *   - Ensure PL/CSQL arithmetic/comparison results match server (SQL) results
- *   - Cover scale boundary (-214 ~ 252), overflow, and literal truncation (254 digits)
+ *  NUMERIC values passed between SQL and PL/CSQL: SELECT INTO a PL/CSQL variable, procedure and function
+ *  parameters, and INSERT of PL/CSQL values, compared with the same values in SQL
  *
  *  Coverage:
  *    Case 1:  Mixed SQL <-> PL/CSQL variables (SELECT INTO / param / insert)

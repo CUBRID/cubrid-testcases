@@ -11,16 +11,20 @@
 ===================================================
 0
 ===================================================
+16
+===================================================
+0
+===================================================
+17
+===================================================
+0
+===================================================
 100000
 ===================================================
 0
 ===================================================
-count(*)    
-100000     
-
-===================================================
-count(*)    
-0     
+    
+Case 1: EXISTS, hash partitioned inner, every outer row matches; result = parallel(0)     
 
 ===================================================
 count(*)    
@@ -28,7 +32,47 @@ count(*)
 
 ===================================================
 count(*)    
+100000     
+
+===================================================
+    
+Case 2: NOT EXISTS, hash partitioned inner, no outer row is left; result = parallel(0)     
+
+===================================================
+count(*)    
 0     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 3: EXISTS, range partitioned inner, every outer row matches; result = parallel(0)     
+
+===================================================
+count(*)    
+100000     
+
+===================================================
+count(*)    
+100000     
+
+===================================================
+    
+Case 4: NOT EXISTS, range partitioned inner, no outer row is left; result = parallel(0)     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 5: Cases 1 and 2 with trace on, on the plans cached without trace     
 
 ===================================================
 0
@@ -69,6 +113,10 @@ Trace Statistics:
              PARTITION (index: dba.part_inner__p__p?.pk_part_inner_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
      
+
+===================================================
+    
+Case 6: the queries of Cases 1 to 4 recompiled with trace on, for the join plans     
 
 ===================================================
 count(*)    
@@ -141,9 +189,9 @@ Trace Statistics:
     SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
          (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
       SCAN (index: dba.part_inner_r.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
-             PARTITION (index: dba.part_inner_r__p__p?.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
-             PARTITION (index: dba.part_inner_r__p__p?.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
-             PARTITION (index: dba.part_inner_r__p__p?.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__pl.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__pm.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__ph.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
      
 
@@ -166,10 +214,371 @@ Trace Statistics:
     SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
          (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
       SCAN (index: dba.part_inner_r.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
-             PARTITION (index: dba.part_inner_r__p__p?.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
-             PARTITION (index: dba.part_inner_r__p__p?.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
-             PARTITION (index: dba.part_inner_r__p__p?.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__pl.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__pm.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__ph.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
       MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+0
+===================================================
+2
+===================================================
+    
+Case 7: range inner with an empty first partition, rows per k; result = parallel(0)     
+
+===================================================
+k    count(*)    
+3     16667     
+5     16666     
+
+===================================================
+k    count(*)    
+3     16667     
+5     16666     
+
+===================================================
+k    count(*)    
+null     2     
+0     16666     
+1     16667     
+2     16667     
+4     16667     
+
+===================================================
+k    count(*)    
+null     2     
+0     16666     
+1     16667     
+2     16667     
+4     16667     
+
+===================================================
+    
+Case 8: list inner with matches in its first and last partitions only, rows per k; result = parallel(0)     
+
+===================================================
+k    count(*)    
+1     16667     
+4     16667     
+
+===================================================
+k    count(*)    
+1     16667     
+4     16667     
+
+===================================================
+k    count(*)    
+null     2     
+0     16666     
+2     16667     
+3     16667     
+5     16666     
+
+===================================================
+k    count(*)    
+null     2     
+0     16666     
+2     16667     
+3     16667     
+5     16666     
+
+===================================================
+    
+Case 9: IN subquery over the inner of Case 7, rows per k; result = parallel(0), trace = semi join     
+
+===================================================
+k    count(*)    
+3     16667     
+5     16666     
+
+===================================================
+k    count(*)    
+3     16667     
+5     16666     
+
+===================================================
+0
+===================================================
+count(*)    
+33333     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (semi join)
+    TABLE SCAN (o)
+    INDEX SCAN (s.pk_part_gap_k_a) (key range: o.k=s.k, covered: true)
+
+  rewritten query: select /*+ USE_NL */ count(*) from [dba.outer_big] o semi join [dba.part_gap] s on o.k=s.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (index: dba.part_gap.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_gap__p__pa.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_gap__p__pb.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_gap__p__pc.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+0
+===================================================
+    
+Case 10: inner with a constant condition on its partition key, rows per k; result = parallel(0), trace = partitions pm and ph only     
+
+===================================================
+k    count(*)    
+2     16667     
+3     16667     
+4     16667     
+5     16666     
+
+===================================================
+k    count(*)    
+2     16667     
+3     16667     
+4     16667     
+5     16666     
+
+===================================================
+k    count(*)    
+null     2     
+0     16666     
+1     16667     
+
+===================================================
+k    count(*)    
+null     2     
+0     16666     
+1     16667     
+
+===================================================
+0
+===================================================
+count(*)    
+33335     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (anti join)
+    TABLE SCAN (o)
+    INDEX SCAN (s.pk_part_inner_r_k_a) (key range: s.k=o.k, key filter: (s.k>= ?:? ), covered: true)
+
+  rewritten query: select /*+ USE_NL */ count(*) from [dba.outer_big] o anti join [dba.part_inner_r] s on (s.k>= ?:? ) and s.k=o.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (index: dba.part_inner_r.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__pm.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__ph.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+0
+===================================================
+    
+Case 11: range inner with trace on after the same queries without trace, and an anti join with unmatched rows with trace on; result = parallel(0)     
+
+===================================================
+count(*)    
+100000     
+
+===================================================
+count(*)    
+100000     
+
+===================================================
+count(*)    
+2     
+
+===================================================
+count(*)    
+2     
+
+===================================================
+0
+===================================================
+count(*)    
+100000     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (index: dba.part_inner_r.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__pl.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__pm.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__ph.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+count(*)    
+2     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (index: dba.part_inner_r.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__pl.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__pm.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_inner_r__p__ph.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+count(*)    
+66669     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (anti join)
+    TABLE SCAN (o)
+    INDEX SCAN (s.pk_part_gap_k_a) (key range: s.k=o.k, covered: true)
+
+  rewritten query: select /*+ USE_NL */ count(*) from [dba.outer_big] o anti join [dba.part_gap] s on s.k=o.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (index: dba.part_gap.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_gap__p__pa.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_gap__p__pb.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_gap__p__pc.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+count(*)    
+66669     
+
+===================================================
+    
+Case 12: parallel(0) runs the outer scan serially and NO_UNNEST keeps a correlated subquery; result = Case 11     
+
+===================================================
+count(*)    
+66669     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (anti join)
+    TABLE SCAN (o)
+    INDEX SCAN (s.pk_part_gap_k_a) (key range: s.k=o.k, covered: true)
+
+  rewritten query: select /*+ USE_NL PARALLEL(?) */ count(*) from [dba.outer_big] o anti join [dba.part_gap] s on s.k=o.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.part_gap.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_gap__p__pa.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_gap__p__pb.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+             PARTITION (index: dba.part_gap__p__pc.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+count(*)    
+66669     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (s.pk_part_gap_k_a) (key range: (s.k=o.k), covered: true)
+
+  rewritten query: (select /*+ NO_UNNEST */ ? from [dba.part_gap] s where (s.k=o.k) and inst_num()<= ?:? )
+
+  TABLE SCAN (o)
+
+  rewritten query: select /*+ USE_NL */ count(*) from [dba.outer_big] o where  not  exists (select /*+ NO_UNNEST */ ? from [dba.part_gap] s where (s.k=o.k) and inst_num()<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.part_gap.pk_part_gap_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+     
+
+===================================================
+0
+===================================================
+    
+Case 13: EXISTS on the range inner and NOT EXISTS on the list inner in one query, rows per k; result = parallel(0), trace = semi join and anti join     
+
+===================================================
+k    count(*)    
+0     16666     
+2     16667     
+3     16667     
+5     16666     
+
+===================================================
+k    count(*)    
+0     16666     
+2     16667     
+3     16667     
+5     16666     
+
+===================================================
+0
+===================================================
+count(*)    
+66666     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (semi join)
+    NESTED LOOPS (anti join)
+      TABLE SCAN (o)
+      INDEX SCAN (l.pk_part_list_k_a) (key range: l.k=o.k, covered: true)
+    INDEX SCAN (s.pk_part_inner_r_k_a) (key range: s.k=o.k, covered: true)
+
+  rewritten query: select /*+ USE_NL */ count(*) from [dba.outer_big] o semi join [dba.part_inner_r] s on s.k=o.k anti join [dba.part_list] l on l.k=o.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.outer_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (index: dba.part_list.pk_part_list_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_list__p__la.pk_part_list_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_list__p__lb.pk_part_list_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+             PARTITION (index: dba.part_list__p__lc.pk_part_list_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.part_inner_r.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+               PARTITION (index: dba.part_inner_r__p__pl.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+               PARTITION (index: dba.part_inner_r__p__pm.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+               PARTITION (index: dba.part_inner_r__p__ph.pk_part_inner_r_k_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
      
 
 ===================================================

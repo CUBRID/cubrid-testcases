@@ -57,7 +57,7 @@ evaluate 'Case 5: END IF without a matching IF fails with a syntax error; result
 create or replace procedure p26072_5 as x int; x := 1; end if;
 select 'after 5' from db_root;
 
-evaluate 'Case 6: BEGIN missing in a package member: the package body fails to compile; result = Error:-1448';
+evaluate 'Case 6: BEGIN missing in a package member: the package body fails to compile; result = Error:-1459';
 create or replace package pk26072_6 as procedure p; end;
 create or replace package body pk26072_6 as
   procedure p as
