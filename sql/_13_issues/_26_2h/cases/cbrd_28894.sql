@@ -13,11 +13,11 @@
  *  LIMIT, an ORDER BY expression without DISTINCT and the TRUNCATE keep their original text. With DISTINCT, in a
  *  set operation and as an ORDER BY item (a variable or a record field) the ORDER BY item is replaced with a
  *  position and the tree is printed.
- *  Case 12-14 keep their original text. In Case 12 name resolution removes the PL/CSQL variable from the tree and in
- *  Case 13 the grammar replaces it, so before the fix the tree was printed. Case 15 is printed from the tree by the
- *  predicate of Case 1-9.
- *  Case 10 and Case 16-19 check views, whose text is always printed from the compiled tree.
- *  Each case compares the result of a routine or a view with the expected result in its label. A case or a
+ *  Case 12-14 and 22 keep their original text. In Case 12 name resolution removes the PL/CSQL variable from the
+ *  tree and in Case 13 the grammar replaces it, so before the fix the tree was printed. Case 15, 20 and 21 are
+ *  printed from the tree by the predicate of Case 1-9.
+ *  Case 10, 16-19, 23 and 24 check views, whose text is always printed from the compiled tree.
+ *  Each case compares the result of a routine, a view or a table with the expected result in its label. A case or a
  *  part of a case marked control gives the same result without the fix.
  *
  *  Coverage:
@@ -51,6 +51,15 @@
  *              ORDER BY and LIMIT that is not recursive and is stored without added parentheses
  *    Case 19:  the stored text and the rows of views with LIMIT without ORDER BY in the non-recursive part, or a
  *              derived table with ORDER BY in the recursive part (control)
+ *    Case 20:  INSERT, MERGE, UPDATE and DELETE that read a set operand with ORDER BY and LIMIT, and INSERT from a
+ *              recursive CTE
+ *    Case 21:  set operands of EXCEPT with an offset in LIMIT and with EXCEPT inside, and set operands with ORDER BY
+ *              and LIMIT nested three levels deep
+ *    Case 22:  an ORDER BY aggregate and an ORDER BY scalar subquery with a PL/CSQL variable that are the same as a
+ *              select list column
+ *    Case 23:  the stored text and the rows of views with the recursive part written first, LIMIT with an offset,
+ *              ORDER SIBLINGS BY with LIMIT, and two recursive CTEs
+ *    Case 24:  the stored text and the rows of a view changed by ALTER VIEW ... AS
  */
 
 drop table if exists t28894;
@@ -452,6 +461,141 @@ select vclass_name, vclass_def from db_vclass where vclass_name in ('v28894_inst
 select * from v28894_inst order by 1;
 select * from v28894_rec order by 1;
 
+evaluate 'Case 20: INSERT, MERGE, UPDATE and DELETE with a set operand having ORDER BY and LIMIT, and INSERT from a recursive CTE; result = 1,2 | 1 7, 2 7, 3 0 | 3 in each b | 3 | 3,4,5';
+drop table if exists t28894_ins, t28894_dml;
+create table t28894_ins (n int);
+create table t28894_dml (a int, b int);
+insert into t28894_dml values (1, 0), (2, 0), (3, 0);
+create or replace procedure p_28894_ins (v int) as
+begin
+    insert into t28894_ins select z.x from (select 1 as x from dual where v in (select v from dual order by v)
+                                            union all (select 2 from dual union all select 3 from dual order by 1 limit 1)) z;
+end;
+create or replace procedure p_28894_mrg (v int) as
+begin
+    merge into t28894_dml d
+    using (select 1 as x from dual where v in (select v from dual order by v)
+           union all (select 2 from dual union all select 3 from dual order by 1 limit 1)) z
+    on (d.a = z.x) when matched then update set d.b = v;
+end;
+create or replace procedure p_28894_upd (v int) as
+begin
+    update t28894_dml set b = (select sum (z.x) from (select 1 as x from dual where v in (select v from dual order by v)
+                                                      union all (select 2 from dual union all select 3 from dual order by 1 limit 1)) z);
+end;
+create or replace procedure p_28894_del (v int) as
+begin
+    delete from t28894_dml where a in (select 1 from dual where v in (select v from dual order by v)
+                                       union all (select 2 from dual union all select 3 from dual order by 1 limit 1));
+end;
+create or replace procedure p_28894_ins_cte (v int) as
+begin
+    insert into t28894_ins with recursive r (n) as ((select i from t28894 where v in (select v from dual order by v) order by s limit 1)
+                                                    union all select n + 1 from r where n < 5)
+                           select n from r;
+end;
+call p_28894_ins (7);
+select group_concat (n order by n) from t28894_ins;
+call p_28894_mrg (7);
+select a, b from t28894_dml order by a;
+call p_28894_upd (7);
+select a, b from t28894_dml order by a;
+call p_28894_del (7);
+select a from t28894_dml order by a;
+truncate table t28894_ins;
+call p_28894_ins_cte (7);
+select group_concat (n order by n) from t28894_ins;
+
+evaluate 'Case 21: set operands of EXCEPT with an offset in LIMIT, with EXCEPT inside, and nested three levels deep; result = 1,2 | 1,2 | 0,2,4';
+create or replace function f_28894_e_off (v int) return varchar as
+    v_s varchar (100);
+begin
+    select group_concat (z.x order by z.x) into v_s
+      from (select i from t28894 except (select 2 from dual union select 3 from dual order by 1 limit 1, 1)) z (x)
+     where v in (select v from dual order by v);
+    return v_s;
+end;
+create or replace function f_28894_e_in (v int) return varchar as
+    v_s varchar (100);
+begin
+    select group_concat (z.x order by z.x) into v_s
+      from (select i from t28894 except (select i from t28894 where i > 1 except select 2 from dual order by 1 desc limit 1)) z (x)
+     where v in (select v from dual order by v);
+    return v_s;
+end;
+create or replace function f_28894_e_deep (v int) return varchar as
+    v_s varchar (100);
+begin
+    select group_concat (z.x order by z.x) into v_s
+      from (select 0 from dual
+            union all (select 1 from dual
+                       union all (select 2 from dual
+                                  union all (select 3 from dual union all select 4 from dual order by 1 desc limit 1)
+                                  order by 1 desc limit 2)
+                       order by 1 desc limit 2)) z (x)
+     where v in (select v from dual order by v);
+    return v_s;
+end;
+select f_28894_e_off (7) from db_root;
+select f_28894_e_in (7) from db_root;
+select f_28894_e_deep (7) from db_root;
+
+evaluate 'Case 22: ORDER BY an aggregate and a scalar subquery with a PL/CSQL variable, the same as a select list column; result = 1,2,3, | -3,-2,-1, | 6,5,3,';
+create or replace function f_28894_o_sum (p int) return varchar as
+    v_s varchar (100) := '';
+begin
+    for r in (select sum (i * p) as c from t28894 group by s order by sum (i * p)) loop
+        v_s := v_s || r.c || ',';
+    end loop;
+    return v_s;
+end;
+create or replace function f_28894_o_sub (p int) return varchar as
+    v_s varchar (100) := '';
+begin
+    for r in (select (select max (u.i) from t28894 u where u.i <= t.i + p) + t.i as c from t28894 t
+              order by (select max (u.i) from t28894 u where u.i <= t.i + p) + t.i desc) loop
+        v_s := v_s || r.c || ',';
+    end loop;
+    return v_s;
+end;
+select f_28894_o_sum (1) from db_root;
+select f_28894_o_sum (-1) from db_root;
+select f_28894_o_sub (1) from db_root;
+
+evaluate 'Case 23: views with the recursive part written first, LIMIT with an offset, ORDER SIBLINGS BY with LIMIT, and two recursive CTEs; result = the part is stored in parentheses, 3, 4, 5 | 2, 3, 4, 5 | 1, 2, 2, 3, 3, 4, 4, 5, 5 | 3 6, 4 7, 5 8';
+drop view if exists v28894_rev, v28894_off, v28894_sib, v28894_rr, v28894_alt;
+create view v28894_rev as
+    with recursive r (n) as (select n + 1 from r where n < 5 union all (select i from t28894 order by s limit 1))
+    select n from r;
+create view v28894_off as
+    with recursive r (n) as ((select i from t28894 order by s limit 1, 1) union all select n + 1 from r where n < 5)
+    select n from r;
+create view v28894_sib as
+    with recursive r (n) as ((select i from t28894 start with i = 1 connect by prior i + 1 = i order siblings by s limit 2)
+                             union all select n + 1 from r where n < 5)
+    select n from r;
+create view v28894_rr as
+    with recursive r (n) as ((select i from t28894 order by s limit 1) union all select n + 1 from r where n < 5),
+                   q (m) as ((select n from r order by 1 desc limit 1) union all select m + 1 from q where m < 8)
+    select r.n, q.m from r, q where q.m = r.n + 3;
+select vclass_name, vclass_def from db_vclass where vclass_name in ('v28894_rev', 'v28894_off', 'v28894_sib', 'v28894_rr') order by 1;
+select * from v28894_rev order by 1;
+select * from v28894_off order by 1;
+select * from v28894_sib order by 1;
+select * from v28894_rr order by 1;
+
+evaluate 'Case 24: ALTER VIEW ... AS with a recursive CTE whose non-recursive part has ORDER BY and LIMIT; result = the part is stored in parentheses, 3, 4, 5';
+create view v28894_alt as select 0 as n from dual;
+alter view v28894_alt as
+    with recursive r (n) as ((select i from t28894 order by s limit 1) union all select n + 1 from r where n < 5)
+    select n from r;
+select vclass_name, vclass_def from db_vclass where vclass_name = 'v28894_alt' order by 1;
+select * from v28894_alt order by 1;
+
+drop view v28894_rev, v28894_off, v28894_sib, v28894_rr, v28894_alt;
+drop procedure p_28894_ins, p_28894_mrg, p_28894_upd, p_28894_del, p_28894_ins_cte;
+drop function f_28894_e_off, f_28894_e_in, f_28894_e_deep, f_28894_o_sum, f_28894_o_sub;
+drop table t28894_ins, t28894_dml;
 drop view v28894_lim, v28894_num, v28894_set, v28894_dl, v28894_sub, v28894_two, v28894_inst, v28894_rec;
 drop function f_28894_i_set, f_28894_i_cte, f_28894_i_rec, f_28894_i_two, f_28894_i_fld, f_28894_l_set, f_28894_l_cte, f_28894_l_off;
 drop function f_28894_o_col, f_28894_o_grp, f_28894_o_star, f_28894_dl_cte, f_28894_dl_set, f_28894_val;
