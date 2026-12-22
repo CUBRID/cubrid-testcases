@@ -547,6 +547,31 @@ count(*)    sum(t.id)
 20000     200010000     
 
 ===================================================
+count(*)    sum(t.id)    
+26667     266680000     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (t)
+    TABLE SCAN (l)
+
+  rewritten query: select count(*), sum(t.id) from [dba.t_outer] t left outer join table(t.ls) l (v) on l.v= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+      SCAN (set time: ?, fetch: ?, ioread: ?)
+     
+
+===================================================
+count(*)    sum(t.id)    
+26667     266680000     
+
+===================================================
     
 Case 10: the aggregate in a derived table, a WHERE subquery and INSERT SELECT, row by row; result = no_parallel_scan     
 
@@ -661,13 +686,13 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.t_outer)
 
-  rewritten query: (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?)
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j, [dba.t_outer].st, [dba.t_outer].pad from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?)
 
   NESTED LOOPS (inner join)
     TABLE SCAN (t)
     TABLE SCAN (jt)
 
-  rewritten query: select count(*), sum( cast(t.id as bigint)* cast(jt.x as bigint)) from (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?) t (id, j), (json_table (t.j, '$[*]' columns (x integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as jt)
+  rewritten query: select count(*), sum( cast(t.id as bigint)* cast(jt.x as bigint)) from (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j, [dba.t_outer].st, [dba.t_outer].pad from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?) t (id, j, st, pad), (json_table (t.j, '$[*]' columns (x integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as jt)
 
 
 Trace Statistics:
@@ -697,13 +722,13 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.t_outer)
 
-  rewritten query: (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].st from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?)
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j, [dba.t_outer].st, [dba.t_outer].pad from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?)
 
   NESTED LOOPS (inner join)
     TABLE SCAN (t)
     TABLE SCAN (s)
 
-  rewritten query: select count(*), sum( cast(t.id as bigint)* cast(s.v as bigint)) from (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].st from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?) t (id, st), table(t.st) s (v)
+  rewritten query: select count(*), sum( cast(t.id as bigint)* cast(s.v as bigint)) from (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j, [dba.t_outer].st, [dba.t_outer].pad from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?) t (id, j, st, pad), table(t.st) s (v)
 
 
 Trace Statistics:
@@ -733,13 +758,13 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.t_outer)
 
-  rewritten query: (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?)
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j, [dba.t_outer].st, [dba.t_outer].pad from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?)
 
   NESTED LOOPS (inner join)
     TABLE SCAN (t)
     TABLE SCAN (h)
 
-  rewritten query: select /*+ ORDERED USE_NL */ count(*), sum( cast(t.id as bigint)* cast(h.v as bigint)) from (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?) t (id, j), [dba.t_heap] h where h.k= mod(t.id, ?)
+  rewritten query: select /*+ ORDERED USE_NL */ count(*), sum( cast(t.id as bigint)* cast(h.v as bigint)) from (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j, [dba.t_outer].st, [dba.t_outer].pad from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?) t (id, j, st, pad), [dba.t_heap] h where h.k= mod(t.id, ?)
 
 
 Trace Statistics:
