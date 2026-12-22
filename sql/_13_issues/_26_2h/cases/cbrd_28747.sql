@@ -16,6 +16,11 @@
  *    Case 4:  BIND_SENSITIVE in the first member of a UNION ALL - an index scan for a rare value, then a table scan for a = 1
  *    Case 5:  BIND_SENSITIVE in the second member of a UNION ALL - the same as Case 4
  *    Case 6:  a nested UNION ALL whose host variable is in its innermost first member is planned under its first value - a table scan there for a = 1
+ *    Case 7:  a DIFFERENCE and an INTERSECTION are planned under their first value - a table scan for a = 1
+ *    Case 8:  a UNION with ORDER BY and LIMIT is planned under its first value - a table scan for a = 1
+ *    Case 9:  a UNION ALL that reads a CTE is planned under its first value - a table scan for a = 1
+ *    Case 10:  BIND_SENSITIVE in a member of a DIFFERENCE, an INTERSECTION and a UNION with ORDER BY and LIMIT - an index scan for a rare value, then a table scan for a = 1
+ *    Case 11:  BIND_SENSITIVE in a derived table inside a member does not reach the statement - an index scan for a rare value, then still an index scan for a = 1
  */
 drop table if exists t_skew;
 create table t_skew (a int, c char(200));
@@ -68,6 +73,57 @@ prepare q_nested from 'select count(c) from t_skew where a = ? union all select 
 execute q_nested using 1;
 show trace;
 deallocate prepare q_nested;
+
+evaluate 'Case 7: a DIFFERENCE and an INTERSECTION are planned under their first value - a table scan for a = 1';
+prepare q_diff from 'select count(c) from t_skew where a = ? difference select count(c) from t_skew where a = 19801';
+execute q_diff using 1;
+show trace;
+deallocate prepare q_diff;
+prepare q_inter from 'select count(c) from t_skew where a = 19801 intersect select count(c) from t_skew where a = ?';
+execute q_inter using 1;
+show trace;
+deallocate prepare q_inter;
+
+evaluate 'Case 8: a UNION with ORDER BY and LIMIT is planned under its first value - a table scan for a = 1';
+prepare q_order from 'select count(c) as n from t_skew where a = ? union select count(c) from t_skew where a = 19801 order by n limit 5';
+execute q_order using 1;
+show trace;
+deallocate prepare q_order;
+
+evaluate 'Case 9: a UNION ALL that reads a CTE is planned under its first value - a table scan for a = 1';
+prepare q_cte from 'with c_rare as (select a from t_skew where a > 19990) select count(c) from t_skew where a = ? union all select count(*) from c_rare';
+execute q_cte using 1;
+show trace;
+deallocate prepare q_cte;
+
+evaluate 'Case 10: BIND_SENSITIVE in a member of other set operations - an index scan for a rare value, then a table scan for a = 1';
+prepare q_diff_hint from 'select /*+ BIND_SENSITIVE */ count(c) from t_skew where a = ? difference select count(c) from t_skew where a = 19801';
+execute q_diff_hint using 30000;
+show trace;
+execute q_diff_hint using 1;
+show trace;
+deallocate prepare q_diff_hint;
+prepare q_inter_hint from 'select count(c) from t_skew where a = 19801 intersect select /*+ BIND_SENSITIVE */ count(c) from t_skew where a = ?';
+execute q_inter_hint using 30000;
+show trace;
+execute q_inter_hint using 1;
+show trace;
+deallocate prepare q_inter_hint;
+prepare q_order_hint from 'select /*+ BIND_SENSITIVE */ count(c) as n from t_skew where a = ? union select count(c) from t_skew where a = 19801 order by n limit 5';
+execute q_order_hint using 30000;
+show trace;
+execute q_order_hint using 1;
+show trace;
+deallocate prepare q_order_hint;
+
+-- a statement asks for replanning with the hints of its members only, not with a hint of a query inside a member
+evaluate 'Case 11: BIND_SENSITIVE in a derived table inside a member - an index scan for a rare value, then still an index scan for a = 1';
+prepare q_inner_hint from 'select count(c) from (select /*+ BIND_SENSITIVE NO_MERGE */ c from t_skew where a = ?) t_in union all select count(c) from t_skew where a = 19801';
+execute q_inner_hint using 30000;
+show trace;
+execute q_inner_hint using 1;
+show trace;
+deallocate prepare q_inner_hint;
 
 set trace off;
 drop table t_skew;
