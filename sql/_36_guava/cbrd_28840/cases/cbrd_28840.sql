@@ -69,7 +69,7 @@ select count(*) as row_cnt, sum(cte_rec.lvl) as sum_lvl, sum(cte_all.grp) as sum
 
 evaluate 'Case 5: a CTE with LIMIT is estimated by the LIMIT; result = nested loop from that CTE';
 --@queryplan
-with recursive cte_lim as (select id, grp from t_src order by id limit 5),
+with recursive cte_lim as (select id, grp from t_src order by id limit 10),
                cte_all as (select id, grp from t_src)
 select count(*) as row_cnt, sum(cte_all.id) as sum_id, sum(cte_lim.grp) as sum_grp from cte_all join cte_lim on cte_lim.id = cte_all.id;
 
