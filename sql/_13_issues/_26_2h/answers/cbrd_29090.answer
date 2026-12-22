@@ -1,0 +1,223 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+3
+===================================================
+6
+===================================================
+3
+===================================================
+    
+Case 1: scalar subquery in WHERE over a derived table reads the derived table of each outer row     
+
+===================================================
+k    a    c    
+1     1     1     
+2     2     2     
+3     3     3     
+4     1     1     
+5     2     2     
+
+===================================================
+    
+Case 2: the same query without the derived table gives the same rows as Case 1     
+
+===================================================
+k    a    c    
+1     1     1     
+2     2     2     
+3     3     3     
+4     1     1     
+5     2     2     
+
+===================================================
+    
+Case 3: scalar subquery in WHERE over a UNION runs its arms first     
+
+===================================================
+k    a    c    
+1     1     1     
+2     2     2     
+3     3     3     
+4     1     1     
+5     2     2     
+
+===================================================
+    
+Case 4: DIFFERENCE with one arm that reads the outer row runs its arms first     
+
+===================================================
+k    a    c    
+1     1     1     
+2     2     2     
+3     3     3     
+4     1     1     
+5     2     2     
+
+===================================================
+    
+Case 5: INTERSECTION whose first arm reads no outer row runs its arms first     
+
+===================================================
+k    a    c    
+1     1     1     
+2     2     2     
+3     3     3     
+4     1     1     
+5     2     2     
+
+===================================================
+    
+Case 6: UNION ALL inside a DIFFERENCE used as a derived table runs before its reader     
+
+===================================================
+k    a    c    
+1     1     1     
+2     2     2     
+3     3     3     
+4     1     1     
+5     2     2     
+
+===================================================
+    
+Case 7: LIMIT subquery two levels below the outer row counts the rows of each outer row     
+
+===================================================
+k    a    c    
+1     1     3     
+2     2     6     
+3     3     9     
+4     1     3     
+5     2     6     
+
+===================================================
+    
+Case 8: aggregate over a derived table two levels below the outer row counts the rows of each outer row     
+
+===================================================
+k    a    c    
+1     1     3     
+2     2     6     
+3     3     9     
+4     1     3     
+5     2     6     
+
+===================================================
+    
+Case 9: scalar subquery in the select list of a correlated subquery reads the derived table of each outer row     
+
+===================================================
+k    a    c    
+1     1     1     
+2     2     2     
+3     3     3     
+4     1     1     
+5     2     2     
+
+===================================================
+    
+Case 10: derived table inside a derived table gives the value of each outer row     
+
+===================================================
+k    a    c    
+1     1     1     
+2     2     2     
+3     3     3     
+4     1     1     
+5     2     2     
+
+===================================================
+    
+Case 11: scalar subquery inside an expression of the select list of a correlated subquery reads the derived table of each outer row     
+
+===================================================
+k    a    c    
+1     1     2     
+2     2     3     
+3     3     4     
+4     1     2     
+5     2     3     
+
+===================================================
+    
+Case 12: IN subquery run by a precomputed scalar subquery reads the derived table of each outer row     
+
+===================================================
+k    a    c    
+1     1     2     
+2     2     3     
+3     3     4     
+4     1     2     
+5     2     3     
+
+===================================================
+    
+Case 13: Case 1 through prepare and execute with two bound values     
+
+===================================================
+0
+===================================================
+k    a    c    
+1     1     1     
+2     2     2     
+4     1     1     
+5     2     2     
+
+===================================================
+k    a    c    
+1     1     1     
+2     2     2     
+3     3     3     
+4     1     1     
+5     2     2     
+
+===================================================
+0
+===================================================
+    
+Case 14: trace of Case 1 shows the derived table under the scalar subquery that reads it     
+
+===================================================
+0
+===================================================
+k    a    c    
+1     1     1     
+2     2     2     
+3     3     3     
+4     1     1     
+5     2     2     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_fact), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.t_dim), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+0
