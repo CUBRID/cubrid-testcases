@@ -118,6 +118,9 @@ deallocate prepare q_ser;
 
 evaluate 'Case 7: the trace of the second execution names the partition of its own bind value';
 set trace on;
+-- an execution of a prepared statement keeps the query plan a former testcase left in the session: show it away first
+select count(*) from t_other;
+show trace;
 prepare q_par from 'select z.s, z.t, y.m from (with c as (select /*+ materialize */ v from t_list where pk = ?) select count(*) s, sum(v) t from c) z, (select count(*) m from t_other) y';
 execute q_par using 1;
 show trace;

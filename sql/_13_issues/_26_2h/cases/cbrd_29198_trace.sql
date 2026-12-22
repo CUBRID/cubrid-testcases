@@ -3,7 +3,7 @@
  *
  *  When the outer scan runs in parallel, the workers run a correlated derived table or subquery on their own
  *  copies of the plan. The trace lost the partition lines of such a block, and its ORDERBY, ANALYTIC, FUNC and
- *  MEMOIZE lines and the count_only, hash temp and agl items with them.
+ *  MEMOIZE lines and the count_only, hash temp, agl and batch items with them.
  *  Each case prints the result and the trace of the parallel(4) query and of its no_parallel_scan twin. CTP masks
  *  the numbers of a trace, so the lines and items under SUBQUERY (correlated) are what the twins are compared by.
  *  A parallel workers line under the outer index scan shows that the scan runs in parallel.
@@ -13,7 +13,7 @@
  *    Case 2:  nested loop join of the same tables - PARTITION lines
  *    Case 3:  no derived table, the partitioned table is the inner of the parallel scan - PARTITION lines
  *    Case 4:  ORDER BY with LIMIT, and DISTINCT - ORDERBY lines
- *    Case 5:  GROUP BY - the estimated groups
+ *    Case 5:  GROUP BY - what the hash merge did
  *    Case 6:  COUNT(*) over an index range, with keys and with no key to read - count_only
  *    Case 7:  a nested list read by hash - hash temp
  *    Case 8:  MAX answered from an index - agl
@@ -21,9 +21,12 @@
  *    Case 10: a nested loop join with repeated keys - MEMOIZE line
  *    Case 11: an analytic function in a correlated scalar subquery - ANALYTIC lines
  *    Case 12: the same cached plan prunes to another partition - the PARTITION line follows the bind value
+ *    Case 13: heap scans read by the page batch, a partitioned table and a plain one - batch pages
+ *    Case 14: a heap scan the page batch declines, and one that hands pages back - batch skipped, last
+ *    Case 15: GROUP BY fed by the page batch - the batch item of the GROUPBY line
  */
 
-drop table if exists t_drv, t_iap, t_tbp, t_in;
+drop table if exists t_drv, t_iap, t_tbp, t_in, t_heap;
 
 -- 6,000 rows with a 250-byte key column: index i_drv_ks has 108 leaf pages, past the parallel index scan
 -- threshold of 32 pages under CTP, so that the outer index scan of t_drv runs in parallel
@@ -39,7 +42,9 @@ create table t_in (k int, kk int, v int);
 insert into t_in select level, mod(level, 3000) + 1, level from db_root connect by level <= 12000;
 create index i_in_kk on t_in (kk);
 create index i_in_v on t_in (v);
-update statistics on t_drv, t_iap, t_tbp, t_in with fullscan;
+create table t_heap (k int, g int, v int, s varchar(200));
+insert into t_heap select level, mod(level, 7), level, lpad('y', 200, 'y') from db_root connect by level <= 600;
+update statistics on t_drv, t_iap, t_tbp, t_in, t_heap with fullscan;
 
 create or replace function f_ident (n int) return int parallel_enable as
 begin
@@ -76,7 +81,7 @@ show trace;
 select /*+ recompile no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select distinct a.v from t_in a where a.kk = o.k) d where o.k <= 300 using index i_drv_ks(+);
 show trace;
 
-evaluate 'Case 5: GROUP BY - the estimated groups';
+evaluate 'Case 5: GROUP BY - what the hash merge did';
 select /*+ recompile parallel(4) */ count(*), sum(d.c) from t_drv o, (select a.g, count(*) c from t_iap a where a.kk = o.k group by a.g) d where o.k <= 300 using index i_drv_ks(+);
 show trace;
 select /*+ recompile no_parallel_scan */ count(*), sum(d.c) from t_drv o, (select a.g, count(*) c from t_iap a where a.kk = o.k group by a.g) d where o.k <= 300 using index i_drv_ks(+);
@@ -136,6 +141,36 @@ show trace;
 deallocate prepare q_par;
 deallocate prepare q_ser;
 
+evaluate 'Case 13: heap scans read by the page batch, a partitioned table and a plain one - batch pages';
+select /*+ recompile parallel(4) */ count(*), sum(d.c) from t_drv o, (select sum(b.v) c from t_tbp b where b.v > o.k) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum(d.c) from t_drv o, (select sum(b.v) c from t_tbp b where b.v > o.k) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+select /*+ recompile parallel(4) */ count(*), sum(d.c) from t_drv o, (select sum(h.v) c from t_heap h where h.v > o.k) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum(d.c) from t_drv o, (select sum(h.v) c from t_heap h where h.v > o.k) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+
+evaluate 'Case 14: a heap scan the page batch declines, and one that hands pages back - batch skipped, last';
+select /*+ recompile parallel(4) */ count(*), sum(d.c) from t_drv o, (select /*+ no_merge */ h.v c from t_heap h where h.v + 1 > o.k and rownum <= 5) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum(d.c) from t_drv o, (select /*+ no_merge */ h.v c from t_heap h where h.v + 1 > o.k and rownum <= 5) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+-- the rows stored before the new column belong to a representation the batch hands back to the row path
+alter table t_heap add column n int default 5;
+insert into t_heap select level, mod(level, 7), level, lpad('z', 200, 'z'), level from db_root connect by level <= 300;
+update statistics on t_heap with fullscan;
+select /*+ recompile parallel(4) */ count(*), sum(d.c) from t_drv o, (select sum(h.n) c from t_heap h where h.v > o.k and h.n > 0) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum(d.c) from t_drv o, (select sum(h.n) c from t_heap h where h.v > o.k and h.n > 0) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+
+evaluate 'Case 15: GROUP BY fed by the page batch - the batch item of the GROUPBY line';
+select /*+ recompile parallel(4) */ count(*), sum(d.c) from t_drv o, (select g, sum(v) c from t_heap h where h.v > o.k group by g) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum(d.c) from t_drv o, (select g, sum(v) c from t_heap h where h.v > o.k group by g) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
+
 set trace off;
 drop function f_ident;
-drop table t_drv, t_iap, t_tbp, t_in;
+drop table t_drv, t_iap, t_tbp, t_in, t_heap;

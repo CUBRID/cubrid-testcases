@@ -283,6 +283,23 @@ Case 7: the trace of the second execution names the partition of its own bind va
 ===================================================
 0
 ===================================================
+count(*)    
+30     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_other)
+
+  rewritten query: select count(*) from [dba.t_other] [dba.t_other]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
 0
 ===================================================
 s    t    m    
@@ -302,10 +319,10 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.t_list), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                     PARTITION (table: dba.t_list__p__pa), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.t_list), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                     PARTITION (table: dba.t_list__p__pa), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================
@@ -326,10 +343,10 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.t_list), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                     PARTITION (table: dba.t_list__p__pb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.t_list), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                     PARTITION (table: dba.t_list__p__pb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================
