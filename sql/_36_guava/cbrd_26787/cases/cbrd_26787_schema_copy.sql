@@ -2,20 +2,20 @@
  *  This test case verifies CBRD-26787: a column DEFAULT may hold an expression.
  *  This file checks an expression DEFAULT that is copied into a derived schema object.
  *
- *  CREATE VIEW gives a view column the DEFAULT of the base column it selects. The view keeps a
- *  STABLE or VOLATILE expression as an expression, so an INSERT through the view evaluates it
- *  instead of storing a constant computed when the view was created. A view column can also have
- *  a DEFAULT expression of its own, which an INSERT through the view uses in place of the DEFAULT
- *  of the base column. CREATE TABLE ... AS SELECT copies the DEFAULTs of the source columns, and a
- *  date or time DEFAULT among them no longer makes it fail. CREATE TABLE ... LIKE copies the
- *  DEFAULTs as they are.
+ *  CREATE VIEW copies no DEFAULT: a view column without a DEFAULT of its own takes the DEFAULT of
+ *  the base column it selects when an INSERT through the view runs, so a STABLE or VOLATILE
+ *  expression is evaluated then instead of being a constant computed when the view was created.
+ *  A view column can also have a DEFAULT expression of its own, which an INSERT through the view
+ *  uses in place of the DEFAULT of the base column. CREATE TABLE ... AS SELECT copies the
+ *  DEFAULTs of the source columns, and a date or time DEFAULT among them no longer makes it fail.
+ *  CREATE TABLE ... LIKE copies the DEFAULTs as they are.
  *
  *  CURRENT_USER is STABLE: the tables and views are created by DBA and filled by u_cpy_ins, so a
  *  row that shows DBA took a constant fixed when the DDL ran instead of evaluating the DEFAULT. A
  *  seeded RANDOM(5) DEFAULT takes the values of SELECT RANDOM(5) over the same rows.
  *
  *  Coverage:
- *    Case 1:  CREATE VIEW keeps the text of an inherited STABLE or VOLATILE expression DEFAULT
+ *    Case 1:  CREATE VIEW copies no expression DEFAULT into the view columns
  *    Case 2:  INSERT ... VALUES through the view evaluates the inherited DEFAULTs
  *    Case 3:  INSERT ... SELECT through the view evaluates the inherited DEFAULTs
  *    Case 4:  INSERT through a view evaluates the DEFAULT of a base column the view does not select
@@ -50,7 +50,7 @@ create table t_cpy_base (
 grant all on t_cpy_base to u_cpy_ins;
 
 
-evaluate 'Case 1: CREATE VIEW keeps the text of an inherited STABLE or VOLATILE expression DEFAULT';
+evaluate 'Case 1: CREATE VIEW copies no expression DEFAULT into the view columns';
 create view t_cpy_v as select id, ts, u, ut, g, r from t_cpy_base;
 grant all on t_cpy_v to u_cpy_ins;
 select attr_name, default_value from db_attribute where class_name = 't_cpy_v' order by def_order;
