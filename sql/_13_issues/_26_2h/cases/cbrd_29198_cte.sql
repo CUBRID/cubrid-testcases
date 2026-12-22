@@ -16,6 +16,8 @@
  *    Case 5:  a CTE that is a union all over two partitioned tables
  *    Case 6:  a bind value that no partition holds, then one that a partition holds
  *    Case 7:  the trace of the second execution names the partition of its own bind value
+ *    Case 8:  the statements of Cases 2 to 5 run their subqueries as parallel jobs too - the parallel workers line
+ *             under SUBQUERY (uncorrelated), as in Case 7 for the statement of Cases 1 and 6
  */
 
 drop table if exists t_list, t_range, t_hash, t_other;
@@ -125,6 +127,28 @@ prepare q_par from 'select z.s, z.t, y.m from (with c as (select /*+ materialize
 execute q_par using 1;
 show trace;
 execute q_par using 2;
+show trace;
+deallocate prepare q_par;
+
+evaluate 'Case 8: the statements of Cases 2 to 5 run their subqueries as parallel jobs too';
+prepare q_par from 'select z.s, z.t, y.m from (with c as (select /*+ materialize */ v from t_range where pk = ?) select count(*) s, sum(v) t from c) z, (select count(*) m from t_other) y';
+execute q_par using 2;
+show trace;
+deallocate prepare q_par;
+prepare q_par from 'select z.s, z.t, y.m from (with c as (select /*+ materialize */ v from t_range where pk >= ? and pk <= ?) select count(*) s, sum(v) t from c) z, (select count(*) m from t_other) y';
+execute q_par using 2, 5;
+show trace;
+deallocate prepare q_par;
+prepare q_par from 'select z.s, z.t, y.m from (with c as (select /*+ materialize */ v from t_hash where pk = ?) select count(*) s, sum(v) t from c) z, (select count(*) m from t_other) y';
+execute q_par using 2;
+show trace;
+deallocate prepare q_par;
+prepare q_par from 'select z.s, z.t, y.m from (with c as (select v from t_range where pk = ?) select count(*) s, sum(x.v) t from c x, c w where x.v = w.v) z, (select count(*) m from t_other) y';
+execute q_par using 2;
+show trace;
+deallocate prepare q_par;
+prepare q_par from 'select z.s, z.t, y.m from (with c as (select /*+ materialize */ v from t_list where pk = ? union all select v from t_hash where pk = ?) select count(*) s, sum(v) t from c) z, (select count(*) m from t_other) y';
+execute q_par using 2, 5;
 show trace;
 deallocate prepare q_par;
 set trace off;

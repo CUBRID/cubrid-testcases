@@ -24,9 +24,11 @@
  *    Case 13: heap scans read by the page batch, a partitioned table and a plain one - batch pages
  *    Case 14: a heap scan the page batch declines, and one that hands pages back - batch skipped, last
  *    Case 15: GROUP BY fed by the page batch - the batch item of the GROUPBY line
+ *    Case 16: only one partition of the outer table is scanned in parallel, so the main thread runs the block before
+ *             the workers do, with no repeated key - the MEMOIZE line of the workers' runs
  */
 
-drop table if exists t_drv, t_iap, t_tbp, t_in, t_heap;
+drop table if exists t_drv, t_iap, t_tbp, t_in, t_heap, t_part, t_rep;
 
 -- 6,000 rows with a 250-byte key column: index i_drv_ks has 108 leaf pages, past the parallel index scan
 -- threshold of 32 pages under CTP, so that the outer index scan of t_drv runs in parallel
@@ -171,6 +173,22 @@ show trace;
 select /*+ recompile no_parallel_scan */ count(*), sum(d.c) from t_drv o, (select g, sum(v) c from t_heap h where h.v > o.k group by g) d where o.k <= 300 using index i_drv_ks(+);
 show trace;
 
+evaluate 'Case 16: the main thread runs the block first, then the workers of the second partition - MEMOIZE line';
+create table t_part (p int, k int, s varchar(250)) partition by range (p) (partition p0 values less than (1), partition p1 values less than (2));
+insert into t_part select 0, level, 'x' from db_root connect by level <= 30;
+insert into t_part select 1, level + 100, lpad('x', 250, 'x') from db_root connect by level <= 6000;
+create index i_part on t_part (k, p, s);
+-- a key of p0 has one row in t_rep (no hit), a key of p1 has eight
+create table t_rep (kk int, v int);
+insert into t_rep select level, level from db_root connect by level <= 30;
+insert into t_rep select mod(level, 300) + 101, level from db_root connect by level <= 2400;
+create index i_rep on t_rep (kk);
+update statistics on t_part, t_rep with fullscan;
+select /*+ recompile parallel(4) */ count(*), sum(d.v) from t_part o, (select /*+ use_nl ordered */ b.v from t_rep a, t_rep b where a.kk = o.k and b.kk = a.kk) d where o.k <= 400 using index i_part(+);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum(d.v) from t_part o, (select /*+ use_nl ordered */ b.v from t_rep a, t_rep b where a.kk = o.k and b.kk = a.kk) d where o.k <= 400 using index i_part(+);
+show trace;
+
 set trace off;
 drop function f_ident;
-drop table t_drv, t_iap, t_tbp, t_in, t_heap;
+drop table t_drv, t_iap, t_tbp, t_in, t_heap, t_part, t_rep;

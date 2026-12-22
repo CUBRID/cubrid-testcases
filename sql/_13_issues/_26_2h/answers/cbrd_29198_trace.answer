@@ -1359,6 +1359,97 @@ Trace Statistics:
      
 
 ===================================================
+    
+Case 16: the main thread runs the block first, then the workers of the second partition - MEMOIZE line     
+
+===================================================
+0
+===================================================
+30
+===================================================
+6000
+===================================================
+0
+===================================================
+0
+===================================================
+30
+===================================================
+2400
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(d.v)    
+19230     23050065     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    INDEX SCAN (a.i_rep) (key range: a.kk=o.k, covered: true)
+    INDEX SCAN (b.i_rep) (key range: b.kk=a.kk)
+
+  rewritten query: (select /*+ ORDERED USE_NL */ b.v from [dba.t_rep] a, [dba.t_rep] b where a.kk=o.k and b.kk=a.kk)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_part) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.v) from [dba.t_part] o, (select /*+ ORDERED USE_NL */ b.v from [dba.t_rep] a, [dba.t_rep] b where a.kk=o.k and b.kk=a.kk) d (v) where (o.k<= ?:? ) using index o.i_part(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_part.i_part), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
+           PARTITION (index: dba.t_part__p__p?.i_part), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+           PARTITION (index: dba.t_part__p__p?.i_part), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_rep.i_rep), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SCAN (index: dba.t_rep.i_rep), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+count(*)    sum(d.v)    
+19230     23050065     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    INDEX SCAN (a.i_rep) (key range: a.kk=o.k, covered: true)
+    INDEX SCAN (b.i_rep) (key range: b.kk=a.kk)
+
+  rewritten query: (select /*+ ORDERED USE_NL */ b.v from [dba.t_rep] a, [dba.t_rep] b where a.kk=o.k and b.kk=a.kk)
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (o.i_part) (key range: (o.k<= ?:? ), covered: true)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.v) from [dba.t_part] o, (select /*+ ORDERED USE_NL */ b.v from [dba.t_rep] a, [dba.t_rep] b where a.kk=o.k and b.kk=a.kk) d (v) where (o.k<= ?:? ) using index o.i_part(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_part.i_part), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+           PARTITION (index: dba.t_part__p__p?.i_part), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+           PARTITION (index: dba.t_part__p__p?.i_part), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_rep.i_rep), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SCAN (index: dba.t_rep.i_rep), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
 0
 ===================================================
 0
