@@ -78,7 +78,7 @@ merge into t2 using (select a, b, c, d from t1 order by b desc) s on (s.a=t2.a) 
 select count(*) from t2 where b = a + 1;
 
 
-evaluate 'Case 4: USING a derived table joined with USE_HASH; 10000 rows affected, 10000 rows updated';
+evaluate 'Case 4: USING a derived table joined with USE_HASH; 10000 rows affected, 10000 rows updated, 10000 rows with c = a * 2';
 truncate table t2;
 insert into t2 select a, b, c, d, e, f from t1;
 
