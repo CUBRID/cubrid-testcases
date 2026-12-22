@@ -20,6 +20,8 @@
  *    Case 8:  PRIOR and CONNECT_BY_ROOT of a fixed column give a floating NUMERIC of its digits
  *    Case 9:  SUM (DISTINCT) of a single distinct fixed value, aggregate and analytic, has its digits
  *    Case 10: TO_NUMBER and an ENUM converted to NUMERIC have the size of their digits
+ *    Case 11: ROUND and TRUNC of a floating NUMERIC column at a place past its digits still size the
+ *             result by its own digits, not by the column's stored digits
  */
 
 drop table if exists t_fix;
@@ -27,6 +29,7 @@ drop table if exists t_scale;
 drop table if exists t_float;
 drop table if exists t_tree;
 drop table if exists t_enum;
+drop table if exists t_floatv;
 
 -- y is a fixed NUMERIC(38,2) column and z a floating NUMERIC column
 create table t_fix (y numeric(38,2), z numeric);
@@ -95,8 +98,19 @@ insert into t_enum values ('bb');
 select disk_size (to_number ('5')), disk_size (to_number ('12.3', '9999.99')) from db_root;
 select disk_size (cast (e as numeric)) from t_enum;
 
+-- unlike the fixed columns of Case 6, these digit counts stay far below the -38 and -10 places below
+create table t_floatv (id int, v numeric);
+insert into t_floatv values (1, 123456789012345.678);
+insert into t_floatv values (2, 9.99);
+insert into t_floatv values (3, 12345000000000000000000000000000000);
+
+evaluate 'Case 11: ROUND and TRUNC of a floating NUMERIC column at a place past its digits still size the result by its own digits, not by the column''s stored digits';
+select id, trunc (v, -38), disk_size (trunc (v, -38)) from t_floatv order by id;
+select round (v, -10), disk_size (round (v, -10)) from t_floatv where id = 2;
+
 drop table t_fix;
 drop table t_scale;
 drop table t_float;
 drop table t_tree;
 drop table t_enum;
+drop table t_floatv;
