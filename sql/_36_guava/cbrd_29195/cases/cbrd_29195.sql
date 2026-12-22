@@ -141,7 +141,7 @@ prepare q from 'select count(*) from t_fixed where k = 100 and sh > cast (? + 0 
 execute q using 70000;
 deallocate prepare q;
 
--- the filter evaluates the terms from the last one written to the first
+-- the optimizer orders the terms of a filter: Case 7 has the equality evaluated first, and of the two range terms here the one written last runs first
 evaluate 'Case 8: of two operands that fail, the one that the filter evaluates first raises its error';
 prepare q from 'select count(*) from t_fixed where sh > cast (? + 0 as smallint) and i > 1000 / ?';
 execute q using 70000, 0;
