@@ -22,6 +22,7 @@
  *    Case 10: TO_NUMBER and an ENUM converted to NUMERIC have the size of their digits
  *    Case 11: ROUND and TRUNC of a floating NUMERIC column at a place past its digits still size the
  *             result by its own digits, not by the stored digits of the column
+ *    Case 12: a carry past the 40-digit boundary from CEIL or FLOOR drops the trailing fraction zero
  */
 
 drop table if exists t_fix;
@@ -107,6 +108,14 @@ insert into t_floatv values (3, 12345000000000000000000000000000000);
 evaluate 'Case 11: ROUND and TRUNC of a floating NUMERIC column at a place past its digits still size the result by its own digits, not by the column''s stored digits';
 select id, trunc (v, -38), disk_size (trunc (v, -38)) from t_floatv order by id;
 select round (v, -10), disk_size (round (v, -10)) from t_floatv where id = 2;
+
+-- the first two carry past 40 digits and drop the trailing fraction zero; the last two, one digit
+-- short of a carry, keep it, to show the drop is tied to the carry and not to CEIL/FLOOR themselves
+evaluate 'Case 12: a carry past the 40-digit boundary from CEIL or FLOOR drops the trailing fraction zero';
+select ceil (999999999999999999999999999999999999999.5) from db_root;
+select floor (-999999999999999999999999999999999999999.5) from db_root;
+select ceil (123456789012345678901234567890123456789.5) from db_root;
+select floor (-123456789012345678901234567890123456789.5) from db_root;
 
 drop table t_fix;
 drop table t_scale;
