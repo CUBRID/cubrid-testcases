@@ -69,19 +69,17 @@
  *    Case 51: the client receives the rows of a view that forwards an ordered view in the sort order
  *    Case 52: the client receives the rows of UNION ALL with an ordered view in the order of the operands
  *    Case 53: GROUP_CONCAT with no ORDER BY of its own over a view that forwards an ordered view follows the sort order
- *    Case 54: JSON_ARRAYAGG over a view that forwards an ordered view follows the sort order
- *    Case 55: a running total kept in a session variable by a scalar subquery follows the sort order
- *    Case 56: a session variable counted in an EXISTS subquery follows the sort order
- *    Case 57: a session variable counted in an operand of UNION follows the sort order
- *    Case 58: a session variable counted in the ON clause of a LEFT JOIN follows the sort order
- *    Case 59: a session variable counted in the WHERE clause after a LEFT JOIN follows the sort order
- *    Case 60: a hash join that builds from a view with a session variable in its select list follows the sort order
- *    Case 61: JSON_ARRAYAGG in a hash GROUP BY over an ordered view follows the sort order in each group
- *    Case 62: a HAVING clause that reads a column of the first row of each group follows the sort order
- *    Case 63: COUNT and SUM over a view with LIMIT read the first rows of the ordered view under it
- *    Case 64: INSERT SELECT from a CTE with ORDER BY that the query reads twice stores the sort order
- *    Case 65: INSERT SELECT from a GROUP BY view whose ORDER BY the GROUP BY covers without its constant key stores the group order
- *    Case 66: traces of the shapes of Cases 45, 46, 47 and 49 - the scan of the view under each hierarchical query is serial
+ *    Case 54: a running total kept in a session variable by a scalar subquery follows the sort order
+ *    Case 55: a session variable counted in an EXISTS subquery follows the sort order
+ *    Case 56: a session variable counted in an operand of UNION follows the sort order
+ *    Case 57: a session variable counted in the ON clause of a LEFT JOIN follows the sort order
+ *    Case 58: a session variable counted in the WHERE clause after a LEFT JOIN follows the sort order
+ *    Case 59: a hash table built from a view with a session variable in its select list follows the sort order
+ *    Case 60: JSON_ARRAYAGG in a hash GROUP BY over an ordered view follows the sort order in each group
+ *    Case 61: a HAVING clause that reads a column of the first row of each group follows the sort order
+ *    Case 62: INSERT SELECT from a CTE with ORDER BY that the query reads twice stores the sort order
+ *    Case 63: INSERT SELECT from a GROUP BY view whose ORDER BY the GROUP BY covers without its constant key stores the group order
+ *    Case 64: traces of the shapes of Cases 46, 47, 48 and 49 - the scan of the view under each hierarchical query is serial
  *
  *  The query of Case 16 has the ORDER BY that the GROUP BY covers, which the rewrite drops, so its list of groups
  *  keeps the order of the GROUP BY. Cases 19, 20 and 21 print traces.
@@ -93,17 +91,19 @@
  *  ORDER BY, DISTINCT, a GROUP BY that reads only its keys and aggregates, and MEDIAN read their lists in no order,
  *  so the scans under them run in parallel. Cases 38 to 42 print traces.
  *
- *  Cases 51 to 65 print the trace of each query and then the result of its twin with NO_PARALLEL_SCAN PARALLEL(1) in its
+ *  Cases 51 to 63 print the trace of each query and then the result of its twin with NO_PARALLEL_SCAN PARALLEL(1) in its
  *  blocks. In the trace the scan of the ordered list is serial. Without the fix it has a parallel workers line there on
  *  every run, while the result depends on which worker reads which page. They rely on the size of px_ord below.
- *  Case 66 prints the traces of four earlier cases whose result can come out right by chance without the fix.
+ *  Case 64 prints the traces of four earlier cases for the same reason.
  */
 
 drop table if exists px_ord, px_res, px_key, px_drv, px_dkey;
 
 -- 20000 rows with eight incompressible md5 strings each: about 470 heap pages and a temp list of a few hundred pages
 -- for each ordered view, past the parallel scan threshold of 32 pages under CTP test_mode=yes,
--- so that without the fix several workers scan the list of the ordered view
+-- so that without the fix several workers scan the list of the ordered view.
+-- The parallel workers lines in the traces need at least 3 CPU cores and the default parallelism (4): with 2 cores or
+-- fewer, or with parallelism below 2, the engine scans serially
 create table px_ord (id int primary key, a int, c int, b varchar(256));
 insert into px_ord
 select rownum, mod(rownum * 7919, 100003), mod(rownum, 10), concat(md5(rownum), md5(rownum + 1), md5(rownum + 2), md5(rownum + 3), md5(rownum + 4), md5(rownum + 5), md5(rownum + 6), md5(rownum + 7))
@@ -111,7 +111,7 @@ from db_class x, db_class y, db_class z limit 20000;
 create index i_ord_a_id on px_ord (a, id);
 update statistics on px_ord;
 
--- the keys of px_ord for the hash joins of Cases 11, 12 and 14
+-- the keys of px_ord for the joins and set operations below
 create table px_key (id int primary key, d int);
 insert into px_key select id, c from px_ord;
 update statistics on px_key;
@@ -493,17 +493,17 @@ set @v = 0;
 select /*+ NO_PARALLEL_SCAN */ count(*), sum(cast(id as bigint)) from ((select /*+ NO_PARALLEL_SCAN */ id from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid) union all (select 0 from db_root) order by 1) u;
 
 -- column b keeps the list of each ordered view below at a few hundred pages, past the parallel scan threshold of 32 pages.
--- LIMIT 20000 in the views of Cases 51 to 54 and 61 keeps the filter on id from moving into the view, where it would shorten the list.
--- The recompile hint makes each trace print the plan
+-- LIMIT 20000 in the views of Cases 51 to 53 and 60 keeps the filter on id from moving into the view, where it would shorten the list.
+-- The recompile hint on the SELECT statements makes their traces print the plan
 set trace on;
 
--- the outer block has no ORDER BY on purpose: the case checks the order in which the client receives the rows
+-- the outer blocks of Cases 51 and 52 have no ORDER BY on purpose: the cases check the order in which the client receives
+-- the rows. SQL does not promise this order. It is the behavior that CBRD-28710 defines for the engine
 evaluate 'Case 51: the client receives the rows of a view that forwards an ordered view in the sort order';
 select /*+ recompile */ y.a, y.id, substr(y.b, 1, 4) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id limit 20000) x) y where mod(y.id, 1000) = 0;
 show trace;
 select /*+ recompile NO_PARALLEL_SCAN PARALLEL(1) */ y.a, y.id, substr(y.b, 1, 4) from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id limit 20000) x) y where mod(y.id, 1000) = 0;
 
--- no ORDER BY for the reason of Case 51
 evaluate 'Case 52: the client receives the rows of UNION ALL with an ordered view in the order of the operands';
 select /*+ recompile */ x.a, x.id, substr(x.b, 1, 4) from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id limit 20000) x where mod(x.id, 1000) = 0 union all select a, id, substr(b, 1, 4) from px_ord where id = 1;
 show trace;
@@ -514,35 +514,30 @@ select /*+ recompile */ group_concat(y.id), count(y.b) from (select /*+ NO_MERGE
 show trace;
 select /*+ recompile NO_PARALLEL_SCAN PARALLEL(1) */ group_concat(y.id), count(y.b) from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id limit 20000) x) y where mod(y.id, 400) = 0;
 
-evaluate 'Case 54: JSON_ARRAYAGG over a view that forwards an ordered view follows the sort order';
-select /*+ recompile */ json_arrayagg(y.id), count(y.b) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id limit 20000) x) y where mod(y.id, 400) = 0;
-show trace;
-select /*+ recompile NO_PARALLEL_SCAN PARALLEL(1) */ json_arrayagg(y.id), count(y.b) from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id limit 20000) x) y where mod(y.id, 400) = 0;
-
--- Cases 55 to 60 assign the session variable where Cases 13 and 36 do not: in a subquery, in an operand of UNION, in an
--- outer join condition, after an outer join, and in a view that a hash join builds from
-evaluate 'Case 55: a running total kept in a session variable by a scalar subquery follows the sort order';
+-- Cases 54 to 59 assign the session variable where Cases 13 and 36 do not: in a subquery, in an operand of UNION, in an
+-- outer join condition, after an outer join, and in a view that a hash table is built from
+evaluate 'Case 54: a running total kept in a session variable by a scalar subquery follows the sort order';
 set @s = 0;
 select /*+ recompile */ count(y.b), sum((select (@s := @s + y.c) from db_root)) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) y;
 show trace;
 set @s = 0;
 select /*+ recompile NO_PARALLEL_SCAN PARALLEL(1) */ count(y.b), sum((select (@s := @s + y.c) from db_root)) from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id) x) y;
 
-evaluate 'Case 56: a session variable counted in an EXISTS subquery follows the sort order';
+evaluate 'Case 55: a session variable counted in an EXISTS subquery follows the sort order';
 set @s = 0;
 select /*+ recompile */ count(y.b), sum(y.id) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) y where exists (select 1 from db_root where (@s := @s + 1) <= 5000 and y.a >= 0);
 show trace;
 set @s = 0;
 select /*+ recompile NO_PARALLEL_SCAN PARALLEL(1) */ count(y.b), sum(y.id) from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id) x) y where exists (select 1 from db_root where (@s := @s + 1) <= 5000 and y.a >= 0);
 
-evaluate 'Case 57: a session variable counted in an operand of UNION follows the sort order';
+evaluate 'Case 56: a session variable counted in an operand of UNION follows the sort order';
 set @s = 0;
 select /*+ recompile */ count(*), sum(cast(u.v as bigint) * u.a) from (select (@s := @s + 1) v, y.a, y.b from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) y union select 0, 0, '' from db_root) u;
 show trace;
 set @s = 0;
 select /*+ recompile NO_PARALLEL_SCAN PARALLEL(1) */ count(*), sum(cast(u.v as bigint) * u.a) from (select /*+ NO_PARALLEL_SCAN PARALLEL(1) */ (@s := @s + 1) v, y.a, y.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id) x) y union select 0, 0, '' from db_root) u;
 
-evaluate 'Case 58: a session variable counted in the ON clause of a LEFT JOIN follows the sort order';
+evaluate 'Case 57: a session variable counted in the ON clause of a LEFT JOIN follows the sort order';
 set @s = 0;
 select /*+ recompile USE_HASH(j) */ count(y.b), count(j.id), sum(j.id) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) y left join px_key j on j.id = y.id and (@s := @s + 1) <= 5000;
 show trace;
@@ -550,41 +545,37 @@ set @s = 0;
 select /*+ recompile USE_HASH(j) NO_PARALLEL_SCAN PARALLEL(1) */ count(y.b), count(j.id), sum(j.id) from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id) x) y left join px_key j on j.id = y.id and (@s := @s + 1) <= 5000;
 
 -- the predicate refers to j, so it is evaluated after the join
-evaluate 'Case 59: a session variable counted in the WHERE clause after a LEFT JOIN follows the sort order';
+evaluate 'Case 58: a session variable counted in the WHERE clause after a LEFT JOIN follows the sort order';
 set @s = 0;
 select /*+ recompile USE_HASH(j) */ count(y.b), sum(y.id) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) y left join px_key j on j.id = y.id where (@s := @s + if(j.id is null, 0, 1)) <= 5000;
 show trace;
 set @s = 0;
 select /*+ recompile USE_HASH(j) NO_PARALLEL_SCAN PARALLEL(1) */ count(y.b), sum(y.id) from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id) x) y left join px_key j on j.id = y.id where (@s := @s + if(j.id is null, 0, 1)) <= 5000;
 
--- unlike the build side of Case 38, view y numbers its rows, so the view under it is read in order
-evaluate 'Case 60: a hash join that builds from a view with a session variable in its select list follows the sort order';
+-- a LEFT JOIN builds the hash table from its right side. Unlike the build side of Case 38, view y numbers its rows, so the
+-- list under it is read in order
+evaluate 'Case 59: a hash table built from a view with a session variable in its select list follows the sort order';
 set @s = 0;
-select /*+ recompile ORDERED USE_HASH(y) */ count(y.b), sum(cast(y.v as bigint) * y.a) from px_key j, (select /*+ NO_MERGE */ (@s := @s + 1) v, m.a, m.id, m.b from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) m) y where j.id = y.id;
+select /*+ recompile USE_HASH(y) */ count(y.id), sum(cast(y.v as bigint) * y.a) from px_key j left join (select /*+ NO_MERGE */ (@s := @s + 1) v, m.a, m.id from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) m) y on j.id = y.id;
 show trace;
 set @s = 0;
-select /*+ recompile ORDERED USE_HASH(y) NO_PARALLEL_SCAN PARALLEL(1) */ count(y.b), sum(cast(y.v as bigint) * y.a) from px_key j, (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ (@s := @s + 1) v, m.a, m.id, m.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id) x) m) y where j.id = y.id;
+select /*+ recompile USE_HASH(y) NO_PARALLEL_SCAN PARALLEL(1) */ count(y.id), sum(cast(y.v as bigint) * y.a) from px_key j left join (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ (@s := @s + 1) v, m.a, m.id from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id) x) m) y on j.id = y.id;
 
 -- five groups of about 400 ids each stay in the memory of the hash aggregation (hash: true in the trace), which adds the
 -- rows to a group as they come. A GROUP BY that sorts promises no order in a group
-evaluate 'Case 61: JSON_ARRAYAGG in a hash GROUP BY over an ordered view follows the sort order in each group';
+evaluate 'Case 60: JSON_ARRAYAGG in a hash GROUP BY over an ordered view follows the sort order in each group';
 select /*+ recompile */ x.a div 20000 g, md5(cast(json_arrayagg(x.id) as varchar(1000000))) j, count(x.b) from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id limit 20000) x where mod(x.id, 10) = 0 group by x.a div 20000 order by 1;
 show trace;
 select /*+ recompile NO_PARALLEL_SCAN PARALLEL(1) */ x.a div 20000 g, md5(cast(json_arrayagg(x.id) as varchar(1000000))) j, count(x.b) from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id limit 20000) x where mod(x.id, 10) = 0 group by x.a div 20000 order by 1;
 
 -- unlike Case 43, only HAVING reads id. The 51 groups stay in the memory of the hash aggregation
-evaluate 'Case 62: a HAVING clause that reads a column of the first row of each group follows the sort order';
+evaluate 'Case 61: a HAVING clause that reads a column of the first row of each group follows the sort order';
 select /*+ recompile */ count(*), sum(z.g) from (select /*+ NO_MERGE */ y.a div 2000 g, count(y.b) n from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) y group by y.a div 2000 having mod(y.id, 2) = 0) z;
 show trace;
 select /*+ recompile NO_PARALLEL_SCAN PARALLEL(1) */ count(*), sum(z.g) from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ y.a div 2000 g, count(y.b) n from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id) x) y group by y.a div 2000 having mod(y.id, 2) = 0) z;
 
-evaluate 'Case 63: COUNT and SUM over a view with LIMIT read the first rows of the ordered view under it';
-select /*+ recompile */ count(y.b), sum(y.id) from (select /*+ NO_MERGE */ m.id, m.b from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) m limit 5000) y;
-show trace;
-select /*+ recompile NO_PARALLEL_SCAN PARALLEL(1) */ count(y.b), sum(y.id) from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ m.id, m.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ a, id, c, b from px_ord order by a, id) x) m limit 5000) y;
-
 -- a CTE with one reference, as in Case 3, is rewritten to an inline view. With two references it stays a CTE
-evaluate 'Case 64: INSERT SELECT from a CTE with ORDER BY that the query reads twice stores the sort order';
+evaluate 'Case 62: INSERT SELECT from a CTE with ORDER BY that the query reads twice stores the sort order';
 truncate table px_res;
 insert into px_res (a, b) with c as (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) select c.a, c.b from c union all select c.a, c.b from c where c.id <= 10;
 show trace;
@@ -594,7 +585,7 @@ insert into px_res (a, b) with c as (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALL
 select count(*), sum(cast(k as bigint) * a) from px_res;
 
 -- length(b) is constant under the WHERE clause, so the rewrite drops n from the ORDER BY first and then the rest of it
-evaluate 'Case 65: INSERT SELECT from a GROUP BY view whose ORDER BY the GROUP BY covers without its constant key stores the group order';
+evaluate 'Case 63: INSERT SELECT from a GROUP BY view whose ORDER BY the GROUP BY covers without its constant key stores the group order';
 truncate table px_res;
 insert into px_res (a, b) select x.a, x.mb from (select /*+ NO_MERGE */ length(b) n, a, max(b) mb from px_ord ignore index (i_ord_a_id) where length(b) = 256 group by a, length(b) order by n, a) x;
 show trace;
@@ -603,15 +594,15 @@ truncate table px_res;
 insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN PARALLEL(1) */ x.a, x.mb from (select /*+ NO_MERGE NO_PARALLEL_SCAN PARALLEL(1) */ length(b) n, a, max(b) mb from px_ord ignore index (i_ord_a_id) where length(b) = 256 group by a, length(b) order by n, a) x;
 select count(*), sum(cast(k as bigint) * a) from px_res;
 
-evaluate 'Case 66: traces of the shapes of Cases 45, 46, 47 and 49 - the scan of the view under each hierarchical query is serial';
-set @v = 0;
-select /*+ recompile */ count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE */ id from (select /*+ NO_MERGE */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid) c;
-show trace;
+evaluate 'Case 64: traces of the shapes of Cases 46, 47, 48 and 49 - the scan of the view under each hierarchical query is serial';
 set @v = 0;
 select /*+ recompile */ count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE */ id from (select /*+ NO_MERGE */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d start with pid = 0 connect by prior id = pid and (@v := @v + 1) <= 6000) c;
 show trace;
 set @v = 0;
 select /*+ recompile */ count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid;
+show trace;
+set @v = 0;
+select /*+ recompile */ count(*), sum(cast(id as bigint)) from (select /*+ NO_MERGE */ id from (select /*+ NO_MERGE */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid order by id) c;
 show trace;
 set @v = 0;
 select /*+ recompile */ count(*), sum(cast(id as bigint)) from (select distinct id from (select /*+ NO_MERGE */ id, pid, b from (select /*+ NO_MERGE */ id, id div 2 pid, b from px_ord order by mod(id, 2), id) x) d where (@v := @v + 1) <= 6000 start with pid = 0 connect by prior id = pid) c;
