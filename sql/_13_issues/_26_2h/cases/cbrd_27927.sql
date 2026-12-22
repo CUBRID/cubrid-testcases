@@ -1,14 +1,31 @@
--- verified the CBRD-27927
-evaluate 'a PL/CSQL variable in GROUP BY/HAVING of a derived table or a CTE, or of a query on them, in a static SQL.';
-evaluate 'A (fixed by CBRD-27633, kept for regression): a deferred name in GROUP BY/HAVING of a derived table or a CTE';
-evaluate 'is made a host variable before FIELD, DECODE, BETWEEN, ... are typed. B (CBRD-27927): a name in GROUP BY/HAVING';
-evaluate 'of a query on a CTE or a derived table, incl. the recursive part of a recursive CTE, is deferred, not reported as not defined.';
+/**
+ *  This test case verifies CBRD-27927: PL/CSQL static SQL fails to compile with a PL variable in GROUP BY/HAVING of
+ *  a derived table or CTE, or of a query on them
+ *
+ *  Name binding sets no error for a name that it does not find in a derived table or a CTE. Before the fix, a variable
+ *  in GROUP BY or HAVING of a query whose own FROM holds only derived tables or CTEs was therefore not made a host
+ *  variable: CREATE failed because the variable was not defined.
+ *  The cases check that each routine is created and that its result follows the values of its variables.
+ *  Case 1, Case 2, Case 8 and f_a_cte of Case 3 need only the fix of CBRD-27633, and f_a_cte_rec of Case 3 and Case 6
+ *  need both fixes. They stay as regression checks.
+ *
+ *  Coverage:
+ *    Case 1:  HAVING of a derived table with FIELD, DECODE and BETWEEN on a variable
+ *    Case 2:  GROUP BY of a derived table, and a select list alias in HAVING
+ *    Case 3:  HAVING of a CTE and of the recursive part of a recursive CTE
+ *    Case 4:  GROUP BY and HAVING of a query on a CTE or a derived table
+ *    Case 5:  INSERT, UPDATE and DELETE take a variable in HAVING of a query on a derived table
+ *    Case 6:  HAVING of a derived table on a CTE
+ *    Case 7:  the FIELD query of Case 1 and the derived table query of Case 4 run as plain SQL with host variables
+ *    Case 8:  a select list alias wins over a variable of the same name
+ *    Case 9:  an undefined name zz fails at CREATE FUNCTION
+ */
 
 drop table if exists t27927, t27927b;
 create table t27927 (i int, s varchar (10));
 insert into t27927 values (1, 'a'), (2, 'b'), (2, 'c'), (3, 'd');
 
-evaluate 'A: HAVING of a derived table';
+evaluate 'Case 1: HAVING of a derived table takes a variable in FIELD, DECODE and BETWEEN';
 create or replace function f_a_field (v int) return int as
     n int;
 begin
@@ -31,7 +48,7 @@ select f_a_field (2), f_a_field (5) from db_root;
 select f_a_decode (2), f_a_decode (5) from db_root;
 select f_a_between (2), f_a_between (5) from db_root;
 
-evaluate 'A: GROUP BY of a derived table, and an alias of its select list in HAVING';
+evaluate 'Case 2: GROUP BY of a derived table, and a select list alias in HAVING, take a variable';
 create or replace function f_a_group (v int) return varchar as
     res varchar := '';
 begin
@@ -50,7 +67,7 @@ end;
 select f_a_group (2), f_a_group (5) from db_root;
 select f_a_alias (2) from db_root;
 
-evaluate 'A: HAVING of a CTE. B: HAVING of the recursive part of a recursive CTE';
+evaluate 'Case 3: HAVING of a CTE and of the recursive part of a recursive CTE takes a variable';
 create or replace function f_a_cte (v int) return int as
     n int;
 begin
@@ -69,7 +86,7 @@ end;
 select f_a_cte (2), f_a_cte (5) from db_root;
 select f_a_cte_rec (1), f_a_cte_rec (2) from db_root;
 
-evaluate 'B: GROUP BY/HAVING of a query on a CTE or a derived table';
+evaluate 'Case 4: GROUP BY and HAVING of a query on a CTE or a derived table take a variable';
 create or replace function f_b_cte (v int) return int as
     n int;
 begin
@@ -103,7 +120,7 @@ select f_b_cte (2), f_b_derived (2), f_b_derived (3) from db_root;
 select f_b_group (2) from db_root;
 select f_b_cte_group (10) from db_root;
 
-evaluate 'B: INSERT, UPDATE and DELETE with GROUP BY/HAVING of a query on a derived table';
+evaluate 'Case 5: INSERT, UPDATE and DELETE take a variable in HAVING of a query on a derived table';
 create table t27927b (i int, c int);
 create or replace procedure p_b_dml (v int) as
 begin
@@ -114,7 +131,7 @@ end;
 call p_b_dml (2);
 select * from t27927b order by 1;
 
-evaluate 'A and B: HAVING of a derived table on a CTE';
+evaluate 'Case 6: HAVING of a derived table on a CTE takes a variable';
 create or replace function f_ab (v int) return int as
     n int;
 begin
@@ -124,15 +141,15 @@ begin
 end;
 select f_ab (2), f_ab (5) from db_root;
 
-evaluate 'the same queries in a SQL with host variables';
+evaluate 'Case 7: the FIELD query of Case 1 and the derived table query of Case 4 run as plain SQL with host variables';
 prepare s from 'select count (*) from (select i from t27927 group by i having field (?, i, 9) = 1) x';
 execute s using 2;
 prepare s from 'select max (k) from (select i k from t27927) x group by k having k = ?';
 execute s using 2;
 deallocate prepare s;
 
-evaluate 'an alias of the select list in GROUP BY/HAVING is still resolved before a PL/CSQL variable of the same name,';
-evaluate 'also in a query on a derived table or a CTE (2 groups of the alias k > 1, not 1 or 3 by the variable k = 100)';
+evaluate 'Case 8: a select list alias k wins over the variable k = 100; result = 2';
+-- the alias k drops the group of 1 in HAVING k > 1, and the variable k = 100 would drop no group
 create or replace function f_alias_first (k int) return int as
     n int;
 begin
@@ -154,8 +171,7 @@ end;
 select f_alias_first (100) from db_root;
 select f_alias_first_dt (100), f_alias_first_cte (100) from db_root;
 
-evaluate 'a name that is not a column, an alias or a PL/CSQL variable is still a compile error,';
-evaluate 'in a query on a derived table or a CTE as in a query on a table';
+evaluate 'Case 9: an undefined name zz fails at CREATE FUNCTION; result = 3 expected errors';
 create or replace function f_undefined_dt (v int) return int as
     n int;
 begin
