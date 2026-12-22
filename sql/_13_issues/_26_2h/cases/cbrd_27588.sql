@@ -28,12 +28,12 @@
 drop table if exists t_big, t_part, t_res, t_small;
 drop serial if exists s_seq;
 
--- 100000 rows in 193 heap pages, about 6 times the 32 pages test_mode needs for a parallel heap scan,
+-- 100000 rows in 249 heap pages, about 8 times the 32 pages test_mode needs for a parallel heap scan,
 -- no index so every query scans the heap. c = 1..100000, g is 0, 1 and 2 for 5, 3 and 2 of each 10
 -- values of c, so the groups have different sizes
 create table t_big (c int, g int, v int);
 insert into t_big select rownum, case when mod(rownum, 10) < 5 then 0 when mod(rownum, 10) < 8 then 1 else 2 end, mod(rownum * 37, 1000) from db_class a, db_class b, db_class c, db_class d limit 100000;
--- the same c in two range partitions of 50000 rows, each partition 553 heap pages, about 17 times the 32 pages
+-- the same c in two range partitions of 50000 rows, each partition 577 heap pages, about 18 times the 32 pages
 create table t_part (c int, v int, pad varchar(200)) partition by range (c) (partition p_lo values less than (50001), partition p_hi values less than maxvalue);
 insert into t_part select c, v, sha2(to_char(c), 512) from t_big;
 -- target of Case 5
