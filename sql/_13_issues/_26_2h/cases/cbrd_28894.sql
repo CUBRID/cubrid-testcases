@@ -35,7 +35,8 @@
  *              operation) and as an ORDER BY item (a variable, a FOR loop record field, a %ROWTYPE record field),
  *              and a TRUNCATE (control)
  *    Case 12:  the static SQLs of the issue - a PL/CSQL variable in the ORDER BY of an IN subquery in a derived
- *              table, alone, also used elsewhere in the query, and as a record field
+ *              table and in the non-recursive or the recursive part of a recursive CTE, and in a derived table
+ *              also used elsewhere in the query or as a record field
  *    Case 13:  a PL/CSQL variable in the LIMIT of a set operand and of the non-recursive part of a recursive CTE,
  *              and two variables in one LIMIT (control)
  *    Case 14:  an ORDER BY expression with a PL/CSQL variable that is the same as a select list column, without
@@ -271,8 +272,9 @@ select f_28894_t_lim (2), f_28894_t_exp (-1), f_28894_t_dis (3), f_28894_t_set (
        f_28894_t_rf (7), f_28894_t_rt (7),
        (select count (*) from t28894_tr) from db_root;
 
--- the ORDER BY of the IN subquery in a derived table is removed during name resolution and the PL/CSQL variable with it
-evaluate 'Case 12: the static SQLs of the issue, a PL/CSQL variable in the ORDER BY of an IN subquery in a derived table; result = 3 | 6 | 1,2,3 | 3 | 3';
+-- the ORDER BY of an IN subquery in a derived table or in a part of a recursive CTE is removed during name resolution
+-- and the PL/CSQL variable with it
+evaluate 'Case 12: the static SQLs of the issue, a PL/CSQL variable in the ORDER BY of an IN subquery in a derived table or in a part of a recursive CTE; result = 3 | 6 | 1,2,3 | 3 | 3';
 create or replace function f_28894_i_set (w int, v int) return int as
     v_s int;
 begin
@@ -314,7 +316,11 @@ begin
     end loop;
     return v_s;
 end;
-select f_28894_i_set (0, 7), f_28894_i_cte (0, 7), f_28894_i_rec (7), f_28894_i_two (7), f_28894_i_fld (7) from db_root;
+select f_28894_i_set (0, 7) from db_root;
+select f_28894_i_cte (0, 7) from db_root;
+select f_28894_i_rec (7) from db_root;
+select f_28894_i_two (7) from db_root;
+select f_28894_i_fld (7) from db_root;
 
 evaluate 'Case 13: a PL/CSQL variable in the LIMIT of a set operand and of the non-recursive part, and two variables in one LIMIT; result = 3 | 3,4,5 | 2,1 2,1';
 create or replace function f_28894_l_set (l int) return int as
@@ -331,7 +337,7 @@ begin
     select group_concat (n order by n) into v_s from r;
     return v_s;
 end;
--- the rows in the order of s are 3, 2, 1: offset 1 and count 2 give 2 and 1, the two values swapped give only 1
+-- the offset and the count are different values, so that a swap of the two variables selects other rows
 create or replace function f_28894_l_off (o int, c int) return varchar as
     v_a varchar (100);
     v_b varchar (100);
@@ -340,7 +346,9 @@ begin
     select group_concat (i order by i desc) into v_b from (select i from t28894 order by s limit c offset o) x;
     return v_a || ' ' || v_b;
 end;
-select f_28894_l_set (1), f_28894_l_cte (1), f_28894_l_off (1, 2) from db_root;
+select f_28894_l_set (1) from db_root;
+select f_28894_l_cte (1) from db_root;
+select f_28894_l_off (1, 2) from db_root;
 
 evaluate 'Case 14: an ORDER BY expression with a PL/CSQL variable that is the same as a select list column, without DISTINCT; result = 3:-3,2:-2,1:-1, | -3:1,-2:1,-1:1, | 3:a:-3,2:b:-2,1:c:-1,';
 create or replace function f_28894_o_col (p int) return varchar as
@@ -393,7 +401,9 @@ begin
     select group_concat (n order by n) into v_s from r;
     return v_s;
 end;
-select f_28894_dl_cte (7), f_28894_dl_set (7), f_28894_val (7) from db_root;
+select f_28894_dl_cte (7) from db_root;
+select f_28894_dl_set (7) from db_root;
+select f_28894_val (7) from db_root;
 
 evaluate 'Case 16: views whose non-recursive part has ORDER BY and LIMIT, or ORDER BY without LIMIT and ORDERBY_NUM(); result = the part is stored in parentheses, 1, 2, 3 and 1 3, 2 2, 3 1';
 drop view if exists v28894_lim, v28894_num, v28894_set, v28894_dl, v28894_sub, v28894_two, v28894_inst, v28894_rec;
