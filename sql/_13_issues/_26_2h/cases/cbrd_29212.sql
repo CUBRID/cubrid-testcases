@@ -173,17 +173,29 @@ insert /*+ INSERT_EXECUTION_MODE(0) */ into t_ins values (4, bit_length(@s));
 insert /*+ INSERT_EXECUTION_MODE(0) */ into t_ins values (5, octet_length(@u));
 insert /*+ INSERT_EXECUTION_MODE(0) */ into t_ins values (6, least(@w, @x));
 insert /*+ INSERT_EXECUTION_MODE(0) */ into t_ins values (7, greatest(@c2, @c1));
--- the same rows inserted by the server
+insert /*+ INSERT_EXECUTION_MODE(0) */ into t_ins values (8, least(@e, @x));
+-- the same rows inserted by the server: row 100 + k holds the value of row k
+insert into t_ins select 101, least(@i, @j) from db_root;
+insert into t_ins select 102, greatest(@s, @t) from db_root;
+insert into t_ins select 103, least(@i, @s) from db_root;
+insert into t_ins select 104, bit_length(@s) from db_root;
+insert into t_ins select 105, octet_length(@u) from db_root;
 insert into t_ins select 106, least(@w, @x) from db_root;
 insert into t_ins select 107, greatest(@c2, @c1) from db_root;
+insert into t_ins select 108, least(@e, @x) from db_root;
 select k, a from t_ins order by k;
 insert into t_trg values (1, greatest(@i, @j));
 insert into t_trg values (2, least(@s, @t));
 insert into t_trg values (3, bit_length(@u));
 insert into t_trg values (4, octet_length(@s));
 insert into t_trg values (5, greatest(@w, @x));
+insert into t_trg values (6, greatest(@c2, @c1));
+insert into t_trg values (7, least(@e, @x));
 select k, a from t_trg order by k;
 select k, a from t_trg_log order by k;
+-- the same expressions computed by the server, in the order of k
+select greatest(@i, @j), least(@s, @t), bit_length(@u), octet_length(@s) from db_root;
+select greatest(@w, @x), greatest(@c2, @c1), least(@e, @x) from db_root;
 
 
 evaluate 'Case 7: host variables in VALUES of INSERT_EXECUTION_MODE(0)';
