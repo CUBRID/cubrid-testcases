@@ -321,7 +321,7 @@ desc     12:32,11:32,10:32,9:32,8:33,7:32,6:33,5:32,4:32,3:32,2:33,1:32,0:33
 trace    
 
 Query Plan:
-  INDEX SCAN (dba.tss.ix_tss_abi) (key range: ([dba.tss].b>= ?:?  and [dba.tss].b<= ?:? ), covered: true, desc_index: true, iss: true)
+  INDEX SCAN (dba.tss.ix_tss_abi) (key filter: ([dba.tss].b>= ?:?  and [dba.tss].b<= ?:? ), covered: true, desc_index: true)
   group by nosort: true
 
   rewritten query: (select /*+ INDEX_SS_DESC NO_MERGE */ [dba.tss].a, count(*) from [dba.tss] [dba.tss] where ([dba.tss].b>= ?:?  and [dba.tss].b<= ?:? ) group by [dba.tss].a desc )
@@ -336,7 +336,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+        SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
         GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
      
 
