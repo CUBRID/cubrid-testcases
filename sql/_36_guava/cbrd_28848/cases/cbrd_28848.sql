@@ -174,7 +174,8 @@ FROM (SELECT a.id, a.s, b.x FROM t_rt_main a, t_rt_seed b ORDER BY a.s DESC, b.x
 evaluate 'Case 6: runtime_memory_target and runtime_memory_limit range and relation checks';
 SET SYSTEM PARAMETERS 'runtime_memory_target=9M';
 SET SYSTEM PARAMETERS 'runtime_memory_target=10M';
-SET SYSTEM PARAMETERS 'runtime_memory_limit=2047M';
+SET SYSTEM PARAMETERS 'runtime_memory_limit=63M';
+SET SYSTEM PARAMETERS 'runtime_memory_limit=64M';
 SET SYSTEM PARAMETERS 'runtime_memory_limit=2G';
 SET SYSTEM PARAMETERS 'runtime_memory_target=3G';
 SET SYSTEM PARAMETERS 'runtime_memory_limit=0';
