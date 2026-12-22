@@ -29,13 +29,16 @@
  *    Case 13: hash join directly in a correlated subquery in WHERE - parallel, and the trace shows the hash
  *             join statistics of the subquery that the workers ran
  *    Case 14: hash join of two partitioned tables in a correlated derived table - parallel
- *             (the parallel trace prints no PARTITION lines under the partitioned scans: reported separately)
  *    Case 15: the outer block runs its own hash join, and a correlated derived table runs another - parallel
  *    Case 16: as Case 15 with no_parallel_hash_join - the outer scan stays serial (control: the hash join
  *             of the outer block runs serially, so its driving scan does too)
  *    Case 17: heap scan as the outer scan, with a hash join in a correlated derived table - parallel
  *    Case 18: as Case 15 with a partitioned build table - the outer scan runs in parallel, the hash build of
  *             the outer block stays serial
+ *    Case 19: session variable in the probe key of the hash join in a derived table of a correlated subquery -
+ *             the outer scan stays serial
+ *
+ *  Case 14: known wrong result, CBRD-29198 (open)
  */
 
 drop table if exists t_drv, t_ia, t_tb;
@@ -178,10 +181,11 @@ insert into t_tbp select k, v, s from t_tb;
 update statistics on t_iap, t_tbp with fullscan;
 -- The serial twin prints PARTITION lines under the scans of t_tbp and t_iap, the parallel trace prints none:
 -- the statistics of a partitioned scan in a block that the workers run do not reach the trace. A partitioned
--- scan that the leader or the outer scan runs prints them. This is reported separately from this issue.
+-- scan that the leader or the outer scan runs prints them. This is CBRD-29198, a defect apart from this issue.
 select /*+ parallel(4) */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_iap a, t_tbp b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 using index i_drv_ks(+);
 show trace;
 select /*+ no_parallel_scan */ count(*), sum(d.v) from t_drv o, (select /*+ use_hash */ a.v from t_iap a, t_tbp b where a.k2 = o.k and b.v = a.g + 1) d where o.k <= 300 using index i_drv_ks(+);
+show trace;
 
 evaluate 'Case 15: the outer block runs its own hash join, and a correlated derived table runs another - parallel';
 -- t_tb c is the build side of the hash join of the outer block, and t_drv is the probe side that drives the scan.
@@ -208,6 +212,13 @@ evaluate 'Case 18: as Case 15 with a partitioned build table - the outer scan ru
 select /*+ ordered use_hash(c) parallel(4) */ count(*), sum(d.v) from t_drv o, t_tbp c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
 show trace;
 select /*+ ordered use_hash(c) no_parallel_scan */ count(*), sum(d.v) from t_drv o, t_tbp c, (select /*+ use_hash */ a.v from t_ia a, t_tb b where a.k2 = o.k and b.v = a.g + 1) d where c.v = o.k and o.k <= 3000 using index i_drv_ks(+);
+
+evaluate 'Case 19: session variable in the probe key of the hash join in a derived table of a correlated subquery - the outer scan stays serial';
+-- Case 6 with the assignment of Case 8: t_tb is the probe side, so the assignment is part of the probe key
+select /*+ parallel(4) */ count(*), sum(o.k) from t_drv o where o.k <= 300 and (select count(*) from (select /*+ use_hash no_merge */ a.v, a.k2 from t_ia a, t_tb b where b.v + (@x := 0) = a.g + 1 and a.k2 <= 300) x where x.k2 = o.k) > 0 using index i_drv_ks(+);
+show trace;
+select /*+ no_parallel_scan */ count(*), sum(o.k) from t_drv o where o.k <= 300 and (select count(*) from (select /*+ use_hash no_merge */ a.v, a.k2 from t_ia a, t_tb b where b.v + (@x := 0) = a.g + 1 and a.k2 <= 300) x where x.k2 = o.k) > 0 using index i_drv_ks(+);
+drop variable @x;
 
 set trace off;
 drop function f_ident;
