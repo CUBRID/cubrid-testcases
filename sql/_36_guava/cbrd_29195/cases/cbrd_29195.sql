@@ -1,0 +1,164 @@
+/**
+ *  This test case verifies CBRD-29195: an expression of host variables that holds one value for the execution and can
+ *  fail is computed once per execution when a scan filter compares a column with it
+ *
+ *  A scan filter computed such an operand on every row and kept its comparison off the page batch. It now computes the
+ *  operand on the first row that needs it, or before the rows of a batch. The results stay the same, and an operand
+ *  that fails still fails the query only when a row needs it. Each result query has a twin that compares with the
+ *  literal value of the operand.
+ *
+ *  Coverage:
+ *    Case 1:  an INTEGER column compared with an addition, a multiplication and a cast of a host variable, executed
+ *             again with other values
+ *    Case 2:  BIGINT, DOUBLE, NUMERIC, DATE and VARCHAR columns, a NUMERIC quotient included
+ *    Case 3:  the operand on the left side, under OR, under NOT, and in a filter whose operand the output list repeats
+ *    Case 4:  a NULL host variable returns no rows
+ *    Case 5:  an operand that fails raises its error when a row needs it
+ *    Case 6:  an operand that fails raises no error on a table without rows, and on a column that is NULL on every row
+ *    Case 7:  an operand that fails raises no error when an earlier term is false on every row
+ *    Case 8:  of two operands that fail, the one that the filter evaluates first raises its error, and the other raises
+ *             none when no row reaches it
+ *    Case 9:  an execution after a failed one computes the operand from its own value
+ */
+
+drop table if exists t_fixed, t_empty, t_null;
+create table t_fixed (id int primary key, i int, b bigint, d double, n numeric(12,2), dt date, s varchar(20), sh smallint, k int);
+insert into t_fixed
+  select rownum, mod (rownum, 100), mod (rownum, 100) * 1000, mod (rownum, 100) / 4.0, mod (rownum, 100) / 8.0,
+    date '2024-01-01' + mod (rownum, 100), 's' || lpad (mod (rownum, 100), 3, '0'), mod (rownum, 100), mod (rownum, 7)
+  from db_class x, db_class y limit 2000;
+update t_fixed set i = null, b = null, sh = null where mod (id, 13) = 0;
+create table t_empty like t_fixed;
+create table t_null as select * from t_fixed;
+update t_null set i = null, sh = null, dt = null;
+
+evaluate 'Case 1: an INTEGER column and an addition, a multiplication and a cast, executed again with other values';
+prepare q from 'select count(*), sum (id), min (i), max (i) from t_fixed where i > ? + 1';
+execute q using 50;
+execute q using 90;
+execute q using 98;
+deallocate prepare q;
+select count(*), sum (id), min (i), max (i) from t_fixed where i > 51;
+select count(*), sum (id), min (i), max (i) from t_fixed where i > 91;
+select count(*), sum (id), min (i), max (i) from t_fixed where i > 99;
+prepare q from 'select count(*), sum (id), min (i), max (i) from t_fixed where i = ? * 2';
+execute q using 20;
+execute q using 21;
+deallocate prepare q;
+select count(*), sum (id), min (i), max (i) from t_fixed where i = 40;
+select count(*), sum (id), min (i), max (i) from t_fixed where i = 42;
+prepare q from 'select count(*), sum (id), min (i), max (i) from t_fixed where i <= cast (cast (? as varchar (10)) as int)';
+execute q using '30';
+execute q using '3';
+deallocate prepare q;
+select count(*), sum (id), min (i), max (i) from t_fixed where i <= 30;
+select count(*), sum (id), min (i), max (i) from t_fixed where i <= 3;
+
+evaluate 'Case 2: BIGINT, DOUBLE, NUMERIC, DATE and VARCHAR columns';
+prepare q from 'select count(*), sum (id), min (b), max (b) from t_fixed where b > cast (cast (? as varchar (20)) as bigint) + 1';
+execute q using '50000';
+deallocate prepare q;
+select count(*), sum (id), min (b), max (b) from t_fixed where b > 50001;
+prepare q from 'select count(*), sum (id), min (d), max (d) from t_fixed where d < cast (cast (? as varchar (20)) as double) * 2';
+execute q using '3.5';
+deallocate prepare q;
+select count(*), sum (id), min (d), max (d) from t_fixed where d < 7;
+prepare q from 'select count(*), sum (id), min (n), max (n) from t_fixed where n >= ? * 1.5';
+execute q using 5;
+deallocate prepare q;
+select count(*), sum (id), min (n), max (n) from t_fixed where n >= 7.5;
+prepare q from 'select count(*), sum (id), min (n), max (n) from t_fixed where k < 3 and n > ? / 3.0';
+execute q using 10;
+deallocate prepare q;
+select count(*), sum (id), min (n), max (n) from t_fixed where k < 3 and n > 3.34;
+prepare q from 'select count(*), sum (id), min (dt), max (dt) from t_fixed where dt > cast (cast (? as varchar (20)) as date)';
+execute q using '2024-03-01';
+deallocate prepare q;
+select count(*), sum (id), min (dt), max (dt) from t_fixed where dt > date '2024-03-01';
+prepare q from 'select count(*), sum (id), min (s), max (s) from t_fixed where s >= concat (?, ''50'')';
+execute q using 's0';
+deallocate prepare q;
+select count(*), sum (id), min (s), max (s) from t_fixed where s >= 's050';
+
+evaluate 'Case 3: the operand on the left side, under OR, under NOT, and repeated in the output list';
+prepare q from 'select count(*), sum (id) from t_fixed where ? + 1 < i';
+execute q using 50;
+deallocate prepare q;
+prepare q from 'select count(*), sum (id) from t_fixed where k = 3 or i > ? + 1';
+execute q using 50;
+deallocate prepare q;
+select count(*), sum (id) from t_fixed where k = 3 or i > 51;
+prepare q from 'select count(*), sum (id) from t_fixed where not (i > ? + 1)';
+execute q using 50;
+deallocate prepare q;
+select count(*), sum (id) from t_fixed where not (i > 51);
+prepare q from 'select id, i, i * (cast (? + 0 as smallint) + 1), cast (? + 0 as smallint) + 1 from t_fixed where i > cast (? + 0 as smallint) + 1 and id < 300 order by id';
+execute q using 95, 95, 95;
+deallocate prepare q;
+select id, i, i * 96, 96 from t_fixed where i > 96 and id < 300 order by id;
+
+evaluate 'Case 4: a NULL host variable; result = 0 rows';
+prepare q from 'select count(*) from t_fixed where i > ? + 1';
+execute q using null;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where not (i > cast (cast (? as varchar (10)) as int))';
+execute q using null;
+deallocate prepare q;
+
+evaluate 'Case 5: an operand that fails raises its error';
+prepare q from 'select count(*) from t_fixed where i > cast (cast (? as varchar (10)) as int)';
+execute q using 'x';
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where sh > cast (? + 0 as smallint)';
+execute q using 70000;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where i > 1000 / ?';
+execute q using 0;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where k = 3 or i > cast (cast (? as varchar (10)) as int)';
+execute q using 'x';
+deallocate prepare q;
+
+evaluate 'Case 6: an operand that fails on a table without rows and on a NULL column; result = 0 rows without an error';
+prepare q from 'select count(*) from t_empty where i > cast (cast (? as varchar (10)) as int)';
+execute q using 'x';
+deallocate prepare q;
+prepare q from 'select count(*) from t_null where i > cast (cast (? as varchar (10)) as int)';
+execute q using 'x';
+deallocate prepare q;
+prepare q from 'select count(*) from t_null where sh > cast (? + 0 as smallint)';
+execute q using 70000;
+deallocate prepare q;
+prepare q from 'select count(*) from t_null where i > 1000 / ?';
+execute q using 0;
+deallocate prepare q;
+
+evaluate 'Case 7: an operand that fails after a term that is false on every row; result = 0 rows without an error';
+prepare q from 'select count(*) from t_fixed where k = 100 and i > cast (cast (? as varchar (10)) as int)';
+execute q using 'x';
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where k = 100 and sh > cast (? + 0 as smallint)';
+execute q using 70000;
+deallocate prepare q;
+
+-- the filter evaluates the terms from the last one written to the first
+evaluate 'Case 8: of two operands that fail, the one that the filter evaluates first raises its error';
+prepare q from 'select count(*) from t_fixed where sh > cast (? + 0 as smallint) and i > 1000 / ?';
+execute q using 70000, 0;
+execute q using -1, 0;
+execute q using 70000, 2;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where i > 1000 / ? and sh > cast (? + 0 as smallint)';
+execute q using 0, 70000;
+deallocate prepare q;
+
+evaluate 'Case 9: an execution after a failed one computes the operand from its own value';
+prepare q from 'select count(*), sum (id) from t_fixed where i > cast (cast (? as varchar (10)) as int)';
+execute q using '51';
+execute q using 'x';
+execute q using '91';
+deallocate prepare q;
+select count(*), sum (id) from t_fixed where i > 51;
+select count(*), sum (id) from t_fixed where i > 91;
+
+drop table t_fixed, t_empty, t_null;
