@@ -2303,9 +2303,10 @@ k
 
 Query plan:
 temp(order by)
-    subplan: sscan
+    subplan: iscan
                  class: t node[?]
-                 sargs: term[?] AND term[?]
+                 index: idx term[?] (index skip scan)
+                 sargs: term[?]
                  cost:  ? card ?
     sort:  ? desc
     cost:  ? card ?
