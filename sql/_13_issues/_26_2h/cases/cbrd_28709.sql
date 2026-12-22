@@ -50,8 +50,8 @@
  *    Case 21: 64 visible columns and INCR in the first operand keep the values of the second operand
  *    Case 22: a function that runs a partitioned click counter operand with a hidden ORDER BY column is refused
  *             in an UPDATE of the partitioned table, and increments in an UPDATE of another table
- *    Case 23: a click counter in the top select only keeps the parallel workers of the UNION ALL in its subquery,
- *             as the same query without a click counter does (control)
+ *    Case 23: a click counter in the top select only keeps the parallel workers of the UNION that its IN subquery
+ *             is rewritten into (a derived table), as the same query without a click counter does (control)
  *    Case 24: prepared UNION ALL statements with a click counter that are not put in the plan cache increment on
  *             each of two executions, with a bound LIMIT under ORDER BY and with a hidden ORDER BY column
  */
@@ -261,7 +261,8 @@ drop table t_cnt_part, t_wide64;
 
 update t_cnt set cnt = 0;
 
--- the click counter is in the top select only, so the UNION ALL in its subquery keeps its parallel workers; the first statement is the control without a click counter
+-- the click counter is in the top select only, so the UNION that its IN subquery is rewritten into (a derived table joined with t_cnt) keeps its parallel workers;
+-- the first statement is the control without a click counter
 evaluate 'Case 23: a click counter in the top select only keeps the parallel workers of the UNION ALL in its subquery';
 set trace on;
 select nm, cnt, x from t_cnt where id = 1 and x in ((select 1 from db_root) union all (select 2 from db_root));
