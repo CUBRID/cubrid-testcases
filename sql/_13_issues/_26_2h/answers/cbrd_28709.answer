@@ -574,6 +574,130 @@ id    cnt
 ===================================================
 0
 ===================================================
+3
+===================================================
+    
+Case 23: a click counter in the top select only keeps the parallel workers of the UNION ALL in its subquery     
+
+===================================================
+0
+===================================================
+nm    cnt    x    
+a     0     1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: select ? from db_root db_root
+
+  TABLE SCAN (db_root)
+
+  rewritten query: select ? from db_root db_root
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (av?)
+    INDEX SCAN (dba.t_cnt.pk_t_cnt_id) (key range: [dba.t_cnt].id= ?:? )
+
+  rewritten query: select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x from [dba.t_cnt] [dba.t_cnt], (select ? from db_root db_root union select ? from db_root db_root) av? (av_?) where [dba.t_cnt].x=av?.av_? and [dba.t_cnt].id= ?:? 
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_cnt.pk_t_cnt_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+nm    cnt    x    
+a     0     1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: select ? from db_root db_root
+
+  TABLE SCAN (db_root)
+
+  rewritten query: select ? from db_root db_root
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (av?)
+    INDEX SCAN (dba.t_cnt.pk_t_cnt_id) (key range: [dba.t_cnt].id= ?:? )
+
+  rewritten query: select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x,  incr([dba.t_cnt].cnt) from [dba.t_cnt] [dba.t_cnt], (select ? from db_root db_root union select ? from db_root db_root) av? (av_?) where [dba.t_cnt].x=av?.av_? and [dba.t_cnt].id= ?:? 
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_cnt.pk_t_cnt_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+id    cnt    
+1     1     
+2     0     
+3     0     
+
+===================================================
+3
+===================================================
+    
+Case 24: prepared UNION ALL statements with a click counter that are not put in the plan cache increment on each of two executions     
+
+===================================================
+0
+===================================================
+nm    cnt    
+a     0     
+
+===================================================
+nm    cnt    
+a     1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0    
+0     
+0     
+
+===================================================
+0    
+0     
+1     
+
+===================================================
+0
+===================================================
+id    cnt    
+1     2     
+2     2     
+3     0     
+
+===================================================
 0
 ===================================================
 0

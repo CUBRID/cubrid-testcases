@@ -50,6 +50,10 @@
  *    Case 21: 64 visible columns and INCR in the first operand keep the values of the second operand
  *    Case 22: a function that runs a partitioned click counter operand with a hidden ORDER BY column is refused
  *             in an UPDATE of the partitioned table, and increments in an UPDATE of another table
+ *    Case 23: a click counter in the top select only keeps the parallel workers of the UNION ALL in its subquery,
+ *             as the same query without a click counter does (control)
+ *    Case 24: prepared UNION ALL statements with a click counter that are not put in the plan cache increment on
+ *             each of two executions, with a bound LIMIT under ORDER BY and with a hidden ORDER BY column
  */
 
 --+ holdcas on;
@@ -254,6 +258,34 @@ update t_cnt set cnt = f_exec ('select 0 from db_root union all (select incr (cn
 select id, cnt from t_cnt_part order by id;
 
 drop table t_cnt_part, t_wide64;
+
+update t_cnt set cnt = 0;
+
+-- the click counter is in the top select only, so the UNION ALL in its subquery keeps its parallel workers; the first statement is the control without a click counter
+evaluate 'Case 23: a click counter in the top select only keeps the parallel workers of the UNION ALL in its subquery';
+set trace on;
+select nm, cnt, x from t_cnt where id = 1 and x in ((select 1 from db_root) union all (select 2 from db_root));
+show trace;
+select nm, incr(cnt), x from t_cnt where id = 1 and x in ((select 1 from db_root) union all (select 2 from db_root));
+show trace;
+set trace off;
+select id, cnt from t_cnt order by id;
+
+update t_cnt set cnt = 0;
+
+-- a statement with ROW_COUNT () is not put in the plan cache, so each EXECUTE binds the values into a copy of the rewritten statement and checks its types again,
+-- as every statement does on a server with max_plan_cache_entries=-1; ROW_COUNT () >= -1 is always true
+evaluate 'Case 24: prepared UNION ALL statements with a click counter that are not put in the plan cache increment on each of two executions';
+prepare st_cnt from '(select nm, incr (cnt) from t_cnt where id = ? and row_count () >= -1) union all (select ''z'', 0 from db_root) order by 1 limit ?';
+execute st_cnt using 1, 1;
+execute st_cnt using 1, 1;
+deallocate prepare st_cnt;
+-- no ORDER BY on the second: as in Case 13, only a LIMIT without ORDER BY moves the whole UNION into a derived table
+prepare st_cnt from 'select 0 from db_root union all (select incr (cnt) from t_cnt where id = ? and row_count () >= -1 order by x + 1) limit ?';
+execute st_cnt using 2, 2;
+execute st_cnt using 2, 2;
+deallocate prepare st_cnt;
+select id, cnt from t_cnt order by id;
 
 drop function f_exec;
 drop view v_cnt_path;
