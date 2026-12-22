@@ -119,7 +119,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_src)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src]
 
   TABLE SCAN (dba.c_all)
 
@@ -127,7 +127,7 @@ Query Plan:
 
   TABLE SCAN (dba.c_cnt)
 
-  rewritten query: with c_all(id, pad) as (select /*+ MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src]), c_cnt(cnt, s) as (select /*+ MATERIALIZE */ count(*), sum( mod([dba.c_all].id, ?)) from [dba.c_all] [dba.c_all])select [dba.c_cnt].cnt, [dba.c_cnt].s from [dba.c_cnt] [dba.c_cnt]
+  rewritten query: with c_all(id, pad) as (select /*+ NO_MERGE MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src]), c_cnt(cnt, s) as (select /*+ MATERIALIZE */ count(*), sum( mod([dba.c_all].id, ?)) from [dba.c_all] [dba.c_all])select [dba.c_cnt].cnt, [dba.c_cnt].s from [dba.c_cnt] [dba.c_cnt]
 
 
 Trace Statistics:
@@ -164,7 +164,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_src)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src]
 
   SORT (group by)
     TABLE SCAN (dba.c_all)
@@ -174,7 +174,7 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.c_grp)
 
-  rewritten query: with c_all(id, pad) as (select /*+ MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src]), c_grp(g, cnt) as (select /*+ MATERIALIZE */ case when [dba.c_all].id<=? then 'a' when [dba.c_all].id<=? then 'b' else 'c' end, count(*) from [dba.c_all] [dba.c_all] group by case when [dba.c_all].id<=? then 'a' when [dba.c_all].id<=? then 'b' else 'c' end)select [dba.c_grp].g, [dba.c_grp].cnt from [dba.c_grp] [dba.c_grp] order by ?
+  rewritten query: with c_all(id, pad) as (select /*+ NO_MERGE MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src]), c_grp(g, cnt) as (select /*+ MATERIALIZE */ case when [dba.c_all].id<=? then 'a' when [dba.c_all].id<=? then 'b' else 'c' end, count(*) from [dba.c_all] [dba.c_all] group by case when [dba.c_all].id<=? then 'a' when [dba.c_all].id<=? then 'b' else 'c' end)select [dba.c_grp].g, [dba.c_grp].cnt from [dba.c_grp] [dba.c_grp] order by ?
 
 
 Trace Statistics:
@@ -215,7 +215,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_src)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src]
 
   TABLE SCAN (dba.c_all)
 
@@ -327,7 +327,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_src)
 
-  rewritten query: select /*+ MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src]
+  rewritten query: select /*+ NO_MERGE MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src]
 
   TABLE SCAN (dba.t_digit)
 
@@ -337,7 +337,7 @@ Query Plan:
     TABLE SCAN (dba.c_all)
     TABLE SCAN (x)
 
-  rewritten query: with c_all(id, pad) as (select /*+ MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src])select count(*), sum( mod([dba.c_all].id, ?)), max(x.cnt) from [dba.c_all] [dba.c_all], (select /*+ NO_MERGE */ count(*) from [dba.t_digit] [dba.t_digit]) x (cnt)
+  rewritten query: with c_all(id, pad) as (select /*+ NO_MERGE MATERIALIZE */ [dba.t_src].id, [dba.t_src].pad from [dba.t_src] [dba.t_src])select count(*), sum( mod([dba.c_all].id, ?)), max(x.cnt) from [dba.c_all] [dba.c_all], (select /*+ NO_MERGE */ count(*) from [dba.t_digit] [dba.t_digit]) x (cnt)
 
 
 Trace Statistics:

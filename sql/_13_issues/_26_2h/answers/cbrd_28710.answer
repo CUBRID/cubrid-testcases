@@ -1,0 +1,1472 @@
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: INSERT SELECT from a DISTINCT + ORDER BY view stores the sort order in AUTO_INCREMENT     
+
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 2: INSERT SELECT from an ORDER BY + LIMIT view stores the sort order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 3: INSERT SELECT from a CTE with ORDER BY stores the sort order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 4: INSERT SELECT through two views that only forward an ordered view stores the sort order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 5: INSERT SELECT from a view whose ORDER BY an index scan skipped stores the key order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 6: row_number() over () over an ordered view numbers the rows in the sort order     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 7: ROWNUM over a view that only forwards an ordered view follows the sort order     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 8: COUNT and SUM over a view that forwards an ordered view return the same values     
+
+===================================================
+count(*)    sum(id)    min(a)    max(a)    
+20000     200010000     13     100001     
+
+===================================================
+count(*)    sum(id)    min(a)    max(a)    
+20000     200010000     13     100001     
+
+===================================================
+0
+===================================================
+    
+Case 9: trace of the Case 1 shape - the scan of the ordered list is serial and the heap scan inside the view stays parallel     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.a, x.b from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+    
+Case 10: trace of the Case 8 shape - the forwarding view under COUNT still scans the ordered list in parallel     
+
+===================================================
+count(*)    sum(id)    
+20000     200010000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b))
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(*), sum(y.id) from (select /*+ NO_MERGE */ x.a, x.id from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)) y (a, id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 11: INSERT SELECT that drives a hash join with an ordered view stores the sort order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 12: ROWNUM over a hash join driven by an ordered view follows the sort order     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 13: SUM of a running total kept in a session variable over a view that forwards an ordered view follows the sort order     
+
+===================================================
+0
+===================================================
+sum( cast((@s := @s+c) as bigint))    count(b)    
+900133566     20000     
+
+===================================================
+0
+===================================================
+sum( cast((@s := @s+c) as bigint))    count(b)    
+900133566     20000     
+
+===================================================
+0
+===================================================
+    
+Case 14: trace of the Case 11 shape - the hash join probes the ordered list serially with no exchange queue     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  HASH JOIN (inner join)
+    TABLE SCAN (x)
+    TABLE SCAN (j)
+
+  rewritten query: select /*+ ORDERED USE_HASH(j) */ x.a, x.b from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b), [dba.px_key] j where x.id=j.id
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                          (parallel workers: ?)
+              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+              SCAN (table: dba.px_key), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+    
+Case 15: trace of the Case 5 shape - the plan skips the sort of ORDER BY and the scan of the list is serial     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) (key range: ([dba.px_ord].a>= ?:? ))
+  skip order by: true
+
+  rewritten query: (select [dba.px_ord].a, [dba.px_ord].b, [dba.px_ord].id from [dba.px_ord] [dba.px_ord] where ([dba.px_ord].a>= ?:? ) using index [dba.px_ord].i_ord_a_id(+) order by ?, ? for orderby_num()<= ?:? )
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.a, x.b from (select [dba.px_ord].a, [dba.px_ord].b, [dba.px_ord].id from [dba.px_ord] [dba.px_ord] where ([dba.px_ord].a>= ?:? ) using index [dba.px_ord].i_ord_a_id(+) order by ?, ? for orderby_num()<= ?:? ) x (a, b, id)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 16: INSERT SELECT from a GROUP BY view whose ORDER BY the GROUP BY covers stores the group order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 17: INSERT SELECT from the Case 16 view with LIMIT stores the group order     
+
+===================================================
+0
+===================================================
+15000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+15000     5625164372440     
+
+===================================================
+0
+===================================================
+15000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+15000     5625164372440     
+
+===================================================
+    
+Case 18: INSERT SELECT from a GROUP BY view that an index scan reads in key order stores the group order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+    
+Case 19: trace of the Case 16 shape - the scan of the list of groups is serial, and without ORDER BY it is parallel     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, max([dba.px_ord].b) from [dba.px_ord] [dba.px_ord] group by [dba.px_ord].a using index [dba.px_ord].i_ord_a_id(-))
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.a, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, max([dba.px_ord].b) as [b] from [dba.px_ord] [dba.px_ord] group by [dba.px_ord].a using index [dba.px_ord].i_ord_a_id(-)) x (a, b)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge partitions: ? (levels: ?, sorted parts: ?) (workers: ?), groups (est.): ?, readrows: ?, rows: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, max([dba.px_ord].b) from [dba.px_ord] [dba.px_ord] group by [dba.px_ord].a using index [dba.px_ord].i_ord_a_id(-))
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.a, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, max([dba.px_ord].b) as [b] from [dba.px_ord] [dba.px_ord] group by [dba.px_ord].a using index [dba.px_ord].i_ord_a_id(-)) x (a, b)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge partitions: ? (levels: ?, sorted parts: ?) (workers: ?), groups (est.): ?, readrows: ?, rows: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+    
+Case 20: a block with its own ORDER BY scans an ordered list in parallel and returns the same rows     
+
+===================================================
+a    id    
+7919     1     
+15838     2     
+23757     3     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  SORT (order by)
+    TABLE SCAN (x)
+
+  rewritten query: select x.a, x.id from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b) order by ? for orderby_num()<= ?:? 
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, topnsort: true, gather: mergeable list)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     10000373223860     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     10000373223860     
+
+===================================================
+0
+===================================================
+    
+Case 21: COUNT over INTERSECT and UNION ALL of an ordered view scans the view in parallel and returns the same values     
+
+===================================================
+count(*)    sum(id)    
+20000     200010000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.id from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)
+
+  TABLE SCAN (dba.px_key)
+
+  rewritten query: select [dba.px_key].id from [dba.px_key] [dba.px_key]
+
+  TABLE SCAN (q)
+
+  rewritten query: select count(*), sum(q.id) from (select x.id from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b) intersect select [dba.px_key].id from [dba.px_key] [dba.px_key]) q (id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      INTERSECTION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                   (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          SUBQUERY (uncorrelated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                      (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.px_key), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+count(*)    sum(id)    
+40000     400020000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.id from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)
+
+  TABLE SCAN (dba.px_key)
+
+  rewritten query: select [dba.px_key].id from [dba.px_key] [dba.px_key]
+
+  TABLE SCAN (u)
+
+  rewritten query: select count(*), sum(u.id) from (select x.id from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b) union all select [dba.px_key].id from [dba.px_key] [dba.px_key]) u (id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          SUBQUERY (uncorrelated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                      (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.px_key), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(id)    
+20000     200010000     
+
+===================================================
+count(*)    sum(id)    
+40000     400020000     
+
+===================================================
+    
+Case 22: COUNT and SUM over UNION ALL with LIMIT of an ordered view follow the order of the operands     
+
+===================================================
+count(*)    sum(id)    
+1000     10017134     
+
+===================================================
+count(*)    sum(id)    
+1000     10017134     
+
+===================================================
+0
+===================================================
+100000
+===================================================
+0
+===================================================
+0
+===================================================
+100000
+===================================================
+0
+===================================================
+    
+Case 23: plan of a join driven by an ordered view read in order - a hash join, not a parallel index join     
+
+===================================================
+count(*)    sum(y.d)    
+100000     450000     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: px_drv node[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+(select distinct px_drv.a, px_drv.id, px_drv.s from px_drv px_drv order by ?, ?)
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: k node[?]
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select /*+ NO_MERGE */ x.a, k.d from (select distinct px_drv.a, px_drv.id, px_drv.s from px_drv px_drv order by ?, ?) x (a, id, s), px_dkey k where x.id=k.id and (rownum> ?:? ))
+Query plan:
+sscan
+    class: y node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(y.d) from (select /*+ NO_MERGE */ x.a, k.d from (select distinct px_drv.a, px_drv.id, px_drv.s from px_drv px_drv order by ?, ?) x (a, id, s), px_dkey k where x.id=k.id and (rownum> ?:? )) y (a, d)
+===================================================
+    
+Case 24: plan of the Case 23 join under COUNT and SUM - the parallel index join stays     
+
+===================================================
+count(*)    sum(k.d)    
+100000     450000     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: px_drv node[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+(select distinct px_drv.a, px_drv.id, px_drv.s from px_drv px_drv order by ?, ?)
+Query plan:
+parallel idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: k node[?]
+               index: pk_px_dkey_id term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(k.d) from (select distinct px_drv.a, px_drv.id, px_drv.s from px_drv px_drv order by ?, ?) x (a, id, s), px_dkey k where x.id=k.id
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 25: INSERT SELECT from UNION ALL whose left operand is an ordered view stores the order of the operands     
+
+===================================================
+0
+===================================================
+20010
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20010     13342406342535     
+
+===================================================
+0
+===================================================
+20010
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20010     13342406342535     
+
+===================================================
+    
+Case 26: INSERT SELECT from UNION ALL whose right operand alone is an ordered view stores the order of the operands     
+
+===================================================
+0
+===================================================
+20010
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20010     13343695493025     
+
+===================================================
+0
+===================================================
+20010
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20010     13343695493025     
+
+===================================================
+    
+Case 27: INSERT SELECT from UNION ALL with LIMIT of an ordered view stores the order of the operands     
+
+===================================================
+0
+===================================================
+15000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+15000     5625164372440     
+
+===================================================
+0
+===================================================
+15000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+15000     5625164372440     
+
+===================================================
+    
+Case 28: INSERT SELECT from a hierarchical query with ORDER SIBLINGS BY stores the order of the hierarchy     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     9957594294540     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     9957594294540     
+
+===================================================
+    
+Case 29: INSERT SELECT from a hierarchical query with no ORDER SIBLINGS BY stores the order of the hierarchy     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     9999591279920     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     9999591279920     
+
+===================================================
+    
+Case 30: INSERT SELECT through a view that only forwards a hierarchical query stores the order of the hierarchy     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     9957594294540     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     9957594294540     
+
+===================================================
+    
+Case 31: INSERT SELECT that drives a hash join with UNION ALL of an ordered view stores the order of the operands     
+
+===================================================
+0
+===================================================
+20010
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20010     13342406342535     
+
+===================================================
+0
+===================================================
+20010
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20010     13342406342535     
+
+===================================================
+    
+Case 32: INSERT SELECT that drives a hash join with a hierarchical query stores the order of the hierarchy     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     9957594294540     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     9957594294540     
+
+===================================================
+    
+Case 33: SUM of NEXT_VALUE times a over a view that forwards an ordered view follows the sort order     
+
+===================================================
+count(b)    sum(serial_next_value(px_sq, 1)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(b)    sum(serial_next_value(px_sq, 1)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 34: NEXT_VALUE in the select list of a view that forwards an ordered view follows the sort order     
+
+===================================================
+count(b)    sum( cast(sv as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(b)    sum( cast(sv as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 35: NEXT_VALUE in the WHERE clause over a view that forwards an ordered view follows the sort order     
+
+===================================================
+count(b)    sum( cast(a as bigint))    
+10000     500027387     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(b)    sum( cast(a as bigint))    
+10000     500027387     
+
+===================================================
+0
+===================================================
+    
+Case 36: a session variable counted in a WHERE clause with no column follows the sort order     
+
+===================================================
+0
+===================================================
+count(b)    sum( cast(a as bigint))    
+10000     500027387     
+
+===================================================
+0
+===================================================
+count(b)    sum( cast(a as bigint))    
+10000     500027387     
+
+===================================================
+0
+===================================================
+    
+Case 37: ROWNUM over a view that another reference of the same view reads under COUNT follows the sort order     
+
+===================================================
+count(*)    max(s)    
+20000     13333692393720     
+
+===================================================
+count(*)    sum( cast(rn as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 38: a hash join that builds from a view forwarding an ordered view scans the ordered list in parallel     
+
+===================================================
+count(*)    
+20000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.b from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b))
+
+  HASH JOIN (inner join)
+    TABLE SCAN (j)
+    TABLE SCAN (y)
+
+  rewritten query: select /*+ ORDERED USE_HASH(y) */ count(*) from [dba.px_key] j, (select /*+ NO_MERGE */ x.a, x.id, x.b from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)) y (a, id, b) where j.id=y.id
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.px_key), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+    
+Case 39: the inner view of a nested loop join scans the ordered list in parallel     
+
+===================================================
+count(*)    
+3     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.b from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b))
+
+  NESTED LOOPS (inner join)
+    INDEX SCAN (j.pk_px_key_id) (key range: (j.id<= ?:? ), covered: true)
+    TABLE SCAN (y)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*) from [dba.px_key] j, (select /*+ NO_MERGE */ x.a, x.id, x.b from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)) y (a, id, b) where j.id=y.id and (j.id<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.px_key.pk_px_key_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+    
+Case 40: a block with its own ORDER BY over a view forwarding an ordered view scans the ordered list in parallel     
+
+===================================================
+count(*)    sum(id)    
+20000     200010000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b))
+
+  SORT (order by)
+    TABLE SCAN (y)
+
+  rewritten query: (select /*+ NO_MERGE */ y.id, y.a from (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)) y (a, id, b) order by ?)
+
+  TABLE SCAN (z)
+
+  rewritten query: select count(*), sum(z.id) from (select /*+ NO_MERGE */ y.id, y.a from (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)) y (a, id, b) order by ?) z (id, ha_?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 41: UNION ALL with its own ORDER BY scans the ordered list of an operand in parallel     
+
+===================================================
+count(*)    sum(id)    
+40000     400020000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.id from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)
+
+  TABLE SCAN (dba.px_key)
+
+  rewritten query: select [dba.px_key].id from [dba.px_key] [dba.px_key]
+
+  TABLE SCAN (z)
+
+  rewritten query: select count(*), sum(z.id) from ((select x.id from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b) union all select [dba.px_key].id from [dba.px_key] [dba.px_key]) order by ?) z (id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          SUBQUERY (uncorrelated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                      (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.px_key), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+              (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+    
+Case 42: DISTINCT, GROUP BY with COUNT and SUM, and MEDIAN over a view forwarding an ordered view scan the ordered list in parallel     
+
+===================================================
+count(*)    
+20000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b))
+
+  SORT (distinct)
+    TABLE SCAN (y)
+
+  rewritten query: (select distinct y.a, y.b from (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)) y (a, id, b))
+
+  TABLE SCAN (z)
+
+  rewritten query: select count(*) from (select distinct y.a, y.b from (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)) y (a, id, b)) z (a, b)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum(cn)    sum(s)    
+10     20000     1000005049     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b))
+
+  SORT (group by)
+    TABLE SCAN (y)
+
+  rewritten query: (select count(*), sum(y.a) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b)) y (a, id, c, b) group by y.c)
+
+  TABLE SCAN (z)
+
+  rewritten query: select count(*), sum(z.cn), sum(z.s) from (select count(*) as [cn], sum(y.a) as [s] from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b)) y (a, id, c, b) group by y.c) z (cn, s)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+median(a)    count(b)    
+50005.0     20000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b))
+
+  TABLE SCAN (y)
+
+  rewritten query: select median(y.a), count(y.b) from (select /*+ NO_MERGE */ x.a, x.id, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)) y (a, id, b)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(id)    
+20000     200010000     
+
+===================================================
+count(*)    sum(id)    
+40000     400020000     
+
+===================================================
+count(*)    sum(cn)    sum(s)    
+10     20000     1000005049     
+
+===================================================
+median(a)    count(b)    
+50005.0     20000     
+
+===================================================
+    
+Case 43: a GROUP BY that reads a column of the first row of each group over a view forwarding an ordered view follows the sort order     
+
+===================================================
+count(*)    sum( cast(id as bigint))    
+101     1530839     
+
+===================================================
+count(*)    sum( cast(id as bigint))    
+101     1530839     
+
+===================================================
+    
+Case 44: DISTINCT and GROUP BY with ROWNUM over a view forwarding an ordered view follow the sort order     
+
+===================================================
+count(*)    sum( cast(a as bigint))    
+10000     250020857     
+
+===================================================
+count(*)    sum( cast(a as bigint))    
+10000     250020857     
+
+===================================================
+count(*)    sum(cn)    sum(s)    
+10     10000     250020857     
+
+===================================================
+count(*)    sum(cn)    sum(s)    
+10     10000     250020857     
+
+===================================================
+    
+Case 45: a session variable in the WHERE clause of a hierarchical query over a forwarding view follows the order of the view     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6000     71466079     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6000     71466079     
+
+===================================================
+    
+Case 46: a session variable in the CONNECT BY clause over a forwarding view follows the order of the view     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+3001     34139169     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+3001     34139169     
+
+===================================================
+    
+Case 47: COUNT and SUM in a hierarchical query whose WHERE clause counts the rows in a session variable follow the order of the view     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6000     71466079     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6000     71466079     
+
+===================================================
+    
+Case 48: a hierarchical query with its own ORDER BY and a session variable in its WHERE clause follows the order of the view     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6000     71466079     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6000     71466079     
+
+===================================================
+    
+Case 49: a DISTINCT hierarchical query with a session variable in its WHERE clause follows the order of the view     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6000     71466079     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6000     71466079     
+
+===================================================
+    
+Case 50: UNION ALL with its own ORDER BY over a hierarchical query with a session variable in its WHERE clause follows the order of the view     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6001     71466079     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6001     71466079     
+
+===================================================
+0
+===================================================
+0
