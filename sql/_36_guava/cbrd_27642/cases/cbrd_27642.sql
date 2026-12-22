@@ -174,7 +174,7 @@ select count(*) from db_auth where object_name = 'v27642';
 create or replace view t27642 as select 1 as a;
 select class_name, class_type from db_class where class_name = 't27642';
 
--- Cases 12 to 19 use v27642 as Case 11 created it: no privileges are granted on it when Case 12 starts
+-- Cases 12 to 16 use v27642 as Case 11 created it: no privileges are granted on it when Case 12 starts
 evaluate 'Case 12: a grant made by a grantee is kept with its grantor and is revoked with the grant it came from';
 grant select on v27642 to cbrd27642_u1 with grant option;
 call login('cbrd27642_u1','') on class db_user;
@@ -226,6 +226,8 @@ call login('dba','') on class db_user;
 
 evaluate 'Case 15: a view of a grantee over the replaced view can still be read, with the new definition';
 create or replace view v27642 as select a from t27642;
+-- granted again, so that this case does not depend on the privileges of Case 13
+grant select on v27642 to cbrd27642_u2;
 call login('cbrd27642_u2','') on class db_user;
 create view v27642_top as select a from dba.v27642;
 select * from v27642_top order by a;
@@ -270,10 +272,14 @@ drop view v27642_old;
 
 evaluate 'Case 18: a CREATE OR REPLACE that fails while it defines the view keeps the old definition and the privileges';
 create view v27642_f as select a from t27642;
+-- the GRANT and the failing replace are in one transaction, and the COMMIT keeps what the failed statement leaves
+autocommit off;
 grant select on v27642_f to cbrd27642_u1;
 -- error: a view cannot be created UNDER a table, found after the new columns are added, while both statements of
 -- Case 7 are refused before the replace starts
 create or replace view v27642_f under t27642 (z int) as select a, b, a from t27642;
+commit;
+autocommit on;
 select attr_name from db_attribute where class_name = 'v27642_f' order by def_order;
 select grantee_name, auth_type from db_auth where object_name = 'v27642_f';
 call login('cbrd27642_u1','') on class db_user;
