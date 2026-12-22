@@ -9,9 +9,9 @@
  *  the lower join while its plan is generated.
  *
  *  Each case runs the USE_MERGE query, shows its trace (the expression key merge over the lower join), and then runs the
- *  same query with USE_NL as a reference that must print the same values. The columns k, kb and kn hold different values
- *  in each row, and every case prints count(distinct) and sum next to count(*), so a stale key that keeps the row count
- *  still changes the answer.
+ *  same query with USE_NL as a reference that must print the same values. In ta the columns k, kb and kn hold values
+ *  that differ from row to row, and the cases that read a column above the merge print count(distinct) and sum next to
+ *  count(*) or print the rows, so a stale key that keeps the row count still changes the answer.
  *
  *  Coverage:
  *    Case 1:  four tables, the outer side of the expression key over two levels of lower merge joins, default parallelism
@@ -19,7 +19,7 @@
  *    Case 3:  the outer side is a lower merge join, the same constant on both sides of the key
  *    Case 4:  different constants on the two sides of the key
  *    Case 5:  the lower join side is the right operand of the key
- *    Case 6:  the outer side is a lower hash join
+ *    Case 6:  the outer side is a lower hash join, the key reads a column of a and then of c
  *    Case 7:  the outer side is a lower LEFT OUTER merge join, upper() and trim() keys on a case-insensitive collation
  *    Case 8:  a cast() key merge join over a lower LEFT OUTER merge join
  *    Case 9:  the expression key merge join is itself a RIGHT OUTER join
@@ -34,6 +34,8 @@
  *    Case 18: the outer side is a SORT_LIMIT over a lower merge join
  *    Case 19: UPDATE with an expression key merge join updates every matching row of the inner side
  *    Case 20: DELETE with an expression key merge join deletes every matching row of the inner side
+ *    Case 21: (control) a column on the lower join side and an expression on the inner side of the key
+ *    Case 22: (control) an expression on the lower join side and a column on the inner side of the key
  */
 drop table if exists ta, tu, ts, mu, tf, tw, tn, tk, tm_merge, tm_nl;
 
@@ -92,7 +94,7 @@ set trace on;
 
 -- The bug shows only when the column that the key reads is not read above the merge: no case selects a.kb,
 -- because a column read above the merge is carried into the lower join result list anyway.
--- Cases 3, 4, 6, 12 to 14, 16 and 18 to 20 fix the join order with ORDERED, so that the side that the expression reads is the lower join.
+-- Cases 3 to 6, 12 to 14, 16 and 18 to 22 fix the join order with ORDERED, so that the side that the expression reads is the lower join.
 
 evaluate 'Case 1: four tables, the outer side of the key over two levels of lower merge joins, default parallelism';
 select /*+ USE_MERGE */ count(*), count(distinct b.id), sum(d.id), sum(b.id)
@@ -122,11 +124,11 @@ select /*+ USE_NL ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id
 from ta a, ta c, ta b where a.kb+1 = b.kb+2 and a.k = c.id;
 
 evaluate 'Case 5: the lower join side is the right operand of the key';
-select /*+ USE_MERGE */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id)
-from ta b, ta a, ta c where b.kb+1 = a.kb+1 and a.k = c.id;
+select /*+ USE_MERGE ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id)
+from ta a, ta c, ta b where b.kb+1 = a.kb+1 and a.k = c.id;
 show trace;
-select /*+ USE_NL */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id)
-from ta b, ta a, ta c where b.kb+1 = a.kb+1 and a.k = c.id;
+select /*+ USE_NL ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id)
+from ta a, ta c, ta b where b.kb+1 = a.kb+1 and a.k = c.id;
 
 evaluate 'Case 6: the outer side is a lower hash join';
 select /*+ ORDERED USE_HASH(c) USE_MERGE(b) */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id)
@@ -134,6 +136,14 @@ from ta a, ta c, ta b where a.kb+1 = b.kb+1 and a.k = c.id;
 show trace;
 select /*+ USE_NL ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id)
 from ta a, ta c, ta b where a.kb+1 = b.kb+1 and a.k = c.id;
+-- The hash join reads the columns of its build side from its build input, which the merge above narrows, and the columns
+-- of its probe side from the heap. Both inputs are ta, so the trace does not show which of a and c is the build side:
+-- the key reads a column of a above and a column of c below, so that one of the two pairs reads the build side.
+select /*+ ORDERED USE_HASH(c) USE_MERGE(b) */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id)
+from ta a, ta c, ta b where c.kb+1 = b.kb+1 and a.k = c.id;
+show trace;
+select /*+ USE_NL ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id)
+from ta a, ta c, ta b where c.kb+1 = b.kb+1 and a.k = c.id;
 
 evaluate 'Case 7: the outer side is a lower LEFT OUTER merge join, upper() and trim() keys';
 select /*+ USE_MERGE */ count(*), count(distinct b.id), sum(b.id), count(a.id)
@@ -157,17 +167,16 @@ select /*+ USE_NL */ count(*), count(a.id), count(distinct a.id), sum(b.id), sum
 from ta a inner join ta c on a.k = c.id right join ta b on a.kb+1 = b.kb+500;
 
 -- Cases 10 and 11 read no column above the merge, so they print count(*) alone: any other aggregate would read a column.
--- They keep the aliases t0 to t3 of the repro in the issue, which print alike as t? in the trace
 evaluate 'Case 10: the repro query of the issue, count(*) only';
-select /*+ USE_MERGE */ count(*) from mu t0, mu t1, mu t2, mu t3 where t1.kb+1 = t2.kb+1 and t1.k = t3.id and t0.k = t1.kn;
+select /*+ USE_MERGE */ count(*) from mu w, mu x, mu y, mu z where x.kb+1 = y.kb+1 and x.k = z.id and w.k = x.kn;
 show trace;
-select /*+ USE_MERGE PARALLEL(0) */ count(*) from mu t0, mu t1, mu t2, mu t3 where t1.kb+1 = t2.kb+1 and t1.k = t3.id and t0.k = t1.kn;
-select /*+ USE_NL */ count(*) from mu t0, mu t1, mu t2, mu t3 where t1.kb+1 = t2.kb+1 and t1.k = t3.id and t0.k = t1.kn;
+select /*+ USE_MERGE PARALLEL(0) */ count(*) from mu w, mu x, mu y, mu z where x.kb+1 = y.kb+1 and x.k = z.id and w.k = x.kn;
+select /*+ USE_NL */ count(*) from mu w, mu x, mu y, mu z where x.kb+1 = y.kb+1 and x.k = z.id and w.k = x.kn;
 
 evaluate 'Case 11: count(*) only, different constants on the two sides of the key';
-select /*+ USE_MERGE */ count(*) from mu t0, mu t1, mu t2, mu t3 where t1.kb+1 = t2.kb+2 and t1.k = t3.id and t0.k = t1.kn;
+select /*+ USE_MERGE */ count(*) from mu w, mu x, mu y, mu z where x.kb+1 = y.kb+2 and x.k = z.id and w.k = x.kn;
 show trace;
-select /*+ USE_NL */ count(*) from mu t0, mu t1, mu t2, mu t3 where t1.kb+1 = t2.kb+2 and t1.k = t3.id and t0.k = t1.kn;
+select /*+ USE_NL */ count(*) from mu w, mu x, mu y, mu z where x.kb+1 = y.kb+2 and x.k = z.id and w.k = x.kn;
 
 evaluate 'Case 12: two expression keys on one merge join';
 select /*+ USE_MERGE ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id)
@@ -229,6 +238,22 @@ show trace;
 delete /*+ USE_NL ORDERED */ b from ta a, ta c, tm_nl b where a.kb+1 = b.kb+1 and a.k = c.id;
 select count(*), sum(id), min(id), max(id), sum(flag) from tm_merge;
 select count(*), sum(id), min(id), max(id), sum(flag) from tm_nl;
+
+-- Cases 21 and 22 are controls: with a column on one side of the key, the merge carries every segment of the key into
+-- the lower join result list, so they printed the right values before the fix too
+evaluate 'Case 21: (control) a column on the lower join side and an expression on the inner side of the key';
+select /*+ USE_MERGE ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id)
+from ta a, ta c, ta b where a.kb = b.kb+1 and a.k = c.id;
+show trace;
+select /*+ USE_NL ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id)
+from ta a, ta c, ta b where a.kb = b.kb+1 and a.k = c.id;
+
+evaluate 'Case 22: (control) an expression on the lower join side and a column on the inner side of the key';
+select /*+ USE_MERGE ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id)
+from ta a, ta c, ta b where a.kb+1 = b.kb and a.k = c.id;
+show trace;
+select /*+ USE_NL ORDERED */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id)
+from ta a, ta c, ta b where a.kb+1 = b.kb and a.k = c.id;
 
 set trace off;
 

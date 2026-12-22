@@ -297,7 +297,7 @@ Query Plan:
       SORT (temp)
         TABLE SCAN (b)
 
-  rewritten query: select /*+ USE_MERGE */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] b, [dba.ta] a, [dba.ta] c where b.kb+?=a.kb+? and a.k=c.id
+  rewritten query: select /*+ ORDERED USE_MERGE */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] a, [dba.ta] c, [dba.ta] b where b.kb+?=a.kb+? and a.k=c.id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -365,6 +365,46 @@ Trace Statistics:
 ===================================================
 count(*)    count(distinct b.id)    sum(a.id)    sum(b.id)    sum(c.id)    
 91     91     13173     13173     14401     
+
+===================================================
+count(*)    count(distinct b.id)    sum(a.id)    sum(b.id)    sum(c.id)    
+91     91     13173     14401     14401     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        HASH JOIN (inner join)
+          TABLE SCAN (a)
+          TABLE SCAN (c)
+      SORT (temp)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_MERGE(b) USE_HASH(c) */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] a, [dba.ta] c, [dba.ta] b where c.kb+?=b.kb+? and a.k=c.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+count(*)    count(distinct b.id)    sum(a.id)    sum(b.id)    sum(c.id)    
+91     91     13173     14401     14401     
 
 ===================================================
     
@@ -529,15 +569,15 @@ Query Plan:
           SORT (temp)
             MERGE JOIN (inner join)
               SORT (temp)
-                TABLE SCAN (t?)
+                TABLE SCAN (x)
               SORT (temp)
-                TABLE SCAN (t?)
+                TABLE SCAN (z)
           SORT (temp)
-            TABLE SCAN (t?)
+            TABLE SCAN (y)
       SORT (temp)
-        TABLE SCAN (t?)
+        TABLE SCAN (w)
 
-  rewritten query: select /*+ USE_MERGE */ count(*) from [dba.mu] t?, [dba.mu] t?, [dba.mu] t?, [dba.mu] t? where t?.kb+?=t?.kb+? and t?.k=t?.id and t?.k=t?.kn
+  rewritten query: select /*+ USE_MERGE */ count(*) from [dba.mu] w, [dba.mu] x, [dba.mu] y, [dba.mu] z where x.kb+?=y.kb+? and x.k=z.id and w.k=x.kn
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -592,15 +632,15 @@ Query Plan:
           SORT (temp)
             MERGE JOIN (inner join)
               SORT (temp)
-                TABLE SCAN (t?)
+                TABLE SCAN (x)
               SORT (temp)
-                TABLE SCAN (t?)
+                TABLE SCAN (z)
           SORT (temp)
-            TABLE SCAN (t?)
+            TABLE SCAN (y)
       SORT (temp)
-        TABLE SCAN (t?)
+        TABLE SCAN (w)
 
-  rewritten query: select /*+ USE_MERGE */ count(*) from [dba.mu] t?, [dba.mu] t?, [dba.mu] t?, [dba.mu] t? where t?.kb+?=t?.kb+? and t?.k=t?.id and t?.k=t?.kn
+  rewritten query: select /*+ USE_MERGE */ count(*) from [dba.mu] w, [dba.mu] x, [dba.mu] y, [dba.mu] z where x.kb+?=y.kb+? and x.k=z.id and w.k=x.kn
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -1117,6 +1157,102 @@ count(*)    sum(id)    min(id)    max(id)    sum(flag)
 ===================================================
 count(*)    sum(id)    min(id)    max(id)    sum(flag)    
 209     31977     9     297     0     
+
+===================================================
+    
+Case 21: (control) a column on the lower join side and an expression on the inner side of the key     
+
+===================================================
+count(*)    count(distinct b.id)    sum(a.id)    sum(b.id)    sum(c.id)    
+8     8     36     2300     1332     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        MERGE JOIN (inner join)
+          SORT (temp)
+            TABLE SCAN (a)
+          SORT (temp)
+            TABLE SCAN (c)
+      SORT (temp)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_MERGE */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] a, [dba.ta] c, [dba.ta] b where a.kb=b.kb+? and a.k=c.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+count(*)    count(distinct b.id)    sum(a.id)    sum(b.id)    sum(c.id)    
+8     8     36     2300     1332     
+
+===================================================
+    
+Case 22: (control) an expression on the lower join side and a column on the inner side of the key     
+
+===================================================
+count(*)    count(distinct b.id)    sum(a.id)    sum(b.id)    sum(c.id)    
+3     3     897     48     189     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        MERGE JOIN (inner join)
+          SORT (temp)
+            TABLE SCAN (a)
+          SORT (temp)
+            TABLE SCAN (c)
+      SORT (temp)
+        TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_MERGE */ count(*), count(distinct b.id), sum(a.id), sum(b.id), sum(c.id) from [dba.ta] a, [dba.ta] c, [dba.ta] b where b.kb=a.kb+? and a.k=c.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            MERGELIST (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+count(*)    count(distinct b.id)    sum(a.id)    sum(b.id)    sum(c.id)    
+3     3     897     48     189     
 
 ===================================================
 0
