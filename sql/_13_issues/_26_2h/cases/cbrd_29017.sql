@@ -7,6 +7,11 @@
  *  is TRUE, and BETWEEN is the AND of its two comparisons, as in SQL.
  *  The functions print TRUE, FALSE and NULL as T, F and N.
  *
+ *  With the fix, a NULL operand no longer hides two problems that review found, so the fix also
+ *  covers them. BETWEEN, IN and CASE compare CHAR values with NULL operands among them as CHAR
+ *  values, ignoring trailing spaces, as they do when all the operands are CHAR. BETWEEN compares
+ *  DOUBLE and FLOAT values as numbers, so -0.0 is in the range from 0.0, as in SQL.
+ *
  *  Coverage:
  *    Case 1:  the repro of the issue - FALSE AND NULL, NULL AND FALSE, TRUE OR NULL, NULL OR TRUE
  *    Case 2:  truth tables of AND, OR, NOT of AND and NOT of OR over TRUE, FALSE and NULL
@@ -15,6 +20,9 @@
  *    Case 5:  BETWEEN and NOT BETWEEN of BOOLEAN with a NULL value or a NULL bound
  *    Case 6:  BETWEEN and NOT BETWEEN of operands of different types, compared with a run-time type conversion
  *    Case 7:  SQL gives the same results as Case 1 and Case 4
+ *    Case 8:  BETWEEN, IN, a CASE expression and a CASE statement over CHAR(2) and CHAR(1) values with a NULL operand,
+ *             and the same expressions in SQL
+ *    Case 9:  BETWEEN and NOT BETWEEN of DOUBLE and FLOAT -0.0 with the bounds 0.0 and -0.0, and the same in SQL
  */
 
 evaluate 'Case 1: FALSE AND NULL is FALSE and TRUE OR NULL is TRUE in both orders';
@@ -343,6 +351,77 @@ select (1 = 0 and null) as a1, (null and 1 = 0) as a2, (1 = 1 or null) as o1, (n
 select (5 between 7 and null) as b1, (5 between null and 3) as b2, (5 between 3 and null) as b3, (5 between null and 7) as b4,
        (null between 3 and 7) as b5, (5 not between 7 and null) as b6, (5 not between null and 7) as b7 from db_root;
 
+evaluate 'Case 8: with a = CHAR(2) a, b = CHAR(1) a and a2 = CHAR(2) b - a between null and b, a not between null and b,';
+evaluate 'Case 8: null between b and a, a between b and null, a2 between null and b, then a in (null, b), a not in (null, b),';
+evaluate 'Case 8: a2 in (null, b), then a CASE expression and a CASE statement on a with WHEN null and WHEN b';
+-- a CHAR(2) variable holds a with a trailing space, and CHAR comparisons ignore it, so a = b is TRUE
+create or replace function f_29017_char_null() return varchar as
+    a  char(2) := 'a';
+    b  char(1) := 'a';
+    a2 char(2) := 'b';
+    res varchar;
+    function to_str(x boolean) return varchar as
+    begin
+        if x is null then
+            return 'N';
+        elsif x then
+            return 'T';
+        end if;
+        return 'F';
+    end;
+begin
+    res := to_str(a between null and b) || to_str(a not between null and b) || to_str(null between b and a)
+        || to_str(a between b and null) || to_str(a2 between null and b) || ' '
+        || to_str(a in (null, b)) || to_str(a not in (null, b)) || to_str(a2 in (null, b)) || ' '
+        || case a when null then 'X' when b then 'B' else 'E' end;
+    case a
+        when null then res := res || 'X';
+        when b then res := res || 'B';
+        else res := res || 'E';
+    end case;
+    return res;
+end;
+select f_29017_char_null() as r from db_root;
+select (cast('a' as char(2)) between null and cast('a' as char(1))) as b1,
+       (cast('a' as char(2)) not between null and cast('a' as char(1))) as b2,
+       (null between cast('a' as char(1)) and cast('a' as char(2))) as b3,
+       (cast('a' as char(2)) between cast('a' as char(1)) and null) as b4,
+       (cast('b' as char(2)) between null and cast('a' as char(1))) as b5 from db_root;
+select (cast('a' as char(2)) in (null, cast('a' as char(1)))) as i1,
+       (cast('a' as char(2)) not in (null, cast('a' as char(1)))) as i2,
+       (cast('b' as char(2)) in (null, cast('a' as char(1)))) as i3,
+       case cast('a' as char(2)) when null then 'X' when cast('a' as char(1)) then 'B' else 'E' end as c1 from db_root;
+
+evaluate 'Case 9: with z = DOUBLE -0.0 and y = FLOAT -0.0 - z between 0.0 and 1.0, z not between 0.0 and 1.0,';
+evaluate 'Case 9: y between 0.0 and 1.0, y not between 0.0 and 1.0, z between -1.0 and -0.0, z between null and 1.0';
+-- z and y become -0.0 by multiplying 0.0 by -1.0, and the literals with e0 or f are DOUBLE or FLOAT, not NUMERIC
+create or replace function f_29017_minus_zero() return varchar as
+    z double := 0.0e0;
+    y float := 0.0f;
+    function to_str(x boolean) return varchar as
+    begin
+        if x is null then
+            return 'N';
+        elsif x then
+            return 'T';
+        end if;
+        return 'F';
+    end;
+begin
+    z := z * -1.0e0;
+    y := y * -1.0f;
+    return to_str(z between 0.0e0 and 1.0e0) || to_str(z not between 0.0e0 and 1.0e0)
+        || to_str(y between 0.0f and 1.0f) || to_str(y not between 0.0f and 1.0f)
+        || to_str(z between -1.0e0 and -0.0e0) || to_str(z between null and 1.0e0);
+end;
+select f_29017_minus_zero() as r from db_root;
+select (cast(0.0e0 as double) * -1.0e0 between 0.0e0 and 1.0e0) as d1,
+       (cast(0.0e0 as double) * -1.0e0 not between 0.0e0 and 1.0e0) as d2,
+       (cast(0.0e0 as float) * cast(-1.0e0 as float) between cast(0.0e0 as float) and cast(1.0e0 as float)) as f1,
+       (cast(0.0e0 as float) * cast(-1.0e0 as float) not between cast(0.0e0 as float) and cast(1.0e0 as float)) as f2,
+       (cast(0.0e0 as double) * -1.0e0 between -1.0e0 and -0.0e0) as d3,
+       (cast(0.0e0 as double) * -1.0e0 between null and 1.0e0) as d4 from db_root;
+
 drop function f_29017_repro;
 drop function f_29017_truth_table;
 drop function f_29017_branch;
@@ -361,3 +440,5 @@ drop function f_29017_between_timestamp;
 drop function f_29017_between_boolean;
 drop function f_29017_between_mixed_num;
 drop function f_29017_between_mixed_date;
+drop function f_29017_char_null;
+drop function f_29017_minus_zero;
