@@ -1,0 +1,115 @@
+/**
+ *  This test case verifies CBRD-28123: The ORDER BY of a view is still applied when the view is counted or wrapped in a derived table, where it cannot change the result
+ *
+ *  A view that is not merged, such as a UNION ALL view, stays a derived table with its ORDER BY.
+ *  The ORDER BY of such a derived table is now removed when the query that reads it cannot show the order:
+ *  it aggregates, groups, removes duplicates or sorts by itself. The trace shows whether the ORDER BY sort runs,
+ *  and each query is followed by its twin on the same view without ORDER BY.
+ *  The ORDER BY stays when the order can reach the result or the stored rows.
+ *
+ *  Coverage:
+ *    Case 1:  COUNT over a UNION ALL view does not sort the view
+ *    Case 2:  a derived table over the view in a LEFT OUTER JOIN under an outer ORDER BY does not sort the view
+ *    Case 3:  GROUP BY, DISTINCT and order-insensitive aggregates over the view do not sort it
+ *    Case 4:  a UNION derived table and a GROUP BY derived table ordered by a column it does not select are not sorted
+ *    Case 5:  the rows of the view returned as they come keep the order of the view
+ *    Case 6:  GROUP_CONCAT, ROWNUM and a column outside the GROUP BY keep the order of the view
+ *    Case 7:  a serial in the outer query keeps the order of the view
+ *    Case 8:  INSERT ... SELECT ... ORDER BY into an AUTO_INCREMENT column keeps the order of the view
+ *    Case 9:  a derived table with an analytic function keeps its ORDER BY
+ *    Case 10: a derived table with the NO_MERGE hint keeps its ORDER BY as written
+ */
+drop view if exists v_ord;
+drop view if exists v_noord;
+drop table if exists t_left;
+drop table if exists t_right;
+drop table if exists t_key;
+drop table if exists t_log;
+drop serial if exists s_ord;
+
+create table t_left (id int primary key, g int, nm varchar(20));
+create table t_right (id int primary key, g int, nm varchar(20));
+create table t_key (k int primary key, id int);
+insert into t_left values (1, 1, 'a1'), (2, 1, 'a2'), (3, 2, 'a3'), (4, 2, 'a4'), (5, 3, 'a5');
+insert into t_right values (11, 1, 'b1'), (12, 2, 'b2'), (13, 3, 'b3'), (14, 3, 'b4');
+insert into t_key values (1, 1), (2, 12), (3, 5), (4, 99);
+create view v_ord (id, g, nm) as select id, g, nm from t_left union all select id, g, nm from t_right order by id desc;
+create view v_noord (id, g, nm) as select id, g, nm from t_left union all select id, g, nm from t_right;
+
+-- every query compiles its own plan so that the trace shows the plan of that query
+set trace on;
+
+evaluate 'Case 1: COUNT over a UNION ALL view does not sort the view';
+select /*+ recompile */ count(*) from v_ord;
+show trace;
+select /*+ recompile */ count(*) from v_noord;
+show trace;
+
+evaluate 'Case 2: a derived table over the view in a LEFT OUTER JOIN under an outer ORDER BY does not sort the view';
+select /*+ recompile */ k.k, d.nm from t_key k left outer join (select id, nm from v_ord) d on k.id = d.id order by k.k desc;
+show trace;
+select /*+ recompile */ k.k, d.nm from t_key k left outer join (select id, nm from v_noord) d on k.id = d.id order by k.k desc;
+show trace;
+
+evaluate 'Case 3: GROUP BY, DISTINCT and order-insensitive aggregates over the view do not sort it';
+select /*+ recompile */ g, count(*), sum(id), min(nm), max(nm) from v_ord group by g order by g;
+show trace;
+select /*+ recompile */ g, count(*), sum(id), min(nm), max(nm) from v_noord group by g order by g;
+show trace;
+select /*+ recompile */ distinct g from v_ord order by g;
+show trace;
+select /*+ recompile */ distinct g from v_noord order by g;
+show trace;
+
+evaluate 'Case 4: a UNION derived table and a GROUP BY derived table ordered by a column it does not select are not sorted';
+select /*+ recompile */ count(*), sum(id) from (select id from t_left union all select id from t_right order by 1 desc) x;
+show trace;
+select /*+ recompile */ count(*), sum(id) from (select id from t_left union all select id from t_right) x;
+show trace;
+select /*+ recompile */ x.* from (select g, count(*) c from t_left group by g order by max(id) desc) x order by 1;
+show trace;
+select /*+ recompile */ x.* from (select g, count(*) c from t_left group by g) x order by 1;
+show trace;
+
+evaluate 'Case 5: the rows of the view returned as they come keep the order of the view';
+select /*+ recompile */ id, g from v_ord;
+show trace;
+
+evaluate 'Case 6: GROUP_CONCAT, ROWNUM and a column outside the GROUP BY keep the order of the view';
+select /*+ recompile */ group_concat(id) from v_ord;
+show trace;
+select /*+ recompile */ sum(id) from v_ord where rownum <= 3;
+show trace;
+select /*+ recompile */ g, nm from v_ord group by g order by g;
+show trace;
+
+evaluate 'Case 7: a serial in the outer query keeps the order of the view';
+create serial s_ord;
+select /*+ recompile */ id, s_ord.next_value from v_ord order by id;
+show trace;
+drop serial s_ord;
+
+evaluate 'Case 8: INSERT ... SELECT ... ORDER BY into an AUTO_INCREMENT column keeps the order of the view';
+create table t_log (seq int auto_increment primary key, id int, g int);
+insert into t_log (id, g) select id, g from v_ord order by g;
+select seq, id, g from t_log order by seq;
+
+evaluate 'Case 9: a derived table with an analytic function keeps its ORDER BY';
+select /*+ recompile */ count(*), sum(rn) from (select id, nm, g, row_number() over (partition by g) rn from t_left order by g) x;
+show trace;
+select /*+ recompile */ rn from (select id, nm, g, row_number() over (partition by g order by id) rn from t_left order by g) x order by 1;
+show trace;
+
+evaluate 'Case 10: a derived table with the NO_MERGE hint keeps its ORDER BY as written';
+select /*+ recompile */ count(*), sum(x.id) from (select /*+ NO_MERGE */ id from v_ord order by id) x;
+show trace;
+select /*+ recompile */ count(*), sum(x.id) from (select /*+ NO_MERGE */ id from v_noord order by id) x;
+show trace;
+
+set trace off;
+drop table t_log;
+drop view v_ord;
+drop view v_noord;
+drop table t_left;
+drop table t_right;
+drop table t_key;
