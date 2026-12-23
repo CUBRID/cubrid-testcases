@@ -28,10 +28,11 @@
  *  lookups the skip scan does for b = 0 see the same 1/NDV estimate and
  *  penalty.
  *
- *  recompile: Case 1-6 run the same two ln_t queries (k = 0 and a range of
- *  one key) over and over, only changing cost_heap_fetch_per_oid or the
- *  statistics in between, so each needs recompile to force a fresh plan
+ *  recompile: Case 1-4 and Case 6 run the same two ln_t queries (k = 0 and a
+ *  range of one key) over and over, only changing cost_heap_fetch_per_oid or
+ *  the statistics in between, so each needs recompile to force a fresh plan
  *  instead of reusing an earlier one. Case 7/8 do the same for the ln_s query.
+ *  Case 5 runs its covering query only once, so it has no recompile.
  *
  *  Coverage:
  *    Case 1: equality, no histogram, the default penalty - index scan
@@ -82,7 +83,7 @@ select /*+ recompile */ id from ln_t where k between -1 and 0 order by id for up
 
 evaluate 'Case 5: a covering query at the same penalty - index scan, unaffected';
 --@queryplan
-select /*+ recompile */ count(k) from ln_t where k = 0;
+select count(k) from ln_t where k = 0;
 
 evaluate 'Case 6: Case 3 after statistics with a histogram - the estimate is exact and the index scan comes back';
 update statistics on ln_t with fullscan;
