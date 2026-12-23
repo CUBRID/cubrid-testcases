@@ -10,12 +10,14 @@
  *  merge workers, and the ORDERBY sort of each input runs in parallel too. This TC
  *  checks neither.
  *
- *  Cases 1 to 8 run the merge join with PARALLEL(4) and the trace, then its twin with
- *  NO_PARALLEL_SCAN, which differs only in that hint, and then the same query with
- *  USE_NL in place of USE_MERGE, as the acceptance criteria of the issue ask. The trace
- *  shows a parallel workers line under the SCAN line of each merge input, and the three
- *  results must be equal. In Case 8 the SCAN line of the correlated subquery has no such
- *  line.
+ *  Cases 1 to 8 and Case 10 run the merge join with PARALLEL(4) and the trace, then its
+ *  twin with NO_PARALLEL_SCAN, which differs only in that hint, and then the same query
+ *  with USE_NL in place of USE_MERGE, as the acceptance criteria of the issue ask. The
+ *  answer file shows the plan of each USE_NL query, so that it is a nested loop join.
+ *  The trace shows a parallel workers line under the SCAN line of each merge input, and
+ *  the three results must be equal. In Case 8 the SCAN line of the correlated subquery
+ *  has no such line. In Case 10 one merge input is a nested loop join: its driving index
+ *  scan has the line, and the index scan that it probes for each row has none.
  *  Case 9 runs two merge joins with PARALLEL(4) and the trace, then the NO_PARALLEL_SCAN
  *  twin of each, and no USE_NL query. The trace shows the parallel workers line under the
  *  inputs of the first join, a range scan, and not under those of the second, an index
@@ -43,6 +45,8 @@
  *    Case 9:  index skip scans feed both inputs and stay serial, because the generic gate
  *             still refuses an index skip scan - the same index with a range on its
  *             leading column scans in parallel, and both give the values of Case 1
+ *    Case 10: a nested loop join of two index scans feeds one merge input - its driving
+ *             index scan and the index scan of the other input run in parallel
  */
 drop table if exists mj;
 
@@ -67,7 +71,7 @@ create index i_mj_kn on mj(kn);
 create index i_mj_sk on mj(s, k);
 update statistics on mj;
 
--- Every query carries NO_PARALLEL_SUBQUERY so that both merge inputs are built on the main thread.
+-- Every join query carries NO_PARALLEL_SUBQUERY so that both merge inputs are built on the main thread.
 -- An input built by a subquery worker skips the parallel scan while the leader is inside a system
 -- operation, such as the creation of a temp file, so its trace would change from run to run.
 
@@ -82,6 +86,7 @@ from mj a force index (i_mj_k), mj b force index (i_mj_k)
 where a.k = b.k and a.k between 300 and 89700 and b.k between 300 and 89700;
 show trace;
 set trace off;
+--@queryplan
 select /*+ USE_NL PARALLEL(4) NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.k as bigint) + b.k)
 from mj a force index (i_mj_k), mj b force index (i_mj_k)
 where a.k = b.k and a.k between 300 and 89700 and b.k between 300 and 89700;
@@ -98,13 +103,14 @@ select /*+ USE_MERGE PARALLEL(4) NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(
        count(case when dmax.p = dmin.p then 1 end)
 from (select g, max(pad) p from mj where g < 40000 group by g) dmax, (select g, min(pad) p from mj where g < 40000 group by g) dmin
 where dmax.g = dmin.g;
+--@queryplan
 select /*+ USE_NL PARALLEL(4) NO_PARALLEL_SUBQUERY */ count(*), sum(cast(dmax.g as bigint) + dmin.g),
        count(case when dmax.p = dmin.p then 1 end)
 from (select g, max(pad) p from mj where g < 40000 group by g) dmax, (select g, min(pad) p from mj where g < 40000 group by g) dmin
 where dmax.g = dmin.g;
 
--- A single-column index stores no NULL key, and an index input needs a key range to scan in parallel,
--- so the NULL keys of kn reach a merge input only through the temp lists of Case 4.
+-- A single-column index stores no NULL key, so the NULL keys of kn reach a merge input only through
+-- the temp lists of Case 4.
 evaluate 'Case 3: index scans on the nullable key feed both merge inputs and scan in parallel; twins = no_parallel_scan and use_nl';
 set trace on;
 select /*+ USE_MERGE PARALLEL(4) NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.kn as bigint) + b.kn)
@@ -115,6 +121,7 @@ set trace off;
 select /*+ USE_MERGE PARALLEL(4) NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.kn as bigint) + b.kn)
 from mj a force index (i_mj_kn), mj b force index (i_mj_kn)
 where a.kn = b.kn and a.kn between 300 and 89700 and b.kn between 300 and 89700;
+--@queryplan
 select /*+ USE_NL PARALLEL(4) NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.kn as bigint) + b.kn)
 from mj a force index (i_mj_kn), mj b force index (i_mj_kn)
 where a.kn = b.kn and a.kn between 300 and 89700 and b.kn between 300 and 89700;
@@ -132,6 +139,7 @@ select /*+ USE_MERGE PARALLEL(4) NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(
        count(case when dmax.p = dmin.p then 1 end)
 from (select kn, max(pad) p from mj where kn < 30000 or kn is null group by kn) dmax, (select kn, min(pad) p from mj where kn < 30000 or kn is null group by kn) dmin
 where dmax.kn = dmin.kn;
+--@queryplan
 select /*+ USE_NL PARALLEL(4) NO_PARALLEL_SUBQUERY */ count(*), sum(cast(dmax.kn as bigint) + dmin.kn),
        count(case when dmax.p = dmin.p then 1 end)
 from (select kn, max(pad) p from mj where kn < 30000 or kn is null group by kn) dmax, (select kn, min(pad) p from mj where kn < 30000 or kn is null group by kn) dmin
@@ -148,6 +156,7 @@ set trace off;
 select /*+ USE_MERGE PARALLEL(4) NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.g as bigint) + b.g)
 from mj a force index (i_mj_k), mj b force index (i_mj_k)
 where a.k = b.k and a.k between 300 and 10000 and b.k between 300 and 10000;
+--@queryplan
 select /*+ USE_NL PARALLEL(4) NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.g as bigint) + b.g)
 from mj a force index (i_mj_k), mj b force index (i_mj_k)
 where a.k = b.k and a.k between 300 and 10000 and b.k between 300 and 10000;
@@ -163,6 +172,7 @@ set trace off;
 select /*+ USE_MERGE PARALLEL(4) NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(*), count(b.k), sum(cast(a.k as bigint)), sum(cast(b.k as bigint))
 from mj a force index (i_mj_k) left outer join mj b force index (i_mj_k) on a.k = b.k and b.k between 30000 and 89700
 where a.k between 300 and 89700;
+--@queryplan
 select /*+ USE_NL PARALLEL(4) NO_PARALLEL_SUBQUERY */ count(*), count(b.k), sum(cast(a.k as bigint)), sum(cast(b.k as bigint))
 from mj a force index (i_mj_k) left outer join mj b force index (i_mj_k) on a.k = b.k and b.k between 30000 and 89700
 where a.k between 300 and 89700;
@@ -177,6 +187,7 @@ set trace off;
 select /*+ USE_MERGE PARALLEL(4) NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.k as bigint) + b.k + c.k)
 from mj a force index (i_mj_k), mj b force index (i_mj_k), mj c force index (i_mj_k)
 where a.k = b.k and b.k = c.k and a.k between 300 and 89700 and b.k between 300 and 89700 and c.k between 300 and 89700;
+--@queryplan
 select /*+ USE_NL PARALLEL(4) NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.k as bigint) + b.k + c.k)
 from mj a force index (i_mj_k), mj b force index (i_mj_k), mj c force index (i_mj_k)
 where a.k = b.k and b.k = c.k and a.k between 300 and 89700 and b.k between 300 and 89700 and c.k between 300 and 89700;
@@ -194,6 +205,7 @@ select /*+ USE_MERGE PARALLEL(4) NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(
 from mj a force index (i_mj_k), mj b force index (i_mj_k)
 where a.k = b.k and a.k between 300 and 89700 and b.k between 300 and 89700
   and a.g > (select min(x.g) from mj x where x.k = a.k + 1);
+--@queryplan
 select /*+ USE_NL PARALLEL(4) NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.k as bigint) + b.k), sum(cast(a.g as bigint))
 from mj a force index (i_mj_k), mj b force index (i_mj_k)
 where a.k = b.k and a.k between 300 and 89700 and b.k between 300 and 89700
@@ -220,5 +232,21 @@ where a.k = b.k and a.s between 0 and 2 and a.k between 300 and 89700 and b.s be
 select /*+ USE_MERGE PARALLEL(4) NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY INDEX_SS */ count(*), sum(cast(a.k as bigint) + b.k)
 from mj a force index (i_mj_sk), mj b force index (i_mj_sk)
 where a.k = b.k and a.k between 300 and 89700 and b.k between 300 and 89700;
+
+-- ORDERED USE_NL(b) USE_MERGE(c) joins a and b by a nested loop and merges its result with c.
+evaluate 'Case 10: a nested loop join feeds one merge input, and its driving index scan runs in parallel; twins = no_parallel_scan and use_nl';
+set trace on;
+select /*+ ORDERED USE_NL(b) USE_MERGE(c) PARALLEL(4) NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.k as bigint) + b.k + c.k)
+from mj a force index (i_mj_k), mj b force index (i_mj_k), mj c force index (i_mj_k)
+where a.k = b.k and b.k = c.k and a.k between 300 and 89700 and b.k between 300 and 89700 and c.k between 300 and 89700;
+show trace;
+set trace off;
+select /*+ ORDERED USE_NL(b) USE_MERGE(c) PARALLEL(4) NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.k as bigint) + b.k + c.k)
+from mj a force index (i_mj_k), mj b force index (i_mj_k), mj c force index (i_mj_k)
+where a.k = b.k and b.k = c.k and a.k between 300 and 89700 and b.k between 300 and 89700 and c.k between 300 and 89700;
+--@queryplan
+select /*+ ORDERED USE_NL PARALLEL(4) NO_PARALLEL_SUBQUERY */ count(*), sum(cast(a.k as bigint) + b.k + c.k)
+from mj a force index (i_mj_k), mj b force index (i_mj_k), mj c force index (i_mj_k)
+where a.k = b.k and b.k = c.k and a.k between 300 and 89700 and b.k between 300 and 89700 and c.k between 300 and 89700;
 
 drop table mj;
