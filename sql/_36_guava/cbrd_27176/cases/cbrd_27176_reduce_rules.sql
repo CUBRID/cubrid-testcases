@@ -38,7 +38,8 @@
  *    Case 3:  a key column written twice is kept once and the other column leaves
  *    Case 4:  a column written between the key columns leaves, and the ORDER BY on it still orders the rows
  *    Case 5:  an expression is neither a key column nor a column that leaves
- *    Case 6:  HAVING and an analytic function on a column that left still read its value
+ *    Case 6:  HAVING and an analytic function on a column that left still read its value (a HAVING condition
+ *             without an aggregate moves to WHERE, one with count(*) stays in HAVING)
  *    Case 7:  the GROUP BY of a CTE, a derived table and a scalar subquery is reduced as well
  *    Case 8:  the GROUP BY on a view is reduced by the primary key of its table
  *    Case 9:  an invisible unique index is not a key, no column leaves
@@ -100,6 +101,10 @@ evaluate 'Case 6: HAVING and an analytic function on a column that left still re
 --@queryplan
 select pk, c, count(*) as cnt from t_key group by pk, c having c > 10 order by pk;
 select pk, c, count(*) as cnt from t_key_plain group by pk, c having c > 10 order by pk;
+-- with count(*) in the same condition, the HAVING condition stays after the grouping and reads c
+--@queryplan
+select pk, count(*) as cnt from t_key group by pk, c having c > count(*) * 10 order by pk;
+select pk, count(*) as cnt from t_key_plain group by pk, c having c > count(*) * 10 order by pk;
 --@queryplan
 select pk, c, sum(c) over (order by c, pk) as run_sum from t_key group by pk, c order by pk;
 select pk, c, sum(c) over (order by c, pk) as run_sum from t_key_plain group by pk, c order by pk;

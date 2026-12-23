@@ -210,6 +210,28 @@ pk    c    cnt
 3     30     1     
 
 ===================================================
+pk    cnt    
+1     1     
+3     1     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_key node[?]
+                 index: pk_t_key_pk 
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key.pk, count(*) from t_key t_key group by t_key.pk having (t_key.c>count(*)* cast(? as bigint)) order by ?
+/* ---> skip GROUP BY */
+===================================================
+pk    cnt    
+1     1     
+3     1     
+
+===================================================
 pk    c    run_sum    
 1     20     40     
 2     10     10     
