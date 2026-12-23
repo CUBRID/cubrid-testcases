@@ -725,14 +725,16 @@ ca    cb
 4
 ===================================================
     
-Case 22: a view made by CREATE VIEW on the null-padded side with a constant, an NVL() and a CASE item (CBRD-27793) - not merged, all three are NULL on the padding rows; result = (7, NULL, NULL, NULL), (9, NULL, NULL, NULL), then 7 and 9     
+Case 22: a view made by CREATE VIEW on the null-padded side with a constant, an NVL() and a CASE item (CBRD-27793) - not merged, all three are NULL on the padding rows; result = (1, Y, 1, V), (5, Y, -1, N), (7, NULL, NULL, NULL), (9, NULL, NULL, NULL), then 7 and 9     
 
+===================================================
+1
 ===================================================
 0
 ===================================================
 ca    tag    k    ck    
 1     Y     1     V     
-5     Y     5     V     
+5     Y     -1     N     
 7     null     null     null     
 9     null     null     null     
 
@@ -766,6 +768,8 @@ ca
 
 ===================================================
 0
+===================================================
+1
 ===================================================
     
 Case 23: the ON clause of a later LEFT JOIN reads an NVL() item of the null-padded view - not merged, so the padding rows match no row of the later table; result = (7, NULL) and (9, NULL)     

@@ -315,8 +315,10 @@ SELECT * FROM ta ORDER BY 1;
 DELETE FROM ta;
 INSERT INTO ta VALUES (1, 1), (5, 5), (7, 7), (9, 9);
 
--- the rows 7 and 9 of ta have no match in vn
-evaluate 'Case 22: a view made by CREATE VIEW on the null-padded side with a constant, an NVL() and a CASE item (CBRD-27793) - not merged, all three are NULL on the padding rows; result = (7, NULL, NULL, NULL), (9, NULL, NULL, NULL), then 7 and 9';
+-- the rows 7 and 9 of ta have no match in vn, and the row 5 of tc has cb NULL in this case only,
+-- so the matched row 5 shows what NVL() and CASE give for a NULL, apart from the NULL of a padding row
+evaluate 'Case 22: a view made by CREATE VIEW on the null-padded side with a constant, an NVL() and a CASE item (CBRD-27793) - not merged, all three are NULL on the padding rows; result = (1, Y, 1, V), (5, Y, -1, N), (7, NULL, NULL, NULL), (9, NULL, NULL, NULL), then 7 and 9';
+UPDATE tc SET cb = NULL WHERE ca = 5;
 CREATE VIEW vn AS SELECT ca, 'Y' AS tag, NVL(cb, -1) AS k, CASE WHEN cb IS NULL THEN 'N' ELSE 'V' END AS ck FROM tc;
 --@queryplan
 SELECT /*+ RECOMPILE */ ta.ca, vn.tag, vn.k, vn.ck
@@ -330,6 +332,7 @@ FROM ta
 WHERE vn.tag IS NULL
 ORDER BY 1;
 DROP VIEW vn;
+UPDATE tc SET cb = ca WHERE ca = 5;
 
 -- the rows 7 and 9 of ta have no match in d, and the rows of tb with ca = 1 would match the key 1
 -- ta holds the rows (1, 1), (5, 5), (7, 7), (9, 9) again after Case 21
