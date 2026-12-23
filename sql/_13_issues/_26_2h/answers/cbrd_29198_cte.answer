@@ -1,0 +1,508 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+30
+===================================================
+50
+===================================================
+70
+===================================================
+80
+===================================================
+150
+===================================================
+0
+===================================================
+30
+===================================================
+    
+Case 1: list partitions     
+
+===================================================
+0
+===================================================
+0
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 2: range partitions, one partition at a time and a range over several     
+
+===================================================
+0
+===================================================
+0
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+s    t    m    
+70     2485     30     
+
+===================================================
+s    t    m    
+70     2485     30     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+s    t    m    
+120     3760     30     
+
+===================================================
+s    t    m    
+120     3760     30     
+
+===================================================
+s    t    m    
+80     1740     30     
+
+===================================================
+s    t    m    
+80     1740     30     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 3: hash partitions     
+
+===================================================
+0
+===================================================
+0
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+s    t    m    
+70     2485     30     
+
+===================================================
+s    t    m    
+70     2485     30     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 4: a CTE without the materialize hint that is read twice     
+
+===================================================
+0
+===================================================
+0
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+s    t    m    
+70     2485     30     
+
+===================================================
+s    t    m    
+70     2485     30     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 5: a CTE that is a union all over two partitioned tables     
+
+===================================================
+0
+===================================================
+0
+===================================================
+s    t    m    
+60     930     30     
+
+===================================================
+s    t    m    
+60     930     30     
+
+===================================================
+s    t    m    
+120     3760     30     
+
+===================================================
+s    t    m    
+120     3760     30     
+
+===================================================
+s    t    m    
+80     1740     30     
+
+===================================================
+s    t    m    
+80     1740     30     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 6: a bind value that no partition holds, then one that a partition holds     
+
+===================================================
+0
+===================================================
+0
+===================================================
+s    t    m    
+0     null     30     
+
+===================================================
+s    t    m    
+0     null     30     
+
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+s    t    m    
+0     null     30     
+
+===================================================
+s    t    m    
+0     null     30     
+
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 7: the trace of the second execution names the partition of its own bind value     
+
+===================================================
+0
+===================================================
+count(*)    
+30     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_other)
+
+  rewritten query: select count(*) from [dba.t_other] [dba.t_other]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+s    t    m    
+30     465     30     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.t_list), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                     PARTITION (table: dba.t_list__p__pa), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.t_list), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                     PARTITION (table: dba.t_list__p__pb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+    
+Case 8: the statements of Cases 2 to 5 run their subqueries as parallel jobs too     
+
+===================================================
+0
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.t_range), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                     PARTITION (table: dba.t_range__p__rb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+s    t    m    
+120     3760     30     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.t_range), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                     PARTITION (table: dba.t_range__p__rb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                     PARTITION (table: dba.t_range__p__rc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.t_hash), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                     PARTITION (table: dba.t_hash__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+s    t    m    
+50     1275     30     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.t_range), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                     PARTITION (table: dba.t_range__p__rb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+s    t    m    
+120     3760     30     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          CTE (non_recursive_part)
+            UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.t_list), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                       PARTITION (table: dba.t_list__p__pb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.t_hash), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                       PARTITION (table: dba.t_hash__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_other), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
