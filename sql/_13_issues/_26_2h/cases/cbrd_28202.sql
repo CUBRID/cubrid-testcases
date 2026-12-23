@@ -34,7 +34,7 @@ autocommit off;
  *    Case 13: UPDATE k = k + 1 of a subclass whose unique key is defined on its superclass, with a row trigger with an action
  *    Case 14: a DELETE of a child fires an action that DELETEs the parent that the child referred to
  *    Case 15: an UPDATE of two tables, one row each; an action DELETEs the parent that the child left
- *    Case 16: UPDATE k = k + 1 of a class list whose second class only has the unique key, with a row trigger with an action
+ *    Case 16: UPDATE k = k + 1 of a class list whose second class only has the unique key, with a row trigger with an action on each class
  *    Case 17: UPDATE k = k + 1 of a class whose unique key is defined on its second superclass, with a row trigger with an action
  */
 
@@ -263,21 +263,23 @@ commit;
 
 
 -- Case 16 and Case 17: like Case 7, the unique check must wait for the end of the statement, and the unique key
--- is on a class other than the first one that the UPDATE reaches
-evaluate 'Case 16: UPDATE k = k + 1 of a class list whose second class only has the unique key; result = keys 2 and 3 in both classes, two log rows';
+-- is on a class other than the first one that the UPDATE reaches; in Case 16 both classes have a trigger, so an
+-- action runs while the rows of the second class hold a duplicate key, whichever class the UPDATE handles first
+evaluate 'Case 16: UPDATE k = k + 1 of a class list whose second class only has the unique key; result = keys 2 and 3 in both classes, four log rows';
 create table t28202_c1 (id int primary key, k int);
 create table t28202_c2 (id int primary key, k int unique);
 create table t28202_log (id int, k int);
 insert into t28202_c1 values (1, 1), (2, 2);
 insert into t28202_c2 values (1, 1), (2, 2);
 create trigger trg28202_c1 after update on t28202_c1 execute insert into t28202_log values (obj.id, obj.k);
+create trigger trg28202_c2 after update on t28202_c2 execute insert into t28202_log values (obj.id + 10, obj.k);
 commit;
 update (t28202_c1, t28202_c2) set k = k + 1;
 select id, k from t28202_c1 order by id;
 select id, k from t28202_c2 order by id;
 select id, k from t28202_log order by id;
 commit;
-drop trigger trg28202_c1;
+drop trigger trg28202_c1, trg28202_c2;
 drop table t28202_c1, t28202_c2, t28202_log;
 commit;
 
