@@ -5,8 +5,9 @@
 -- that number (256 by default, 0 sets no cap, 1 is taken as 2). The SQL cases of CBRD-27381 sort with 64K and
 -- 128K, a fan-in of 2 and 4 as before, so they never reach a pass of more than 4 runs.
 --
--- Each index here is built on the same rows once with a 16M buffer, which sorts them in memory with no merge,
--- and again under each merge setting. Every build is read in index order into sig as the row count and a sum
+-- Each index here is built on the same rows once with a 16M buffer and PARALLEL 1 (CBRD-28919: 16M has room for 4
+-- workers), which sorts them in memory with no merge, and again under each merge setting, whose buffers are too
+-- small for a parallel build. Every build is read in index order into sig as the row count and a sum
 -- that weighs each id by its position, so a build that loses a row or moves one gives another sum: every index
 -- must give one count and one sum over all its builds.
 --
@@ -41,11 +42,11 @@ create table sig (tag varchar(10), cfg varchar(20), cnt int, sg bigint);
 
 -- the reference: one run sorted in memory
 set system parameters 'index_build_buffer_size=16M';
-create index i_k on t (k);
-create index i_kd on t (k desc);
-create index i_s on t (s);
-create index i_gs on t (g, s desc);
-create index i_g on t (g);
+create index i_k on t (k) parallel 1;
+create index i_kd on t (k desc) parallel 1;
+create index i_s on t (s) parallel 1;
+create index i_gs on t (g, s desc) parallel 1;
+create index i_g on t (g) parallel 1;
 insert into sig select 'k', 'one run', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select rownum as r, id from t where k >= -500000 using index i_k) x;
 insert into sig select 'kd', 'one run', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select rownum as r, id from t where k >= -500000 using index i_kd) x;
 insert into sig select 's', 'one run', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select rownum as r, id from t where s >= '' using index i_s) x;
