@@ -1,0 +1,180 @@
+===================================================
+0
+===================================================
+0
+===================================================
+200000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+50000
+===================================================
+0
+===================================================
+    
+Case 1: the aggregate derived table of the issue, an equality matching 30 % of the rows - sequential scan     
+
+===================================================
+total_amount    
+
+Query plan:
+sscan
+    class: t_ord node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select sum(t_ord.amount), max(t_ord.cid) from t_ord t_ord where t_ord.[status]= ?:?  having max(t_ord.cid)=?)
+Query plan:
+sscan
+    class: d node[?]
+    cost:  ? card ?
+Query stmt:
+select d.total_amount from (select sum(t_ord.amount) as [total_amount], max(t_ord.cid) as [max_cid] from t_ord t_ord where t_ord.[status]= ?:?  having max(t_ord.cid)=?) d (total_amount, max_cid)
+===================================================
+    
+Case 2: the GROUP BY of the issue fed by the same equality - sequential scan     
+
+===================================================
+cid    sum(amount)    
+1     29748.00     
+5     29846.56     
+18     25017.88     
+38     25210.68     
+58     25403.48     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: t_ord node[?]
+                              sargs: term[?]
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_ord.cid, sum(t_ord.amount) from t_ord t_ord where t_ord.[status]= ?:?  group by t_ord.cid having sum(t_ord.amount)>? order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 3: an equality matching 40 % of the rows - sequential scan     
+
+===================================================
+sum(amount)    max(cid)    count(*)    
+400009158.00     49999     80000     
+
+Query plan:
+sscan
+    class: t_ord node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select sum(t_ord.amount), max(t_ord.cid), count(*) from t_ord t_ord where t_ord.[status]= ?:? 
+===================================================
+    
+Case 4: guard - an equality matching 20 % of the rows keeps the bitmap heap scan     
+
+===================================================
+count(*)    min(odate)    max(odate)    
+40000     2020-01-01     2024-12-30     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_status term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(*), min(t_ord.odate), max(t_ord.odate) from t_ord t_ord where t_ord.[status]= ?:? 
+===================================================
+    
+Case 5: the driving scan of a join, an equality matching 30 % of the rows - sequential scan     
+
+===================================================
+region    count(*)    
+1     20000     
+5     20000     
+8     20000     
+
+Query plan:
+temp(group by)
+    subplan: hash-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: o node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: c node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select c.region, count(*) from t_ord o, t_cust c where c.cid=o.cid and o.[status]= ?:?  group by c.region
+===================================================
+    
+Case 6: guard - a range matching 1 % of the rows keeps the bitmap heap scan     
+
+===================================================
+sum(amount)    max(cid)    count(*)    
+10047560.00     500     2000     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_cid term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select sum(t_ord.amount), max(t_ord.cid), count(*) from t_ord t_ord where (t_ord.cid<= ?:? )
+===================================================
+    
+Case 7: guard - a range matching 5 % of the rows keeps the bitmap heap scan     
+
+===================================================
+count(*)    min(amount)    max(amount)    
+10000     41.96     9998.64     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: i_ord_cid term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(*), min(t_ord.amount), max(t_ord.amount) from t_ord t_ord where (t_ord.cid<= ?:? )
+===================================================
+    
+Case 8: guard - a range on the primary key matching 1 % of the rows keeps the bitmap heap scan     
+
+===================================================
+count(*)    sum(cid)    
+2000     49971000     
+
+Query plan:
+iscan
+    class: t_ord node[?]
+    index: pk_t_ord_oid term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(t_ord.cid) from t_ord t_ord where (t_ord.oid<= ?:? )
+===================================================
+    
+Case 9: the results of the equality through the sequential scan and through the index are the same     
+
+===================================================
+sum(amount)    max(cid)    count(*)    
+299999360.00     49998     60000     
+
+===================================================
+sum(amount)    max(cid)    count(*)    
+299999360.00     49998     60000     
+
+===================================================
+sum(amount)    max(cid)    count(*)    
+299999360.00     49998     60000     
+
+===================================================
+0
