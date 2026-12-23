@@ -384,7 +384,9 @@ begin
     end loop;
     return v_s;
 end;
-select f_28894_o_col (-1), f_28894_o_grp (-1), f_28894_o_star (-1) from db_root;
+select f_28894_o_col (-1) from db_root;
+select f_28894_o_grp (-1) from db_root;
+select f_28894_o_star (-1) from db_root;
 
 evaluate 'Case 15: DISTINCT with LIMIT and without ORDER BY as the non-recursive part and as set operands, and VALUES as the non-recursive part; result = 4 | 3 | 1,2,11,12';
 create or replace function f_28894_dl_cte (v int) return int as
