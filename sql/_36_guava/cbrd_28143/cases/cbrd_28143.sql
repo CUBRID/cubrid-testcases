@@ -14,7 +14,7 @@
  *    Case 4: a privilege granted to a group on a table and a same-named procedure shows apart,
  *            seen both from a member and from the group
  *    Case 5: a table and a function with the same name show on separate lines
- *    Case 6: after REVOKE drops one of the two, only the remaining object's line is left
+ *    Case 6: after REVOKE drops one of the two, only the remaining object line is left
  */
 drop table if exists same_name, same_name2;
 
