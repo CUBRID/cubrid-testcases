@@ -14,7 +14,8 @@
  *    Case 6: an IN subquery keeps the common type, as = (SELECT ...) and a join do
  *    Case 7: a host variable list typed as DATE, typed again after the equality with a constant is reduced
  *    Case 8: string constants against number columns: IN against = OR, and NOT IN, <> ALL {set} and <> SOME {set}
- *            against the <> forms, which compare a constant with a number column as DOUBLE
+ *            against the <> forms, which compare a constant with a number column as DOUBLE. A string the column type
+ *            cannot hold (1e40 for FLOAT and INT, 1e30 for BIGINT) keeps the typing before the fix and returns rows
  */
 SET TIME ZONE 'America/New_York';
 SET TRACE ON;
@@ -140,6 +141,11 @@ SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE b NOT IN ('90
 SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE b <> '9007199254740993' AND b <> '5';
 SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE f NOT IN ('0.1', '7');
 SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE f <> '0.1' AND f <> '7';
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE f < '1e40';
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE f NOT IN ('1e40', '7');
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE f IN ('7', '1e40');
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE i IN ('7', '1e40');
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE b IN ('5', '1e30');
 
 SET TRACE OFF;
 DROP TABLE ta, tb, tb_p, tc, tc_p, td, td_p, te, tf, tg;
