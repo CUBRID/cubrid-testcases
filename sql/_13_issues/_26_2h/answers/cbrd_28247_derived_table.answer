@@ -63,16 +63,16 @@ Trace Statistics:
                     SCAN (table: dba.t_da), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
                     MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
                 SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                  SCAN (table: dba.t_db), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                  SCAN (table: dba.t_db), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
                   GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.t_db), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-            GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            SCAN (table: dba.t_db), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: interpreted data filter)
+            GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.t_db), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-            GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+            SCAN (table: dba.t_db), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: interpreted data filter)
+            GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.t_da), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.t_da), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================
