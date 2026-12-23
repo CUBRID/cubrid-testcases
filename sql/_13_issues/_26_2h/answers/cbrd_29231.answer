@@ -1,0 +1,210 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+5000
+===================================================
+1000
+===================================================
+1000
+===================================================
+50000
+===================================================
+0
+===================================================
+    
+Case 1: the chain join through t_c keeps the index join; result = plan without gbp, 250 rows     
+
+===================================================
+count(*)    sum(t_b.amt)    
+250     61000     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: sscan
+                          class: t_a node[?]
+                          cost:  ? card ?
+               inner: iscan
+                          class: t_c node[?]
+                          index: pk_t_c_k term[?] (covers)
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: t_b node[?]
+               index: idx_b_k term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(t_b.amt) from t_a t_a, t_b t_b, t_c t_c where t_a.k=t_b.k and t_b.k=t_c.k
+===================================================
+    
+Case 2: t_b and t_c alone keep the block; result = plan without gbp, 250 rows     
+
+===================================================
+count(*)    sum(t_b.amt)    
+250     61000     
+
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: t_b node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: t_c node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(t_b.amt) from t_b t_b, t_c t_c where t_b.k=t_c.k
+===================================================
+    
+Case 3: the transitive condition written by hand keeps the block; result = plan without gbp, 250 rows     
+
+===================================================
+count(*)    sum(t_b.amt)    
+250     61000     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: sscan
+                          class: t_a node[?]
+                          cost:  ? card ?
+               inner: iscan
+                          class: t_c node[?]
+                          index: pk_t_c_k term[?] (covers)
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: t_b node[?]
+               index: idx_b_k term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(t_b.amt) from t_a t_a, t_b t_b, t_c t_c where t_a.k=t_b.k and t_a.k=t_c.k
+===================================================
+    
+Case 4: t_a, whose keys cover every group of t_b, still groups t_b first; result = plan with gbp, 50000 rows     
+
+===================================================
+count(*)    sum(t_b.amt)    
+50000     25025000     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_b node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_b.k, sum( cast(t_b.amt as bigint)), count(*) from t_b t_b group by t_b.k)
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: gbp_? node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: t_a node[?]
+               index: pk_t_a_k term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select  cast(nvl(sum(nvl(gbp_?.gbp_a_?, ?)), ?) as bigint),  cast(sum(gbp_?.gbp_a_?) as integer) from t_a t_a, (select t_b.k, sum( cast(t_b.amt as bigint)), count(*) from t_b t_b group by t_b.k) gbp_? (gbp_a_?, gbp_a_?, gbp_a_?) where t_a.k=gbp_?.gbp_a_?
+===================================================
+    
+Case 5: t_p, meeting three quarters of the groups, groups t_b first; t_q, meeting one quarter, keeps the block; result = plan with gbp, then plan without gbp     
+
+===================================================
+count(*)    sum(t_b.amt)    
+37500     18768750     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_b node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_b.k, sum( cast(t_b.amt as bigint)), count(*) from t_b t_b group by t_b.k)
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: gbp_? node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: t_p node[?]
+               index: pk_t_p_k term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select  cast(nvl(sum(nvl(gbp_?.gbp_a_?, ?)), ?) as bigint),  cast(sum(gbp_?.gbp_a_?) as integer) from t_p t_p, (select t_b.k, sum( cast(t_b.amt as bigint)), count(*) from t_b t_b group by t_b.k) gbp_? (gbp_a_?, gbp_a_?, gbp_a_?) where t_p.k=gbp_?.gbp_a_?
+===================================================
+count(*)    sum(t_b.amt)    
+12500     6231250     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: t_q node[?]
+               cost:  ? card ?
+    inner: iscan
+               class: t_b node[?]
+               index: idx_b_k term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(t_b.amt) from t_q t_q, t_b t_b where t_q.k=t_b.k
+===================================================
+    
+Case 6: the rows are the same as with NO_PUSH_GROUP_BY; result = the same two values in every pair     
+
+===================================================
+count(*)    sum(t_b.amt)    
+250     61000     
+
+===================================================
+count(*)    sum(t_b.amt)    
+250     61000     
+
+===================================================
+count(*)    sum(t_b.amt)    
+50000     25025000     
+
+===================================================
+count(*)    sum(t_b.amt)    
+50000     25025000     
+
+===================================================
+count(*)    sum(t_b.amt)    
+37500     18768750     
+
+===================================================
+count(*)    sum(t_b.amt)    
+37500     18768750     
+
+===================================================
+count(*)    sum(t_b.amt)    
+12500     6231250     
+
+===================================================
+count(*)    sum(t_b.amt)    
+12500     6231250     
+
+===================================================
+0
