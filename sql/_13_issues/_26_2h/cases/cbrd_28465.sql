@@ -147,6 +147,13 @@ SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE f IN ('7', '1
 SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE i IN ('7', '1e40');
 SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE b IN ('5', '1e30');
 
+evaluate 'Case 9: a list compared by = that has an exponent string, which the NUMERIC parser cannot read, is typed as before the rule';
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE i IN ('1.5', '7e0');
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE i = SOME {'1.5', '7e0'};
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE i = '1.5' OR i = '7e0';
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE n IN ('7e0', '2');
+SELECT /*+ RECOMPILE */ GROUP_CONCAT (cb ORDER BY 1) FROM tg WHERE n NOT IN ('7e0', '2');
+
 SET TRACE OFF;
 DROP TABLE ta, tb, tb_p, tc, tc_p, td, td_p, te, tf, tg;
 SET TIME ZONE 'Asia/Seoul';
