@@ -30,7 +30,7 @@
  *             body, and OUT and IN OUT
  *    Case 12: AUTHID OWNER in the spec and AUTHID DEFINER in the body, AUTHID only in the spec or only in the body,
  *             meaning the same: created, 10
- *    Case 13: AUTHID CALLER only in the body: the header mismatch error
+ *    Case 13: AUTHID CALLER only in the body: refused, as invoker's rights are not supported yet
  */
 
 evaluate 'Case 1: pkg is created: := and DEFAULT, defaults only in the spec, IN in one of them, DETERMINISTIC and PARALLEL_ENABLE only in the spec';
@@ -205,7 +205,7 @@ create or replace package body pka as
 end;
 select pka.f1() + pka.f2() + pka.f3() + pka.f4() from dual;
 
-evaluate 'Case 13: AUTHID CALLER only in the body: the header mismatch error';
+evaluate 'Case 13: AUTHID CALLER only in the body: refused, as invoker''s rights are not supported yet';
 create or replace package body pka as
     function f1 return int authid definer as begin return 1; end;
     function f2 return int as begin return 2; end;
