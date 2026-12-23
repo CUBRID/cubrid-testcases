@@ -15,6 +15,9 @@
  *  Check design: each case runs the merge query (USE_MERGE, sort-skipped path)
  *  and its twin (USE_NL with using index none, no merge) and prints one
  *  fingerprint row for each, labelled merge and nl. The two rows must be equal.
+ *  Four cases have no such pair: Case 32 checks the order of the merge rows
+ *  themselves, Case 34 compares a parallel scan with a serial one and runs no
+ *  merge join, and Cases 40 and 41 check a SORT-LIMIT plan of an NL join.
  *  A fingerprint holds count(*), sums of the selected columns and, for ORDER BY
  *  cases, sum(key * rownum) over the ordered result, so a wrong output order
  *  changes it even when the row set is the same. Tie columns are never
@@ -85,7 +88,7 @@
  *    Case 37: PARALLEL(4) over an index-ordered input past the parallel scan threshold - the input scan stays serial
  *    Case 38: the same query with the parameter off - the input scan runs in parallel and its rows are sorted
  *    Case 39: CHAR join column against a VARCHAR index - not used as a sorted input, VARCHAR against VARCHAR is used
- *    Case 40: ORDER BY a non-key column with LIMIT over an index scan that declares its key order - SORT-LIMIT kept
+ *    Case 40: ORDER BY a non-key column with LIMIT over an index scan, parameter on - SORT-LIMIT kept
  *    Case 41: the same query with the parameter off - SORT-LIMIT as before the fix
  *
  *    Cases 23 to 33 (merge output order, tables tf, tg and th): the merge returns
@@ -121,11 +124,13 @@
  *    keys in the same order, so only the plan shows the refusal.
  *
  *    Cases 40 and 41 (tpk and tfk, a PK-FK pair as in cbrd_26599): with the
- *    parameter on, an index scan declares the order of its leading key, and no
- *    SORT-LIMIT plan is built over an ordered plan. The fix keeps building it
- *    over an index scan, so the top 10 rows of tfk by k are still picked before
- *    the join. With the parameter off the scan declares no order. The hint
- *    NO_ELIMINATE_JOIN keeps the join to tpk, which would be removed otherwise.
+ *    parameter on, the planner still builds a SORT-LIMIT plan over the index
+ *    scan of fk_tfk_tpk, so the top 10 rows of tfk by k are picked before the
+ *    join, as with the parameter off. The fix also lets a SORT-LIMIT plan go
+ *    over an index scan that declares its key order, but this scan declares
+ *    none: a build of the fix without that exception gives the same plan, so
+ *    the case does not reach it. The hint NO_ELIMINATE_JOIN keeps the join to
+ *    tpk, which would be removed otherwise.
  */
 
 set system parameters 'optimizer_enable_merge_join=yes';
@@ -866,7 +871,7 @@ using index i_tw_s(+), i_tz_s(+);
 select /*+ USE_NL */ 'nl' q, count(*) cnt, sum(v) sv, sum(w) sw from tw, tz where tw.s = tz.s
 using index none;
 
-evaluate 'Case 40: ORDER BY a non-key column with LIMIT over an index scan that declares its key order - SORT-LIMIT kept; result = plan shows temp(sort limit) over the iscan of fk_tfk_tpk, rows are k = 1 to 10';
+evaluate 'Case 40: ORDER BY a non-key column with LIMIT over an index scan, parameter on - SORT-LIMIT kept; result = plan shows temp(sort limit) over the iscan of fk_tfk_tpk, rows are k = 1 to 10';
 create table tpk (i int primary key, j int);
 create table tfk (i int primary key, j int not null, k int, foreign key fk_tfk_tpk (j) references tpk (i));
 insert into tpk select rownum, rownum from db_class x1, db_class x2 limit 1500;
