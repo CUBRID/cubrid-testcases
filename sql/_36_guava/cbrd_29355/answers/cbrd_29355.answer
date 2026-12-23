@@ -88,6 +88,10 @@ hash-join (left outer join)
 Query stmt:
 select /*+ PARALLEL(?) */ count(*), sum(v.ca), sum(v.cb) from t_outer a left outer join (select t_inner.ca, t_inner.cb from t_inner t_inner where (t_inner.cb<= ?:? ) union all select t_inner.ca, t_inner.cb from t_inner t_inner where (t_inner.cb> ?:? )) v (ca, cb) on a.ca=v.ca where a.cb= ?:? 
 ===================================================
+count(*)    sum(v.ca)    sum(v.cb)    
+1     500     3     
+
+===================================================
     
 Case 3: a derived table joined above another nested loop is a hash join     
 
@@ -125,6 +129,10 @@ hash-join (left outer join)
 Query stmt:
 select /*+ PARALLEL(?) */ count(*), sum(v.ca), sum(v.cd) from t_outer a left outer join t_one b on (a.cb>b.ca) and (b.ca< ?:? ) left outer join (select t_inner.ca, count(*) from t_inner t_inner group by t_inner.ca) v (ca, cd) on a.ca=v.ca where a.cb= ?:? 
 ===================================================
+count(*)    sum(v.ca)    sum(v.cd)    
+1     500     1     
+
+===================================================
     
 Case 4: a derived table joined above a hash join is a hash join     
 
@@ -161,8 +169,12 @@ hash-join (left outer join)
 Query stmt:
 select /*+ PARALLEL(?) */ count(*), sum(v.ca), sum(v.cd) from t_outer a inner join t_dim d on a.cb=d.ca left outer join (select t_inner.ca, count(*) from t_inner t_inner group by t_inner.ca) v (ca, cd) on a.ca=v.ca where d.cb= ?:? 
 ===================================================
+count(*)    sum(v.ca)    sum(v.cd)    
+3     3015     3     
+
+===================================================
     
-Case 5: under no_parallel_scan one hash table is built, and the join stays a nested loop     
+Case 5: under no_parallel_scan the join stays a nested loop     
 
 ===================================================
 count(*)    sum(v.ca)    sum(v.cd)    
@@ -190,10 +202,10 @@ nl-join (left outer join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ NO_PARALLEL_SCAN */ count(*), sum(v.ca), sum(v.cd) from t_outer a left outer join (select t_inner.ca, count(*) from t_inner t_inner group by t_inner.ca) v (ca, cd) on a.ca=v.ca where a.cb= ?:? 
+select /*+ NO_PARALLEL_SCAN PARALLEL(?) */ count(*), sum(v.ca), sum(v.cd) from t_outer a left outer join (select t_inner.ca, count(*) from t_inner t_inner group by t_inner.ca) v (ca, cd) on a.ca=v.ca where a.cb= ?:? 
 ===================================================
     
-Case 6: under no_hash_list_scan no hash table is built, and the join stays a nested loop     
+Case 6: under no_hash_list_scan the join stays a nested loop     
 
 ===================================================
 count(*)    sum(v.ca)    sum(v.cd)    
@@ -224,7 +236,7 @@ Query stmt:
 select /*+ NO_HASH_LIST_SCAN PARALLEL(?) */ count(*), sum(v.ca), sum(v.cd) from t_outer a left outer join (select t_inner.ca, count(*) from t_inner t_inner group by t_inner.ca) v (ca, cd) on a.ca=v.ca where a.cb= ?:? 
 ===================================================
     
-Case 7: a derived table that reads the outer row is not hashed, and its join stays a nested loop     
+Case 7: the join with a derived table that reads the outer row stays a nested loop     
 
 ===================================================
 count(*)    sum(v.ca)    sum(v.cd)    
@@ -286,6 +298,69 @@ nl-join (inner join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select count(*), sum(v.ca), sum(v.cd) from t_small a, (select t_inner.ca, count(*) from t_inner t_inner where (t_inner.ca<= ?:? ) group by t_inner.ca) v (ca, cd) where a.ca=v.ca
+select /*+ PARALLEL(?) */ count(*), sum(v.ca), sum(v.cd) from t_small a, (select t_inner.ca, count(*) from t_inner t_inner where (t_inner.ca<= ?:? ) group by t_inner.ca) v (ca, cd) where a.ca=v.ca
+===================================================
+    
+Case 9: under parallel(2) the join stays a nested loop     
+
+===================================================
+count(*)    sum(v.ca)    sum(v.cd)    
+1     500     1     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_inner node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_inner.ca, count(*) from t_inner t_inner group by t_inner.ca)
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: sscan
+               class: a node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: v node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ PARALLEL(?) */ count(*), sum(v.ca), sum(v.cd) from t_outer a left outer join (select t_inner.ca, count(*) from t_inner t_inner group by t_inner.ca) v (ca, cd) on a.ca=v.ca where a.cb= ?:? 
+===================================================
+    
+Case 10: under no_parallel_hash_join the join with a derived table of 26,000 rows stays a nested loop     
+
+===================================================
+count(*)    sum(v.ca)    sum(v.cd)    
+1     500     1     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_inner node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_inner.ca, count(*) from t_inner t_inner where (t_inner.ca<= ?:? ) group by t_inner.ca)
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: parallel sscan
+               class: a node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: v node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_PARALLEL_HASH_JOIN PARALLEL(?) */ count(*), sum(v.ca), sum(v.cd) from t_outer a left outer join (select t_inner.ca, count(*) from t_inner t_inner where (t_inner.ca<= ?:? ) group by t_inner.ca) v (ca, cd) on a.ca=v.ca where a.cb= ?:? 
 ===================================================
 0
