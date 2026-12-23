@@ -4,7 +4,10 @@
  *  For a.ca = b.ca and b.ca = c.ca the optimizer put the three columns into one equivalence class whatever their
  *  types were. It then used a.ca = c.ca in place of a comparison of the query, although the two types on its sides
  *  convert in their own way and can differ. Columns now share a class only when their types compare in one value space.
- *  The middle table of each case is large and the other two are small, so that joining the small ones first is cheaper.
+ *  In Cases 1 to 7 and 13 the middle table is large and the other two are small, so that joining the small ones first
+ *  is cheaper.
+ *  The multiple range optimization of ORDER BY ... LIMIT keeps only the first rows of the outer table. It relied on the
+ *  classes to find the comparisons that drop such rows later, and now looks at every comparison of the query.
  *
  *  Coverage:
  *    Case 1:  three written comparisons before UPDATE STATISTICS keep only the row that meets all of them
@@ -16,8 +19,11 @@
  *    Case 7:  a chain of SMALLINT, INT and BIGINT still joins the two small tables first, by the derived comparison
  *    Case 8:  a chain of JSON columns, whose values differ in type themselves, returns every row that meets the two
  *             written comparisons
- *    Case 9:  ORDER BY ... LIMIT on the outer table of an INT = NUMERIC join does not cut the rows before the join
+ *    Case 9:  ORDER BY ... LIMIT on the outer table of an INT = DOUBLE join does not cut the rows before the join
  *    Case 10: the same as Case 9 when the comparison has an expression on the outer table
+ *    Case 11: the same as Case 9 for EXISTS, with INT columns only
+ *    Case 12: the same as Case 9 for NOT EXISTS, with INT columns only
+ *    Case 13: a chain of SMALLINT, NUMERIC and BIGINT still joins the two small tables first, by the derived comparison
  */
 
 drop table if exists t_dbl, t_num, t_flt;
@@ -26,7 +32,8 @@ drop table if exists t_big, t_mid, t_low;
 drop table if exists s_dbl, s_num, s_flt;
 drop table if exists w_sml, w_int, w_big;
 drop table if exists j_str, j_int, j_dec;
-drop table if exists m_out, m_inn;
+drop table if exists m_out, m_inn, m_dup;
+drop table if exists w_num;
 
 create table t_dbl (ca double, cb int);
 create table t_num (ca numeric(10,2), cb int);
@@ -119,19 +126,43 @@ select a.ca, b.ca, c.ca from j_str a, j_dec c, j_int b where a.ca = b.ca and b.c
 
 
 create table m_out (ca int, cb int, cc int);
-create table m_inn (ca numeric(10,0) primary key);
+create table m_inn (ca double primary key);
 insert into m_out values (1, 1, 1), (1, 2, 2), (1, 3, 3), (2, 4, 4), (2, 5, 5);
 insert into m_out select mod(rownum, 50) + 10, rownum, rownum + 100 from db_class a, db_class b, db_class c limit 5000;
 insert into m_inn values (3), (4), (5);
 create index i_out on m_out (ca, cb, cc);
 update statistics on m_out, m_inn;
 
-evaluate 'Case 9: ORDER BY LIMIT on the outer table of an INT = NUMERIC join; result = 2 rows';
+evaluate 'Case 9: ORDER BY LIMIT on the outer table of an INT = DOUBLE join; result = 2 rows';
 select a.ca, a.cb from m_out a, m_inn b where a.cc = b.ca and a.ca in (1, 2) order by a.cb limit 2;
 
 
 evaluate 'Case 10: ORDER BY LIMIT with an expression in the join comparison; result = 2 rows';
 select a.ca, a.cb from m_out a, m_inn b where a.cc + 0 = b.ca and a.ca in (1, 2) order by a.cb limit 2;
+
+
+-- the key has duplicates: a unique one can turn the EXISTS into an inner join, which does not take the same path
+create table m_dup (ca int);
+insert into m_dup values (3), (3), (4), (5);
+create index i_dup on m_dup (ca);
+update statistics on m_dup;
+
+evaluate 'Case 11: ORDER BY LIMIT with EXISTS; result = 2 rows';
+select a.ca, a.cb from m_out a where a.ca in (1, 2) and exists (select 1 from m_dup b where b.ca = a.cc) order by a.cb limit 2;
+
+
+evaluate 'Case 12: ORDER BY LIMIT with NOT EXISTS; result = 2 rows';
+select a.ca, a.cb from m_out a where a.ca in (1, 2) and not exists (select 1 from m_dup b where b.ca = a.cc) order by a.cb desc limit 2;
+
+
+create table w_num (ca numeric(10,0), cb int);
+insert into w_num select rownum, rownum from db_class a, db_class b, db_class c limit 5000;
+create index i_wnum on w_num (ca);
+update statistics on w_num;
+
+evaluate 'Case 13: a chain of SMALLINT, NUMERIC and BIGINT joins the two small tables first; result = 2 rows';
+--@queryplan
+select a.cb, b.cb, c.cb from w_sml a, w_num b, w_big c where a.ca = b.ca and b.ca = c.ca order by a.cb, b.cb, c.cb;
 
 
 drop table t_dbl, t_num, t_flt;
@@ -140,4 +171,5 @@ drop table t_big, t_mid, t_low;
 drop table s_dbl, s_num, s_flt;
 drop table w_sml, w_int, w_big;
 drop table j_str, j_int, j_dec;
-drop table m_out, m_inn;
+drop table m_out, m_inn, m_dup;
+drop table w_num;
