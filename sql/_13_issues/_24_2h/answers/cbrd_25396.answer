@@ -282,27 +282,27 @@ temp(order by)
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-(select /*+ NO_MERGE */ a_?, (select ? from tbl_a tbl_a where tbl_a.col_a=a_?) from (select t.col_a from tbl_a t group by t.col_a) t (a_?) order by ?)
+(select /*+ NO_MERGE */ a_?, (select ? from tbl_a tbl_a where tbl_a.col_a=a_?) from (select t.col_a from tbl_a t group by t.col_a) t (a_?) order by ? for orderby_num()<= ?:? )
 Query plan:
 sscan
     class: inline_view node[?]
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-(select inline_view.col_a from (select /*+ NO_MERGE */ a_?, (select ? from tbl_a tbl_a where tbl_a.col_a=a_?) as [col_x] from (select t.col_a from tbl_a t group by t.col_a) t (a_?) order by ?) inline_view (col_a, col_x) where (rownum= ?:? ))
+(select inline_view.col_a from (select /*+ NO_MERGE */ a_?, (select ? from tbl_a tbl_a where tbl_a.col_a=a_?) as [col_x] from (select t.col_a from tbl_a t group by t.col_a) t (a_?) order by ? for orderby_num()<= ?:? ) inline_view (col_a, col_x) where (rownum= ?:? ))
 Query plan:
 sscan
     class: tbl_b node[?]
     sargs: term[?] AND term[?]
     cost:  ? card ?
 Query stmt:
-(select tbl_b.col_c from tbl_b tbl_b where tbl_b.col_c=(select inline_view.col_a from (select /*+ NO_MERGE */ a_?, (select ? from tbl_a tbl_a where tbl_a.col_a=a_?) as [col_x] from (select t.col_a from tbl_a t group by t.col_a) t (a_?) order by ?) inline_view (col_a, col_x) where (rownum= ?:? )) and (rownum= ?:? ))
+(select tbl_b.col_c from tbl_b tbl_b where tbl_b.col_c=(select inline_view.col_a from (select /*+ NO_MERGE */ a_?, (select ? from tbl_a tbl_a where tbl_a.col_a=a_?) as [col_x] from (select t.col_a from tbl_a t group by t.col_a) t (a_?) order by ? for orderby_num()<= ?:? ) inline_view (col_a, col_x) where (rownum= ?:? )) and (rownum= ?:? ))
 Query plan:
 sscan
     class: dual node[?]
     cost:  ? card ?
 Query stmt:
-select (select tbl_b.col_c from tbl_b tbl_b where tbl_b.col_c=(select inline_view.col_a from (select /*+ NO_MERGE */ a_?, (select ? from tbl_a tbl_a where tbl_a.col_a=a_?) as [col_x] from (select t.col_a from tbl_a t group by t.col_a) t (a_?) order by ?) inline_view (col_a, col_x) where (rownum= ?:? )) and (rownum= ?:? )) from dual dual
+select (select tbl_b.col_c from tbl_b tbl_b where tbl_b.col_c=(select inline_view.col_a from (select /*+ NO_MERGE */ a_?, (select ? from tbl_a tbl_a where tbl_a.col_a=a_?) as [col_x] from (select t.col_a from tbl_a t group by t.col_a) t (a_?) order by ? for orderby_num()<= ?:? ) inline_view (col_a, col_x) where (rownum= ?:? )) and (rownum= ?:? )) from dual dual
 ===================================================
     
 7. NO_MERGE Hint in a View     

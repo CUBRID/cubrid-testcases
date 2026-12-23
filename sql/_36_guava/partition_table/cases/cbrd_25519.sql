@@ -229,7 +229,10 @@ show trace;
 do @i := @i + 1;
 evaluate concat ('####', lpad (@i, 3), '. pruning + cte');
 
-with cte as (select /*+ materialize */ * from ta_range a where a.ca between 8 and 9 limit 1500)
+-- no_merge keeps every column of ta_range in the CTE, so the index scan of ta_range looks up the heap:
+-- since CBRD-28842 a materialized CTE without it holds only the columns that are read, here ca and cd,
+-- which the primary key covers
+with cte as (select /*+ materialize no_merge */ * from ta_range a where a.ca between 8 and 9 limit 1500)
 select /*+ recompile ordered */ count(*)
 from  cte a, ta_list b
 where a.ca = b.ca and a.cd = b.cd;
