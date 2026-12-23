@@ -37,68 +37,70 @@ insert into t_heap select rownum, mod(rownum, 100), mod(rownum, 1000), sha2(rown
 create table t_ins (id int, v int);
 update statistics on n_digit, t_heap, t_ins with fullscan;
 
+-- every CTE body carries no_merge, which keeps pad in the CTE result and the list at the size above:
+-- since CBRD-28842 a materialized CTE without it holds only the columns that are read
 set trace on;
 
 
 evaluate 'Case 1: NO_PARALLEL_SCAN on the outer query makes the CTE temp scan serial; result = derived table';
-with c as (select /*+ materialize */ id, g, v, pad from t_heap) select /*+ recompile no_parallel_scan */ count(*), sum(v) from c;
+with c as (select /*+ materialize no_merge */ id, g, v, pad from t_heap) select /*+ recompile no_parallel_scan */ count(*), sum(v) from c;
 show trace;
 select /*+ recompile no_parallel_scan */ count(*), sum(v) from (select /*+ no_merge */ id, g, v, pad from t_heap) c;
 
 
 evaluate 'Case 2: NO_PARALLEL_SCAN on the CTE body and on the outer query makes both scans serial; result = derived table';
-with c as (select /*+ materialize no_parallel_scan */ id, g, v, pad from t_heap) select /*+ recompile no_parallel_scan */ count(*), sum(v) from c;
+with c as (select /*+ materialize no_merge no_parallel_scan */ id, g, v, pad from t_heap) select /*+ recompile no_parallel_scan */ count(*), sum(v) from c;
 show trace;
 select /*+ recompile no_parallel_scan */ count(*), sum(v) from (select /*+ no_merge no_parallel_scan */ id, g, v, pad from t_heap) c;
 
 
 evaluate 'Case 3: NO_PARALLEL_SCAN on the CTE body only leaves the temp scan parallel; result = derived table';
-with c as (select /*+ materialize no_parallel_scan */ id, g, v, pad from t_heap) select /*+ recompile */ count(*), sum(v) from c;
+with c as (select /*+ materialize no_merge no_parallel_scan */ id, g, v, pad from t_heap) select /*+ recompile */ count(*), sum(v) from c;
 show trace;
 select /*+ recompile */ count(*), sum(v) from (select /*+ no_merge no_parallel_scan */ id, g, v, pad from t_heap) c;
 
 
 evaluate 'Case 4: without a hint the CTE temp scan runs in parallel; result = derived table';
-with c as (select /*+ materialize */ id, g, v, pad from t_heap) select /*+ recompile */ count(*), sum(v) from c;
+with c as (select /*+ materialize no_merge */ id, g, v, pad from t_heap) select /*+ recompile */ count(*), sum(v) from c;
 show trace;
 select /*+ recompile */ count(*), sum(v) from (select /*+ no_merge */ id, g, v, pad from t_heap) c;
 
 
 evaluate 'Case 5: PARALLEL(0) and PARALLEL(1) on the outer query make the CTE temp scan serial; result = derived table';
-with c as (select /*+ materialize */ id, g, v, pad from t_heap) select /*+ recompile parallel(0) */ count(*), sum(v) from c;
+with c as (select /*+ materialize no_merge */ id, g, v, pad from t_heap) select /*+ recompile parallel(0) */ count(*), sum(v) from c;
 show trace;
 select /*+ recompile parallel(0) */ count(*), sum(v) from (select /*+ no_merge */ id, g, v, pad from t_heap) c;
-with c as (select /*+ materialize */ id, g, v, pad from t_heap) select /*+ recompile parallel(1) */ count(*), sum(v) from c;
+with c as (select /*+ materialize no_merge */ id, g, v, pad from t_heap) select /*+ recompile parallel(1) */ count(*), sum(v) from c;
 show trace;
 select /*+ recompile parallel(1) */ count(*), sum(v) from (select /*+ no_merge */ id, g, v, pad from t_heap) c;
 
 
 evaluate 'Case 6: PARALLEL(2) on the outer query runs the CTE temp scan in parallel; result = derived table';
-with c as (select /*+ materialize */ id, g, v, pad from t_heap) select /*+ recompile parallel(2) */ count(*), sum(v) from c;
+with c as (select /*+ materialize no_merge */ id, g, v, pad from t_heap) select /*+ recompile parallel(2) */ count(*), sum(v) from c;
 show trace;
 select /*+ recompile parallel(2) */ count(*), sum(v) from (select /*+ no_merge */ id, g, v, pad from t_heap) c;
 
 
 evaluate 'Case 7: each UNION ALL arm reads the CTE with its own hint, serial then parallel; result = derived tables';
-with c as (select /*+ materialize */ id, g, v, pad from t_heap) select /*+ recompile no_parallel_scan */ 'a' arm, count(*), sum(v) from c union all select /*+ parallel(2) */ 'b' arm, count(*), sum(v) from c order by 1;
+with c as (select /*+ materialize no_merge */ id, g, v, pad from t_heap) select /*+ recompile no_parallel_scan */ 'a' arm, count(*), sum(v) from c union all select /*+ parallel(2) */ 'b' arm, count(*), sum(v) from c order by 1;
 show trace;
 select /*+ recompile no_parallel_scan */ 'a' arm, count(*), sum(v) from (select /*+ no_merge */ id, g, v, pad from t_heap) c union all select /*+ parallel(2) */ 'b' arm, count(*), sum(v) from (select /*+ no_merge */ id, g, v, pad from t_heap) c order by 1;
 
 
 evaluate 'Case 8: the hint of the derived table that reads the CTE makes its temp scan serial; result = derived tables';
-with c as (select /*+ materialize */ id, g, v, pad from t_heap) select /*+ recompile */ x.cnt, x.s from (select /*+ no_merge no_parallel_scan */ count(*) cnt, sum(v) s from c) x;
+with c as (select /*+ materialize no_merge */ id, g, v, pad from t_heap) select /*+ recompile */ x.cnt, x.s from (select /*+ no_merge no_parallel_scan */ count(*) cnt, sum(v) s from c) x;
 show trace;
 select /*+ recompile */ x.cnt, x.s from (select /*+ no_merge no_parallel_scan */ count(*) cnt, sum(v) s from (select /*+ no_merge */ id, g, v, pad from t_heap) c) x;
 
 
 evaluate 'Case 9: two CTE references joined by a hash join under NO_PARALLEL_SCAN are both scanned serially; result = derived tables';
-with c as (select /*+ materialize */ id, g, v, pad from t_heap) select /*+ recompile no_parallel_scan use_hash ordered */ count(*), sum(b.v) from c a, c b where a.id = b.id;
+with c as (select /*+ materialize no_merge */ id, g, v, pad from t_heap) select /*+ recompile no_parallel_scan use_hash ordered */ count(*), sum(b.v) from c a, c b where a.id = b.id;
 show trace;
 select /*+ recompile no_parallel_scan use_hash ordered */ count(*), sum(b.v) from (select /*+ no_merge */ id, g, v, pad from t_heap) a, (select /*+ no_merge */ id, g, v, pad from t_heap) b where a.id = b.id;
 
 
 evaluate 'Case 10: NO_PARALLEL_SCAN in the SELECT of INSERT ... WITH ... SELECT makes the CTE temp scan serial; result = derived table';
-insert into t_ins (id, v) with c as (select /*+ materialize */ id, g, v, pad from t_heap) select /*+ recompile no_parallel_scan */ id, v from c;
+insert into t_ins (id, v) with c as (select /*+ materialize no_merge */ id, g, v, pad from t_heap) select /*+ recompile no_parallel_scan */ id, v from c;
 show trace;
 -- trace goes off before the queries no show trace reads: the plan of a traced query left in the
 -- session would be printed by the next show trace over a cached plan

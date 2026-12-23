@@ -604,9 +604,9 @@ min(cb)    max(cb)
 trace    
 
 Query Plan:
-  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb=null))key range: ([dba.ta].cc> ?:? ), covered: true)
+  INDEX SCAN (dba.ta.i_ta_cb_cc) (key range: (([dba.ta].cb= ?:? ) or ([dba.ta].cb=null) or ([dba.ta].cb= ?:? ))key range: ([dba.ta].cc> ?:? ), covered: true)
 
-  rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb= ?:? ) or ([dba.ta].cb= ?:? ) or ([dba.ta].cb=null)) and ([dba.ta].cc> ?:? )
+  rewritten query: select min([dba.ta].cb), max([dba.ta].cb) from [dba.ta] [dba.ta] where (([dba.ta].cb= ?:? ) or ([dba.ta].cb=null) or ([dba.ta].cb= ?:? )) and ([dba.ta].cc> ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)

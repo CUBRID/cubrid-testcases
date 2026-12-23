@@ -30,17 +30,31 @@
  *    Case 13: a partitioned table with rows rejects NOT NULL and fills DEFAULT SYS_DATETIME as before
  *    Case 14: a view with a subview rejects NOT NULL and takes DEFAULT SYS_DATETIME as before
  *    Case 15: rows only in a subclass of another user who did not grant SELECT reject NOT NULL
+ *    Case 16: with add_column_update_hard_default one ALTER fills two NOT NULL columns and two DEFAULT expression columns of a class that has an empty subclass
+ *    Case 17: rows only in the superclass of the altered class do not count, so NOT NULL is accepted as before (control)
+ *    Case 18: rows only in the second of three sibling subclasses reject NOT NULL as before (control)
+ *    Case 19: rows only in the last of three sibling subclasses reject NOT NULL and are filled by DEFAULT SYS_DATETIME as before (control)
+ *    Case 20: an empty hierarchy accepts two NOT NULL columns in one ALTER as before (control)
  *
  *  After each refused ALTER the case checks both the catalog and the rows.
  *  Case 15 runs the ALTER as the owner of the superclass, who cannot read the
  *  subclasses. The check read their heaps through an authorized fetch, which
  *  failed and crashed the standalone engine.
+ *  The fix also checks for rows once for the NOT NULL columns without DEFAULT and
+ *  once for the DEFAULT expression columns of an ALTER, not once per new column.
+ *  Case 16 adds two columns of each kind in one ALTER, so the second column of each
+ *  kind uses the answer found for the first. Case 20 does the same with two NOT NULL
+ *  columns when that answer is "no rows". Cases 2, 3 and 7 add one column per ALTER.
+ *  Cases 18 and 19 make the subclass loop pass empty siblings before it finds the rows.
  */
 
 drop table if exists t_leaf_b, t_mid_b, t_root_b, t_leaf_c, t_mid_c, t_root_c, t_leaf_j, t_mid_j, t_root_j;
 drop table if exists t_sub_a, t_sup_a, t_sub_d, t_sup_d, t_sub_g, t_sup_g, t_sub_m, t_sup_m, t_sup_n, t_sub_h, t_sup_h;
 drop table if exists t_sub_r, t_sup_r, t_leaf_e, t_mid_e, t_root_e, t_sub_x, t_sup_x, t_solo, t_part;
 drop view if exists v_sub_v, v_sup_v;
+drop table if exists t_sub_k, t_sup_k, t_leaf_u, t_mid_u, t_root_u;
+drop table if exists t_sib_p, t_sib_q, t_sib_r, t_sup_s, t_sib_p2, t_sib_q2, t_sib_r2, t_sup_s2;
+drop table if exists t_leaf_w, t_mid_w, t_root_w;
 
 
 evaluate 'Case 1: NOT NULL without DEFAULT fails when the class has rows and an empty subclass; an error is expected';
@@ -202,6 +216,61 @@ select owner_name, class_name, attr_name from db_attribute where owner_name in (
 select * from all u_sup_28042.t_sup_o order by a;
 
 
+evaluate 'Case 16: with add_column_update_hard_default one ALTER fills two NOT NULL columns and two DEFAULT expression columns of a class that has an empty subclass';
+create table t_sup_k (a int);
+create table t_sub_k under t_sup_k;
+insert into t_sup_k values (1), (2);
+set system parameters 'add_column_update_hard_default=yes';
+alter table t_sup_k add column (n int not null, s varchar(10) not null, d datetime default sys_datetime, g varchar(40) default sys_guid());
+set system parameters 'add_column_update_hard_default=default';
+select a, n, length (s), if (d is null, 'null', 'filled'), if (g is null, 'null', 'filled') from t_sup_k order by a;
+select count(*), count(d), count(g), count(distinct g) from all t_sup_k;
+
+
+evaluate 'Case 17: rows only in the superclass of the altered class do not count, so NOT NULL is accepted as before';
+create table t_root_u (a int);
+create table t_mid_u under t_root_u;
+create table t_leaf_u under t_mid_u;
+insert into t_root_u values (1);
+alter table t_mid_u add column n int not null;
+select class_name, attr_name from db_attribute where class_name in ('t_root_u', 't_mid_u', 't_leaf_u') order by class_name, attr_name;
+select * from all t_root_u order by a;
+
+
+evaluate 'Case 18: rows only in the second of three sibling subclasses reject NOT NULL as before; an error is expected';
+create table t_sup_s (a int);
+create table t_sib_p under t_sup_s;
+create table t_sib_q under t_sup_s;
+create table t_sib_r under t_sup_s;
+insert into t_sib_q values (1);
+alter table t_sup_s add column n int not null;
+select count(*) from db_attribute where class_name in ('t_sup_s', 't_sib_p', 't_sib_q', 't_sib_r') and attr_name = 'n';
+select * from all t_sup_s order by a;
+
+
+evaluate 'Case 19: rows only in the last of three sibling subclasses reject NOT NULL and are filled by DEFAULT SYS_DATETIME as before; one error is expected';
+create table t_sup_s2 (a int);
+create table t_sib_p2 under t_sup_s2;
+create table t_sib_q2 under t_sup_s2;
+create table t_sib_r2 under t_sup_s2;
+insert into t_sib_r2 values (1);
+alter table t_sup_s2 add column n int not null;
+alter table t_sup_s2 add column d datetime default sys_datetime;
+select count(*) from db_attribute where class_name in ('t_sup_s2', 't_sib_p2', 't_sib_q2', 't_sib_r2') and attr_name = 'n';
+select count(*), count(d) from all t_sup_s2;
+
+
+evaluate 'Case 20: an empty hierarchy accepts two NOT NULL columns in one ALTER as before';
+create table t_root_w (a int);
+create table t_mid_w under t_root_w;
+create table t_leaf_w under t_mid_w;
+alter table t_root_w add column (n int not null, m int not null);
+insert into t_root_w (a, n, m) values (1, 10, 11);
+insert into t_leaf_w (a, n, m) values (2, 20, 21);
+select class_name, attr_name, is_nullable from db_attribute where class_name in ('t_root_w', 't_mid_w', 't_leaf_w') and attr_name in ('n', 'm') order by class_name, attr_name;
+select a, n, m from all t_root_w order by a;
+
+
 drop table t_leaf_b, t_mid_b, t_root_b, t_leaf_c, t_mid_c, t_root_c, t_leaf_j, t_mid_j, t_root_j;
 drop table t_sub_a, t_sup_a, t_sub_d, t_sup_d, t_sub_g, t_sup_g, t_sub_m, t_sup_m, t_sup_n, t_sub_h, t_sup_h;
 drop table t_sub_r, t_sup_r, t_leaf_e, t_mid_e, t_root_e, t_sub_x, t_sup_x, t_solo, t_part;
@@ -209,3 +278,6 @@ drop view v_sub_v, v_sup_v;
 drop table u_sub_28042.t_leaf_o, u_sub_28042.t_sub_o, u_sup_28042.t_sup_o;
 drop user u_sub_28042;
 drop user u_sup_28042;
+drop table t_sub_k, t_sup_k, t_leaf_u, t_mid_u, t_root_u;
+drop table t_sib_p, t_sib_q, t_sib_r, t_sup_s, t_sib_p2, t_sib_q2, t_sib_r2, t_sup_s2;
+drop table t_leaf_w, t_mid_w, t_root_w;
