@@ -42,6 +42,9 @@ create table t_src (id int, pad varchar(128));
 insert into t_src select rownum, sha2 (rownum, 512) from t_digit a, t_digit b, t_digit c, t_digit d, t_digit e limit 40000;
 update statistics on t_src with fullscan;
 
+-- c_all carries no_merge, which keeps pad in its result: since CBRD-28842 a materialized CTE without
+-- it holds only the columns that are read, and the temp scan of c_all without pad is serial; the
+-- recursive CTEs need no hint, their recursive member reads pad
 set trace on;
 
 
@@ -58,21 +61,21 @@ with recursive r (id, pad, lvl) as (select /*+ no_parallel_scan */ id, pad, 1 fr
 
 
 evaluate 'Case 3: a materialized CTE aggregates another materialized CTE; result = no_parallel_scan in the CTE body';
-with c_all as (select /*+ materialize */ id, pad from t_src), c_cnt as (select /*+ materialize */ count(*) cnt, sum (mod (id, 7)) s from c_all) select /*+ recompile */ cnt, s from c_cnt;
+with c_all as (select /*+ materialize no_merge */ id, pad from t_src), c_cnt as (select /*+ materialize */ count(*) cnt, sum (mod (id, 7)) s from c_all) select /*+ recompile */ cnt, s from c_cnt;
 show trace;
-with c_all as (select /*+ materialize no_parallel_scan */ id, pad from t_src), c_cnt as (select /*+ materialize */ count(*) cnt, sum (mod (id, 7)) s from c_all) select /*+ recompile */ cnt, s from c_cnt;
+with c_all as (select /*+ materialize no_merge no_parallel_scan */ id, pad from t_src), c_cnt as (select /*+ materialize */ count(*) cnt, sum (mod (id, 7)) s from c_all) select /*+ recompile */ cnt, s from c_cnt;
 
 
 evaluate 'Case 4: a materialized CTE groups another materialized CTE; result = no_parallel_scan in the CTE body';
-with c_all as (select /*+ materialize */ id, pad from t_src), c_grp as (select /*+ materialize */ case when id <= 5000 then 'a' when id <= 15000 then 'b' else 'c' end g, count(*) cnt from c_all group by g) select /*+ recompile */ g, cnt from c_grp order by g;
+with c_all as (select /*+ materialize no_merge */ id, pad from t_src), c_grp as (select /*+ materialize */ case when id <= 5000 then 'a' when id <= 15000 then 'b' else 'c' end g, count(*) cnt from c_all group by g) select /*+ recompile */ g, cnt from c_grp order by g;
 show trace;
-with c_all as (select /*+ materialize no_parallel_scan */ id, pad from t_src), c_grp as (select /*+ materialize */ case when id <= 5000 then 'a' when id <= 15000 then 'b' else 'c' end g, count(*) cnt from c_all group by g) select /*+ recompile */ g, cnt from c_grp order by g;
+with c_all as (select /*+ materialize no_merge no_parallel_scan */ id, pad from t_src), c_grp as (select /*+ materialize */ case when id <= 5000 then 'a' when id <= 15000 then 'b' else 'c' end g, count(*) cnt from c_all group by g) select /*+ recompile */ g, cnt from c_grp order by g;
 
 
 evaluate 'Case 5: the outer query and another CTE read the same materialized CTE; result = no_parallel_scan in the CTE body';
-with c_all as (select /*+ materialize */ id, pad from t_src), c_cnt as (select /*+ materialize */ count(*) cnt from c_all) select /*+ recompile */ 'by outer query' src, count(*) cnt from c_all union all select 'by another CTE', cnt from c_cnt order by src;
+with c_all as (select /*+ materialize no_merge */ id, pad from t_src), c_cnt as (select /*+ materialize */ count(*) cnt from c_all) select /*+ recompile */ 'by outer query' src, count(*) cnt from c_all union all select 'by another CTE', cnt from c_cnt order by src;
 show trace;
-with c_all as (select /*+ materialize no_parallel_scan */ id, pad from t_src), c_cnt as (select /*+ materialize */ count(*) cnt from c_all) select /*+ recompile */ 'by outer query' src, count(*) cnt from c_all union all select 'by another CTE', cnt from c_cnt order by src;
+with c_all as (select /*+ materialize no_merge no_parallel_scan */ id, pad from t_src), c_cnt as (select /*+ materialize */ count(*) cnt from c_all) select /*+ recompile */ 'by outer query' src, count(*) cnt from c_all union all select 'by another CTE', cnt from c_cnt order by src;
 
 
 evaluate 'Case 6: a materialized CTE groups a recursive CTE; result = no_parallel_scan in the CTE body';
@@ -84,12 +87,12 @@ with recursive r (id, pad, lvl) as (select /*+ no_parallel_scan */ id, pad, 1 fr
 -- the CTE and the derived table are two uncorrelated subqueries without a list read between them,
 -- so they run as parallel subquery jobs and SUBQUERY shows its own parallel workers line
 evaluate 'Case 7: the CTE runs as a parallel subquery job before the outer query reads it; result = no_parallel_scan in the CTE body';
-with c_all as (select /*+ materialize */ id, pad from t_src) select /*+ recompile */ count(*), sum (mod (c_all.id, 7)), max (x.cnt) from c_all, (select /*+ no_merge */ count(*) cnt from t_digit) x;
+with c_all as (select /*+ materialize no_merge */ id, pad from t_src) select /*+ recompile */ count(*), sum (mod (c_all.id, 7)), max (x.cnt) from c_all, (select /*+ no_merge */ count(*) cnt from t_digit) x;
 show trace;
 -- trace goes off before a query that no show trace reads: its plan would stay in the
 -- session and the next case's first show trace over a cached plan would print it
 set trace off;
-with c_all as (select /*+ materialize no_parallel_scan */ id, pad from t_src) select /*+ recompile */ count(*), sum (mod (c_all.id, 7)), max (x.cnt) from c_all, (select /*+ no_merge */ count(*) cnt from t_digit) x;
+with c_all as (select /*+ materialize no_merge no_parallel_scan */ id, pad from t_src) select /*+ recompile */ count(*), sum (mod (c_all.id, 7)), max (x.cnt) from c_all, (select /*+ no_merge */ count(*) cnt from t_digit) x;
 
 
 -- DISTINCT keeps 40000, 20001 and 10001 rows at the three levels: the recursive member sorts
