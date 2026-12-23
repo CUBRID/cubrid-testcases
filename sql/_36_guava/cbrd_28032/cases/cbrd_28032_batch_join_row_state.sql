@@ -36,3 +36,4 @@ set trace off;
 
 drop serial bj_s;
 drop table bj_o, bj_i;
+drop variable @v;
