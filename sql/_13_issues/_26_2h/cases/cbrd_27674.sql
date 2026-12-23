@@ -24,6 +24,11 @@
  *    Case 9:  LEFT OUTER JOIN of a SET and a JSON_TABLE inner, also read only in ON, row by row
  *    Case 10: the aggregate in a derived table, a WHERE subquery and INSERT SELECT, row by row
  *    Case 11: temp list outer with a JSON_TABLE or SET inner is serial, with a heap inner buildvalue
+ *
+ *  cbrd_27674.master.slave1.diff_1 lets ha_repl pass while the class attribute value of t_meta does not
+ *  replicate (CBRD-27090). After update class t_meta, every checkpoint that ha_repl adds after a statement
+ *  that is not SELECT, SHOW or DML dumps db_attribute, which differs in one line on the slave. A new
+ *  statement of that kind after it needs one more hunk in the diff file.
  */
 
 drop table if exists t_outer, t_heap, t_keyed, t_meta, t_sink;
