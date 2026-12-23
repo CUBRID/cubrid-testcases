@@ -1,0 +1,159 @@
+===================================================
+    
+Case 1: pkg is created: := and DEFAULT, defaults only in the spec, IN in one of them, DETERMINISTIC and PARALLEL_ENABLE only in the spec     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 2: calls in SQL without arguments take the defaults: 1, 2, 3, 4     
+
+===================================================
+pkg.foo1()    pkg.foo2()    pkg.foo3()    pkg.foo4()    
+1     2     3     4     
+
+===================================================
+    
+Case 3: calls with arguments: a, b, a, b, a, b     
+
+===================================================
+pkg.foo5('a')    pkg.foo6('b')    pkg.foo7('a')    pkg.foo8('b')    pkg.foo9('a')    pkg.foo10('b')    
+a     b     a     b     a     b     
+
+===================================================
+    
+Case 4: calls without arguments in the body take the defaults that the body left to the spec: 1234     
+
+===================================================
+pkg.inner_call()    
+1234     
+
+===================================================
+    
+Case 5: calls without arguments in another routine: 1234     
+
+===================================================
+f_out()    
+1234     
+
+===================================================
+    
+Case 6: foo7 and foo8 are deterministic, and foo9 and foo10 are PARALLEL_ENABLE, as the spec says     
+
+===================================================
+sp_name    is_deterministic    is_parallel_enabled    
+foo1     NO     NO     
+foo10     NO     YES     
+foo2     NO     NO     
+foo3     NO     NO     
+foo4     NO     NO     
+foo5     NO     NO     
+foo6     NO     NO     
+foo7     YES     NO     
+foo8     YES     NO     
+foo9     NO     YES     
+inner_call     NO     NO     
+
+===================================================
+    
+Case 7: PARALLEL_ENABLE only in the spec: the body of g takes it, and may call h, which also takes it: 7, and both are PARALLEL_ENABLE     
+
+===================================================
+0
+===================================================
+0
+===================================================
+pkp.g()    
+7     
+
+===================================================
+sp_name    is_parallel_enabled    
+g     YES     
+h     YES     
+
+===================================================
+    
+Case 8: the body of g takes PARALLEL_ENABLE, so it may not have SQL: error     
+
+===================================================
+Error:-1459
+===================================================
+pkp.g()    
+7     
+
+===================================================
+    
+Case 9: IN OUT in the spec and INOUT in the body: 2     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+f_io()    
+2     
+
+===================================================
+    
+Case 10: NOT DETERMINISTIC in the body and nothing in the spec: created, 1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+pknd.f()    
+1     
+
+===================================================
+    
+Case 11: the header mismatch error stays: a default only in the body, different defaults, DETERMINISTIC only in the body, NOT DETERMINISTIC in the body and DETERMINISTIC in the spec, PARALLEL_ENABLE only in the body, and OUT and IN OUT     
+
+===================================================
+0
+===================================================
+Error:-1459
+===================================================
+Error:-1459
+===================================================
+Error:-1459
+===================================================
+Error:-1459
+===================================================
+Error:-1459
+===================================================
+Error:-1459
+===================================================
+0
+===================================================
+pkx.f1(1)+pkx.f2()+pkx.f3()+pkx.f4()+pkx.f5()    
+14     
+
+===================================================
+    
+Case 12: AUTHID OWNER in the spec and AUTHID DEFINER in the body, AUTHID only in the spec or only in the body, meaning the same: created, 10     
+
+===================================================
+0
+===================================================
+0
+===================================================
+pka.f1()+pka.f2()+pka.f3()+pka.f4()    
+10     
+
+===================================================
+    
+Case 13: AUTHID CALLER only in the body: the header mismatch error     
+
+===================================================
+Error:-1459
+===================================================
+0
+===================================================
+0
