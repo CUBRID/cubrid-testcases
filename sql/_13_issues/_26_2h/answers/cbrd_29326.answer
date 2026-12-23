@@ -1,0 +1,221 @@
+===================================================
+0
+===================================================
+0
+===================================================
+200
+===================================================
+0
+===================================================
+200
+===================================================
+    
+Case 1: the strings that an UPDATE does not assign stay as they were     
+
+===================================================
+200
+===================================================
+cnt    n    v_same    c_same    vn_cnt    vn_same    s_len    
+200     200     200     200     150     150     464     
+
+===================================================
+    
+Case 2: again, and with an assignment that reads a string     
+
+===================================================
+100
+===================================================
+1
+===================================================
+1
+===================================================
+id    diff    v_same    vn_same    
+7     0     1     1     
+
+===================================================
+cnt    v_same    c_same    
+200     200     200     
+
+===================================================
+    
+Case 3: the indexes on the strings find the updated rows     
+
+===================================================
+0
+===================================================
+0
+===================================================
+200
+===================================================
+id    
+33     
+
+===================================================
+id    
+44     
+
+===================================================
+    
+Case 4: the rows of an older representation     
+
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+200
+===================================================
+cnt    v_same    c_same    z_same    
+200     200     200     200     
+
+===================================================
+    
+Case 5: the rows that move to another partition     
+
+===================================================
+0
+===================================================
+200
+===================================================
+50
+===================================================
+p    cnt    v_same    c_same    
+p0     49     49     49     
+p1     151     151     151     
+
+===================================================
+    
+Case 6: a trigger, ON DUPLICATE KEY UPDATE and MERGE     
+
+===================================================
+0
+===================================================
+1
+===================================================
+0
+===================================================
+2
+===================================================
+3
+===================================================
+id    n    v_same    c_same    
+9     5     1     1     
+10     -10     1     1     
+11     -11     1     1     
+12     -12     1     1     
+13     -13     1     1     
+
+===================================================
+k    v_same    c_same    
+-9     1     1     
+
+===================================================
+    
+Case 7: plain output of the strings     
+
+===================================================
+v    
+row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text      
+
+===================================================
+id    v    c    
+2     row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text row 2 text      char 2                                                                                                                                                                                                                                                                                                           
+3     row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text row 3 text      char 3                                                                                                                                                                                                                                                                                                           
+
+===================================================
+v    
+row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text row 5 text      
+row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text row 4 text      
+
+===================================================
+v    
+row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text row 9 text      
+
+===================================================
+    
+Case 8: output read by other blocks     
+
+===================================================
+cnt    v_same    
+200     200     
+
+===================================================
+cnt    v_same    head    
+20     20     row 1 text     
+
+===================================================
+cnt    
+200     
+
+===================================================
+0
+===================================================
+cnt    v_same    c_same    
+200     200     200     
+
+===================================================
+    
+Case 9: output next to a reader of the characters     
+
+===================================================
+id    len    head    
+1     341     row 1 text r     
+2     352     row 2 text r     
+3     363     row 3 text r     
+
+===================================================
+v    up    
+row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text row 1 text      ROW 1     
+
+===================================================
+cnt    
+200     
+
+===================================================
+head    cnt    
+row 1 te     1     
+row 2 te     1     
+row 3 te     1     
+
+===================================================
+head    
+row 1 tex     
+row 10 te     
+row 11 te     
+
+===================================================
+id    rn    
+1     1     
+2     2     
+3     3     
+4     4     
+
+===================================================
+    
+Case 10: a filter on strings, compressed in some rows and short in the others     
+
+===================================================
+200
+===================================================
+200
+===================================================
+cnt    
+33     
+
+===================================================
+cnt    
+4     
+
+===================================================
+id    
+21     
+2021     
+
+===================================================
+cnt    mx    mn    
+400     row 99      row 1     
+
+===================================================
+0
