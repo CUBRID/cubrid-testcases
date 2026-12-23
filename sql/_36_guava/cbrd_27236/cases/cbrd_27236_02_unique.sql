@@ -8,8 +8,9 @@
  *  index_build_merge_fanin 3 - 25 runs to 9, to 3, then 3. When the two rows share the smallest k, the last
  *  pass meets them at its second record. When they share the largest k, it meets them at its last record,
  *  after it has built every leaf before them. With a k of their own, the same builds succeed and read back
- *  every row in the order of the 16M build, which sorts the rows in memory with no merge - each build is read
- *  back in index order into sig as a row count and a sum weighted by the position of each row.
+ *  every row in the order of the 16M build, which sorts the rows in memory with no merge, on one worker by
+ *  PARALLEL 1 (CBRD-28919) - each build is read back in index order into sig as a row count and a sum weighted by
+ *  the position of each row.
  *
  *  Coverage:
  *    Case 1:  the first and the last row share the smallest k - every build fails with the unique violation
@@ -46,7 +47,7 @@ select count (*) from db_index where class_name = 'u';
 evaluate 'Case 2: the two rows get a k of their own - every build succeeds and reads back the rows in the same order; result = 1 sum, 150000 rows';
 update u set k = 150000 where id = 150000;
 set system parameters 'index_build_buffer_size=16M';
-create unique index u_k on u (k);
+create unique index u_k on u (k) parallel 1;
 insert into sig select 'k', 'one run', count (*), sum (mod (cast (r as bigint) * id, 1000003)) from (select rownum as r, id from u where k >= 0 using index u_k) x;
 drop index u_k on u;
 set system parameters 'index_build_buffer_size=256K';

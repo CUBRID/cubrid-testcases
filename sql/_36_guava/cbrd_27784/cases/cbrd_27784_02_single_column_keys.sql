@@ -10,7 +10,8 @@
 -- buffer is 64M): one run, split, under any index_sort_method.
 --
 -- Rows: 30000, each key value 200 characters, so a sort record takes about 230 bytes and 8M sorts the rows in one
--- run. The heap stays under the page threshold of a parallel build.
+-- run. PARALLEL 1 keeps the builds of 8M and of the defaults on one worker (CBRD-28919), as the share of a worker of a
+-- parallel build stays under the 4MB of the smallest split.
 --
 -- Covers:
 --   - CHAR(200) keys spread over the rows, ascending and descending
@@ -53,15 +54,15 @@ insert into d select 'lv', r, id from (select rownum as r, id from ts where lv >
 -- the same indexes built again with 8M
 set system parameters 'index_build_buffer_size=8M';
 drop index i_s on ts;
-create index i_s on ts (s);
+create index i_s on ts (s) parallel 1;
 drop index i_sd on ts;
-create index i_sd on ts (s desc);
+create index i_sd on ts (s desc) parallel 1;
 drop index i_sf on ts;
-create index i_sf on ts (sf);
+create index i_sf on ts (sf) parallel 1;
 drop index i_ci on ts;
-create index i_ci on ts (z, ci);
+create index i_ci on ts (z, ci) parallel 1;
 drop index i_lv on ts;
-create index i_lv on ts (lv);
+create index i_lv on ts (lv) parallel 1;
 
 -- positions and ids of the 64K build that the 8M build does not have: 0 each
 select 's', count(*) from ((select r, id from d where tag = 's')
@@ -86,7 +87,7 @@ select count(*) from ts where lv >= '' using index i_lv;
 set system parameters 'index_sort_method=DEFAULT';
 set system parameters 'index_build_buffer_size=DEFAULT';
 drop index i_lv on ts;
-create index i_lv on ts (lv);
+create index i_lv on ts (lv) parallel 1;
 select 'lv default', count(*) from ((select r, id from d where tag = 'lv')
   difference (select rownum, id from ts where lv >= '' using index i_lv)) x;
 select count(*) from ts where lv >= '' using index i_lv;
