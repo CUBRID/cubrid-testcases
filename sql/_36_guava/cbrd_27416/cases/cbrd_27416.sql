@@ -3,8 +3,16 @@
  *  cub_select_catalog still cannot read a table it has no privilege on or the
  *  catalog classes, and cub_select_catalog cannot be dropped, made loginable,
  *  or logged in as.
+ *
+ *  Coverage:
+ *    Case 1: u_mem cannot SELECT dba.t
+ *    Case 2: u_mem cannot SELECT the catalog class _db_class
+ *    Case 3: cub_select_catalog cannot be dropped
+ *    Case 4: cub_select_catalog cannot be made loginable
+ *    Case 5: no one can log in as cub_select_catalog
  */
 create user u_mem groups cub_select_catalog;
+drop table if exists t;
 create table t (a int);
 
 call login('u_mem', '') on class db_user;
