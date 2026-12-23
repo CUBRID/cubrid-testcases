@@ -66,8 +66,8 @@ select nnn from coo order by 1;
 alter table coo change col15 ooo set;
 alter table coo change col16 ppp multiset;
 alter table coo change col17 qqq sequence;
-alter table coo change col18 rrr blob;
-alter table coo change col19 sss clob;
+alter table coo change col18 rrr bfile;
+alter table coo change col19 sss cfile;
 
 alter table coo change col20 ttt varchar;
 alter table coo change col21 uuu datetime;
