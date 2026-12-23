@@ -5,7 +5,8 @@
  *  Before the fix, AND and OR of PL/CSQL returned NULL whenever an operand was NULL, and BETWEEN
  *  returned NULL whenever the value or a bound was NULL. Now FALSE AND NULL is FALSE, TRUE OR NULL
  *  is TRUE, and BETWEEN is the AND of its two comparisons, as in SQL.
- *  The functions print TRUE, FALSE and NULL as T, F and N.
+ *  The functions of Case 2, Case 4 to Case 6, Case 8 and Case 9 print TRUE, FALSE and NULL as T, F
+ *  and N. The function of Case 1 prints them in full, and SQL prints them as 1, 0 and null.
  *
  *  With the fix, a NULL operand no longer hides two problems that review found, so the fix also
  *  covers them. BETWEEN, IN and CASE compare CHAR values with NULL operands among them as CHAR
