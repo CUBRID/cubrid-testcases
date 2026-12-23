@@ -1743,10 +1743,88 @@ Trace Statistics:
      
 
 ===================================================
+count(*)    sum(a)    
+8     52     
+
+===================================================
+    
+Case 19: function in the ON condition of a hash left outer join in the subquery, serial, declared function parallel; result = no_parallel_scan     
+
+===================================================
+count(*)    sum(a)    
+9     54     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (left outer join)
+    INDEX SCAN (z.pk_t_small_a) (key range: (z.a<= mod([dba.t_big].a, ?)+?))
+    TABLE SCAN (y)
+
+  rewritten query: (select /*+ ORDERED USE_HASH */ count(y.b) from [dba.t_small] z left outer join [dba.t_small] y on [dba.f_pn](y.b)>z.b+ mod(z.a, ?) and y.a=z.a where (z.a<= mod([dba.t_big].a, ?)+?))
+
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select count(*), sum([dba.t_big].a) from [dba.t_big] [dba.t_big] where ([dba.t_big].a<=?) and ([dba.t_big].b>(select /*+ ORDERED USE_HASH */ count(y.b) from [dba.t_small] z left outer join [dba.t_small] y on [dba.f_pn](y.b)>z.b+ mod(z.a, ?) and y.a=z.a where (z.a<= mod([dba.t_big].a, ?)+?)))
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+        SCAN (index: dba.t_small.pk_t_small_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              SCAN (table: dba.t_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum(a)    
+9     54     
+
+===================================================
+count(*)    sum(a)    
+9     54     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (left outer join)
+    INDEX SCAN (z.pk_t_small_a) (key range: (z.a<= mod([dba.t_big].a, ?)+?))
+    TABLE SCAN (y)
+
+  rewritten query: (select /*+ ORDERED USE_HASH */ count(y.b) from [dba.t_small] z left outer join [dba.t_small] y on [dba.f_pp](y.b)>z.b+ mod(z.a, ?) and y.a=z.a where (z.a<= mod([dba.t_big].a, ?)+?))
+
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select count(*), sum([dba.t_big].a) from [dba.t_big] [dba.t_big] where ([dba.t_big].a<=?) and ([dba.t_big].b>(select /*+ ORDERED USE_HASH */ count(y.b) from [dba.t_small] z left outer join [dba.t_small] y on [dba.f_pp](y.b)>z.b+ mod(z.a, ?) and y.a=z.a where (z.a<= mod([dba.t_big].a, ?)+?)))
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_small.pk_t_small_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              SCAN (table: dba.t_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
 0
 ===================================================
 count(*)    sum(a)    
-8     52     
+9     54     
 
 ===================================================
 0

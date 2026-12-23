@@ -37,6 +37,7 @@
  *    Case 17: function in the aggregates, HAVING and GROUPBY_NUM of a GROUP BY subquery, over an aggregate
  *             and in an analytic function, serial, declared function parallel
  *    Case 18: function in the ON condition of a left outer join in the subquery, serial, declared function parallel
+ *    Case 19: function in the ON condition of a hash left outer join in the subquery, serial, declared function parallel
  */
 
 drop table if exists t_big, t_small, t_one, t_key;
@@ -314,9 +315,19 @@ show trace;
 select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_nl */ count (y.b) from t_small z left join t_small y on y.a = z.a and f_pn (y.b) > 2 where z.a <= mod (t_big.a, 3) + 1);
 select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_nl */ count (y.b) from t_small z left join t_small y on y.a = z.a and f_pp (y.b) > 2 where z.a <= mod (t_big.a, 3) + 1);
 show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_nl */ count (y.b) from t_small z left join t_small y on y.a = z.a and f_pp (y.b) > 2 where z.a <= mod (t_big.a, 3) + 1);
+
+
+evaluate 'Case 19: function in the ON condition of a hash left outer join in the subquery, serial, declared function parallel; result = no_parallel_scan';
+-- the term reads both tables, so it stays in the ON condition that the hash probe evaluates instead of moving to the scan of y
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_hash */ count (y.b) from t_small z left join t_small y on y.a = z.a and f_pn (y.b) > z.b + mod (z.a, 2) where z.a <= mod (t_big.a, 3) + 1);
+show trace;
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_hash */ count (y.b) from t_small z left join t_small y on y.a = z.a and f_pn (y.b) > z.b + mod (z.a, 2) where z.a <= mod (t_big.a, 3) + 1);
+select /*+ recompile */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_hash */ count (y.b) from t_small z left join t_small y on y.a = z.a and f_pp (y.b) > z.b + mod (z.a, 2) where z.a <= mod (t_big.a, 3) + 1);
+show trace;
 -- trace goes off before the last query, as at the end of Case 13
 set trace off;
-select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_nl */ count (y.b) from t_small z left join t_small y on y.a = z.a and f_pp (y.b) > 2 where z.a <= mod (t_big.a, 3) + 1);
+select /*+ recompile no_parallel_scan */ count(*), sum (a) from t_big where a <= 10 and b > (select /*+ ordered use_hash */ count (y.b) from t_small z left join t_small y on y.a = z.a and f_pp (y.b) > z.b + mod (z.a, 2) where z.a <= mod (t_big.a, 3) + 1);
 
 drop function f_pn, f_pp, f_sq, f_jq;
 drop table t_big, t_small, t_one, t_key;
