@@ -210,6 +210,30 @@ g    a
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
+g    a    
+2     10     
+2     11     
+2     20     
+2     30     
+2     40     
+
+===================================================
+g    a    
+2     10     
+2     11     
+2     20     
+2     30     
+2     40     
+
+===================================================
+0
+===================================================
+0
+===================================================
     
 Case 4: several key ranges, an IN list of mixed types and OR ranges     
 
@@ -244,6 +268,10 @@ g    a
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
 g    a    
 2     5     
 2     10     
@@ -259,9 +287,13 @@ g    a
 2     20     
 2     40     
 
+===================================================
+0
+===================================================
+0
 ===================================================
     
-Case 5: open and one-sided ranges     
+Case 5: open ranges and ranges with one bound     
 
 ===================================================
 g    a    
@@ -286,6 +318,26 @@ g    a
 
 ===================================================
 g    a    
+2     11     
+2     20     
+2     30     
+2     40     
+
+===================================================
+g    a    
+2     0     
+2     5     
+2     10     
+2     11     
+2     20     
+2     30     
+2     40     
+
+===================================================
+g    a    
+2     0     
+2     5     
+2     10     
 2     11     
 2     20     
 2     30     
@@ -317,6 +369,16 @@ id    s    n
 4     k2     20.500     
 5     k2     40.000     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_typ node[?]
+                 index: i_typ_sn term[?] AND term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_typ.id, t_typ.s, t_typ.n from t_typ t_typ where (t_typ.n>= ?:?  and t_typ.n<= ?:? ) and t_typ.s= cast('k?' as char(?)) using index t_typ.i_typ_sn(+) order by ?
 ===================================================
 id    s    n    
 3     k2     10.250     
@@ -363,6 +425,15 @@ g    a
 2     11     
 2     10     
 
+Query plan:
+iscan
+    class: t_base node[?]
+    index: i_base_ga term[?] AND term[?] (covers) (desc_index)
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_DESC_IDX */ t_base.g, t_base.a from t_base t_base where (t_base.a>= ?:?  and t_base.a<= ?:? ) and t_base.g= ?:?  using index t_base.i_base_ga(+) order by ? desc 
+/* ---> skip ORDER BY */
 ===================================================
 g    a    
 2     40     
@@ -515,6 +586,16 @@ g    a
 2     30     
 2     40     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_hash node[?]
+                 index: i_hash_ga term[?] AND term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_hash.g, t_hash.a from t_hash t_hash where ((t_hash.g= ?:? ) or (t_hash.g= ?:? )) and (t_hash.a>= ?:?  and t_hash.a<= ?:? ) using index t_hash.i_hash_ga(+) order by ?, ?
 ===================================================
 g    a    
 1     10     
@@ -541,29 +622,27 @@ Case 10: a parallel index scan
 ===================================================
 0
 ===================================================
-count(*)    sum( cast(id as bigint))    min(id)    max(id)    
+count(*)    sum( cast(a as bigint))    min(a)    max(a)    
 16334     416525167     1001     50000     
 
 ===================================================
 trace    
 
 Query Plan:
-  INDEX SCAN (dba.t_par.i_par_ga) (key range: [dba.t_par].g= ?:? key range: ([dba.t_par].a>= ?:?  and [dba.t_par].a<= ?:? ))
+  INDEX SCAN (dba.t_par.i_par_ga) (key range: [dba.t_par].g= ?:? key range: ([dba.t_par].a>= ?:?  and [dba.t_par].a<= ?:? ), covered: true)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), sum( cast([dba.t_par].id as bigint)), min([dba.t_par].id), max([dba.t_par].id) from [dba.t_par] [dba.t_par] where ([dba.t_par].a>= ?:?  and [dba.t_par].a<= ?:? ) and [dba.t_par].g= ?:?  using index [dba.t_par].i_par_ga(+)
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum( cast([dba.t_par].a as bigint)), min([dba.t_par].a), max([dba.t_par].a) from [dba.t_par] [dba.t_par] where ([dba.t_par].a>= ?:?  and [dba.t_par].a<= ?:? ) and [dba.t_par].g= ?:?  using index [dba.t_par].i_par_ga(+)
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (index: dba.t_par.i_par_ga), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
-         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, gather: buildvalue)
-      SCAN (bitmap heap lookup: dba.t_par), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
-           (parallel workers: ?, heap time: ?..?, pages: ?..?, rows: ?..?)
+    SCAN (index: dba.t_par.i_par_ga), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: buildvalue)
      
 
 ===================================================
 0
 ===================================================
-count(*)    sum( cast(id as bigint))    min(id)    max(id)    
+count(*)    sum( cast(a as bigint))    min(a)    max(a)    
 16334     416525167     1001     50000     
 
 ===================================================

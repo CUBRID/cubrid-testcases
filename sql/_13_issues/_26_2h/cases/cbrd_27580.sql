@@ -1,8 +1,8 @@
 /**
  *  This test case verifies CBRD-27580: a multi-column index range scan returns wrong rows when the lower and the upper key of its range hold values of different types
  *
- *  A search key of a multi-column index keeps a value under the type of the value when the value does not convert
- *  to the type of its index column without loss, such as 2.0 or 40.5 on an INT column. Before the fix, the scan
+ *  Before the fix, the strict conversion to the type of an index column refused every NUMERIC value on an INT column,
+ *  2.0 included, and a DOUBLE with a fraction, and such a value stayed in the search key under its own type. The scan
  *  made the column types of such a key once for each key range and wrote both bounds of the range, and the bounds
  *  that later outer rows of a join gave, with these types. A bound with values of other types was then written as
  *  garbage: the scan lost rows, returned rows outside the range or failed, and a debug server aborted. CBRD-27510
@@ -13,10 +13,10 @@
  *  Coverage:
  *    Case 1: literals - a decimal first column with a decimal upper bound, a decimal lower bound, and bounds of the same type as a control
  *    Case 2: literals - an INT first column with a lower and an upper bound that are kept under two other types
- *    Case 3: host variables - one prepared statement executed with other types of the same values
- *    Case 4: several key ranges - an IN list of mixed types, and OR ranges that the scan merges
- *    Case 5: open and one-sided ranges
- *    Case 6: columns of other types - VARCHAR with NUMERIC, and INT with DATE
+ *    Case 3: host variables - one prepared statement executed with other types of the same values, and the range written with two comparisons
+ *    Case 4: several key ranges - an IN list of mixed types, and OR ranges of host variables that the scan merges
+ *    Case 5: open ranges, a range with an upper bound only, and a range with a lower bound only as a control
+ *    Case 6: columns of other types - VARCHAR with NUMERIC, and INT with DATE as a control
  *    Case 7: a DESC index column, and a descending scan
  *    Case 8: the inner index scan of a nested-loop join, whose bounds change their types from one outer row to the next
  *    Case 9: hash partitions, each with its own index tree
@@ -78,6 +78,12 @@ execute q_idx using 2, 10.5e0, 40.25;
 execute q_none using 2, 10.5e0, 40.25;
 deallocate prepare q_idx;
 deallocate prepare q_none;
+prepare q_idx from 'select g, a from t_base force index (i_base_ga) where g = ? and a >= ? and a <= ? order by a';
+prepare q_none from 'select g, a from t_base where g = ? and a >= ? and a <= ? using index none order by a';
+execute q_idx using 2.0, 10, 40.5;
+execute q_none using 2.0, 10, 40.5;
+deallocate prepare q_idx;
+deallocate prepare q_none;
 
 
 evaluate 'Case 4: several key ranges, an IN list of mixed types and OR ranges';
@@ -87,23 +93,33 @@ execute q_idx using '1', 2.0, '10', 40.0;
 execute q_none using '1', 2.0, '10', 40.0;
 deallocate prepare q_idx;
 deallocate prepare q_none;
-select g, a from t_base force index (i_base_ga) where g = 2.0 and (a between 5 and 10.5 or a between 10 and 20.5 or a between 35.5 and 40) order by a;
-select g, a from t_base where g = 2.0 and (a between 5 and 10.5 or a between 10 and 20.5 or a between 35.5 and 40) using index none order by a;
+-- the optimizer merges overlapping ranges of literals, but not of host variables: these reach the scan as three ranges
+prepare q_idx from 'select g, a from t_base force index (i_base_ga) where g = ? and (a between ? and ? or a between ? and ? or a between ? and ?) order by a';
+prepare q_none from 'select g, a from t_base where g = ? and (a between ? and ? or a between ? and ? or a between ? and ?) using index none order by a';
+execute q_idx using 2.0, 5, 10.5, 10, 20.5, 35.5, 40;
+execute q_none using 2.0, 5, 10.5, 10, 20.5, 35.5, 40;
+deallocate prepare q_idx;
+deallocate prepare q_none;
 
 
-evaluate 'Case 5: open and one-sided ranges';
+evaluate 'Case 5: open ranges and ranges with one bound';
 select g, a from t_base force index (i_base_ga) where g = 2.0 and a > 10 and a < 40.5 order by a;
 select g, a from t_base where g = 2.0 and a > 10 and a < 40.5 using index none order by a;
 select g, a from t_base force index (i_base_ga) where g = 2.0 and a >= 10.5 and a < 41 order by a;
 select g, a from t_base where g = 2.0 and a >= 10.5 and a < 41 using index none order by a;
--- control: the other bound of a one-sided range holds the first column only
+-- an upper bound only: the lower key holds g alone and gave the upper key the INT type of the index for a
+select g, a from t_base force index (i_base_ga) where g = 2.0 and a < 40.5 order by a;
+select g, a from t_base where g = 2.0 and a < 40.5 using index none order by a;
+-- control, a lower bound only: the upper key holds g alone, which has the same type in both keys
 select g, a from t_base force index (i_base_ga) where g = 2.0 and a > 10.5 order by a;
 select g, a from t_base where g = 2.0 and a > 10.5 using index none order by a;
 
 
 evaluate 'Case 6: columns of other types, VARCHAR with NUMERIC and INT with DATE';
+--@queryplan
 select id, s, n from t_typ force index (i_typ_sn) where s = cast('k2' as char(2)) and n between 10.25 and 4e1 order by id;
 select id, s, n from t_typ where s = cast('k2' as char(2)) and n between 10.25 and 4e1 using index none order by id;
+-- control: these rows were right before the fix too
 select id, p, d from t_typ force index (i_typ_pd) where p = 2.0 and d between date'2024-02-02' and datetime'2024-02-04 12:00:00' order by id;
 select id, p, d from t_typ where p = 2.0 and d between date'2024-02-02' and datetime'2024-02-04 12:00:00' using index none order by id;
 
@@ -111,6 +127,7 @@ select id, p, d from t_typ where p = 2.0 and d between date'2024-02-02' and date
 evaluate 'Case 7: a DESC index column and a descending scan';
 select g, a from t_desc force index (i_desc_ga) where g = 2.0 and a between 10 and 40.5 order by a;
 select g, a from t_desc where g = 2.0 and a between 10 and 40.5 using index none order by a;
+--@queryplan
 select /*+ use_desc_idx */ g, a from t_base force index (i_base_ga) where g = 2.0 and a between '10' and 40.5 order by a desc;
 select g, a from t_base where g = 2.0 and a between '10' and 40.5 using index none order by a desc;
 
@@ -127,21 +144,22 @@ select /*+ ordered use_nl */ o.k, t.g, t.a from t_outer o, t_base t where t.g = 
 
 
 evaluate 'Case 9: hash partitions';
+--@queryplan
 select g, a from t_hash force index (i_hash_ga) where g in (1, 2.0) and a between 10 and 40.5 order by g, a;
 select g, a from t_hash where g in (1, 2.0) and a between 10 and 40.5 using index none order by g, a;
 
 
 evaluate 'Case 10: a parallel index scan';
--- 60,000 rows: 94 leaf pages of i_par_ga, past the default parallel index scan threshold of 32 pages, so that the
--- scan runs in parallel; a parallel index scan makes the bounds of its ranges apart from the serial scan
-create table t_par (id int, g int, a int);
-insert into t_par select rownum, mod(rownum, 3), rownum from db_class x, db_class y, db_class z limit 60000;
+-- 60,000 rows: 95 pages of i_par_ga, past the parallel scan threshold of 32 pages that test_mode=yes of CTP sets (256 by
+-- default), so that the scan runs in parallel; a parallel index scan makes the bounds of its ranges in code of its own
+create table t_par (g int, a int);
+insert into t_par select mod(rownum, 3), rownum from db_class x, db_class y, db_class z limit 60000;
 create index i_par_ga on t_par (g, a);
 update statistics on t_par with fullscan;
 set trace on;
-select /*+ parallel(4) */ count(*), sum(cast(id as bigint)), min(id), max(id) from t_par force index (i_par_ga) where g = 2.0 and a between 1000 and 50000.5;
+select /*+ parallel(4) */ count(*), sum(cast(a as bigint)), min(a), max(a) from t_par force index (i_par_ga) where g = 2.0 and a between 1000 and 50000.5;
 show trace;
 set trace off;
-select /*+ no_parallel_scan */ count(*), sum(cast(id as bigint)), min(id), max(id) from t_par where g = 2.0 and a between 1000 and 50000.5 using index none;
+select /*+ no_parallel_scan */ count(*), sum(cast(a as bigint)), min(a), max(a) from t_par where g = 2.0 and a between 1000 and 50000.5 using index none;
 
 drop table t_base, t_typ, t_desc, t_outer, t_hash, t_par;
