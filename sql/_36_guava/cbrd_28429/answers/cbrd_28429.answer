@@ -270,7 +270,7 @@ v96     307     154500     14985.342019543974
 
 ===================================================
     
-Case 4: an ordered projection filtered by a subquery, and a projection under LIMIT that equals its twin with the value     
+Case 4: an ordered projection filtered by a subquery, and an aggregate over a derived table with LIMIT that equals its twin with the value     
 
 ===================================================
 a    b    c    
@@ -347,7 +347,7 @@ count(*)    sum(b)
 
 ===================================================
     
-Case 6: INDEX_CARDINALITY in the condition of an aggregate, a GROUP BY and a projection under LIMIT     
+Case 6: INDEX_CARDINALITY in the condition of an aggregate, a GROUP BY and an aggregate over a derived table with LIMIT     
 
 ===================================================
 sum(b)    count(*)    
@@ -750,7 +750,7 @@ k    cnt
 
 ===================================================
     
-Case 14: the trace of an aggregate, a GROUP BY and a projection under LIMIT filtered by a subquery value shows batch pages     
+Case 14: with a subquery value in the condition the trace shows batch pages for an aggregate, batch rows for a GROUP BY, and batch pages for a projection that LIMIT cuts     
 
 ===================================================
 0
@@ -780,10 +780,10 @@ Trace Statistics:
      
 
 ===================================================
-c    count(*)    
-v0     154     
-v1     154     
-v10     154     
+b    count(*)    sum(a)    
+997     30     464910     
+998     30     464940     
+999     30     464970     
 
 ===================================================
 trace    
@@ -796,21 +796,21 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.t?)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t?].c, count(*) from [dba.t?] [dba.t?] where ([dba.t?].b>(select max([dba.s?].w)+? from [dba.s?] [dba.s?])) group by [dba.t?].c having groupby_num()<=?
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t?].b, count(*), sum([dba.t?].a) from [dba.t?] [dba.t?] where ([dba.t?].b>(select max([dba.s?].w)+? from [dba.s?] [dba.s?])) group by [dba.t?].b
 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
-    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.s?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================
-count(*)    sum(d.a)    
-2970     45886500     
+count(*)    min(d.x)    max(d.x)    
+5     1000     1000     
 
 ===================================================
 trace    
@@ -820,30 +820,37 @@ Query Plan:
 
   rewritten query: (select max([dba.s?].w)+? from [dba.s?] [dba.s?])
 
+  TABLE SCAN (dba.t?)
+
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.t?].b+? from [dba.t?] [dba.t?] where ([dba.t?].b>(select max([dba.s?].w)+? from [dba.s?] [dba.s?])) and (inst_num()<= ?:? ))
+
   TABLE SCAN (d)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.a) from [dba.t?] d where (d.b>(select max([dba.s?].w)+? from [dba.s?] [dba.s?])) and (inst_num()<= ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), min(d.x), max(d.x) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.t?].b+? as [x] from [dba.t?] [dba.t?] where ([dba.t?].b>(select max([dba.s?].w)+? from [dba.s?] [dba.s?])) and (inst_num()<= ?:? )) d (x)
 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.s?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.s?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================
 0
 ===================================================
     
-Case 15: an aggregate over INDEX_CARDINALITY equals the one over its value, and its trace shows batch pages     
+Case 15: an aggregate beside INDEX_CARDINALITY equals the one beside its value, and its trace shows batch pages     
 
 ===================================================
 0
 ===================================================
-sum(b+ index_cardinality('s28429', 'pk_s28429_k', 0))    count(*)    min(c)    max(a)    
-44834700     29850     v0     29999     
+sum(b)+ index_cardinality('s28429', 'pk_s28429_k', 0)    count(*)    min(c)    max(a)    
+14985700     29850     v0     29999     
 
 ===================================================
 trace    
@@ -851,7 +858,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t?)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t?].b+ index_cardinality('dba.s?', 'pk_s?_k', ?)), count(*), min([dba.t?].c), max([dba.t?].a) from [dba.t?] [dba.t?] where ([dba.t?].b> ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t?].b)+ index_cardinality('dba.s?', 'pk_s?_k', ?), count(*), min([dba.t?].c), max([dba.t?].a) from [dba.t?] [dba.t?] where ([dba.t?].b> ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -861,22 +868,30 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-sum(b+1000)    count(*)    min(c)    max(a)    
-44834700     29850     v0     29999     
+sum(b)+1000    count(*)    min(c)    max(a)    
+14985700     29850     v0     29999     
+
+===================================================
+sum(b+ index_cardinality('s28429', 'pk_s28429_k', 0))    count(*)    
+16594500     8970     
+
+===================================================
+sum(b+1000)    count(*)    
+16594500     8970     
 
 ===================================================
     
-Case 16: a GROUP BY over INDEX_CARDINALITY equals the one over its value, and its trace shows batch pages     
+Case 16: a GROUP BY beside INDEX_CARDINALITY equals the one beside its value, and its trace shows batch rows     
 
 ===================================================
 0
 ===================================================
-b    count(*)    sum(a+ index_cardinality('s28429', 'pk_s28429_k', 0))    max(c)    
-995     30     494850     v96     
-996     30     494880     v95     
-997     30     494910     v96     
-998     30     494940     v92     
-999     30     494970     v93     
+b    count(*)    sum(a)+ index_cardinality('s28429', 'pk_s28429_k', 0)    max(c)    
+995     30     465850     v96     
+996     30     465880     v95     
+997     30     465910     v96     
+998     30     465940     v92     
+999     30     465970     v93     
 
 ===================================================
 trace    
@@ -889,13 +904,13 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.t?)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t?].b, count(*), sum([dba.t?].a+ index_cardinality('dba.s?', 'pk_s?_k', ?)), max([dba.t?].c) from [dba.t?] [dba.t?] where ([dba.t?].b>(select max([dba.s?].w)+? from [dba.s?] [dba.s?])) group by [dba.t?].b
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t?].b, count(*), sum([dba.t?].a)+ index_cardinality('dba.s?', 'pk_s?_k', ?), max([dba.t?].c) from [dba.t?] [dba.t?] where ([dba.t?].b>(select max([dba.s?].w)+? from [dba.s?] [dba.s?])) group by [dba.t?].b
 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
-    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.s?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
@@ -904,16 +919,16 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-b    count(*)    sum(a+1000)    max(c)    
-995     30     494850     v96     
-996     30     494880     v95     
-997     30     494910     v96     
-998     30     494940     v92     
-999     30     494970     v93     
+b    count(*)    sum(a)+1000    max(c)    
+995     30     465850     v96     
+996     30     465880     v95     
+997     30     465910     v96     
+998     30     465940     v92     
+999     30     465970     v93     
 
 ===================================================
     
-Case 17: a projection of INDEX_CARDINALITY, ordered and under LIMIT, equals the one of its value, and its trace shows batch pages     
+Case 17: a projection of INDEX_CARDINALITY, ordered or cut by LIMIT, and an aggregate over a derived table with LIMIT equal the ones of its value, and their traces show batch pages     
 
 ===================================================
 0
@@ -956,8 +971,33 @@ Trace Statistics:
      
 
 ===================================================
-count(*)    sum(d.x)    min(d.c)    
-2970     5791500     v0     
+count(*)    min(d.x)    max(d.x)    
+5     1999     1999     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t?)
+
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.t?].b+ index_cardinality('dba.s?', 'pk_s?_k', ?) from [dba.t?] [dba.t?] where ([dba.t?].b> ?:? ) and (inst_num()<= ?:? ))
+
+  TABLE SCAN (d)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), min(d.x), max(d.x) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.t?].b+ index_cardinality('dba.s?', 'pk_s?_k', ?) as [x] from [dba.t?] [dba.t?] where ([dba.t?].b> ?:? ) and (inst_num()<= ?:? )) d (x)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+count(*)    sum(d.x)    
+7     13993     
 
 ===================================================
 trace    
@@ -965,7 +1005,7 @@ trace
 Query Plan:
   TABLE SCAN (d)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum((d.b+ index_cardinality('dba.s?', 'pk_s?_k', ?))), min(d.c) from [dba.t?] d where (d.b> ?:? ) and (inst_num()<= ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum((d.b+ index_cardinality('dba.s?', 'pk_s?_k', ?))) from [dba.t?] d where (d.b> ?:? ) and (inst_num()<= ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -998,12 +1038,16 @@ a    x    c
 9999     1999     v8     
 
 ===================================================
-count(*)    sum(d.x)    min(d.c)    
-2970     5791500     v0     
+count(*)    min(d.x)    max(d.x)    
+5     1999     1999     
+
+===================================================
+count(*)    sum(d.x)    
+7     13993     
 
 ===================================================
     
-Case 18: relocated records, long values stored out of the row, deleted rows and records older than an added column under an aggregate, a GROUP BY and a projection over INDEX_CARDINALITY     
+Case 18: relocated records, long values stored out of the row, deleted rows and records older than an added column under an aggregate, a GROUP BY and a projection with INDEX_CARDINALITY     
 
 ===================================================
 0
@@ -1016,8 +1060,8 @@ Case 18: relocated records, long values stored out of the row, deleted rows and 
 ===================================================
 0
 ===================================================
-count(*)    sum(b+ index_cardinality('s28429', 'pk_s28429_k', 0))    sum( char_length(c))    
-2850     2998200     245100     
+count(*)    sum(b)+ index_cardinality('s28429', 'pk_s28429_k', 0)    min(c)    max(c)    
+2850     149200     00066D42E36CAACD2DFC684C36A017B8C9AB924F2EA4B1AAAE8C920F4672CBEED2197AA997147058647B3B262B417A131C3BA70C659FE9E149FFDEFD402D496EC2C3067F9649F932F6B9AD64BD0AD47D08F1AEB1FA83E758A14543321246172B4671FBAA7F57551FCFB466B29D14BA0E68A02D7002A900E39BB5BB21B6F9819B     x     
 
 ===================================================
 trace    
@@ -1025,7 +1069,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.m?)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.m?].b+ index_cardinality('dba.s?', 'pk_s?_k', ?)), sum( char_length([dba.m?].c)) from [dba.m?] [dba.m?] where ([dba.m?].b> ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.m?].b)+ index_cardinality('dba.s?', 'pk_s?_k', ?), min([dba.m?].c), max([dba.m?].c) from [dba.m?] [dba.m?] where ([dba.m?].b> ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -1033,10 +1077,39 @@ Trace Statistics:
      
 
 ===================================================
+b    count(*)    sum(a)+ index_cardinality('s28429', 'pk_s28429_k', 0)    min(c)    max(c)    
+96     30     47380     10E3B1778D3CFDBD958E731EA17875A5C72208D322BE2CFBC7386F993A47B70004A09935C96A7FDD6B3C696B23608B896E43643D52864460AC2E080F0DF7731AD58688492CBD5608ED320E71080A69A6D3014648225BB2261F1566C0FD7ADEEA2F4864033A341DE3503D261B958525143FFD89415C934B70E7FD8552B5EA81B5     x     
+97     30     47410     1139D1A1FA6B7CF169E0C75542666130EEC3B30C7A13BBCE2DBD832BCC61AE05668D4453CD2240AC31FE71B7577FC34EB31D78B2C53EEEFD22751E94842CD2F799A8009C183FF4EDB82D1F2DD80155E1FE411ADED7ED1E9DAE1F8085FC3D0B9A52F58762BE3A20CEBC9332F1242CCC7B609FC1781BE86C3C0E2BA1950DDF40F0     x     
+98     30     47440     0627FEA4D3122856CC3D4C0E1CF027ED17787D1EFDE377DDBCE32B17D276F4D537B6264AAB9B028A0A882A6923E2BD49D7946663F08DCE843C9DE777E159DC13438DC9F03FA3BEA0CE7B099BF3AB92962792E5BC37B51B3BB2E19C335264F93993637BACC3622BA17CE28769AE191B280D46A4F78976D88DCCAF1C19F60A132B     x     
+99     30     47470     04D8AE60FCAF8D417CE1E6AF66E20A3B939DFBEDE99451BB938BB1046B8B9D7BB3FD633456735B66331C04DD73B174E0A4B625843E31168D6E53BF0861CDE96132732AE83FA9CD674326B7C8D8BEDEAEB62E0F1F2744C673E2BFA85394C7F41EAF0436038E618A83F56EB2EC063CCD761F7BC9DA100AAFB424591A165D8335C5     x     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.m?)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.m?].b, count(*), sum([dba.m?].a)+ index_cardinality('dba.s?', 'pk_s?_k', ?), min([dba.m?].c), max([dba.m?].c) from [dba.m?] [dba.m?] where ([dba.m?].b> ?:? ) group by [dba.m?].b
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.m?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?, at records off the page: ?, last: visible version off the page))
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
+     
+
+===================================================
 0
 ===================================================
-count(*)    sum(b+1000)    sum( char_length(c))    
-2850     2998200     245100     
+count(*)    sum(b)+1000    min(c)    max(c)    
+2850     149200     00066D42E36CAACD2DFC684C36A017B8C9AB924F2EA4B1AAAE8C920F4672CBEED2197AA997147058647B3B262B417A131C3BA70C659FE9E149FFDEFD402D496EC2C3067F9649F932F6B9AD64BD0AD47D08F1AEB1FA83E758A14543321246172B4671FBAA7F57551FCFB466B29D14BA0E68A02D7002A900E39BB5BB21B6F9819B     x     
+
+===================================================
+b    count(*)    sum(a)+1000    min(c)    max(c)    
+96     30     47380     10E3B1778D3CFDBD958E731EA17875A5C72208D322BE2CFBC7386F993A47B70004A09935C96A7FDD6B3C696B23608B896E43643D52864460AC2E080F0DF7731AD58688492CBD5608ED320E71080A69A6D3014648225BB2261F1566C0FD7ADEEA2F4864033A341DE3503D261B958525143FFD89415C934B70E7FD8552B5EA81B5     x     
+97     30     47410     1139D1A1FA6B7CF169E0C75542666130EEC3B30C7A13BBCE2DBD832BCC61AE05668D4453CD2240AC31FE71B7577FC34EB31D78B2C53EEEFD22751E94842CD2F799A8009C183FF4EDB82D1F2DD80155E1FE411ADED7ED1E9DAE1F8085FC3D0B9A52F58762BE3A20CEBC9332F1242CCC7B609FC1781BE86C3C0E2BA1950DDF40F0     x     
+98     30     47440     0627FEA4D3122856CC3D4C0E1CF027ED17787D1EFDE377DDBCE32B17D276F4D537B6264AAB9B028A0A882A6923E2BD49D7946663F08DCE843C9DE777E159DC13438DC9F03FA3BEA0CE7B099BF3AB92962792E5BC37B51B3BB2E19C335264F93993637BACC3622BA17CE28769AE191B280D46A4F78976D88DCCAF1C19F60A132B     x     
+99     30     47470     04D8AE60FCAF8D417CE1E6AF66E20A3B939DFBEDE99451BB938BB1046B8B9D7BB3FD633456735B66331C04DD73B174E0A4B625843E31168D6E53BF0861CDE96132732AE83FA9CD674326B7C8D8BEDEAEB62E0F1F2744C673E2BFA85394C7F41EAF0436038E618A83F56EB2EC063CCD761F7BC9DA100AAFB424591A165D8335C5     x     
 
 ===================================================
 0
@@ -1047,24 +1120,22 @@ count(*)    sum(b+1000)    sum( char_length(c))
 ===================================================
 301
 ===================================================
-count(*)    sum(b+ index_cardinality('s28429', 'pk_s28429_k', 0))    sum( char_length(c))    sum(d)    sum( bit_length(e))    
-2557     2690259     219330     7685     1600000     
+count(*)    sum(b)+ index_cardinality('s28429', 'pk_s28429_k', 0)    min(c)    max(c)    sum(d)    
+2557     134259     00066D42E36CAACD2DFC684C36A017B8C9AB924F2EA4B1AAAE8C920F4672CBEED2197AA997147058647B3B262B417A131C3BA70C659FE9E149FFDEFD402D496EC2C3067F9649F932F6B9AD64BD0AD47D08F1AEB1FA83E758A14543321246172B4671FBAA7F57551FCFB466B29D14BA0E68A02D7002A900E39BB5BB21B6F9819B     x     7685     
 
 ===================================================
-count(*)    sum(b+1000)    sum( char_length(c))    sum(d)    sum( bit_length(e))    
-2557     2690259     219330     7685     1600000     
+count(*)    sum(b)+1000    min(c)    max(c)    sum(d)    
+2557     134259     00066D42E36CAACD2DFC684C36A017B8C9AB924F2EA4B1AAAE8C920F4672CBEED2197AA997147058647B3B262B417A131C3BA70C659FE9E149FFDEFD402D496EC2C3067F9649F932F6B9AD64BD0AD47D08F1AEB1FA83E758A14543321246172B4671FBAA7F57551FCFB466B29D14BA0E68A02D7002A900E39BB5BB21B6F9819B     x     7685     
 
 ===================================================
-d    l    count(*)    sum(b+ index_cardinality('s28429', 'pk_s28429_k', 0))    sum( char_length(c))    
-3     null     2547     2679398     219297     
-3     160000     3     3202     12     
-5     160000     7     7659     21     
+d    count(*)    sum(b)+ index_cardinality('s28429', 'pk_s28429_k', 0)    min(c)    max(c)    
+3     2550     133600     00066D42E36CAACD2DFC684C36A017B8C9AB924F2EA4B1AAAE8C920F4672CBEED2197AA997147058647B3B262B417A131C3BA70C659FE9E149FFDEFD402D496EC2C3067F9649F932F6B9AD64BD0AD47D08F1AEB1FA83E758A14543321246172B4671FBAA7F57551FCFB466B29D14BA0E68A02D7002A900E39BB5BB21B6F9819B     x     
+5     7     1659     new     new     
 
 ===================================================
-d    l    count(*)    sum(b+1000)    sum( char_length(c))    
-3     null     2547     2679398     219297     
-3     160000     3     3202     12     
-5     160000     7     7659     21     
+d    count(*)    sum(b)+1000    min(c)    max(c)    
+3     2550     133600     00066D42E36CAACD2DFC684C36A017B8C9AB924F2EA4B1AAAE8C920F4672CBEED2197AA997147058647B3B262B417A131C3BA70C659FE9E149FFDEFD402D496EC2C3067F9649F932F6B9AD64BD0AD47D08F1AEB1FA83E758A14543321246172B4671FBAA7F57551FCFB466B29D14BA0E68A02D7002A900E39BB5BB21B6F9819B     x     
+5     7     1659     new     new     
 
 ===================================================
 a    x    char_length(c)    substr(c, 1, 8)    d    bit_length(e)    
@@ -1098,35 +1169,35 @@ a    x    char_length(c)    substr(c, 1, 8)    d    bit_length(e)
 0
 ===================================================
     
-Case 19: an aggregate and a GROUP BY over INDEX_CARDINALITY on a partitioned table equal the ones over its value     
+Case 19: an aggregate and a GROUP BY beside INDEX_CARDINALITY on a partitioned table equal the ones beside its value     
 
 ===================================================
-sum(b+ index_cardinality('s28429', 'pk_s28429_k', 0))    count(*)    
-44834700     29850     
+sum(b)+ index_cardinality('s28429', 'pk_s28429_k', 0)    count(*)    
+14985700     29850     
 
 ===================================================
-sum(b+1000)    count(*)    
-44834700     29850     
+sum(b)+1000    count(*)    
+14985700     29850     
 
 ===================================================
-b    count(*)    sum(a+ index_cardinality('s28429', 'pk_s28429_k', 0))    min(a)    max(a)    
-0     26     481000     5000     30000     
-1     25     450025     5001     29001     
-2     25     450050     5002     29002     
-3     25     450075     5003     29003     
-4     25     450100     5004     29004     
+b    count(*)    sum(a)+ index_cardinality('s28429', 'pk_s28429_k', 0)    min(a)    max(a)    
+0     26     456000     5000     30000     
+1     25     426025     5001     29001     
+2     25     426050     5002     29002     
+3     25     426075     5003     29003     
+4     25     426100     5004     29004     
 
 ===================================================
-b    count(*)    sum(a+1000)    min(a)    max(a)    
-0     26     481000     5000     30000     
-1     25     450025     5001     29001     
-2     25     450050     5002     29002     
-3     25     450075     5003     29003     
-4     25     450100     5004     29004     
+b    count(*)    sum(a)+1000    min(a)    max(a)    
+0     26     456000     5000     30000     
+1     25     426025     5001     29001     
+2     25     426050     5002     29002     
+3     25     426075     5003     29003     
+4     25     426100     5004     29004     
 
 ===================================================
     
-Case 20: a serial in an aggregate operand runs in the page batch and is drawn once per row     
+Case 20: a serial in an aggregate operand is drawn once per row while the page batch runs the condition     
 
 ===================================================
 0
@@ -1169,10 +1240,12 @@ serial_current_value(op28429)
 0
 ===================================================
     
-Case 21: a division by zero in an operand beside INDEX_CARDINALITY after earlier pages fails with an error     
+Case 21: a division by zero and an integer overflow in an aggregate beside INDEX_CARDINALITY after earlier pages fail with an error     
 
 ===================================================
 Error:-539
+===================================================
+Error:-458
 ===================================================
     
 Case 22: ESTIMATED_TABLE_ROWS in the condition runs in the page batch and keeps every row     
@@ -1301,26 +1374,26 @@ Case 26: a prepared statement reads the subquery value of each execution, NULL i
 ===================================================
 0
 ===================================================
-sum(b+ index_cardinality('s28429', 'pk_s28429_k', 0))    count(*)    
-119910     60     
+sum(b)+ index_cardinality('s28429', 'pk_s28429_k', 0)    count(*)    
+60910     60     
 
 ===================================================
 1
 ===================================================
-sum(b+ index_cardinality('s28429', 'pk_s28429_k', 0))    count(*)    
-59970     30     
+sum(b)+ index_cardinality('s28429', 'pk_s28429_k', 0)    count(*)    
+30970     30     
 
 ===================================================
 1
 ===================================================
-sum(b+ index_cardinality('s28429', 'pk_s28429_k', 0))    count(*)    
+sum(b)+ index_cardinality('s28429', 'pk_s28429_k', 0)    count(*)    
 null     0     
 
 ===================================================
 1
 ===================================================
-sum(b+ index_cardinality('s28429', 'pk_s28429_k', 0))    count(*)    
-59940     30     
+sum(b)+ index_cardinality('s28429', 'pk_s28429_k', 0)    count(*)    
+30940     30     
 
 ===================================================
 0
