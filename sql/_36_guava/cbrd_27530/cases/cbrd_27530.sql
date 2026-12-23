@@ -90,6 +90,8 @@
  *    Case 39: CHAR join column against a VARCHAR index - not used as a sorted input, VARCHAR against VARCHAR is used
  *    Case 40: ORDER BY a non-key column with LIMIT over an index scan, parameter on - SORT-LIMIT kept
  *    Case 41: the same query with the parameter off - SORT-LIMIT as before the fix
+ *    Case 42: IN list on the leading key column, join on the second one - the input is re-sorted
+ *    Case 43: partitioned table as the outer input - its index scan is re-sorted
  *
  *    Cases 23 to 33 (merge output order, tables tf, tg and th): the merge returns
  *    its rows in outer order and the outer is sorted by the merge columns, by an
@@ -131,11 +133,21 @@
  *    none: a build of the fix without that exception gives the same plan, so
  *    the case does not reach it. The hint NO_ELIMINATE_JOIN keeps the join to
  *    tpk, which would be removed otherwise.
+ *
+ *    Cases 42 and 43: two index scans whose rows are not in the order of the
+ *    join column, so the scan must not declare that order. With b = 1 an index
+ *    on (b, a) returns its rows in a order, but with b IN (1, 2) the rows of a
+ *    start again at b = 2 (Case 42, tu and tv of Case 36). A partitioned table is
+ *    a class hierarchy, and the index of each partition is in key order only
+ *    within that partition (Case 43, tq, a copy of tf partitioned by hash on b).
+ *    A merge that read either input as sorted would skip the sort and lose rows,
+ *    so the plan shows no sorted mark on that input and the merge row equals its
+ *    nl row.
  */
 
 set system parameters 'optimizer_enable_merge_join=yes';
 
-drop table if exists ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz, tfk, tpk;
+drop table if exists ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz, tfk, tpk, tq;
 
 create table ta (a int, b int, p char(100));
 insert into ta
@@ -890,6 +902,27 @@ set system parameters 'optimizer_enable_merge_join=no';
 select /*+ NO_ELIMINATE_JOIN USE_NL */ tfk.k, 'off' from tfk, tpk where tfk.j = tpk.i and tfk.j > 0
 using index fk_tfk_tpk(+) order by tfk.k limit 10;
 
+evaluate 'Case 42: IN list on the leading key column, join on the second one - the input is re-sorted; result = plan shows no sorted mark on the tu input, merge row equals nl row';
+set system parameters 'optimizer_enable_merge_join=yes';
+-- tu.b IN (1, 2) on the index (b, a): the rows of a restart at b = 2, so the scan is not in a order
+--@queryplan
+select /*+ USE_MERGE */ 'merge' q, count(*) cnt, sum(tu.d) sd, sum(tv.e) se from tu, tv
+where tu.a = tv.a and tu.b in (1, 2) using index i_tu_ba(+), i_tv_ab(+);
+select /*+ USE_NL */ 'nl' q, count(*) cnt, sum(tu.d) sd, sum(tv.e) se from tu, tv
+where tu.a = tv.a and tu.b in (1, 2) using index none;
+
+evaluate 'Case 43: partitioned table as the outer input - its index scan is re-sorted; result = plan shows no outer(sorted), merge row equals nl row with the sums of Case 23';
+-- tq is tf partitioned by hash on b: the index i_tq_a is in a order only within each partition
+create table tq (a int, b int) partition by hash (b) partitions 3;
+insert into tq select a, b from tf;
+create index i_tq_a on tq(a);
+update statistics on tq;
+--@queryplan
+select /*+ ORDERED USE_MERGE */ 'merge' q, count(*) cnt, sum(tq.a) sa, sum(tq.b) sb, sum(tg.c) sc
+from tq, tg where tq.a = tg.a and tq.a >= 0 using index i_tq_a(+);
+select /*+ USE_NL */ 'nl' q, count(*) cnt, sum(tq.a) sa, sum(tq.b) sb, sum(tg.c) sc
+from tq, tg where tq.a = tg.a and tq.a >= 0 using index none;
+
 set system parameters 'optimizer_enable_merge_join=default';
 
-drop table ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz, tfk, tpk;
+drop table ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz, tfk, tpk, tq;

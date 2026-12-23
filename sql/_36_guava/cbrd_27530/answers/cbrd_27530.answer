@@ -2324,6 +2324,85 @@ temp(order by)
 Query stmt:
 select /*+ USE_NL NO_ELIMINATE_JOIN */ tfk.k, 'off' from tfk tfk, tpk tpk where tfk.j=tpk.i and (tfk.j> ?:? ) using index tfk.fk_tfk_tpk(+) order by ? for orderby_num()<= ?:? 
 ===================================================
+    
+Case 42: IN list on the leading key column, join on the second one - the input is re-sorted; result = plan shows no sorted mark on the tu input, merge row equals nl row     
+
+===================================================
+0
+===================================================
+q    cnt    sd    se    
+merge     2031     582852     1016352     
+
+Query plan:
+temp
+    order: UNORDERED
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: a[?]
+                            subplan: iscan
+                                         class: tu node[?]
+                                         index: i_tu_ba term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner(sorted): temp
+                                    order: a[?]
+                                    subplan: iscan
+                                                 class: tv node[?]
+                                                 index: i_tv_ab 
+                                                 cost:  ? card ?
+                                    cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ 'merge', count(*), sum(tu.d), sum(tv.e) from tu tu, tv tv where tu.a=tv.a and ((tu.b= ?:? ) or (tu.b= ?:? )) using index tu.i_tu_ba(+), tv.i_tv_ab(+)
+===================================================
+q    cnt    sd    se    
+nl     2031     582852     1016352     
+
+===================================================
+    
+Case 43: partitioned table as the outer input - its index scan is re-sorted; result = plan shows no outer(sorted), merge row equals nl row with the sums of Case 23     
+
+===================================================
+0
+===================================================
+600
+===================================================
+0
+===================================================
+0
+===================================================
+q    cnt    sa    sb    sc    
+merge     1256     88238     371738     807594     
+
+Query plan:
+temp
+    order: a[?]
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: a[?]
+                            subplan: iscan
+                                         class: tq node[?]
+                                         index: i_tq_a term[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: temp
+                            order: a[?]
+                            subplan: sscan
+                                         class: tg node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_MERGE */ 'merge', count(*), sum(tq.a), sum(tq.b), sum(tg.c) from tq tq, tg tg where tq.a=tg.a and (tq.a>= ?:? ) using index tq.i_tq_a(+)
+===================================================
+q    cnt    sa    sb    sc    
+nl     1256     88238     371738     807594     
+
+===================================================
 0
 ===================================================
 0
