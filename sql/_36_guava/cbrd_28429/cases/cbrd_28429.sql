@@ -1,9 +1,51 @@
 /**
- *  This test case verifies CBRD-28429 : the page batch reads a cached scan's page copy
- *  A block whose predicates hold an uncorrelated subquery, a correlated subquery, INDEX_CARDINALITY or a serial opens
- *  its heap scan as a cached scan, and its aggregate, hash GROUP BY and projection now run a page at a time over the
- *  scan's page copy.  Each query is paired with the same query whose subquery value is written as a constant (a fixed
- *  scan), and the two must give the same rows.  A serial in an aggregate operand must be drawn once per row.
+ *  This test case verifies CBRD-28429 : the page batch takes the value of an uncorrelated scalar subquery in the
+ *  condition, and reads the page copy of a cached scan.
+ *  The page batch filters and computes the rows of a heap scan a page at a time. Two kinds of block ran row by row before:
+ *    - a block whose condition compares with an uncorrelated scalar subquery. The subquery ends before the scan opens, so
+ *      the filter now reads its value as a constant.
+ *    - a block whose select list or aggregate operand holds INDEX_CARDINALITY, ESTIMATED_TABLE_ROWS or a serial. Its scan
+ *      is a cached scan, which reads the rows from a copy of the page, and the page batch now reads that copy.
+ *  The results do not change: a query is paired with the same query that has the value written as a constant, and the two
+ *  return the same rows. The traces show the path: batch pages, or batch skipped with the reason. The cases without a
+ *  trace are controls: they print the same rows with and without the change.
+ *
+ *  Coverage:
+ *    Case 1: an aggregate filtered by an uncorrelated scalar subquery equals the one filtered by its value
+ *    Case 2: an aggregate filtered by an IN subquery equals the one with the IN list, and SOME with NOT IN subqueries
+ *    Case 3: a GROUP BY filtered by an uncorrelated scalar subquery equals the one filtered by its value
+ *    Case 4: an ordered projection filtered by a subquery, and a projection under LIMIT that equals its twin with the
+ *      value
+ *    Case 5: correlated EXISTS and scalar subqueries in the condition
+ *    Case 6: INDEX_CARDINALITY in the condition of an aggregate, a GROUP BY and a projection under LIMIT
+ *    Case 7: a serial in an aggregate operand and in the condition, where each NEXT_VALUE is drawn once per row
+ *    Case 8: long values and records older than an added column, filtered by a subquery and by its value
+ *    Case 9: an aggregate and a GROUP BY over a partitioned table filtered by a subquery
+ *    Case 10: a subquery value above every row, a NULL subquery value, and a division by zero after earlier pages
+ *      that fails with an error
+ *    Case 11: a subquery that reads the scanned table
+ *    Case 12: the aggregates of Cases 1 and 8 and the GROUP BY of Case 3 with the parallel(4) hint return the same
+ *      rows
+ *    Case 13: a subquery value that changes with the outer row is read again at each open of the inner scan
+ *    Case 14: the trace of an aggregate, a GROUP BY and a projection under LIMIT filtered by a subquery value shows
+ *      batch pages
+ *    Case 15: an aggregate over INDEX_CARDINALITY equals the one over its value, and its trace shows batch pages
+ *    Case 16: a GROUP BY over INDEX_CARDINALITY equals the one over its value, and its trace shows batch pages
+ *    Case 17: a projection of INDEX_CARDINALITY, ordered and under LIMIT, equals the one of its value, and its trace
+ *      shows batch pages
+ *    Case 18: relocated records, long values stored out of the row, deleted rows and records older than an added
+ *      column under an aggregate, a GROUP BY and a projection over INDEX_CARDINALITY
+ *    Case 19: an aggregate and a GROUP BY over INDEX_CARDINALITY on a partitioned table equal the ones over its value
+ *    Case 20: a serial in an aggregate operand runs in the page batch and is drawn once per row
+ *    Case 21: a division by zero in an operand beside INDEX_CARDINALITY after earlier pages fails with an error
+ *    Case 22: ESTIMATED_TABLE_ROWS in the condition runs in the page batch and keeps every row
+ *    Case 23: INDEX_CARDINALITY, a serial and a NULL subquery value in the condition stay on the row path, and the
+ *      trace says why
+ *    Case 24: a subquery of the condition that returns more than one row fails with an error
+ *    Case 25: at each open of the inner scan the subquery value can be NULL, no row or a number
+ *    Case 26: a prepared statement reads the subquery value of each execution, NULL included
+ *    Case 27: subquery values of the types DATE, DOUBLE, BIGINT and NUMERIC equal the same values as constants, and
+ *      the trace shows batch pages
  */
 
 drop table if exists t28429;
@@ -18,7 +60,7 @@ create table s28429 (k int primary key, w int);
 insert into s28429 select rownum, mod (rownum, 10) from db_class x, db_class y limit 1000;
 create serial sq28429;
 
--- relocated and overflow records, and a second representation
+-- a second representation: the rows inserted before the ALTER hold no value of d
 create table r28429 (a int, b int, c varchar (5000));
 insert into r28429 select rownum, mod (rownum, 100), 'x' from db_class x, db_class y, db_class z limit 6000;
 update r28429 set c = repeat ('y', 300) where mod (a, 7) = 0;
@@ -31,64 +73,193 @@ insert into p28429 select a, b, c from t28429;
 
 update statistics on t28429, s28429, r28429, p28429 with fullscan;
 
--- 1. aggregate, uncorrelated scalar subquery; the same with the constant
+evaluate 'Case 1: an aggregate filtered by an uncorrelated scalar subquery equals the one filtered by its value';
 select /*+ recompile no_parallel_scan */ sum (b), count (*), min (c), max (a) from t28429 where b > (select max (w) - 5 from s28429);
 select /*+ recompile no_parallel_scan */ sum (b), count (*), min (c), max (a) from t28429 where b > 4;
 
--- 2. aggregate, IN and quantified subqueries
+evaluate 'Case 2: an aggregate filtered by an IN subquery equals the one with the IN list, and SOME with NOT IN subqueries';
 select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b in (select w + 990 from s28429);
 select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b in (990, 991, 992, 993, 994, 995, 996, 997, 998, 999);
 select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b > some (select w + 980 from s28429) and b not in (select k from s28429 where k < 3);
 
--- 3. hash GROUP BY
+evaluate 'Case 3: a GROUP BY filtered by an uncorrelated scalar subquery equals the one filtered by its value';
 select /*+ recompile no_parallel_scan */ c, count (*), sum (b), avg (a) from t28429 where b > (select max (w) - 5 from s28429) group by c order by c;
 select /*+ recompile no_parallel_scan */ c, count (*), sum (b), avg (a) from t28429 where b > 4 group by c order by c;
 
--- 4. projection: ordered, and the filter alone a page at a time under LIMIT
+evaluate 'Case 4: an ordered projection filtered by a subquery, and a projection under LIMIT that equals its twin with the value';
 select /*+ recompile no_parallel_scan */ a, b, c from t28429 where b > (select max (w) + 985 from s28429) and a < 10000 order by a;
 select /*+ recompile no_parallel_scan */ count (*), sum (d.x) from (select /*+ no_parallel_scan */ a + b x, c from t28429 where b > (select max (w) + 891 from s28429) limit 1000000) d;
 select /*+ recompile no_parallel_scan */ count (*), sum (d.x) from (select /*+ no_parallel_scan */ a + b x, c from t28429 where b > 900 limit 1000000) d;
 
--- 5. correlated subqueries in the filter
+evaluate 'Case 5: correlated EXISTS and scalar subqueries in the condition';
 select /*+ recompile no_parallel_scan */ count (*), sum (b) from t28429 where b > 990 and exists (select 1 from s28429 where s28429.k = t28429.b - 989);
 select /*+ recompile no_parallel_scan */ count (*), sum (b) from t28429 where b > 995 and a > (select min (k) from s28429 where s28429.w = t28429.b - 990);
 
--- 6. INDEX_CARDINALITY: aggregate, group by, and the filter under LIMIT
+evaluate 'Case 6: INDEX_CARDINALITY in the condition of an aggregate, a GROUP BY and a projection under LIMIT';
 select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b > 4 and a < index_cardinality ('s28429', 'pk_s28429_k', 0) + 1000000;
 select /*+ recompile no_parallel_scan */ c, count (*) from t28429 where b > 4 and a < index_cardinality ('s28429', 'pk_s28429_k', 0) + 1000000 group by c order by c;
 select /*+ recompile no_parallel_scan */ count (*), sum (d.a) from (select /*+ no_parallel_scan */ a from t28429 where b > 990 and a < index_cardinality ('s28429', 'pk_s28429_k', 0) + 1000000 limit 1000000) d;
 
--- 7. a serial: in an aggregate operand and in the filter, drawn once per row
+evaluate 'Case 7: a serial in an aggregate operand and in the condition, where each NEXT_VALUE is drawn once per row';
 select /*+ recompile no_parallel_scan */ count (*), max (sq28429.next_value) - min (sq28429.next_value) from t28429 where b > (select max (w) + 985 from s28429);
 select sq28429.current_value from db_root;
 select /*+ recompile no_parallel_scan */ count (*) from t28429 where b > 990 and a < sq28429.next_value + 1000000;
 select sq28429.current_value from db_root;
 
--- 8. relocated, overflow and new-representation records
+evaluate 'Case 8: long values and records older than an added column, filtered by a subquery and by its value';
 select /*+ recompile no_parallel_scan */ count (*), sum (b), sum (length (c)), sum (d) from r28429 where b > (select max (w) - 5 from s28429);
 select /*+ recompile no_parallel_scan */ count (*), sum (b), sum (length (c)), sum (d) from r28429 where b > 4;
 select /*+ recompile no_parallel_scan */ d, count (*), sum (length (c)) from r28429 where b > (select max (w) - 5 from s28429) group by d order by d;
 
--- 9. partitions
+evaluate 'Case 9: an aggregate and a GROUP BY over a partitioned table filtered by a subquery';
 select /*+ recompile no_parallel_scan */ sum (b), count (*) from p28429 where b > (select max (w) - 5 from s28429);
 select /*+ recompile no_parallel_scan */ c, count (*) from p28429 where b > (select max (w) - 5 from s28429) group by c order by c;
 
--- 10. no row, and a row that raises an error after earlier pages
+evaluate 'Case 10: a subquery value above every row, a NULL subquery value, and a division by zero after earlier pages that fails with an error';
 select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b > (select max (w) + 5000 from s28429);
 select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b > (select max (w) from s28429 where k < 0);
 select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b > (select max (w) - 5 from s28429) and 10 / (b - 999) > -100000;
 
--- 11. a subquery that reads the scanned table
+evaluate 'Case 11: a subquery that reads the scanned table';
 select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b > (select avg (b) from t28429) and a > (select min (k) from s28429);
 
--- 12. the same blocks over a parallel heap scan: each worker collects from its own copy and lets its page go
+evaluate 'Case 12: the aggregates of Cases 1 and 8 and the GROUP BY of Case 3 with the parallel(4) hint return the same rows';
 select /*+ recompile parallel(4) */ sum (b), count (*), min (c), max (a) from t28429 where b > (select max (w) - 5 from s28429);
 select /*+ recompile parallel(4) */ c, count (*), sum (b), avg (a) from t28429 where b > (select max (w) - 5 from s28429) group by c order by c;
 select /*+ recompile parallel(4) */ count (*), sum (b), sum (length (c)), sum (d) from r28429 where b > (select max (w) - 5 from s28429);
 
--- 13. a filter constant from a subquery that reads the outer row: the inner block's subquery runs again before
---     each open of the inner scan, whose kept plan reads the new value (240, 210, 180, 150, 120)
+evaluate 'Case 13: a subquery value that changes with the outer row is read again at each open of the inner scan';
 select /*+ recompile */ o.k, (select /*+ no_parallel_scan */ count (*) from t28429 i where i.b > (select max (x.w) + 990 from s28429 x where x.k = o.k)) cnt from s28429 o where o.k <= 5 order by o.k;
+
+evaluate 'Case 14: the trace of an aggregate, a GROUP BY and a projection under LIMIT filtered by a subquery value shows batch pages';
+set trace on;
+select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b > (select max (w) + 491 from s28429);
+show trace;
+select /*+ recompile no_parallel_scan */ c, count (*) from t28429 where b > (select max (w) + 491 from s28429) group by c order by c limit 3;
+show trace;
+select /*+ recompile no_parallel_scan */ count (*), sum (d.a) from (select /*+ no_parallel_scan */ a from t28429 where b > (select max (w) + 891 from s28429) limit 1000000) d;
+show trace;
+set trace off;
+
+-- Cases 15 to 19 and 21: INDEX_CARDINALITY in the output makes the scan a cached one; it returns the number of keys of
+-- pk_s28429_k, which the statistics WITH FULLSCAN above count exactly, and the paired query has that number as a constant
+evaluate 'Case 15: an aggregate over INDEX_CARDINALITY equals the one over its value, and its trace shows batch pages';
+set trace on;
+select /*+ recompile no_parallel_scan */ sum (b + index_cardinality ('s28429', 'pk_s28429_k', 0)), count (*), min (c), max (a) from t28429 where b > 4;
+show trace;
+set trace off;
+select /*+ recompile no_parallel_scan */ sum (b + 1000), count (*), min (c), max (a) from t28429 where b > 4;
+
+evaluate 'Case 16: a GROUP BY over INDEX_CARDINALITY equals the one over its value, and its trace shows batch pages';
+set trace on;
+select /*+ recompile no_parallel_scan */ b, count (*), sum (a + index_cardinality ('s28429', 'pk_s28429_k', 0)), max (c) from t28429 where b > (select max (w) + 985 from s28429) group by b order by b;
+show trace;
+set trace off;
+select /*+ recompile no_parallel_scan */ b, count (*), sum (a + 1000), max (c) from t28429 where b > 994 group by b order by b;
+
+evaluate 'Case 17: a projection of INDEX_CARDINALITY, ordered and under LIMIT, equals the one of its value, and its trace shows batch pages';
+set trace on;
+select /*+ recompile no_parallel_scan */ a, b + index_cardinality ('s28429', 'pk_s28429_k', 0) x, c from t28429 where b > 997 and a < 10000 order by a;
+show trace;
+select /*+ recompile no_parallel_scan */ count (*), sum (d.x), min (d.c) from (select /*+ no_parallel_scan */ b + index_cardinality ('s28429', 'pk_s28429_k', 0) x, c from t28429 where b > 900 limit 1000000) d;
+show trace;
+set trace off;
+select /*+ recompile no_parallel_scan */ a, b + 1000 x, c from t28429 where b > 997 and a < 10000 order by a;
+select /*+ recompile no_parallel_scan */ count (*), sum (d.x), min (d.c) from (select /*+ no_parallel_scan */ b + 1000 x, c from t28429 where b > 900 limit 1000000) d;
+
+evaluate 'Case 18: relocated records, long values stored out of the row, deleted rows and records older than an added column under an aggregate, a GROUP BY and a projection over INDEX_CARDINALITY';
+-- 1000 of the 3000 rows grow to 256 characters that do not compress, more than their page can hold, so many of them move
+-- to another page: the trace counts them as records off the page
+drop table if exists m28429;
+create table m28429 (a int, b int, c varchar (300));
+insert into m28429 select rownum, mod (rownum, 100), 'x' from db_class x, db_class y, db_class z limit 3000;
+update m28429 set c = sha2 (a, 512) || sha2 (a + 3000, 512) where mod (a, 3) = 0;
+set trace on;
+select /*+ recompile no_parallel_scan */ count (*), sum (b + index_cardinality ('s28429', 'pk_s28429_k', 0)), sum (length (c)) from m28429 where b > 4;
+show trace;
+set trace off;
+select /*+ recompile no_parallel_scan */ count (*), sum (b + 1000), sum (length (c)) from m28429 where b > 4;
+-- the 20000 bytes of e do not fit a page of 16K and are stored out of the row; the rows not written after the ALTER keep
+-- the older representation
+alter table m28429 add column d int default 3, add column e bit varying (160000);
+update m28429 set c = 'back', e = cast (repeat ('A5', 20000) as bit varying (160000)) where a in (5, 1499, 2998);
+insert into m28429 select 3000 + rownum, 90 + rownum, 'new', 5, cast (repeat ('5A', 20000) as bit varying (160000)) from db_class limit 8;
+delete from m28429 where mod (a, 10) = 7;
+select /*+ recompile no_parallel_scan */ count (*), sum (b + index_cardinality ('s28429', 'pk_s28429_k', 0)), sum (length (c)), sum (d), sum (bit_length (e)) from m28429 where b > 4;
+select /*+ recompile no_parallel_scan */ count (*), sum (b + 1000), sum (length (c)), sum (d), sum (bit_length (e)) from m28429 where b > 4;
+select /*+ recompile no_parallel_scan */ d, bit_length (e) l, count (*), sum (b + index_cardinality ('s28429', 'pk_s28429_k', 0)), sum (length (c)) from m28429 where b > 4 group by d, bit_length (e) order by d, l;
+select /*+ recompile no_parallel_scan */ d, bit_length (e) l, count (*), sum (b + 1000), sum (length (c)) from m28429 where b > 4 group by d, bit_length (e) order by d, l;
+select /*+ recompile no_parallel_scan */ a, b + index_cardinality ('s28429', 'pk_s28429_k', 0) x, length (c), substr (c, 1, 8), d, bit_length (e) from m28429 where b > 96 and a > 2500 order by a;
+select /*+ recompile no_parallel_scan */ a, b + 1000 x, length (c), substr (c, 1, 8), d, bit_length (e) from m28429 where b > 96 and a > 2500 order by a;
+drop table m28429;
+
+evaluate 'Case 19: an aggregate and a GROUP BY over INDEX_CARDINALITY on a partitioned table equal the ones over its value';
+select /*+ recompile no_parallel_scan */ sum (b + index_cardinality ('s28429', 'pk_s28429_k', 0)), count (*) from p28429 where b > (select max (w) - 5 from s28429);
+select /*+ recompile no_parallel_scan */ sum (b + 1000), count (*) from p28429 where b > 4;
+select /*+ recompile no_parallel_scan */ b, count (*), sum (a + index_cardinality ('s28429', 'pk_s28429_k', 0)), min (a), max (a) from p28429 where b < 5 and a > 4500 group by b order by b;
+select /*+ recompile no_parallel_scan */ b, count (*), sum (a + 1000), min (a), max (a) from p28429 where b < 5 and a > 4500 group by b order by b;
+
+evaluate 'Case 20: a serial in an aggregate operand runs in the page batch and is drawn once per row';
+drop serial if exists op28429;
+create serial op28429;
+set trace on;
+select /*+ recompile no_parallel_scan */ count (*), sum (op28429.next_value) from t28429 where b > (select max (w) + 985 from s28429);
+show trace;
+set trace off;
+select op28429.current_value from db_root;
+drop serial op28429;
+
+evaluate 'Case 21: a division by zero in an operand beside INDEX_CARDINALITY after earlier pages fails with an error';
+select /*+ recompile no_parallel_scan */ sum (index_cardinality ('s28429', 'pk_s28429_k', 0) / (a - 29000)), count (*) from t28429 where b > (select max (w) - 100 from s28429);
+
+evaluate 'Case 22: ESTIMATED_TABLE_ROWS in the condition runs in the page batch and keeps every row';
+set trace on;
+select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b > 700 and a < estimated_table_rows ('s28429') + 1000000;
+show trace;
+set trace off;
+select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b > 700;
+
+evaluate 'Case 23: INDEX_CARDINALITY, a serial and a NULL subquery value in the condition stay on the row path, and the trace says why';
+set trace on;
+select /*+ recompile no_parallel_scan */ count (*) from t28429 where b > 4 and a < index_cardinality ('s28429', 'pk_s28429_k', 0) + 1000000;
+show trace;
+select /*+ recompile no_parallel_scan */ count (*) from t28429 where b > 990 and a < sq28429.next_value + 1000000;
+show trace;
+select /*+ recompile no_parallel_scan */ count (*) from t28429 where b > (select max (w) from s28429 where k < 0);
+show trace;
+set trace off;
+
+evaluate 'Case 24: a subquery of the condition that returns more than one row fails with an error';
+select /*+ recompile no_parallel_scan */ sum (b), count (*) from t28429 where b > (select w from s28429 where k < 3);
+
+evaluate 'Case 25: at each open of the inner scan the subquery value can be NULL, no row or a number';
+select /*+ recompile */ o.k, (select /*+ no_parallel_scan */ count (*) from t28429 i where i.b > (select max (x.w) + 990 from s28429 x where x.k = o.k and x.w > 2)) cnt_null, (select /*+ no_parallel_scan */ count (*) from t28429 i where i.b > (select x.w + 990 from s28429 x where x.k = o.k and x.w <> 4)) cnt_no_row from s28429 o where o.k <= 6 order by o.k;
+
+evaluate 'Case 26: a prepared statement reads the subquery value of each execution, NULL included';
+drop table if exists v28429;
+create table v28429 (i int);
+insert into v28429 values (997);
+prepare st_agg from 'select /*+ no_parallel_scan */ sum (b + index_cardinality (''s28429'', ''pk_s28429_k'', 0)), count (*) from t28429 where b > (select max (i) from v28429) and a < ?';
+execute st_agg using 30000;
+update v28429 set i = 998;
+execute st_agg using 30000;
+update v28429 set i = null;
+execute st_agg using 30000;
+update v28429 set i = 996;
+execute st_agg using 10000;
+deallocate prepare st_agg;
+drop table v28429;
+
+evaluate 'Case 27: subquery values of the types DATE, DOUBLE, BIGINT and NUMERIC equal the same values as constants, and the trace shows batch pages';
+drop table if exists y28429;
+create table y28429 (a int, d date, f double, g bigint, n numeric (10, 2));
+insert into y28429 select rownum, date'2020-01-01' + rownum, rownum * 0.5, rownum * 10000000000, rownum / 4.0 from db_class x, db_class y, db_class z limit 3000;
+set trace on;
+select /*+ recompile no_parallel_scan */ count (*), min (a), max (a), sum (a) from y28429 where d > (select d from y28429 where a = 500) and f < (select f from y28429 where a = 2500) and g <> (select g from y28429 where a = 1000) and n >= (select n from y28429 where a = 700);
+show trace;
+set trace off;
+select /*+ recompile no_parallel_scan */ count (*), min (a), max (a), sum (a) from y28429 where d > date'2021-05-15' and f < 1250e0 and g <> 10000000000000 and n >= 175.00;
+drop table y28429;
 
 drop table t28429;
 drop table s28429;
