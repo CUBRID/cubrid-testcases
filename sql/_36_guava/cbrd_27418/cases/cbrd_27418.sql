@@ -2,6 +2,14 @@
  *  This test case verifies CBRD-27418: the sensitivity label views have the
  *  specified columns, dba can read them, and the four label tables have the
  *  specified columns, OBJECT domains and keys but no foreign key.
+ *
+ *  Coverage:
+ *    Case 1: dba can SELECT * from each sensitivity label view, which has the
+ *            specified columns, in order
+ *    Case 2: the label tables have the specified column types, OBJECT domains
+ *            and NOT NULL columns, in order
+ *    Case 3: the label tables have the specified primary keys and the
+ *            grade_level unique key, and no foreign key
  */
 -- 1. dba can SELECT * from each sensitivity label view, which has the specified columns, in order
 select * from db_sensitivity_label;
