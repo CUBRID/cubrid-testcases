@@ -20,12 +20,12 @@
  *             none when no row reaches it
  *    Case 9:  an execution after a failed one computes the operand from its own value
  *    Case 10:  one prepared statement executed with values of different types
- *    Case 11:  a parallel hint, executed again with another value and after a failed execution
+ *    Case 11:  a parallel scan, executed again with another value and after a failed execution
  *    Case 12:  the filter of an inner table of a nested loop join, of a correlated subquery and of an index key
  *    Case 13:  a NUMERIC column and BIGINT values up to the ends of their range
  */
 
-drop table if exists t_fixed, t_empty, t_null;
+drop table if exists t_fixed, t_empty, t_null, t_big;
 create table t_fixed (id int primary key, i int, b bigint, d double, n numeric(12,2), dt date, s varchar(20), sh smallint, k int);
 insert into t_fixed
   select rownum, mod (rownum, 100), mod (rownum, 100) * 1000, mod (rownum, 100) / 4.0, mod (rownum, 100) / 8.0,
@@ -175,12 +175,24 @@ execute q using 50;
 deallocate prepare q;
 select count(*), sum (id), min (i) from t_fixed where i > 51.5;
 
-evaluate 'Case 11: a parallel hint, executed again with another value and after a failed execution';
-prepare q from 'select /*+ parallel(4) */ count(*), sum (id) from t_fixed where i > cast (cast (? as varchar (10)) as int)';
+-- the hint gives a scan workers only when the table has enough pages, so this case reads a larger copy of the rows
+evaluate 'Case 11: a parallel scan, executed again with another value and after a failed execution';
+create table t_big as select t.id, t.i, t.k, t.s from t_fixed t, (select rownum from t_fixed limit 40) c;
+prepare q from 'select /*+ parallel(4) */ count(*), sum (id) from t_big where i > ? + 1';
+execute q using 50;
+execute q using 90;
+deallocate prepare q;
+prepare q from 'select /*+ parallel(4) */ count(*), sum (id) from t_big where i > cast (cast (? as varchar (10)) as int)';
 execute q using '51';
 execute q using 'x';
 execute q using '91';
 deallocate prepare q;
+prepare q from 'select /*+ parallel(4) */ count(*), sum (id) from t_big where k = 100 and i > cast (cast (? as varchar (10)) as int)';
+execute q using 'x';
+deallocate prepare q;
+select /*+ no_parallel */ count(*), sum (id) from t_big where i > 51;
+select /*+ no_parallel */ count(*), sum (id) from t_big where i > 91;
+drop table t_big;
 
 evaluate 'Case 12: an inner table of a nested loop join, a correlated subquery and an index key';
 prepare q from 'select /*+ ordered use_nl(t_in) */ count(*), sum (t_in.id) from t_fixed t_out, t_fixed t_in where t_out.id <= 5 and t_in.k = t_out.k and t_in.i > ? + 1';
