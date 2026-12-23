@@ -21,6 +21,8 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
     
 Case 1: JSON_TABLE inner, row by row; result = no_parallel_scan     
 
@@ -411,6 +413,377 @@ Trace Statistics:
 0
 ===================================================
 count(*)    sum( cast(t.id as bigint)*d.v)    
+20000     8000199990     
+
+===================================================
+0
+===================================================
+    
+Case 9: LEFT OUTER JOIN of a SET and a JSON_TABLE inner, row by row; result = no_parallel_scan     
+
+===================================================
+count(*)    count(s.v)    sum( cast(t.id as bigint)*s.v)    
+20000     13334     266693334     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (t)
+    TABLE SCAN (s)
+
+  rewritten query: select count(*), count(s.v), sum( cast(t.id as bigint)* cast(s.v as bigint)) from [dba.t_outer] t left outer join table(t.st) s (v) on s.v= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+      SCAN (set time: ?, fetch: ?, ioread: ?)
+     
+
+===================================================
+count(*)    count(s.v)    sum( cast(t.id as bigint)*s.v)    
+20000     13334     266693334     
+
+===================================================
+count(*)    count(jt.x)    sum( cast(t.id as bigint)*jt.x)    
+20000     6667     200030001     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (t)
+    TABLE SCAN (jt)
+
+  rewritten query: select count(*), count(jt.x), sum( cast(t.id as bigint)* cast(jt.x as bigint)) from [dba.t_outer] t left outer join (json_table (t.j, '$[*]' columns (x integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as jt) on jt.x= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+      SCAN (noscan time: ?, fetch: ?, ioread: ?)
+     
+
+===================================================
+count(*)    count(jt.x)    sum( cast(t.id as bigint)*jt.x)    
+20000     6667     200030001     
+
+===================================================
+count(*)    sum(t.id)    
+26667     266686667     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (t)
+    TABLE SCAN (jt)
+
+  rewritten query: select count(*), sum(t.id) from [dba.t_outer] t left outer join (json_table (t.j, '$[*]' columns (x integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as jt) on (jt.x>= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+      SCAN (noscan time: ?, fetch: ?, ioread: ?)
+     
+
+===================================================
+count(*)    sum(t.id)    
+26667     266686667     
+
+===================================================
+count(*)    sum(t.id)    
+20000     200010000     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (t)
+    TABLE SCAN (jt)
+
+  rewritten query: select count(*), sum(t.id) from [dba.t_outer] t left outer join (json_table (t.j, '$[*]' columns (x integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as jt) on jt.x= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+      SCAN (noscan time: ?, fetch: ?, ioread: ?)
+     
+
+===================================================
+count(*)    sum(t.id)    
+20000     200010000     
+
+===================================================
+count(*)    sum(t.id)    
+20000     200010000     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (t)
+    TABLE SCAN (s)
+
+  rewritten query: select count(*), sum(t.id) from [dba.t_outer] t left outer join table(t.st) s (v) on s.v= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+      SCAN (set time: ?, fetch: ?, ioread: ?)
+     
+
+===================================================
+count(*)    sum(t.id)    
+20000     200010000     
+
+===================================================
+count(*)    sum(t.id)    
+26667     266680000     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (t)
+    TABLE SCAN (l)
+
+  rewritten query: select count(*), sum(t.id) from [dba.t_outer] t left outer join table(t.ls) l (v) on l.v= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+      SCAN (set time: ?, fetch: ?, ioread: ?)
+     
+
+===================================================
+count(*)    sum(t.id)    
+26667     266680000     
+
+===================================================
+    
+Case 10: the aggregate in a derived table, a WHERE subquery and INSERT SELECT, row by row; result = no_parallel_scan     
+
+===================================================
+c    s    
+40001     666733335     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (jt)
+
+  rewritten query: (select count(*), sum( cast(t.id as bigint)* cast(jt.x as bigint)) from [dba.t_outer] t, (json_table (t.j, '$[*]' columns (x integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as jt))
+
+  TABLE SCAN (d)
+
+  rewritten query: select d.c, d.s from (select count(*) as [c], sum( cast(t.id as bigint)* cast(jt.x as bigint)) as [s] from [dba.t_outer] t, (json_table (t.j, '$[*]' columns (x integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as jt)) d (c, s)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+          SCAN (noscan time: ?, fetch: ?, ioread: ?)
+     
+
+===================================================
+c    s    
+40001     666733335     
+
+===================================================
+k    v    
+0     10     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (s)
+
+  rewritten query: (select count(*) from [dba.t_outer] t, table(t.st) s (v))
+
+  SORT (order by)
+    TABLE SCAN (h)
+
+  rewritten query: select h.k, h.v from [dba.t_heap] h where h.v=(select count(*) from [dba.t_outer] t, table(t.st) s (v))- cast(? as bigint) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_heap), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: interpreted data filter)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+          SCAN (set time: ?, fetch: ?, ioread: ?)
+     
+
+===================================================
+k    v    
+0     10     
+
+===================================================
+1
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (jt)
+
+  rewritten query: select 'parallel', count(*), sum( cast(t.id as bigint)* cast(jt.x as bigint)) from [dba.t_outer] t, (json_table (t.j, '$[*]' columns (x integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as jt)
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+          SCAN (noscan time: ?, fetch: ?, ioread: ?)
+     
+
+===================================================
+1
+===================================================
+src    c    s    
+parallel     40001     666733335     
+serial     40001     666733335     
+
+===================================================
+    
+Case 11: temp list outer with a JSON_TABLE or SET inner is serial, with a heap inner buildvalue; result = no_parallel_scan     
+
+===================================================
+count(*)    sum( cast(t.id as bigint)*jt.x)    
+40001     666733335     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_outer)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j, [dba.t_outer].st, [dba.t_outer].pad from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (jt)
+
+  rewritten query: select count(*), sum( cast(t.id as bigint)* cast(jt.x as bigint)) from (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j, [dba.t_outer].st, [dba.t_outer].pad from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?) t (id, j, st, pad), (json_table (t.j, '$[*]' columns (x integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as jt)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (noscan time: ?, fetch: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+count(*)    sum( cast(t.id as bigint)*jt.x)    
+40001     666733335     
+
+===================================================
+count(*)    sum( cast(t.id as bigint)*s.v)    
+40001     666733335     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_outer)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j, [dba.t_outer].st, [dba.t_outer].pad from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (s)
+
+  rewritten query: select count(*), sum( cast(t.id as bigint)* cast(s.v as bigint)) from (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j, [dba.t_outer].st, [dba.t_outer].pad from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?) t (id, j, st, pad), table(t.st) s (v)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (set time: ?, fetch: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+count(*)    sum( cast(t.id as bigint)*s.v)    
+40001     666733335     
+
+===================================================
+count(*)    sum( cast(t.id as bigint)*h.v)    
+20000     8000199990     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_outer)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j, [dba.t_outer].st, [dba.t_outer].pad from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?)
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (h)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*), sum( cast(t.id as bigint)* cast(h.v as bigint)) from (select /*+ NO_MERGE */ [dba.t_outer].id, [dba.t_outer].j, [dba.t_outer].st, [dba.t_outer].pad from [dba.t_outer] [dba.t_outer] where ([dba.t_outer].id> ?:? ) order by ?) t (id, j, st, pad), [dba.t_heap] h where h.k= mod(t.id, ?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (table: dba.t_heap), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(t.id as bigint)*h.v)    
 20000     8000199990     
 
 ===================================================
