@@ -26,6 +26,8 @@
  *  no ALTER TABLE. The first execution then makes the plan under the bound
  *  values (bind peek, CBRD-26959, and the plan left to the first execution,
  *  CBRD-28656), the compilation that the fix still guards on 11.5.0.3586.
+ *  Their answer shows only the rows, so if that behavior changes, check again
+ *  with gdb that Cases 8-9 still reach the fixed code.
  *
  *  Coverage:
  *    Case 1:  UPDATE SET d = a date literal plus a host variable writes the date of each EXECUTE
