@@ -31,7 +31,7 @@
  *    Case 1:  the issue query, three executions of one cached plan
  *    Case 2:  the issue query over a CTE that returns rows, three executions of one cached plan
  *    Case 3:  two CTEs with executors of their own run one after the other, the second reads the first
- *    Case 4:  the issue query prepared once and executed with three bind values
+ *    Case 4:  the Case 2 query with a bind on c2 inside the CTE, prepared once and executed with three bind values
  */
 
 drop view if exists v_pb;
@@ -105,8 +105,9 @@ set trace off;
 with cd as (select t4.x1 x0 from (select t3.c2 x0 from t_ra, t_ra t3) d1 left join v_rb t4 on d1.x0 = t4.x1 where 1 < t4.x0), ce as (select d2.x0 from (select x0 from cd) d2, v_rb2 t5 where d2.x0 = t5.x1) select /*+ no_parallel_subquery */ t8.x0, t8.x1, count(*) from cd w1 join ce w2 on w1.x0 = w2.x0 join ce w4 on w2.x0 = w4.x0 join v_rb3 t6 on w4.x0 = t6.x1, v_rb4 t8 where w1.x0 = t8.x1 group by t8.x0, t8.x1 order by 1, 2;
 
 
-evaluate 'Case 4: the issue query prepared once and executed with 4, 1 and 4; result = each block follows its bind value and matches no_parallel_subquery';
--- the bind value bounds c2 inside the CTE, so a CTE result kept from an earlier execution shows in the next block
+evaluate 'Case 4: the Case 2 query with t3.c2 <= ? inside the CTE, prepared once and executed with 4, 1 and 4; result = each block follows its bind value and matches no_parallel_subquery';
+-- it differs from Case 2 only by t3.c2 <= ? in d1: the bind value bounds c2 inside the CTE, so a CTE result
+-- kept from an earlier execution shows in the next block
 -- show trace prints null after a SQL-level EXECUTE under CTP, so the parallel executors of this plan are shown by Case 2
 prepare q_cte from 'with c as (select t4.x1 x0 from (select t3.c2 x0 from t_ra, t_ra t3 where t3.c2 <= ?) d1 left join v_rb t4 on d1.x0 = t4.x1 where 1 < t4.x0) select t8.x0, t8.x1, count(*) from c w5 join v_rb2 t6 on w5.x0 = t6.x1 join c w7 on t6.x1 = w7.x0, v_rb3 t8 where w7.x0 = t8.x1 group by t8.x0, t8.x1 order by 1, 2';
 execute q_cte using 4;
