@@ -1,0 +1,994 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+1
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+    
+Case 1: w, the third key c is schema NOT NULL and not in the query, ORDER BY a skips the sort; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+null     null     
+null     21     
+null     22     
+1     10     
+1     11     
+2     null     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.w.i_w_abc) (covered: true)
+  skip order by: true
+
+  rewritten query: select [dba.w].a, [dba.w].b from [dba.w] [dba.w] order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.w.i_w_abc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+a    b    
+null     null     
+null     21     
+null     22     
+1     10     
+1     11     
+2     null     
+
+===================================================
+    
+Case 2: t, WHERE b > 0 proves the second key NOT NULL, ORDER BY a skips the sort; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+null     5     
+3     1     
+3     7     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t.i_t_ab) (key filter: ([dba.t].b> ?:? ), covered: true)
+  skip order by: true
+
+  rewritten query: select [dba.t].a, [dba.t].b from [dba.t] [dba.t] where ([dba.t].b> ?:? ) order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t.i_t_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+a    b    
+null     5     
+3     1     
+3     7     
+
+===================================================
+    
+Case 3: w, GROUP BY a skips the sort, the NULL group stays; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    count(*)    
+null     3     
+1     2     
+2     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.w.i_w_abc) (covered: true)
+  group by nosort: true
+
+  rewritten query: select [dba.w].a, count(*) from [dba.w] [dba.w] group by [dba.w].a
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.w.i_w_abc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+a    count(*)    
+null     3     
+1     2     
+2     1     
+
+===================================================
+    
+Case 4: t, WHERE a = 3 OR b = 1 proves nothing, ORDER BY a keeps the sort; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+3     null     
+3     1     
+3     7     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t)
+
+  rewritten query: select [dba.t].a, [dba.t].b from [dba.t] [dba.t] where (([dba.t].a= ?:? ) or ([dba.t].b= ?:? )) order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+a    b    
+3     null     
+3     1     
+3     7     
+
+===================================================
+    
+Case 5: w, GROUP BY a WITH ROLLUP skips the sort, the NULL group and the total stay; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    count(*)    
+null     3     
+1     2     
+2     1     
+null     6     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.w.i_w_abc) (covered: true)
+  group by nosort: true
+
+  rewritten query: select [dba.w].a, count(*) from [dba.w] [dba.w] group by [dba.w].a with rollup
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.w.i_w_abc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+a    count(*)    
+null     3     
+1     2     
+2     1     
+null     6     
+
+===================================================
+    
+Case 6: ws, a single-column index on a nullable column, GROUP BY a keeps the NULL group; result = rows of the control     
+
+===================================================
+a    count(*)    
+null     3     
+1     2     
+2     1     
+
+===================================================
+a    count(*)    
+null     3     
+1     2     
+2     1     
+
+===================================================
+    
+Case 7: w, GROUP BY a DESC skips the sort through a descending scan; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    count(*)    
+2     1     
+1     2     
+null     3     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.w.i_w_abc) (covered: true, desc_index: true)
+  group by nosort: true
+
+  rewritten query: select [dba.w].a, count(*) from [dba.w] [dba.w] group by [dba.w].a desc 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.w.i_w_abc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+a    count(*)    
+2     1     
+1     2     
+null     3     
+
+===================================================
+    
+Case 8: w, ORDER BY a DESC, b DESC skips the sort through a descending scan; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+2     null     
+1     11     
+1     10     
+null     22     
+null     21     
+null     null     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.w.i_w_abc) (covered: true, desc_index: true)
+  skip order by: true
+
+  rewritten query: select [dba.w].a, [dba.w].b from [dba.w] [dba.w] order by ? desc , ? desc 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.w.i_w_abc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+a    b    
+2     null     
+1     11     
+1     10     
+null     22     
+null     21     
+null     null     
+
+===================================================
+    
+Case 9: wn, the query of Case 1 on data with no NULL skips the sort; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+1     10     
+1     11     
+2     20     
+2     21     
+3     30     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.wn.i_wn_abc) (covered: true)
+  skip order by: true
+
+  rewritten query: select [dba.wn].a, [dba.wn].b from [dba.wn] [dba.wn] order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.wn.i_wn_abc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+a    b    
+1     10     
+1     11     
+2     20     
+2     21     
+3     30     
+
+===================================================
+    
+Case 10: u, a = ALL (empty subquery) keeps the sort and the row (NULL, NULL); result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+null     null     
+null     5     
+2     null     
+3     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    INDEX SCAN (dba.u.i_u_ab) (key range: ([dba.u].a> ?:? ), covered: true)
+
+  rewritten query: (select distinct [dba.u].a from [dba.u] [dba.u] where ([dba.u].a> ?:? ))
+
+  SORT (order by)
+    TABLE SCAN (dba.u)
+
+  rewritten query: select [dba.u].a, [dba.u].b from [dba.u] [dba.u] where [dba.u].a= all (select distinct [dba.u].a from [dba.u] [dba.u] where ([dba.u].a> ?:? )) order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: interpreted data filter)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.u.i_u_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+a    b    
+null     null     
+null     5     
+2     null     
+3     1     
+
+===================================================
+    
+Case 11: u, a NOT IN (empty subquery) keeps the row (NULL, NULL); result = rows of the control     
+
+===================================================
+a    b    
+null     null     
+null     5     
+2     null     
+3     1     
+
+===================================================
+a    b    
+null     null     
+null     5     
+2     null     
+3     1     
+
+===================================================
+    
+Case 12: u, NOT EXISTS (correlated subquery) keeps the sort and the row (NULL, NULL); result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+null     null     
+null     5     
+2     null     
+3     1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v)
+
+  rewritten query: (select /*+ NO_UNNEST */ ? from [dba.v] [dba.v] where ([dba.v].x=[dba.u].a) and inst_num()<= ?:? )
+
+  SORT (order by)
+    TABLE SCAN (dba.u)
+
+  rewritten query: select [dba.u].a, [dba.u].b from [dba.u] [dba.u] where  not  exists (select /*+ NO_UNNEST */ ? from [dba.v] [dba.v] where ([dba.v].x=[dba.u].a) and inst_num()<= ?:? ) order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.v), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+     
+
+===================================================
+0
+===================================================
+a    b    
+null     null     
+null     5     
+2     null     
+3     1     
+
+===================================================
+    
+Case 13: oa LEFT OUTER JOIN ob, ob.j = ALL (empty subquery) keeps the padding rows 2 and 3     
+
+===================================================
+i    i    j    
+1     1     10     
+2     null     null     
+3     null     null     
+
+===================================================
+    
+Case 14: oa LEFT OUTER JOIN ob, ob.j NOT IN (empty subquery) keeps the padding rows 2 and 3     
+
+===================================================
+i    i    j    
+1     1     10     
+2     null     null     
+3     null     null     
+
+===================================================
+    
+Case 15: oa LEFT OUTER JOIN ob, NOT EXISTS (correlated on ob.j) keeps the padding rows 2 and 3     
+
+===================================================
+i    i    j    
+1     1     10     
+2     null     null     
+3     null     null     
+
+===================================================
+    
+Case 16: u, a NOT IN a host variable bound to an empty set keeps the row (NULL, NULL); result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+null     null     
+null     5     
+2     null     
+3     1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+a    b    
+null     null     
+null     5     
+2     null     
+3     1     
+
+===================================================
+0
+===================================================
+    
+Case 17: u, a = ALL of an empty set literal keeps the row (NULL, NULL); result = rows of the control     
+
+===================================================
+a    b    
+null     null     
+null     5     
+2     null     
+3     1     
+
+===================================================
+a    b    
+null     null     
+null     5     
+2     null     
+3     1     
+
+===================================================
+    
+Case 18: u, a NOT IN an empty set literal keeps the row (NULL, NULL); result = rows of the control     
+
+===================================================
+a    b    
+null     null     
+null     5     
+2     null     
+3     1     
+
+===================================================
+a    b    
+null     null     
+null     5     
+2     null     
+3     1     
+
+===================================================
+    
+Case 19: u, (a > 0) IS NOT TRUE keeps the sort and the row (NULL, NULL); result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+null     null     
+null     5     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.u)
+
+  rewritten query: select [dba.u].a, [dba.u].b from [dba.u] [dba.u] where ([dba.u].a>?) is not true order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: interpreted data filter)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+a    b    
+null     null     
+null     5     
+
+===================================================
+    
+Case 20: oa LEFT OUTER JOIN ob, ob.j <=> NULL keeps the padding rows 2 and 3     
+
+===================================================
+i    i    j    
+2     null     null     
+3     null     null     
+
+===================================================
+    
+Case 21: u, (a > 0) IS UNKNOWN keeps the sort and the row (NULL, NULL); result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+null     null     
+null     5     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.u)
+
+  rewritten query: select [dba.u].a, [dba.u].b from [dba.u] [dba.u] where ([dba.u].a>?) is null order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: interpreted data filter)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+a    b    
+null     null     
+null     5     
+
+===================================================
+    
+Case 22: u, (a > 0) IS UNKNOWN with GROUP BY a keeps the sort and both NULL rows; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    count(*)    
+null     2     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.u)
+
+  rewritten query: select [dba.u].a, count(*) from [dba.u] [dba.u] where ([dba.u].a>?) is null group by [dba.u].a
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: interpreted data filter)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+a    count(*)    
+null     2     
+
+===================================================
+    
+Case 23: oa LEFT OUTER JOIN ob, (ob.j > 0) IS UNKNOWN keeps the padding rows 2 and 3     
+
+===================================================
+i    i    j    
+2     null     null     
+3     null     null     
+
+===================================================
+    
+Case 24: the query of Case 23 through an inline view on the inner side keeps the padding rows 2 and 3     
+
+===================================================
+i    i    j    
+2     null     null     
+3     null     null     
+
+===================================================
+    
+Case 25: issue repro 1, ra, the second key b is schema NOT NULL, the ROWNUM page over ORDER BY a skips the sort; result = rows of the control     
+
+===================================================
+0
+===================================================
+rn    a    
+1     null     
+2     null     
+3     1     
+4     2     
+5     3     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (z.i_ra_ab) (covered: true)
+  skip order by: true
+
+  rewritten query: select (orderby_num()), z.a from [dba.ra] z order by ? for (orderby_num())>= ?:?  and (orderby_num())<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ra.i_ra_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+rn    a    
+1     null     
+2     null     
+3     1     
+4     2     
+5     3     
+
+===================================================
+    
+Case 26: issue repro 2, rb, WHERE b > 0 proves the second key NOT NULL, the ROWNUM page over ORDER BY a skips the sort; result = rows of the control     
+
+===================================================
+0
+===================================================
+rn    a    
+1     null     
+2     1     
+3     3     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (z.i_rb_ab) (key filter: (z.b> ?:? ), covered: true)
+  skip order by: true
+
+  rewritten query: select (orderby_num()), z.a from [dba.rb] z where (z.b> ?:? ) order by ? for (orderby_num())>= ?:?  and (orderby_num())<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.rb.i_rb_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+rn    a    
+1     null     
+2     1     
+3     3     
+
+===================================================
+    
+Case 27: issue repro 3, rc, the first key a is schema NOT NULL, the ROWNUM page skips the sort; result = rows of the control     
+
+===================================================
+0
+===================================================
+rn    a    
+1     1     
+2     3     
+3     5     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (z.i_rc_ab) (key filter: (z.b> ?:? ), covered: true)
+  skip order by: true
+
+  rewritten query: select (orderby_num()), z.a from [dba.rc] z where (z.b> ?:? ) order by ? for (orderby_num())>= ?:?  and (orderby_num())<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.rc.i_rc_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+rn    a    
+1     1     
+2     3     
+3     5     
+
+===================================================
+    
+Case 28: t, WHERE b IS NOT NULL proves the second key NOT NULL, ORDER BY a skips the sort; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+null     5     
+3     1     
+3     7     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t.i_t_ab) (key filter: [dba.t].b is not null , covered: true)
+  skip order by: true
+
+  rewritten query: select [dba.t].a, [dba.t].b from [dba.t] [dba.t] where [dba.t].b is not null  order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t.i_t_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+a    b    
+null     5     
+3     1     
+3     7     
+
+===================================================
+    
+Case 29: u, (a > 0) IS TRUE and (a > 2) IS FALSE reject NULL, ORDER BY a skips the sort; result = rows of the controls     
+
+===================================================
+0
+===================================================
+a    b    
+2     null     
+3     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.u.i_u_ab) (key filter: ([dba.u].a>?) is true, covered: true)
+  skip order by: true
+
+  rewritten query: select [dba.u].a, [dba.u].b from [dba.u] [dba.u] where ([dba.u].a>?) is true order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.u.i_u_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+a    b    
+2     null     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.u.i_u_ab) (key filter: ([dba.u].a>?) is false, covered: true)
+  skip order by: true
+
+  rewritten query: select [dba.u].a, [dba.u].b from [dba.u] [dba.u] where ([dba.u].a>?) is false order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.u.i_u_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+a    b    
+2     null     
+3     1     
+
+===================================================
+a    b    
+2     null     
+
+===================================================
+    
+Case 30: u, a NOT IN a set that is not empty rejects NULL, ORDER BY a skips the sort; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+2     null     
+3     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.u.i_u_ab) (key filter: [dba.u].a not in {?, ?}, covered: true)
+  skip order by: true
+
+  rewritten query: select [dba.u].a, [dba.u].b from [dba.u] [dba.u] where [dba.u].a not in {?, ?} order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.u.i_u_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+a    b    
+2     null     
+3     1     
+
+===================================================
+    
+Case 31: oa LEFT OUTER JOIN ob, (ob.j > 0) IS NOT TRUE keeps the padding rows 2 and 3     
+
+===================================================
+i    i    j    
+2     null     null     
+3     null     null     
+
+===================================================
+    
+Case 32: oa LEFT OUTER JOIN ob, ob.j NOT IN an empty set literal keeps the padding rows 2 and 3     
+
+===================================================
+i    i    j    
+1     1     10     
+2     null     null     
+3     null     null     
+
+===================================================
+    
+Case 33: oa LEFT OUTER JOIN ob, ob.j = ALL of an empty set literal keeps the padding rows 2 and 3     
+
+===================================================
+i    i    j    
+1     1     10     
+2     null     null     
+3     null     null     
+
+===================================================
+    
+Case 34: t, WHERE b IS NOT NULL with an OR on b proves the second key only by the IS NOT NULL term, ORDER BY a skips the sort; result = rows of the control     
+
+===================================================
+0
+===================================================
+a    b    
+null     5     
+3     1     
+3     7     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t.i_t_ab) (key filter: ([dba.t].b= ?:? ) or ([dba.t].a= ?:? )key filter: [dba.t].b is not null , covered: true)
+  skip order by: true
+
+  rewritten query: select [dba.t].a, [dba.t].b from [dba.t] [dba.t] where [dba.t].b is not null  and (([dba.t].b= ?:? ) or ([dba.t].a= ?:? )) order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t.i_t_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+a    b    
+null     5     
+3     1     
+3     7     
+
+===================================================
+0
+===================================================
+0
