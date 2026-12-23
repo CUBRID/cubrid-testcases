@@ -50,13 +50,15 @@ show grants for g28143;
 
 evaluate 'Case 5: a table and a function with the same name show on separate lines';
 -- the GRANT syntax for a routine keeps the PROCEDURE keyword even when the routine is a FUNCTION
+-- u28143 still holds the privileges on same_name granted in Cases 1 and 2
 grant delete, select on same_name2 to u28143;
 grant execute on procedure same_name2 to u28143;
 show grants for u28143;
 
 evaluate 'Case 6: after REVOKE drops one of the two, only the remaining object line is left';
-revoke execute on procedure same_name from u28143;
-show grants for u28143;
+-- g28143 holds select and execute on same_name granted in Case 4, and no grant on same_name2
+revoke execute on procedure same_name from g28143;
+show grants for g28143;
 
 drop function same_name2;
 drop procedure same_name;
