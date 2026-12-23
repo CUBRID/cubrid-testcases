@@ -62,9 +62,12 @@ drop view if exists v_cnt_path;
 drop table if exists t_cnt_link;
 drop table if exists t_cnt, t_wide, t_cnt_pref;
 
-create table t_cnt (id int primary key, nm varchar(10), cnt int, x int);
+-- the indexes are not unique: an operand that looks up one key of a unique index stays on the main thread (CBRD-29365), and these cases are about the operands that go to workers
+create table t_cnt (id int not null, nm varchar(10), cnt int, x int);
+create index i_t_cnt on t_cnt (id);
 insert into t_cnt values (1, 'a', 0, 1), (2, 'b', 0, 2), (3, 'c', 0, 3);
-create table t_wide (id int primary key, c1 int, c2 int, c3 int, c4 int, c5 int, c6 int, c7 int, c8 int, c9 int, c10 int, c11 int, c12 int, c13 int, c14 int, c15 int, c16 int, c17 int, c18 int, c19 int, c20 int, c21 int, c22 int, c23 int, c24 int, c25 int, c26 int, c27 int, c28 int, c29 int, c30 int, c31 int, cnt int);
+create table t_wide (id int not null, c1 int, c2 int, c3 int, c4 int, c5 int, c6 int, c7 int, c8 int, c9 int, c10 int, c11 int, c12 int, c13 int, c14 int, c15 int, c16 int, c17 int, c18 int, c19 int, c20 int, c21 int, c22 int, c23 int, c24 int, c25 int, c26 int, c27 int, c28 int, c29 int, c30 int, c31 int, cnt int);
+create index i_t_wide on t_wide (id);
 insert into t_wide values (1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 0);
 
 -- no ORDER BY on the UNION ALL: a sort over the result takes another path than the operand lists that this case checks
@@ -231,7 +234,8 @@ evaluate 'Case 19: DIFFERENCE and INTERSECT over a UNION ALL with INCR in its fi
 select id, cnt from t_cnt order by id;
 
 drop table if exists t_cnt_part;
-create table t_cnt_part (id int primary key, nm varchar(10), cnt int, x int) partition by hash (id) partitions 2;
+create table t_cnt_part (id int not null, nm varchar(10), cnt int, x int) partition by hash (id) partitions 2;
+create index i_t_cnt_part on t_cnt_part (id);
 insert into t_cnt_part values (1, 'a', 0, 1), (2, 'b', 0, 2);
 
 -- no ORDER BY on the first UNION ALL: each operand returns one row, and the first operand reads the row before the counter operand changes it
@@ -241,7 +245,8 @@ select 0 from db_root union all (select incr (cnt) from t_cnt_part where id = 2 
 select id, cnt from t_cnt_part order by id;
 
 drop table if exists t_wide64;
-create table t_wide64 (id int primary key, c1 int, c2 int, c3 int, c4 int, c5 int, c6 int, c7 int, c8 int, c9 int, c10 int, c11 int, c12 int, c13 int, c14 int, c15 int, c16 int, c17 int, c18 int, c19 int, c20 int, c21 int, c22 int, c23 int, c24 int, c25 int, c26 int, c27 int, c28 int, c29 int, c30 int, c31 int, c32 int, c33 int, c34 int, c35 int, c36 int, c37 int, c38 int, c39 int, c40 int, c41 int, c42 int, c43 int, c44 int, c45 int, c46 int, c47 int, c48 int, c49 int, c50 int, c51 int, c52 int, c53 int, c54 int, c55 int, c56 int, c57 int, c58 int, c59 int, c60 int, c61 int, c62 int, c63 int, cnt int);
+create table t_wide64 (id int not null, c1 int, c2 int, c3 int, c4 int, c5 int, c6 int, c7 int, c8 int, c9 int, c10 int, c11 int, c12 int, c13 int, c14 int, c15 int, c16 int, c17 int, c18 int, c19 int, c20 int, c21 int, c22 int, c23 int, c24 int, c25 int, c26 int, c27 int, c28 int, c29 int, c30 int, c31 int, c32 int, c33 int, c34 int, c35 int, c36 int, c37 int, c38 int, c39 int, c40 int, c41 int, c42 int, c43 int, c44 int, c45 int, c46 int, c47 int, c48 int, c49 int, c50 int, c51 int, c52 int, c53 int, c54 int, c55 int, c56 int, c57 int, c58 int, c59 int, c60 int, c61 int, c62 int, c63 int, cnt int);
+create index i_t_wide64 on t_wide64 (id);
 insert into t_wide64 values (1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 0);
 
 -- no ORDER BY on the UNION ALL: as in Case 5 and the 32-column repro of the issue, each operand returns one row and the values are read from the operand lists
