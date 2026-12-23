@@ -23,6 +23,7 @@
  *    Case 11:  a parallel scan, executed again with another value and after a failed execution
  *    Case 12:  the filter of an inner table of a nested loop join, of a correlated subquery and of an index key
  *    Case 13:  a NUMERIC column and BIGINT values up to the ends of their range
+ *    Case 14:  a NUMERIC column and an operand of 39 and 40 digits, positive and negative, next to a term that rejects most rows
  */
 
 drop table if exists t_fixed, t_empty, t_null, t_big;
@@ -228,5 +229,45 @@ prepare q from 'select id from t_wide where m >= ? order by id';
 execute q using 9223372036854775807;
 deallocate prepare q;
 drop table t_wide;
+
+evaluate 'Case 14: a NUMERIC column and an operand of 39 and 40 digits, next to a term that rejects most rows';
+create table t_digits (id int primary key, n numeric(12,2), m numeric(38,0));
+insert into t_digits values (1, 50.00, 40000000000000000000000000000000000000), (2, 49.99, 33333333333333333333333333333333333333), (3, 0.33, 33333333333333333333333333333333333334), (4, -0.33, -33333333333333333333333333333333333333), (5, -0.34, -33333333333333333333333333333333333334), (6, -50.00, 0), (7, null, null);
+prepare q from 'select id from t_digits where n > ? * (1.0 / 3) order by id';
+execute q using 1;
+execute q using -1;
+execute q using 150;
+execute q using -150;
+deallocate prepare q;
+prepare q from 'select id from t_digits where n <= ? / 3.0 order by id';
+execute q using 1;
+execute q using -1;
+deallocate prepare q;
+prepare q from 'select id from t_digits where n = ? / 3.0 or not (n <> ? * (1.0 / 3)) order by id';
+execute q using 150, 1;
+deallocate prepare q;
+prepare q from 'select id from t_digits where m >= cast (? as numeric (38,0)) / 3 order by id';
+execute q using 99999999999999999999999999999999999999;
+execute q using -99999999999999999999999999999999999999;
+deallocate prepare q;
+prepare q from 'select id from t_digits where n > ? * 10 order by id';
+execute q using 99999999999999999999999999999999999999;
+execute q using -99999999999999999999999999999999999999;
+deallocate prepare q;
+prepare q from 'select id from t_digits where m < ? * ? order by id';
+execute q using 99999999999999999999, 99999999999999999999;
+execute q using -99999999999999999999, 99999999999999999999;
+deallocate prepare q;
+select id from t_digits where n > 0.3333 order by id;
+select id from t_digits where n > -0.3333 order by id;
+select id from t_digits where n <= 0.3333 order by id;
+select id from t_digits where n <= -0.3333 order by id;
+drop table t_digits;
+prepare q from 'select count(*), sum (id), min (n), max (n) from t_fixed where k = 3 and n > ? * (10.0 / 110)';
+execute q using 55;
+execute q using -55;
+deallocate prepare q;
+select count(*), sum (id), min (n), max (n) from t_fixed where k = 3 and n > 5;
+select count(*), sum (id), min (n), max (n) from t_fixed where k = 3 and n > -5;
 
 drop table t_fixed, t_empty, t_null;
