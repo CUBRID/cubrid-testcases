@@ -1,0 +1,249 @@
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+2000
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+60000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: the filtered tables db and dc are read first     
+
+===================================================
+0
+===================================================
+cnt    ids    
+420     4158060     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        NESTED LOOPS (inner join)
+          NESTED LOOPS (inner join)
+            NESTED LOOPS (inner join)
+              NESTED LOOPS (inner join)
+                NESTED LOOPS (inner join)
+                  NESTED LOOPS (inner join)
+                    NESTED LOOPS (inner join)
+                      TABLE SCAN (dba.dc)
+                      INDEX SCAN (dba.fc.i_fc_d) (key range: [dba.dc].id=[dba.fc].did)
+                    INDEX SCAN (dba.fb.i_fb_t) (key range: [dba.fb].tid=[dba.fc].tid)
+                  INDEX SCAN (dba.db.pk_db_id) (key range: [dba.db].id=[dba.fb].did)
+                INDEX SCAN (dba.fa.i_fa_t) (key range: [dba.fa].tid=[dba.fb].tid)
+              INDEX SCAN (dba.da.pk_da_id) (key range: [dba.da].id=[dba.fa].did, covered: true)
+            INDEX SCAN (dba.mk.i_mk_t) (key range: [dba.mk].tid=[dba.fc].tid)
+          INDEX SCAN (dba.k.pk_k_id) (key range: [dba.k].id=[dba.mk].kid, covered: true)
+        INDEX SCAN (dba.t.pk_t_id) (key range: [dba.mk].tid=[dba.t].id, covered: true)
+      INDEX SCAN (dba.fd.i_fd_t) (key range: [dba.fd].tid=[dba.t].id)
+    INDEX SCAN (dba.dd.pk_dd_id) (key range: [dba.dd].id=[dba.fd].did, covered: true)
+
+  rewritten query: select count(*), sum([dba.t].id) from [dba.dd] [dba.dd], [dba.fa] [dba.fa], [dba.da] [dba.da], [dba.dc] [dba.dc], [dba.db] [dba.db], [dba.fb] [dba.fb], [dba.k] [dba.k], [dba.mk] [dba.mk], [dba.fd] [dba.fd], [dba.t] [dba.t], [dba.fc] [dba.fc] where [dba.k].id=[dba.mk].kid and [dba.mk].tid=[dba.t].id and [dba.fa].tid=[dba.t].id and [dba.fb].tid=[dba.t].id and [dba.fc].tid=[dba.t].id and [dba.fd].tid=[dba.t].id and [dba.da].id=[dba.fa].did and [dba.db].id=[dba.fb].did and [dba.dc].id=[dba.fc].did and [dba.dd].id=[dba.fd].did and (([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? )) and (([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.dc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (index: dba.fc.i_fc_d), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.fb.i_fb_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SCAN (index: dba.db.pk_db_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+            SCAN (index: dba.fa.i_fa_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+              SCAN (index: dba.da.pk_da_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+              MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+                SCAN (index: dba.mk.i_mk_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                  SCAN (index: dba.k.pk_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                  MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+                    SCAN (index: dba.t.pk_t_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                      SCAN (index: dba.fd.i_fd_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                        SCAN (index: dba.dd.pk_dd_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 2: other filters     
+
+===================================================
+cnt    ids    
+0     null     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        NESTED LOOPS (inner join)
+          NESTED LOOPS (inner join)
+            NESTED LOOPS (inner join)
+              NESTED LOOPS (inner join)
+                NESTED LOOPS (inner join)
+                  NESTED LOOPS (inner join)
+                    NESTED LOOPS (inner join)
+                      TABLE SCAN (dba.da)
+                      INDEX SCAN (dba.fa.i_fa_d) (key range: [dba.da].id=[dba.fa].did)
+                    INDEX SCAN (dba.fb.i_fb_t) (key range: [dba.fa].tid=[dba.fb].tid)
+                  INDEX SCAN (dba.db.pk_db_id) (key range: [dba.db].id=[dba.fb].did)
+                INDEX SCAN (dba.mk.i_mk_t) (key range: [dba.mk].tid=[dba.fa].tid)
+              INDEX SCAN (dba.k.pk_k_id) (key range: [dba.k].id=[dba.mk].kid, covered: true)
+            INDEX SCAN (dba.t.pk_t_id) (key range: [dba.mk].tid=[dba.t].id, covered: true)
+          INDEX SCAN (dba.fc.i_fc_t) (key range: [dba.fc].tid=[dba.t].id)
+        INDEX SCAN (dba.fd.i_fd_t) (key range: [dba.fd].tid=[dba.t].id)
+      INDEX SCAN (dba.dd.pk_dd_id) (key range: [dba.dd].id=[dba.fd].did)
+    INDEX SCAN (dba.dc.pk_dc_id) (key range: [dba.dc].id=[dba.fc].did, covered: true)
+
+  rewritten query: select count(*), sum([dba.t].id) from [dba.k] [dba.k], [dba.mk] [dba.mk], [dba.t] [dba.t], [dba.fa] [dba.fa], [dba.fb] [dba.fb], [dba.fc] [dba.fc], [dba.fd] [dba.fd], [dba.da] [dba.da], [dba.db] [dba.db], [dba.dc] [dba.dc], [dba.dd] [dba.dd] where [dba.k].id=[dba.mk].kid and [dba.mk].tid=[dba.t].id and [dba.fa].tid=[dba.t].id and [dba.fb].tid=[dba.t].id and [dba.fc].tid=[dba.t].id and [dba.fd].tid=[dba.t].id and [dba.da].id=[dba.fa].did and [dba.db].id=[dba.fb].did and [dba.dc].id=[dba.fc].did and [dba.dd].id=[dba.fd].did and (([dba.dd].nm= ?:? ) or ([dba.dd].nm= ?:? ) or ([dba.dd].nm= ?:? ) or ([dba.dd].nm= ?:? ) or ([dba.dd].nm= ?:? ) or ([dba.dd].nm= ?:? ) or ([dba.dd].nm= ?:? )) and ([dba.db].nm< ?:? ) and ([dba.fa].id> ?:? ) and [dba.da].nm= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.da), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (index: dba.fa.i_fa_d), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.fb.i_fb_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SCAN (index: dba.db.pk_db_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+            SCAN (index: dba.mk.i_mk_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+              SCAN (index: dba.k.pk_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                SCAN (index: dba.t.pk_t_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                  SCAN (index: dba.fc.i_fc_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                    SCAN (index: dba.fd.i_fd_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                      SCAN (index: dba.dd.pk_dd_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                        SCAN (index: dba.dc.pk_dc_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+    
+Case 3: the tables written in another order, and in a fixed order     
+
+===================================================
+cnt    ids    
+420     4158060     
+
+===================================================
+cnt    ids    
+420     4158060     
+
+===================================================
+cnt    ids    
+0     null     
+
+===================================================
+cnt    ids    
+0     null     
+
+===================================================
+    
+Case 4: outer joins, EXISTS and NOT EXISTS     
+
+===================================================
+cnt    fc_cnt    dc_cnt    
+60     30     30     
+
+===================================================
+cnt    ids    
+0     null     
+
+===================================================
+    
+Case 5: join hints     
+
+===================================================
+cnt    ids    
+420     4158060     
+
+===================================================
+cnt    ids    
+420     4158060     
+
+===================================================
+cnt    ids    
+420     4158060     
+
+===================================================
+0
