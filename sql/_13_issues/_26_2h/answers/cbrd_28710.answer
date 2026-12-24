@@ -1193,6 +1193,192 @@ median(a)    count(b)
 50005.0     20000     
 
 ===================================================
+    
+Case 24: ROWNUM in a block with an analytic function OVER () follows the sort order of the view, and the analytic sort is serial     
+
+===================================================
+0
+===================================================
+count(b)    sum( cast(rn as bigint)*a)    sum(n)    
+20000     13333692393720     400000000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ rownum, x.a, x.b, count(*) over () from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b))
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(y.b), sum( cast(y.rn as bigint)* cast(y.a as bigint)), sum(y.n) from (select /*+ NO_MERGE */ rownum as [rn], x.a, x.b, count(*) over () as [n] from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)) y (rn, a, b, n)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(b)    sum( cast(rn as bigint)*a)    sum(n)    
+20000     13333692393720     400000000     
+
+===================================================
+    
+Case 25: LIMIT with no ORDER BY and WHERE ROWNUM <= N in a block with an analytic function OVER () take the first rows of the sort order, and the analytic sort is serial     
+
+===================================================
+0
+===================================================
+count(b)    sum(id)    sum(n)    
+9000     90001035     180000000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.id, x.b, count(*) over () from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b) where (inst_num()<= ?:? ))
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(y.b), sum(y.id), sum(y.n) from (select /*+ NO_MERGE */ x.id, x.b, count(*) over () as [n] from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b) where (inst_num()<= ?:? )) y (id, b, n)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(b)    sum(id)    sum(n)    
+9000     90001035     180000000     
+
+===================================================
+0
+===================================================
+count(b)    sum( cast(rn as bigint)*a)    sum(n)    
+9000     1215158574047     180000000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ rownum, x.a, x.b, count(*) over () from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b) where (rownum<= ?:? ))
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(y.b), sum( cast(y.rn as bigint)* cast(y.a as bigint)), sum(y.n) from (select /*+ NO_MERGE */ rownum as [rn], x.a, x.b, count(*) over () as [n] from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b) where (rownum<= ?:? )) y (rn, a, b, n)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(b)    sum( cast(rn as bigint)*a)    sum(n)    
+9000     1215158574047     180000000     
+
+===================================================
+    
+Case 26: ROW_NUMBER() OVER () in a block with no ROWNUM and no LIMIT keeps its parallel sort and numbers each row once     
+
+===================================================
+0
+===================================================
+count(b)    count(distinct n)    min(n)    max(n)    sum( cast(a as bigint))    
+20000     20000     1     20000     1000005049     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.b, row_number() over () from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b))
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(y.b), count(distinct y.n), min(y.n), max(y.n), sum( cast(y.a as bigint)) from (select /*+ NO_MERGE */ x.a, x.b, row_number() over () as [n] from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b)) y (a, b, n)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+        ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(b)    count(distinct n)    min(n)    max(n)    sum( cast(a as bigint))    
+20000     20000     1     20000     1000005049     
+
+===================================================
 0
 ===================================================
 0

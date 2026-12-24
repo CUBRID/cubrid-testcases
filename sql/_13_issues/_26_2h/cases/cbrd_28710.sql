@@ -7,9 +7,12 @@
  *  costs the scan of the list in such a block as serial.
  *  A block with neither of them, such as an INSERT SELECT, COUNT and SUM, or a view that only forwards the rows, scans
  *  the list in parallel, and its row order is not fixed.
+ *  An analytic function OVER () has no sort key, and a parallel sort of its rows loses their order. It sorts serially
+ *  only in a block with ROWNUM or LIMIT, which number the rows after that sort.
  *
- *  Cases 1 to 9 print the row count and an order-sensitive value, the sum of ROWNUM times a or the sum of the ids that
- *  ROWNUM or LIMIT takes. Column a and id make the sort order unique. The same value from a PARALLEL(1) twin follows.
+ *  Cases 1 to 9, 24 and 25 print the row count and an order-sensitive value, the sum of ROWNUM times a or the sum of
+ *  the ids that ROWNUM or LIMIT takes. Column a and id make the sort order unique. The same value from a PARALLEL(1)
+ *  twin follows.
  *  The hash tables of the joins stay in memory, because a join that spills reorders its rows in a serial run as well.
  *  The other cases print values that no row order changes, and traces that show which scans run in parallel.
  *
@@ -37,6 +40,9 @@
  *    Case 21: a block with its own ORDER BY over a view forwarding an ordered view scans the ordered list in parallel
  *    Case 22: UNION ALL with its own ORDER BY scans the ordered list of an operand in parallel
  *    Case 23: DISTINCT, GROUP BY with COUNT and SUM, and MEDIAN over a view forwarding an ordered view scan the ordered list in parallel
+ *    Case 24: ROWNUM in a block with an analytic function OVER () follows the sort order of the view, and the analytic sort is serial
+ *    Case 25: LIMIT with no ORDER BY and WHERE ROWNUM <= N in a block with an analytic function OVER () take the first rows of the sort order, and the analytic sort is serial
+ *    Case 26: ROW_NUMBER() OVER () in a block with no ROWNUM and no LIMIT keeps its parallel sort and numbers each row once
  */
 
 drop table if exists px_ord, px_res, px_key, px_drv, px_dkey;
@@ -269,6 +275,32 @@ show trace;
 set trace off;
 select /*+ NO_PARALLEL_SCAN */ count(*), sum(cn), sum(s) from (select /*+ NO_PARALLEL_SCAN */ y.c, count(*) cn, sum(y.a) s from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ a, id, c, b from px_ord order by a, id) x) y group by y.c) z;
 select /*+ NO_PARALLEL_SCAN */ median(a), count(b) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ x.a, x.id, x.b from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y;
+
+evaluate 'Case 24: ROWNUM in a block with an analytic function OVER () follows the sort order of the view, and the analytic sort is serial';
+set trace on;
+select /*+ recompile */ count(b), sum(cast(rn as bigint) * a), sum(n) from (select /*+ NO_MERGE */ rownum rn, x.a, x.b, count(*) over () n from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y;
+show trace;
+set trace off;
+select count(b), sum(cast(rn as bigint) * a), sum(n) from (select /*+ NO_MERGE PARALLEL(1) */ rownum rn, x.a, x.b, count(*) over () n from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y;
+
+evaluate 'Case 25: LIMIT with no ORDER BY and WHERE ROWNUM <= N in a block with an analytic function OVER () take the first rows of the sort order, and the analytic sort is serial';
+set trace on;
+select /*+ recompile */ count(b), sum(id), sum(n) from (select /*+ NO_MERGE */ x.id, x.b, count(*) over () n from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x limit 9000) y;
+show trace;
+set trace off;
+select count(b), sum(id), sum(n) from (select /*+ NO_MERGE PARALLEL(1) */ x.id, x.b, count(*) over () n from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x limit 9000) y;
+set trace on;
+select /*+ recompile */ count(b), sum(cast(rn as bigint) * a), sum(n) from (select /*+ NO_MERGE */ rownum rn, x.a, x.b, count(*) over () n from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x where rownum <= 9000) y;
+show trace;
+set trace off;
+select count(b), sum(cast(rn as bigint) * a), sum(n) from (select /*+ NO_MERGE PARALLEL(1) */ rownum rn, x.a, x.b, count(*) over () n from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x where rownum <= 9000) y;
+
+evaluate 'Case 26: ROW_NUMBER() OVER () in a block with no ROWNUM and no LIMIT keeps its parallel sort and numbers each row once';
+set trace on;
+select /*+ recompile */ count(b), count(distinct n), min(n), max(n), sum(cast(a as bigint)) from (select /*+ NO_MERGE */ x.a, x.b, row_number() over () n from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y;
+show trace;
+set trace off;
+select count(b), count(distinct n), min(n), max(n), sum(cast(a as bigint)) from (select /*+ NO_MERGE PARALLEL(1) */ x.a, x.b, row_number() over () n from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y;
 
 drop variable @s, @n;
 drop table px_res, px_key, px_ord;
