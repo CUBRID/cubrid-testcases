@@ -2508,3 +2508,60 @@ count(*)
 
 ===================================================
 0
+===================================================
+    
+Case 19: sorts of more than 8 runs whose first key is euckr_bin; result = 80000 rows, 0, NULL; 12000 keys, 71994000     
+
+===================================================
+'euckr first'    count(*)    sum(case when p>g or (p=g and r>id) then 1 else 0 end)    min(case when p>g or (p=g and r>id) then id end)    
+euckr first     80000     0     null     
+
+===================================================
+count(*)    sum( cast( substr(v, 12, 6) as integer))    min(v)    max(v)    
+12000     71994000     key of row 000000 xxxxxxxxxxxx     key of row 011999 xxxxxxxxxxxx     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 20: searches in an index with equal NUMERIC keys of other scales; result = 63 rows, 21 keys, 126000; 6000, 5997000; 3 rows     
+
+===================================================
+count(*)    count(distinct q)    sum(q)    
+63     21     126000     
+
+Query plan:
+iscan
+    class: t_set node[?]
+    index: i_set_n term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), count(distinct t_set.q), sum(t_set.q) from t_set t_set where (t_set.n>= ?:?  and t_set.n<= ?:? ) using index t_set.i_set_n(+)
+===================================================
+count(*)    count(distinct q)    sum(q)    
+63     21     126000     
+
+===================================================
+count(*)    sum( cast(q as bigint))    
+6000     5997000     
+
+===================================================
+count(*)    sum( cast(q as bigint))    
+6000     5997000     
+
+===================================================
+id    n    
+2395     1.25     
+6395     1.250000     
+10395     1.2500000000     
+
+===================================================
+id    n    
+2395     1.25     
+6395     1.250000     
+10395     1.2500000000     
+
+===================================================
+0

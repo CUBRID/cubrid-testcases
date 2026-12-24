@@ -37,15 +37,19 @@
  *    Case 17: UNION, INTERSECT, EXCEPT and merge joins whose equal keys are NUMERIC values of other scales, strings of
  *             other case under utf8_en_ci, and CHAR
  *    Case 18: NUMERIC without precision - 40 digits, scales up to 61, powers of ten up to 60, zeros of several scales
+ *    Case 19: a sort and a DISTINCT of more than 8 runs whose first key is euckr_bin - a merge without a normalized key
+ *             compares the first records of its runs
+ *    Case 20: searches in an index that holds equal NUMERIC keys of other scales, each followed by its twin without the
+ *             index
  *
  *  Only Case 9 prints something else on a build without the change. The other cases are controls: the change must not
  *  alter their rows, so they print the same on both builds.
  *
  *  This TC also covers the sub-issues of CBRD-28360:
- *    CBRD-28356 (NUMERIC compared on its disk bytes):       Cases 1, 2, 4, 10, 15, 17 and 18
- *    CBRD-28357 (normalized key, keys that have none):      Cases 1 to 5, 10, and 16 to 18
+ *    CBRD-28356 (NUMERIC compared on its disk bytes):       Cases 1, 2, 4, 10, 15, 17, 18 and 20
+ *    CBRD-28357 (normalized key, keys that have none):      Cases 1 to 5, 10, and 16 to 19
  *    CBRD-28358 (sort in the buffer, in parallel workers):  Cases 1, 8, 12 and 13
- *    CBRD-28359 (up to 8 runs per merge):                   Cases 6, 9, 10, 11, 13, 14 and 16
+ *    CBRD-28359 (up to 8 runs per merge):                   Cases 6, 9, 10, 11, 13, 14, 16 and 19
  */
 
 drop table if exists t_nk, t_runs, t_rep, t_pages, t_dup, t_prefix, t_order, t_seed, t_long, t_num, t_lkey, t_set, t_ext0, t_ext;
@@ -477,5 +481,26 @@ select /*+ recompile */ 'extreme desc', count(*), sum(case when p < r or (p = r 
   from (select id, r, lag (r) over (order by v desc, id) p, lag (id) over (order by v desc, id) q from t_ext) x;
 select /*+ recompile */ count(*), sum(case when mn <> mx then 1 else 0 end), sum(mn) from (select /*+ no_hash_aggregate */ min(r) mn, max(r) mx from t_ext group by v) x;
 select /*+ recompile */ count(*) from (select distinct v from t_ext) x;
+
+-- the first statement keeps the equal keys of different runs, the second one drops them
+set system parameters 'sort_buffer_size=256K';
+evaluate 'Case 19: sorts of more than 8 runs whose first key is euckr_bin; result = 80000 rows, 0, NULL; 12000 keys, 71994000';
+select /*+ recompile parallel(0) */ 'euckr first', count(*), sum(case when p > g or (p = g and r > id) then 1 else 0 end), min(case when p > g or (p = g and r > id) then id end)
+  from (select /*+ parallel(0) */ id, g, lag (g) over (order by g, id) p, lag (id) over (order by g, id) r
+        from (select id, cast (cast (vs as varchar(40) charset euckr) as varchar(40) charset euckr collate euckr_bin) g from t_runs) y) x;
+select /*+ recompile parallel(0) */ count(*), sum(cast (substr (v, 12, 6) as int)), min(v), max(v)
+  from (select /*+ parallel(0) */ distinct cast (cast (lower (ci) as varchar(60) charset euckr) as varchar(60) charset euckr collate euckr_bin) v from t_dup) x;
+set system parameters 'sort_buffer_size=default';
+
+-- n of t_set keeps the scale of each value, so the index holds each key with the scales 2, 6 and 10
+create index i_set_n on t_set (n);
+evaluate 'Case 20: searches in an index with equal NUMERIC keys of other scales; result = 63 rows, 21 keys, 126000; 6000, 5997000; 3 rows';
+--@queryplan
+select /*+ recompile */ count(*), count(distinct q), sum(q) from t_set where n between -2.5 and 2.5 using index i_set_n(+);
+select /*+ recompile */ count(*), count(distinct q), sum(q) from t_set where n between -2.5 and 2.5 using index none;
+select /*+ recompile */ count(*), sum(cast (q as bigint)) from t_set where n < 0 using index i_set_n(+);
+select /*+ recompile */ count(*), sum(cast (q as bigint)) from t_set where n < 0 using index none;
+select /*+ recompile */ id, n from t_set where n = 1.25 using index i_set_n(+) order by id;
+select /*+ recompile */ id, n from t_set where n = 1.25 using index none order by id;
 
 drop table t_nk, t_runs, t_rep, t_pages, t_dup, t_prefix, t_order, t_seed, t_long, t_num, t_lkey, t_set, t_ext0, t_ext;
