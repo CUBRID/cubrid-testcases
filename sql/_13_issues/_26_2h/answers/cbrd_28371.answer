@@ -33,6 +33,10 @@
 ===================================================
 0
 ===================================================
+    
+Case 1: LIKE on a session variable, members that read the column without a cast carry one range     
+
+===================================================
 count(*)    
 924     
 
@@ -64,6 +68,10 @@ sscan
 Query stmt:
 select count(*) from ((select kc_v?.mber_nm, kc_v?.esntl_id, kc_v?.mber_id, ( cast('GNR' as varchar(?))) from kc_g kc_v? where kc_v?.mber_nm like  cast(@p as varchar) and (kc_v?.mber_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v?.mber_nm< like_match_upper_bound( cast(@p as varchar))) union all select kc_v?.cmpny_nm, kc_v?.esntl_id, kc_v?.entrprs_mber_id, ( cast('ENT' as varchar(?))) from kc_e kc_v? where kc_v?.cmpny_nm like  cast(@p as varchar) and (kc_v?.cmpny_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v?.cmpny_nm< like_match_upper_bound( cast(@p as varchar)))) union all select kc_v?.user_nm, kc_v?.esntl_id, kc_v?.emplyr_id, ( cast('USR' as varchar(?))) from kc_u kc_v? where kc_v?.user_nm like  cast(@p as varchar) and (kc_v?.user_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v?.user_nm< like_match_upper_bound( cast(@p as varchar)))) kc_v? (user_nm, esntl_id, user_id, user_se)
 ===================================================
+    
+Case 2: LIKE on a pattern concatenated from a session variable, one range in every member     
+
+===================================================
 count(*)    
 924     
 
@@ -94,6 +102,10 @@ sscan
     cost:  ? card ?
 Query stmt:
 select count(*) from ((select kc_v?.mber_nm, kc_v?.esntl_id, kc_v?.mber_id, ( cast('GNR' as varchar(?))) from kc_g kc_v? where kc_v?.mber_nm like  cast('%' as varchar)|| cast(@w as varchar)|| cast('%' as varchar) and (kc_v?.mber_nm>= like_match_lower_bound( cast('%' as varchar)|| cast(@w as varchar)|| cast('%' as varchar)) and kc_v?.mber_nm< like_match_upper_bound( cast('%' as varchar)|| cast(@w as varchar)|| cast('%' as varchar))) union all select kc_v?.cmpny_nm, kc_v?.esntl_id, kc_v?.entrprs_mber_id, ( cast('ENT' as varchar(?))) from kc_e kc_v? where kc_v?.cmpny_nm like  cast('%' as varchar)|| cast(@w as varchar)|| cast('%' as varchar) and (kc_v?.cmpny_nm>= like_match_lower_bound( cast('%' as varchar)|| cast(@w as varchar)|| cast('%' as varchar)) and kc_v?.cmpny_nm< like_match_upper_bound( cast('%' as varchar)|| cast(@w as varchar)|| cast('%' as varchar)))) union all select kc_v?.user_nm, kc_v?.esntl_id, kc_v?.emplyr_id, ( cast('USR' as varchar(?))) from kc_u kc_v? where kc_v?.user_nm like  cast('%' as varchar)|| cast(@w as varchar)|| cast('%' as varchar) and (kc_v?.user_nm>= like_match_lower_bound( cast('%' as varchar)|| cast(@w as varchar)|| cast('%' as varchar)) and kc_v?.user_nm< like_match_upper_bound( cast('%' as varchar)|| cast(@w as varchar)|| cast('%' as varchar)))) kc_v? (user_nm, esntl_id, user_id, user_se)
+===================================================
+    
+Case 3: a prefix pattern with an index on two members, the range is the key range of both     
+
 ===================================================
 0
 ===================================================
@@ -138,6 +150,10 @@ select count(*) from ((select kc_v?.mber_nm, kc_v?.esntl_id, kc_v?.mber_id, ( ca
 ===================================================
 0
 ===================================================
+    
+Case 4: the first member casts the column, one range in every member     
+
+===================================================
 count(*)    
 924     
 
@@ -168,6 +184,10 @@ sscan
     cost:  ? card ?
 Query stmt:
 select count(*) from ((select ( cast( cast(kc_v.mber_nm as varchar(?)) as varchar(?))), kc_v.esntl_id, kc_v.mber_id, ( cast('GNR' as varchar(?))) from kc_g? kc_v where ( cast( cast(kc_v.mber_nm as varchar(?)) as varchar(?))) like  cast(@p as varchar) and (( cast( cast(kc_v.mber_nm as varchar(?)) as varchar(?)))>= like_match_lower_bound( cast(@p as varchar)) and ( cast( cast(kc_v.mber_nm as varchar(?)) as varchar(?)))< like_match_upper_bound( cast(@p as varchar))) union all select kc_v.cmpny_nm, kc_v.esntl_id, kc_v.entrprs_mber_id, ( cast('ENT' as varchar(?))) from kc_e kc_v where kc_v.cmpny_nm like  cast(@p as varchar) and (kc_v.cmpny_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v.cmpny_nm< like_match_upper_bound( cast(@p as varchar)))) union all select kc_v.user_nm, kc_v.esntl_id, kc_v.emplyr_id, ( cast('USR' as varchar(?))) from kc_u kc_v where kc_v.user_nm like  cast(@p as varchar) and (kc_v.user_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v.user_nm< like_match_upper_bound( cast(@p as varchar)))) kc_v (user_nm, esntl_id, user_id, user_se)
+===================================================
+    
+Case 5: the view returns the same rows as its tables read without the view     
+
 ===================================================
 cnt_any    cnt_prefix    
 924     924     

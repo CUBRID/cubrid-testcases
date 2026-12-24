@@ -1,28 +1,23 @@
-/*
- * This test case verifies CBRD-28371 : a UNION ALL view member checked the
- * range derived from a bound LIKE twice on every row before the LIKE.
+/**
+ *  This test case verifies CBRD-28371: A UNION ALL view member checks the range derived from a bound LIKE twice on
+ *  every row before the LIKE
  *
- * Bug: a LIKE on a non-constant pattern (host variable, session variable)
- * gets a range derived from it (col >= like_match_lower_bound (p) AND
- * col < like_match_upper_bound (p)). mq_copypush_sargable_terms () pushes the
- * LIKE and that range into each UNION ALL member as two terms, and the
- * member's own qo_rewrite_like_terms () derived the range from the LIKE a
- * second time, so a member reading the column without a cast carried the
- * range twice. Since CBRD-27855 the duplicate's selectivity is 1 and it is
- * evaluated ahead of the LIKE, on every row.
+ *  A LIKE on a pattern that is not a constant (a host variable or a session variable) gets a range derived from it,
+ *  col >= like_match_lower_bound (p) AND col < like_match_upper_bound (p). mq_copypush_sargable_terms () pushes the
+ *  LIKE and that range into each member of the view as two terms, and qo_rewrite_like_terms () of the member derived
+ *  the range from the LIKE a second time. The WHERE of an UPDATE or a DELETE goes through the same rewrite twice, so
+ *  its LIKE met its own range again as well. With the fix qo_rewrite_like_terms () derives no range from a LIKE that
+ *  has had its range derived when a range derived from a LIKE on the same column is already among the terms.
  *
- * Fix: qo_rewrite_like_terms () does not derive the range again when the
- * range derived from the same LIKE is already among the terms.
+ *  The plan of each query lists the WHERE of each member, so it shows how many ranges the member carries.
+ *  Cases 1 to 4 fail without the fix. Case 5 is a control, the same with and without the fix.
  *
- * The plan statement below lists each member's WHERE: after the fix every
- * member carries the LIKE and one range. Before the fix the members without
- * a cast show the range twice.
- *   Case 1: LIKE @p on a view whose members read the column without a cast
- *   Case 2: LIKE '%' || @w || '%' on the same view
- *   Case 3: prefix pattern with an index on two members: the pushed range
- *           still gives the key range (iscan on i_kc_g_nm, i_kc_e_nm)
- *   Case 4: the first member casts the column (VARCHAR(150) -> VARCHAR(180)),
- *           it already had one range and keeps it
+ *  Coverage:
+ *    Case 1:  LIKE on a session variable, members that read the column without a cast carry one range
+ *    Case 2:  LIKE on a pattern concatenated from a session variable, one range in every member
+ *    Case 3:  a prefix pattern with an index on two members, the range is the key range of both
+ *    Case 4:  the first member casts the column, one range in every member
+ *    Case 5:  the view returns the same rows as its tables read without the view
  */
 drop view if exists kc_v180;
 drop view if exists kc_v;
@@ -53,15 +48,16 @@ set @p = '%nm17%';
 set @w = 'nm17';
 set @x = 'nm17%';
 
--- Case 1: LIKE on a session variable, members without a cast: one range per member
+-- CTP masks the digits of a plan, so kc_v180 and kc_g150 print with a mark after kc_v and kc_g
+evaluate 'Case 1: LIKE on a session variable, members that read the column without a cast carry one range';
 --@queryplan
 select count(*) from kc_v180 where user_nm like @p;
 
--- Case 2: LIKE '%' || @w || '%': one range per member
+evaluate 'Case 2: LIKE on a pattern concatenated from a session variable, one range in every member';
 --@queryplan
 select count(*) from kc_v180 where user_nm like '%' || @w || '%';
 
--- Case 3: prefix pattern, the members with an index keep the key range
+evaluate 'Case 3: a prefix pattern with an index on two members, the range is the key range of both';
 create index i_kc_g_nm on kc_g (mber_nm);
 create index i_kc_e_nm on kc_e (cmpny_nm);
 update statistics on kc_g, kc_e with fullscan;
@@ -70,11 +66,11 @@ select count(*) from kc_v180 where user_nm like @x;
 drop index i_kc_g_nm on kc_g;
 drop index i_kc_e_nm on kc_e;
 
--- Case 4: the first member casts the column: one range in every member
+evaluate 'Case 4: the first member casts the column, one range in every member';
 --@queryplan
 select count(*) from kc_v where user_nm like @p;
 
--- the same rows without the view
+evaluate 'Case 5: the view returns the same rows as its tables read without the view';
 select (select count(*) from kc_g where mber_nm like '%nm17%')
      + (select count(*) from kc_e where cmpny_nm like '%nm17%')
      + (select count(*) from kc_u where user_nm like '%nm17%') as cnt_any,
