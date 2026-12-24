@@ -221,3 +221,4 @@ drop table tt3;
 drop table t1row;
 drop table gt;
 drop table gx;
+drop variable @w;

@@ -7,12 +7,12 @@ create table soo(
 	col3 set,
 	col4 multiset,
 	col5 list,
-	col6 blob,
-	col7 clob
+	col6 bfile,
+	col7 cfile
 );
 create index aa on soo(col1,col2) with online;
 
-insert into soo values(b'10101001', x'abcdabc', {1, 2, 3}, {1, 2, 3, 1, 2, 3}, {3, 2, 1, 3}, bit_to_blob(b'1001001'), char_to_clob('123123'));
+insert into soo values(b'10101001', x'abcdabc', {1, 2, 3}, {1, 2, 3, 1, 2, 3}, {3, 2, 1, 3}, bit_to_bfile(b'1001001'), char_to_cfile('123123'));
 
 
 --error

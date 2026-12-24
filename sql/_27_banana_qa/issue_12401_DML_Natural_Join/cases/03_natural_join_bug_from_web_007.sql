@@ -127,10 +127,10 @@ RIGHT OUTER JOIN TableB
 ON TableA.name = TableB.name order by 1,2,3,4;
 
 SELECT * FROM TableA
-NATURAL RIGHT JOIN TableB order by 1,2,3,4;
+NATURAL RIGHT JOIN TableB order by 1,2;
 
 SELECT * FROM TableA
-NATURAL RIGHT OUTER JOIN TableB order by 1,2,3,4;
+NATURAL RIGHT OUTER JOIN TableB order by 1,2;
 
 ---------------[Natural] Left [Outer] join Is Null -------------------
 SELECT * FROM TableA
