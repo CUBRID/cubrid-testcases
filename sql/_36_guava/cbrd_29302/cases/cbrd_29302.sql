@@ -27,9 +27,12 @@
  *             with a DATETIME column key, and eight expression keys joined before a column key, which keeps its filter
  *    Case 13: the key reads a long VARCHAR that is stored compressed - the WHERE clause stays in the batch
  *    Case 14: the build input does not fit in max_hash_list_scan_size and spills
+ *    Case 15: an index join that has no filter comes first - the filter of the CAST is taken off, that of the integer
+ *             key stays
+ *    Case 16: the key overflows only in rows whose WHERE clause is UNKNOWN - the scan keeps reading in batches
  */
 
-drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build;
+drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown;
 
 -- 100 build rows, ka holds 1..100
 create table t_build (ka int, ka_bigint bigint, group_id int, v int, stamp datetime);
@@ -132,10 +135,16 @@ insert into t_probe values (6001, 2147483647, 2, 99, 0, null, null);
 set trace on;
 select /*+ recompile ORDERED USE_NL(g) USE_HASH(b) PARALLEL(0) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_group g, t_build b where g.group_id = p.group_id and mod(p.ca * p.cb, 1000) = b.ka;
 show trace;
+set trace off;
+select /*+ ORDERED USE_NL(g, b) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_group g, t_build b where g.group_id = p.group_id and mod(p.ca * p.cb, 1000) = b.ka;
+-- the filter of the CAST is taken off after 4,096 rows (Case 15), so the first row overflows for it
+update t_probe set ca = 2147483647, cb = 2, group_id = 99 where id = 1;
+set trace on;
 select /*+ recompile ORDERED USE_NL(g) USE_HASH(b) PARALLEL(0) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_group g, t_build b where g.group_id = p.group_id and cast(mod(p.ca * p.cb, 1000) as bigint) = b.ka_bigint;
 show trace;
 set trace off;
-select /*+ ORDERED USE_NL(g, b) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_group g, t_build b where g.group_id = p.group_id and mod(p.ca * p.cb, 1000) = b.ka;
+select /*+ ORDERED USE_NL(g, b) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_group g, t_build b where g.group_id = p.group_id and cast(mod(p.ca * p.cb, 1000) as bigint) = b.ka_bigint;
+update t_probe set ca = 1, cb = 7, group_id = 1 where id = 1;
 
 
 evaluate 'Case 8: a row whose key overflows reaches the hash join; both joins fail with the same error';
@@ -231,4 +240,29 @@ set system parameters 'max_hash_list_scan_size=default';
 select count(*), sum(v), sum(ca * 3) from t_probe where ca * 3 <= 6000;
 
 
-drop table t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build;
+evaluate 'Case 15: an index join that has no filter comes first, the filter of the CAST is taken off and that of the integer key stays; result = nested loop join';
+-- both filters drop nine rows of ten. The index join may drop rows before the CAST is evaluated for them
+set trace on;
+select /*+ recompile ORDERED USE_NL(g) USE_HASH(b) PARALLEL(0) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_group g, t_build b where g.group_id = p.group_id and g.v < 20 and cast(mod(p.ca * p.cb, 1000) as bigint) = b.ka_bigint;
+show trace;
+select /*+ recompile ORDERED USE_NL(g) USE_HASH(b) PARALLEL(0) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_group g, t_build b where g.group_id = p.group_id and g.v < 20 and mod(p.ca * p.cb, 1000) = b.ka;
+show trace;
+set trace off;
+select /*+ ORDERED USE_NL(g, b) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_group g, t_build b where g.group_id = p.group_id and g.v < 20 and mod(p.ca * p.cb, 1000) = b.ka;
+
+
+evaluate 'Case 16: the key overflows only in rows whose WHERE clause is UNKNOWN, the scan keeps reading in batches; result = nested loop join';
+-- one row of fifty, so that every heap page has one
+create table t_unknown (id int, ca int, flag int, pad varchar(200));
+insert into t_unknown
+  select id, case when mod(id, 50) = 0 then 2147483647 else id end, case when mod(id, 50) = 0 then null else 1 end, pad from t_probe;
+update statistics on t_unknown with fullscan;
+set trace on;
+select /*+ recompile ORDERED USE_HASH(b) PARALLEL(0) */ count(*), sum(t.id), sum(b.v) from t_unknown t, t_build b where t.flag < 5 and t.ca * 7 = b.ka;
+show trace;
+set trace off;
+select /*+ ORDERED USE_HASH(b) PARALLEL(4) */ count(*), sum(t.id), sum(b.v) from t_unknown t, t_build b where t.flag < 5 and t.ca * 7 = b.ka;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(t.id), sum(b.v) from t_unknown t, t_build b where t.flag < 5 and t.ca * 7 = b.ka;
+
+
+drop table t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown;

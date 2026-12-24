@@ -395,8 +395,18 @@ Trace Statistics:
      
 
 ===================================================
+0
+===================================================
 count(*)    sum(p.v)    sum(b.v)    
 535     1596045     27315     
+
+===================================================
+1
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum(b.v)    
+534     1596044     27308     
 
 ===================================================
 trace    
@@ -426,8 +436,10 @@ Trace Statistics:
 0
 ===================================================
 count(*)    sum(p.v)    sum(b.v)    
-535     1596045     27315     
+534     1596044     27308     
 
+===================================================
+1
 ===================================================
     
 Case 8: a row whose key overflows reaches the hash join; both joins fail with the same error     
@@ -892,6 +904,120 @@ Trace Statistics:
 ===================================================
 count(*)    sum(v)    sum(ca*3)    
 2000     2001000     6003000     
+
+===================================================
+    
+Case 15: an index join that has no filter comes first, the filter of the CAST is taken off and that of the integer key stays; result = nested loop join     
+
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum(b.v)    
+107     319810     5670     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (p)
+      INDEX SCAN (g.pk_t_group_group_id) (key range: g.group_id=p.group_id)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_NL(g) USE_HASH(b) PARALLEL(?) */ count(*), sum(p.v), sum(b.v) from [dba.t_probe] p, [dba.t_group] g, [dba.t_build] b where g.group_id=p.group_id and (g.v< ?:? ) and b.ka_bigint= cast( mod(p.ca*p.cb, ?) as bigint)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_probe), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (index: dba.t_group.pk_t_group_group_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+            SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+count(*)    sum(p.v)    sum(b.v)    
+107     319810     5670     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (p)
+      INDEX SCAN (g.pk_t_group_group_id) (key range: g.group_id=p.group_id)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_NL(g) USE_HASH(b) PARALLEL(?) */ count(*), sum(p.v), sum(b.v) from [dba.t_probe] p, [dba.t_group] g, [dba.t_build] b where g.group_id=p.group_id and (g.v< ?:? ) and b.ka= mod(p.ca*p.cb, ?)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_probe), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (index: dba.t_group.pk_t_group_group_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+            SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum(b.v)    
+107     319810     5670     
+
+===================================================
+    
+Case 16: the key overflows only in rows whose WHERE clause is UNKNOWN, the scan keeps reading in batches; result = nested loop join     
+
+===================================================
+0
+===================================================
+6000
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+14     105     735     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) PARALLEL(?) */ count(*), sum(t.id), sum(b.v) from [dba.t_unknown] t, [dba.t_build] b where (t.flag< ?:? ) and b.ka=t.ca*?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_unknown), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?, last: integer overflow))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+14     105     735     
+
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+14     105     735     
 
 ===================================================
 0
