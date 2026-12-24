@@ -17,9 +17,10 @@
  *    Case 4: i_wide rebuilt - i_narrow
  *    Case 5: i_wide with statistics, i_narrow just created - i_narrow, a new index is not left out
  *    Case 6: i_pair (a, b) with statistics and i_wide rebuilt, as many columns - i_pair
+ *    Case 7: a table and one under it, i_wide just created on both - i_narrow: the pages of the two are added up
  */
 
-drop table if exists t_29336;
+drop table if exists t_29336_sub, t_29336_super, t_29336;
 create table t_29336 (id int primary key, a int, b int, pad varchar(200), v int);
 insert into t_29336 select level, mod (level, 1000), mod (level, 7), sha2 (level, 512), level from db_root connect by level <= 10000;
 create index i_narrow on t_29336 (a);
@@ -63,5 +64,19 @@ alter index i_wide on t_29336 rebuild;
 select /*+ recompile no_parallel_scan */ count (*) from t_29336 where a between 0 and 499;
 show trace;
 
+evaluate 'Case 7: a class hierarchy, i_wide just created on both tables - i_narrow for both tables';
+create table t_29336_super (id int, a int, pad varchar(200));
+create table t_29336_sub under t_29336_super;
+insert into t_29336_super select id, a, pad from t_29336;
+insert into t_29336_sub select id, a, pad from t_29336;
+create index i_narrow on t_29336_super (a);
+create index i_narrow on t_29336_sub (a);
+update statistics on t_29336_super, t_29336_sub with fullscan;
+create index i_wide on t_29336_super (a, pad);
+create index i_wide on t_29336_sub (a, pad);
+select /*+ recompile no_parallel_scan */ count (*) from all t_29336_super where a between 0 and 499;
+show trace;
+
 set trace off;
+drop table t_29336_sub, t_29336_super;
 drop table t_29336;
