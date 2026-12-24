@@ -73,14 +73,15 @@ select /*+ ordered use_hash */ count(*) as cnt, count (distinct b.id) as keys, s
 select /*+ ordered use_hash */ count(*) as cnt, count (distinct b.id) as keys, sum (b.n) as n from t_out a, t_in b where b.id = a.k257;
 select /*+ ordered use_hash */ count(*) as cnt, sum (b.m) as m, sum (length (b.pad)) as len from t_out a, t_multi b where b.k = a.kn;
 select /*+ ordered use_hash */ count(*) as cnt, sum (b.n) as n, count (distinct b.s) as keys from (select /*+ no_merge */ id, if (mod (id, 2) = 0, concat ('s', mod (id, 50)), rpad (concat ('s', mod (id, 50)), 400, 'x')) as s from t_out) a, t_str b where b.s = a.s;
+-- recompile: a statement found in the plan cache has no plan in its trace, or one that an earlier statement left in the session
 set trace on;
-select /*+ ordered use_nl */ count(*) as cnt, count (distinct b.id) as keys, sum (b.n) as n from t_out a, t_in b where b.id = a.k9;
+select /*+ recompile ordered use_nl */ count(*) as cnt, count (distinct b.id) as keys, sum (b.n) as n from t_out a, t_in b where b.id = a.k9;
 show trace;
-select /*+ ordered use_nl */ count(*) as cnt, count (distinct b.id) as keys, sum (b.n) as n from t_out a, t_in b where b.id = a.k257;
+select /*+ recompile ordered use_nl */ count(*) as cnt, count (distinct b.id) as keys, sum (b.n) as n from t_out a, t_in b where b.id = a.k257;
 show trace;
-select /*+ ordered use_nl */ count(*) as cnt, sum (b.m) as m, sum (length (b.pad)) as len from t_out a, t_multi b where b.k = a.kn;
+select /*+ recompile ordered use_nl */ count(*) as cnt, sum (b.m) as m, sum (length (b.pad)) as len from t_out a, t_multi b where b.k = a.kn;
 show trace;
-select /*+ ordered use_nl */ count(*) as cnt, sum (b.n) as n, count (distinct b.s) as keys from (select /*+ no_merge */ id, if (mod (id, 2) = 0, concat ('s', mod (id, 50)), rpad (concat ('s', mod (id, 50)), 400, 'x')) as s from t_out) a, t_str b where b.s = a.s;
+select /*+ recompile ordered use_nl */ count(*) as cnt, sum (b.n) as n, count (distinct b.s) as keys from (select /*+ no_merge */ id, if (mod (id, 2) = 0, concat ('s', mod (id, 50)), rpad (concat ('s', mod (id, 50)), 400, 'x')) as s from t_out) a, t_str b where b.s = a.s;
 show trace;
 set trace off;
 

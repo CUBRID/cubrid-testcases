@@ -176,6 +176,13 @@ cnt    keys    n
 ===================================================
 trace    
 
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (a)
+    INDEX SCAN (b.pk_t_in_id) (key range: b.id=a.k?)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*), count(distinct b.id), sum(b.n) from [dba.t_out] a, [dba.t_in] b where b.id=a.k?
+
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_out), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -189,6 +196,13 @@ cnt    keys    n
 
 ===================================================
 trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (a)
+    INDEX SCAN (b.pk_t_in_id) (key range: b.id=a.k?)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*), count(distinct b.id), sum(b.n) from [dba.t_out] a, [dba.t_in] b where b.id=a.k?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -204,6 +218,13 @@ cnt    m    len
 ===================================================
 trace    
 
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (a)
+    INDEX SCAN (b.i_multi) (key range: b.k=a.kn)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*), sum(b.m), sum( char_length(b.pad)) from [dba.t_out] a, [dba.t_multi] b where b.k=a.kn
+
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_out), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -217,6 +238,18 @@ cnt    n    keys
 
 ===================================================
 trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_out)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_out].id,  if( mod([dba.t_out].id, ?)=?,  concat('s',  cast( mod([dba.t_out].id, ?) as varchar)),  rpad( concat('s',  cast( mod([dba.t_out].id, ?) as varchar)), ?, 'x')) from [dba.t_out] [dba.t_out])
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (a)
+    INDEX SCAN (b.i_str) (key range: b.s=a.s)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*), sum(b.n), count(distinct b.s) from (select /*+ NO_MERGE */ [dba.t_out].id,  if( mod([dba.t_out].id, ?)=?,  concat('s',  cast( mod([dba.t_out].id, ?) as varchar)),  rpad( concat('s',  cast( mod([dba.t_out].id, ?) as varchar)), ?, 'x')) as [s] from [dba.t_out] [dba.t_out]) a (id, s), [dba.t_str] b where b.s=a.s
+
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
