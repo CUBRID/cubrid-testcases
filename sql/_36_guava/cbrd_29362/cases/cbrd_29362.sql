@@ -5,11 +5,11 @@
  *  copy the strings of a VALUES row for its constraint check. Neither may change a result.
  *
  *  Coverage:
- *    Case 1: SELECT of plain columns from a small table, an empty one and one of many pages
- *    Case 2: the same scans under a join, UNION ALL, a derived table and CREATE TABLE AS
+ *    Case 1: plain columns of a small table, an empty one and one of many pages, output or read through a derived table
+ *    Case 2: the same scans under a hash join, UNION ALL and CREATE TABLE AS
  *    Case 3: rows of strings of each type, in one VALUES list and in turn with NULL
  *    Case 4: a NOT NULL column that gets NULL in the second row of the list, and the rows that stay
- *    Case 5: values that are computed, truncated or cast, and a prepared INSERT run with other values
+ *    Case 5: values that are computed or cast, one too long for its column, and a prepared INSERT run with other values
  *    Case 6: ON DUPLICATE KEY UPDATE, REPLACE and a trigger, which read the values after the check
  */
 
@@ -22,14 +22,14 @@ insert into t_many select rownum, repeat ('m', 100 + mod (rownum, 100)) from db_
 
 
 evaluate 'Case 1: a scan of plain columns';
-select /*+ recompile */ * from t_five order by a;
-select /*+ recompile */ * from t_five;
-select /*+ recompile */ * from t_empty;
-select /*+ recompile no_parallel_scan */ count(*) as cnt, sum (x.id) as s, sum (length (x.v)) as len from (select /*+ no_merge */ id, v from t_many) x;
+select * from t_five order by a, b, c;
+select count(*) as cnt, sum (x.a) as s, count (x.b) as b_cnt, min (x.c) as mn from (select /*+ no_merge */ a, b, c from t_five) x;
+select * from t_empty;
+select count(*) as cnt, sum (x.id) as s, sum (length (x.v)) as len from (select /*+ no_merge */ id, v from t_many) x;
 
 
 evaluate 'Case 2: the scan inside other blocks';
-select /*+ recompile ordered use_hash */ x.a, y.b from t_five x, t_five y where x.a = y.a order by 1;
+select /*+ ordered use_hash */ x.a, y.b from t_five x, t_five y where x.a = y.a order by 1, 2;
 select a, b from t_five union all select a, b from t_empty union all select a, b from t_five order by 1, 2;
 create table t_copy as select a, b, c from t_five;
 select count(*) as cnt, count (b) as b_cnt, count (c) as c_cnt from t_copy;
@@ -41,7 +41,8 @@ insert into t_ins values (1, 'first', 'c', 'n1', X'0a0b', {'x', 'y'}), (2, 'a se
 select id, length (v) as len, substring (v, 1, 8) as head, c, n, b, s from t_ins order by id;
 
 
-evaluate 'Case 4: NULL for a NOT NULL column in the second row';
+-- Cases 4 to 6 work on the rows that Case 3 inserted
+evaluate 'Case 4: rows that are refused; result = error -631 for NULL, -225 for a column with no value, -670 for a duplicate key';
 insert into t_ins (id, v) values (5, 'five'), (6, null), (7, 'seven');
 select count(*) as cnt from t_ins;
 insert into t_ins (id) values (8);
@@ -49,7 +50,7 @@ insert into t_ins (id, v) values (9, 'nine'), (9, 'nine again');
 select id, substring (v, 1, 10) as v from t_ins where id > 4 order by id;
 
 
-evaluate 'Case 5: computed values and a prepared INSERT';
+evaluate 'Case 5: computed values and a prepared INSERT; result = error -494 for a value too long, -631 for NULL in the third run';
 insert into t_ins (id, v, c) values (10, concat ('ten', '-', 10), upper ('abc')), (11, 11, 12.5), (12, trim ('  twelve '), (select b from t_five where a = 1));
 insert into t_ins (id, v, c) values (13, 'thirteen', 'longer than ten');
 prepare st from 'insert into t_ins (id, v, c) values (?, ?, ?), (? + 100, ?, ?)';
@@ -60,6 +61,7 @@ deallocate prepare st;
 select id, v, c from t_ins where id >= 10 order by id;
 
 
+-- ids 1 and 2, which ON DUPLICATE KEY UPDATE and REPLACE meet, are rows of Case 3
 evaluate 'Case 6: readers of the values after the check';
 insert into t_ins (id, v) values (1, 'dup'), (30, 'thirty') on duplicate key update v = concat (v, ' ', id);
 replace into t_ins (id, v) values (2, 'replaced'), (31, 'thirty one');

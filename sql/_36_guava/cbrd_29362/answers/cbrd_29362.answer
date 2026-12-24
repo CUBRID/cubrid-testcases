@@ -23,12 +23,8 @@ a    b    c
 5     five     c5        
 
 ===================================================
-a    b    c    
-1     one     c1        
-2     two     c2        
-3     null     c3        
-4          null     
-5     five     c5        
+cnt    s    b_cnt    mn    
+5     15     4     c1        
 
 ===================================================
 a    b    
@@ -85,7 +81,7 @@ id    len    head    c    n    b    s
 
 ===================================================
     
-Case 4: NULL for a NOT NULL column in the second row     
+Case 4: rows that are refused; result = error -631 for NULL, -225 for a column with no value, -670 for a duplicate key     
 
 ===================================================
 Error:-631
@@ -102,7 +98,7 @@ id    v
 
 ===================================================
     
-Case 5: computed values and a prepared INSERT     
+Case 5: computed values and a prepared INSERT; result = error -494 for a value too long, -631 for NULL in the third run     
 
 ===================================================
 3
