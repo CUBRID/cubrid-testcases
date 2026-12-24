@@ -6,8 +6,10 @@
  *  in GROUP BY, HAVING or ORDER BY of a query whose own FROM holds only derived tables or CTEs was therefore not made
  *  a host variable: CREATE failed because the variable was not defined, and in Case 11 CREATE passed and the call failed.
  *  The cases check that each routine is created and that its result follows the values of its variables.
- *  Case 1, Case 2, Case 8 and f_a_cte of Case 3 need only the fix of CBRD-27633, and f_a_cte_rec of Case 3 and Case 6
- *  need both fixes. They stay as regression checks.
+ *  Case 1, Case 2, f_a_cte of Case 3 and the f_alias_first functions of Case 8 need only the fix of CBRD-27633, and
+ *  f_a_cte_rec of Case 3 and Case 6 need both fixes. They stay as regression checks.
+ *  f_col_first of Case 8 and Case 15 pass without both fixes. They are controls for the two ways that the fix must not
+ *  change: a name found in the derived table stays a column, and a table in FROM sets the error for an unknown name.
  *
  *  Coverage:
  *    Case 1:  HAVING of a derived table with FIELD, DECODE and BETWEEN on a variable
@@ -17,13 +19,14 @@
  *    Case 5:  INSERT, UPDATE and DELETE take a variable in HAVING of a query on a derived table
  *    Case 6:  HAVING of a derived table on a CTE
  *    Case 7:  the FIELD query of Case 1 and the derived table query of Case 4 run as plain SQL with host variables
- *    Case 8:  a select list alias wins over a variable of the same name
+ *    Case 8:  a select list alias, or a derived table column, wins over a variable of the same name
  *    Case 9:  an undefined name zz fails at CREATE FUNCTION and leaves no routine
- *    Case 10: ORDER BY of a query on a derived table
+ *    Case 10: ORDER BY of a query on a derived table or a CTE
  *    Case 11: a subquery in HAVING that reads a derived table takes a variable
  *    Case 12: a CTE that reads another CTE
  *    Case 13: a query on json_table
  *    Case 14: varchar, numeric and date parameters, a constant, a cursor parameter and NULL work in HAVING and ORDER BY
+ *    Case 15: HAVING of a query that joins a table and a derived table
  */
 
 drop table if exists t27927, t27927b;
@@ -163,8 +166,8 @@ prepare s from 'select max (k) from (select i k from t27927) x group by k having
 execute s using 2;
 deallocate prepare s;
 
-evaluate 'Case 8: a select list alias k wins over the variable k = 100; result = 2';
--- the alias k drops the group of 1 in HAVING k > 1, and the variable k = 100 would drop no group
+evaluate 'Case 8: a select list alias k, or a derived table column k, wins over the variable k = 100; result = 2';
+-- the alias or the column k drops the group of 1 in HAVING k > 1, and the variable k = 100 would drop no group
 create or replace function f_alias_first (k int) return int as
     n int;
 begin
@@ -185,6 +188,13 @@ begin
 end;
 select f_alias_first (100) from db_root;
 select f_alias_first_dt (100), f_alias_first_cte (100) from db_root;
+create or replace function f_col_first (k int) return int as
+    n int;
+begin
+    select count (*) into n from (select k from (select i k from t27927) x group by k having k > 1) y;
+    return n;
+end;
+select f_col_first (100) from db_root;
 
 evaluate 'Case 9: an undefined name zz fails at CREATE FUNCTION and leaves no routine; result = 4 expected errors, only f_b_derived';
 create or replace function f_undefined_dt (v int) return int as
@@ -215,7 +225,7 @@ end;
 -- f_b_derived of Case 4 is in the list as a control: it shows that this query finds a routine
 select sp_name from db_stored_procedure where sp_name in ('f_b_derived', 'f_undefined_dt', 'f_undefined_cte', 'f_undefined_table', 'f_undefined_sub') order by sp_name;
 
-evaluate 'Case 10: ORDER BY of a query on a derived table takes a variable';
+evaluate 'Case 10: ORDER BY of a query on a derived table or a CTE takes a variable';
 create or replace function f_b_order (v int) return varchar as
     res varchar := '';
 begin
@@ -226,6 +236,15 @@ begin
 end;
 select f_b_order (1), f_b_order (3) from db_root;
 select k from (select i k from t27927) x order by abs (k - 3), k;
+create or replace function f_b_cte_order (v int) return varchar as
+    res varchar := '';
+begin
+    for r in (with c (k) as (select i from t27927) select k from c order by abs (k - v), k) loop
+        res := res || r.k || ' ';
+    end loop;
+    return res;
+end;
+select f_b_cte_order (1), f_b_cte_order (3) from db_root;
 
 evaluate 'Case 11: a subquery in HAVING that reads a derived table takes a variable';
 create or replace function f_b_subquery (v int) return int as
@@ -286,6 +305,15 @@ select f_b_types ('a', 1, date '2026-01-05'), f_b_types ('c', 2.9, date '2026-01
 select f_b_types ('a', 3, date '2026-01-05'), f_b_types ('a', 1, date '2026-01-04') from db_root;
 select '[' || f_b_types (null, 1, date '2026-01-05') || ']' from db_root;
 
+evaluate 'Case 15: HAVING of a query that joins a table and a derived table takes a variable';
+create or replace function f_join (v int) return int as
+    n int;
+begin
+    select max (k) into n from t27927 t, (select i k from t27927) x where t.i = x.k group by k having k = v;
+    return n;
+end;
+select f_join (2), f_join (3) from db_root;
+
 drop function f_a_field;
 drop function f_a_decode;
 drop function f_a_between;
@@ -303,9 +331,12 @@ drop function f_ab;
 drop function f_alias_first;
 drop function f_alias_first_dt;
 drop function f_alias_first_cte;
+drop function f_col_first;
 drop function f_b_order;
+drop function f_b_cte_order;
 drop function f_b_subquery;
 drop function f_b_nested;
 drop function f_b_json_table;
 drop function f_b_types;
+drop function f_join;
 drop table t27927, t27927b;
