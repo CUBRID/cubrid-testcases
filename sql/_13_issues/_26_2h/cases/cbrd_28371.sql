@@ -10,7 +10,7 @@
  *  has had its range derived when a range derived from a LIKE on the same column is already among the terms.
  *
  *  The plan of each query lists the WHERE of each member, so it shows how many ranges the member carries.
- *  Cases 1 to 4 fail without the fix. Case 5 is a control, the same with and without the fix.
+ *  Cases 1 to 4, 6 to 10 and 12 fail without the fix. Cases 5 and 11 are controls, the same with and without the fix.
  *
  *  Coverage:
  *    Case 1:  LIKE on a session variable, members that read the column without a cast carry one range
@@ -18,9 +18,17 @@
  *    Case 3:  a prefix pattern with an index on two members, the range is the key range of both
  *    Case 4:  the first member casts the column, one range in every member
  *    Case 5:  the view returns the same rows as its tables read without the view
+ *    Case 6:  PREPARE and EXECUTE USING with LIKE on a host variable, one range in every member
+ *    Case 7:  PREPARE and EXECUTE USING with a pattern concatenated from a host variable, one range in every member
+ *    Case 8:  two LIKEs with host variables on the same column, one range for each LIKE in every member
+ *    Case 9:  branches of DIFFERENCE and INTERSECT views carry one range
+ *    Case 10: UPDATE and DELETE of a table without a view carry one range and change only the matching rows
+ *    Case 11: a table without a view carries one range, and a constant pattern gets no range
+ *    Case 12: a member with a constant LIKE of its own on the same column keeps it next to the pushed LIKE and range
  */
 drop view if exists kc_v180;
 drop view if exists kc_v;
+drop view if exists kc_v_diff, kc_v_inter, kc_v_own;
 drop table if exists kc_g, kc_g150, kc_e, kc_u;
 
 create table kc_g (esntl_id char(20) primary key, mber_id varchar(60) not null, mber_nm varchar(180));
@@ -47,6 +55,7 @@ update statistics on kc_g, kc_g150, kc_e, kc_u with fullscan;
 set @p = '%nm17%';
 set @w = 'nm17';
 set @x = 'nm17%';
+set @y = '%7';
 
 -- CTP masks the digits of a plan, so kc_v180 and kc_g150 print with a mark after kc_v and kc_g
 evaluate 'Case 1: LIKE on a session variable, members that read the column without a cast carry one range';
@@ -78,7 +87,83 @@ select (select count(*) from kc_g where mber_nm like '%nm17%')
      + (select count(*) from kc_e where cmpny_nm like 'nm17%')
      + (select count(*) from kc_u where user_nm like 'nm17%') as cnt_prefix;
 
-drop variable @p, @w, @x;
+-- the rows of each member through the view, then the same rows read from the tables with a constant pattern
+select user_se, count(*), min(esntl_id), max(esntl_id), min(user_id), max(user_id)
+  from kc_v180 where user_nm like @p group by user_se order by user_se;
+select 'ENT' as user_se, count(*), min(esntl_id), max(esntl_id), min(entrprs_mber_id), max(entrprs_mber_id)
+  from kc_e where cmpny_nm like '%nm17%'
+union all
+select 'GNR', count(*), min(esntl_id), max(esntl_id), min(mber_id), max(mber_id)
+  from kc_g where mber_nm like '%nm17%'
+union all
+select 'USR', count(*), min(esntl_id), max(esntl_id), min(emplyr_id), max(emplyr_id)
+  from kc_u where user_nm like '%nm17%'
+order by 1;
+
+evaluate 'Case 6: PREPARE and EXECUTE USING with LIKE on a host variable, one range in every member';
+--@queryplan
+prepare q_like from 'select count(*) from kc_v180 where user_nm like ?';
+--@queryplan
+execute q_like using @p;
+deallocate prepare q_like;
+
+evaluate 'Case 7: PREPARE and EXECUTE USING with a pattern concatenated from a host variable, one range in every member';
+--@queryplan
+prepare q_concat from 'select count(*) from kc_v180 where user_nm like ''%'' || ? || ''%''';
+--@queryplan
+execute q_concat using @w;
+deallocate prepare q_concat;
+
+evaluate 'Case 8: two LIKEs with host variables on the same column, one range for each LIKE in every member';
+--@queryplan
+prepare q_two from 'select count(*) from kc_v180 where user_nm like ? and user_nm like ?';
+--@queryplan
+execute q_two using @x, @y;
+deallocate prepare q_two;
+-- the same rows read from the tables with constant patterns
+select (select count(*) from kc_g where mber_nm like 'nm17%' and mber_nm like '%7')
+     + (select count(*) from kc_e where cmpny_nm like 'nm17%' and cmpny_nm like '%7')
+     + (select count(*) from kc_u where user_nm like 'nm17%' and user_nm like '%7') as cnt_two;
+
+evaluate 'Case 9: branches of DIFFERENCE and INTERSECT views carry one range';
+create view kc_v_diff (user_nm, user_id) as
+  select mber_nm, mber_id from kc_g
+  difference select cmpny_nm, entrprs_mber_id from kc_e;
+create view kc_v_inter (user_nm) as
+  select mber_nm from kc_g
+  intersect select cmpny_nm from kc_e;
+--@queryplan
+select count(*) from kc_v_diff where user_nm like @p;
+--@queryplan
+select count(*) from kc_v_inter where user_nm like @p;
+
+evaluate 'Case 10: UPDATE and DELETE of a table without a view carry one range and change only the matching rows';
+--@queryplan
+update kc_u set emplyr_id = 'renamed' where user_nm like @p;
+select emplyr_id, count(*), min(user_nm), max(user_nm) from kc_u where emplyr_id = 'renamed' group by emplyr_id;
+select count(*) from kc_u where user_nm like '%nm17%' and emplyr_id <> 'renamed';
+--@queryplan
+delete from kc_u where user_nm like @p;
+select count(*) as cnt_left, count(case when user_nm like '%nm17%' then 1 end) as cnt_match from kc_u;
+
+evaluate 'Case 11: a table without a view carries one range, and a constant pattern gets no range';
+--@queryplan
+select count(*) from kc_g where mber_nm like @p;
+-- Case 10 deleted the matching rows of kc_u, so the third member returns none here
+--@queryplan
+select count(*) from kc_v180 where user_nm like '%nm17%';
+
+evaluate 'Case 12: a member with a constant LIKE of its own on the same column keeps it next to the pushed LIKE and range';
+create view kc_v_own (user_nm, user_id) as
+  select mber_nm, mber_id from kc_g where mber_nm like '%7'
+  union all select cmpny_nm, entrprs_mber_id from kc_e;
+--@queryplan
+select count(*) from kc_v_own where user_nm like @p;
+select (select count(*) from kc_g where mber_nm like '%7' and mber_nm like '%nm17%')
+     + (select count(*) from kc_e where cmpny_nm like '%nm17%') as cnt_own;
+
+drop variable @p, @w, @x, @y;
+drop view kc_v_diff, kc_v_inter, kc_v_own;
 drop view kc_v180;
 drop view kc_v;
 drop table kc_g, kc_g150, kc_e, kc_u;
