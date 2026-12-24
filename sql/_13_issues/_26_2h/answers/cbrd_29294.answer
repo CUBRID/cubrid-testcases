@@ -21,6 +21,10 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
 3
 ===================================================
 3
@@ -299,6 +303,98 @@ temp(order by)
     cost:  ? card ?
 Query stmt:
 select a.cb, b.cb, c.cb from w_sml a, w_num b, w_big c where a.ca=b.ca and b.ca=c.ca order by ?, ?, ?
+===================================================
+0
+===================================================
+0
+===================================================
+5000
+===================================================
+5000
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 14: ORDER BY LIMIT with the join column before the sort column in the index keeps multi_range_opt; result = 2 rows     
+
+===================================================
+ca    cb    
+2     17     
+1     31     
+
+Query plan:
+sscan
+    class: k_inn node[?]
+    cost:  ? card ?
+Query stmt:
+(select min(k_inn.ca)+? from k_inn k_inn)
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: a node[?]
+               index: i_kout term[?] AND term[?] (covers) (multi_range_opt)
+               cost:  ? card ?
+    inner: iscan
+               class: b node[?]
+               index: pk_k_inn_ca term[?] (covers)
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select a.ca, a.cb from k_out a, k_inn b where a.cc=b.ca and ((a.ca= ?:? ) or (a.ca= ?:? )) and a.cc=(select min(k_inn.ca)+? from k_inn k_inn) order by ? for orderby_num()<= ?:? 
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+3
+===================================================
+5000
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 15: a chain of DOUBLE columns joins the two small tables first; result = 2 rows     
+
+===================================================
+cb    cb    cb    
+1     1     1     
+2     2     2     
+
+Query plan:
+temp(order by)
+    subplan: idx-join (inner join)
+                 outer: nl-join (inner join)
+                            edge:  term[?]
+                            outer: sscan
+                                       class: a node[?]
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: c node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: iscan
+                            class: b node[?]
+                            index: i_dmid term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select a.cb, b.cb, c.cb from d_one a, d_mid b, d_two c where a.ca=b.ca and b.ca=c.ca order by ?, ?, ?
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
