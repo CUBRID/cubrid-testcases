@@ -10,9 +10,10 @@
  *  CBRD-29248: the recursive part of a recursive CTE with its own ORDER BY and LIMIT (or FOR) must be printed in
  *              parentheses; otherwise they are taken as clauses of the UNION of the two parts.
  *
- *  In each routine the predicate v IN (SELECT v FROM DUAL ORDER BY v) makes the static SQL take the tree print
- *  (see cbrd_28894). Each case compares the result with the expected result in its label, which is the result of
- *  the same query run directly.
+ *  A static SQL takes the tree print (see cbrd_28894) in each routine: the predicate v IN (SELECT v FROM DUAL
+ *  ORDER BY v) does it in Case 6 and Case 10, and in Case 16 the outer ORDER BY v, n does it, where the ORDER BY
+ *  item v, the routine's parameter that is also selected, is replaced with its column position. Each case compares
+ *  the result with the expected result in its label, which is the result of the same query run directly.
  *
  *  Coverage:
  *    Case 1:   CBRD-29246 view - an IN subquery
