@@ -1,0 +1,48 @@
+/**
+ *  This test case verifies CBRD-29405: INDEX_LS returns wrong COUNT and SUM when the select list of a GROUP BY query has a correlated subquery or an analytic function
+ *
+ *  A loose index scan reads each key prefix once and skips the other rows, so it is off for a query with COUNT(*), SUM or another
+ *  aggregate that needs every row. A correlated subquery or an analytic function in the select list moves the aggregates into a
+ *  derived table, and before the fix the derived table lost that mark, so it was scanned loosely.
+ *  Each query is followed by its twin without the hint, so the two results must match. The plan of Case 5 shows that the hint
+ *  still takes effect when the aggregates allow a loose scan.
+ *
+ *  Coverage:
+ *    Case 1: COUNT(*) and SUM with a correlated scalar subquery - same result with and without the hint
+ *    Case 2: COUNT(*) with ROW_NUMBER - same result with and without the hint
+ *    Case 3: COUNT(*) with a correlated aggregate subquery over the same table - same result with and without the hint
+ *    Case 4: COUNT(*) in HAVING with a correlated scalar subquery - same result with and without the hint
+ *    Case 5: MIN, MAX and COUNT(DISTINCT) with a correlated scalar subquery - the plan keeps the loose index scan
+ */
+
+drop table if exists t_loose, t_name;
+
+create table t_loose (a int, b int, c int);
+create index i_loose_abc on t_loose (a, b, c);
+insert into t_loose select mod (rownum, 5), mod (rownum, 11), rownum from db_class x, db_class y, db_class z limit 5000;
+create table t_name (v int, w int);
+insert into t_name values (1, 10), (2, 20);
+update statistics on t_loose, t_name with fullscan;
+
+evaluate 'Case 1: COUNT(*) and SUM with a correlated scalar subquery - same result with and without the hint';
+select /*+ INDEX_LS */ a, (select w from t_name where v = t_loose.a) m, count (*), sum (b) from t_loose where a in (1, 2) group by a order by a;
+select a, (select w from t_name where v = t_loose.a) m, count (*), sum (b) from t_loose where a in (1, 2) group by a order by a;
+
+evaluate 'Case 2: COUNT(*) with ROW_NUMBER - same result with and without the hint';
+select /*+ INDEX_LS */ a, count (*), row_number () over (order by a) r from t_loose where a in (1, 2) group by a order by a;
+select a, count (*), row_number () over (order by a) r from t_loose where a in (1, 2) group by a order by a;
+
+evaluate 'Case 3: COUNT(*) with a correlated aggregate subquery over the same table - same result with and without the hint';
+select /*+ INDEX_LS */ a, (select max (s.c) from t_loose s where s.a = t_loose.a and s.b = 1) m, count (*) from t_loose where a >= 3 group by a order by a;
+select a, (select max (s.c) from t_loose s where s.a = t_loose.a and s.b = 1) m, count (*) from t_loose where a >= 3 group by a order by a;
+
+evaluate 'Case 4: COUNT(*) in HAVING with a correlated scalar subquery - same result with and without the hint';
+select /*+ INDEX_LS */ a, (select w from t_name where v = t_loose.a) m from t_loose where a >= 1 group by a having count (*) > 500 order by a;
+select a, (select w from t_name where v = t_loose.a) m from t_loose where a >= 1 group by a having count (*) > 500 order by a;
+
+evaluate 'Case 5: MIN, MAX and COUNT(DISTINCT) with a correlated scalar subquery - the plan keeps the loose index scan';
+--@queryplan
+select /*+ INDEX_LS */ a, (select w from t_name where v = t_loose.a) m, min (b), max (b), count (distinct b) from t_loose where a in (1, 2) group by a order by a;
+select a, (select w from t_name where v = t_loose.a) m, min (b), max (b), count (distinct b) from t_loose where a in (1, 2) group by a order by a;
+
+drop table if exists t_loose, t_name;
