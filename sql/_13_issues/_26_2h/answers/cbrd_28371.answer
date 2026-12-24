@@ -339,7 +339,7 @@ Case 9: branches of DIFFERENCE and INTERSECT views carry one range
 0
 ===================================================
 count(*)    
-440     
+396     
 
 Query plan:
 sscan
@@ -354,13 +354,13 @@ sscan
     sargs: term[?] AND term[?]
     cost:  ? card ?
 Query stmt:
-select kc_v_diff.cmpny_nm, kc_v_diff.entrprs_mber_id from kc_e kc_v_diff where kc_v_diff.cmpny_nm like  cast(@p as varchar) and (kc_v_diff.cmpny_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v_diff.cmpny_nm< like_match_upper_bound( cast(@p as varchar)))
+select kc_v_diff.user_nm, ( cast( substr(kc_v_diff.emplyr_id, ?) as varchar(?))) from kc_u kc_v_diff where kc_v_diff.user_nm like  cast(@p as varchar) and (kc_v_diff.user_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v_diff.user_nm< like_match_upper_bound( cast(@p as varchar)))
 Query plan:
 sscan
     class: kc_v_diff node[?]
     cost:  ? card ?
 Query stmt:
-select count(*) from (select kc_v_diff.mber_nm, kc_v_diff.mber_id from kc_g kc_v_diff where kc_v_diff.mber_nm like  cast(@p as varchar) and (kc_v_diff.mber_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v_diff.mber_nm< like_match_upper_bound( cast(@p as varchar))) except select kc_v_diff.cmpny_nm, kc_v_diff.entrprs_mber_id from kc_e kc_v_diff where kc_v_diff.cmpny_nm like  cast(@p as varchar) and (kc_v_diff.cmpny_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v_diff.cmpny_nm< like_match_upper_bound( cast(@p as varchar)))) kc_v_diff (user_nm, user_id)
+select count(*) from (select kc_v_diff.mber_nm, kc_v_diff.mber_id from kc_g kc_v_diff where kc_v_diff.mber_nm like  cast(@p as varchar) and (kc_v_diff.mber_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v_diff.mber_nm< like_match_upper_bound( cast(@p as varchar))) except select kc_v_diff.user_nm, ( cast( substr(kc_v_diff.emplyr_id, ?) as varchar(?))) from kc_u kc_v_diff where kc_v_diff.user_nm like  cast(@p as varchar) and (kc_v_diff.user_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v_diff.user_nm< like_match_upper_bound( cast(@p as varchar)))) kc_v_diff (user_nm, user_id)
 ===================================================
 count(*)    
 11     
@@ -421,7 +421,7 @@ cnt_left    cnt_match
 
 ===================================================
     
-Case 11: a table without a view carries one range, and a constant pattern gets no range     
+Case 11: a table without a view carries one range, and a constant pattern that starts with % gets no range     
 
 ===================================================
 count(*)    

@@ -23,7 +23,7 @@
  *    Case 8:  two LIKEs with host variables on the same column, one range for each LIKE in every member
  *    Case 9:  branches of DIFFERENCE and INTERSECT views carry one range
  *    Case 10: UPDATE and DELETE of a table without a view carry one range and change only the matching rows
- *    Case 11: a table without a view carries one range, and a constant pattern gets no range
+ *    Case 11: a table without a view carries one range, and a constant pattern that starts with % gets no range
  *    Case 12: a member with a constant LIKE of its own on the same column keeps it next to the pushed LIKE and range
  */
 drop view if exists kc_v180;
@@ -128,7 +128,7 @@ select (select count(*) from kc_g where mber_nm like 'nm17%' and mber_nm like '%
 evaluate 'Case 9: branches of DIFFERENCE and INTERSECT views carry one range';
 create view kc_v_diff (user_nm, user_id) as
   select mber_nm, mber_id from kc_g
-  difference select cmpny_nm, entrprs_mber_id from kc_e;
+  difference select user_nm, cast(substr(emplyr_id, 2) as varchar(60)) from kc_u;
 create view kc_v_inter (user_nm) as
   select mber_nm from kc_g
   intersect select cmpny_nm from kc_e;
@@ -146,7 +146,7 @@ select count(*) from kc_u where user_nm like '%nm17%' and emplyr_id <> 'renamed'
 delete from kc_u where user_nm like @p;
 select count(*) as cnt_left, count(case when user_nm like '%nm17%' then 1 end) as cnt_match from kc_u;
 
-evaluate 'Case 11: a table without a view carries one range, and a constant pattern gets no range';
+evaluate 'Case 11: a table without a view carries one range, and a constant pattern that starts with % gets no range';
 --@queryplan
 select count(*) from kc_g where mber_nm like @p;
 -- this case reads kc_u after the DELETE of Case 10
