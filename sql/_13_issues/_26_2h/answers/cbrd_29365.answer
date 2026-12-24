@@ -13,7 +13,15 @@
 ===================================================
 0
 ===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
 20000
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -47,10 +55,10 @@ id    v
 
 ===================================================
 id    v    
-9     v9     
-8     v8     
-7     v7     
 6     v6     
+7     v7     
+8     v8     
+9     v9     
 
 ===================================================
     
@@ -63,8 +71,8 @@ id    v
 
 ===================================================
 count(*)    sum(n)    
-10000     4765000     
 1     10     
+10000     4765000     
 10000     5245000     
 
 ===================================================
@@ -92,9 +100,9 @@ v9     v8
 
 ===================================================
 id    v    
-9     v9     
-9     v9     
 1     v1     
+9     v9     
+9     v9     
 
 ===================================================
     
@@ -136,8 +144,8 @@ id    v
 
 ===================================================
 id    cnt    
-1     1     
 null     0     
+1     1     
 
 ===================================================
 id    r    
@@ -167,9 +175,187 @@ id    v
 
 ===================================================
 id    v    
-4     v4     
-4     v4     
 0     null     
+4     v4     
+4     v4     
+
+===================================================
+0
+===================================================
+    
+Case 7: blocks of one key stay on the main thread, and the same blocks on a plain index go to workers     
+
+===================================================
+0
+===================================================
+id    v    
+1     v1     
+2     v2     
+
+===================================================
+trace    
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_key.pk_t_key_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_key.pk_t_key_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+id    v    
+1     v1     
+2     v2     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_plain.i_plain) (key range: [dba.t_plain].id= ?:? )
+
+  rewritten query: select [dba.t_plain].id, [dba.t_plain].v from [dba.t_plain] [dba.t_plain] where [dba.t_plain].id= ?:? 
+
+  INDEX SCAN (dba.t_plain.i_plain) (key range: [dba.t_plain].id= ?:? )
+
+  rewritten query: select [dba.t_plain].id, [dba.t_plain].v from [dba.t_plain] [dba.t_plain] where [dba.t_plain].id= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_plain.i_plain), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_plain.i_plain), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+a    b    v    
+1     11     v11     
+2     12     v12     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_two.u_two) (key range: [dba.t_two].b= ?:? key range: [dba.t_two].a= ?:? )
+
+  rewritten query: select [dba.t_two].a, [dba.t_two].b, [dba.t_two].v from [dba.t_two] [dba.t_two] where [dba.t_two].b= ?:?  and [dba.t_two].a= ?:? 
+
+  INDEX SCAN (dba.t_two.u_two) (key range: [dba.t_two].b= ?:? key range: [dba.t_two].a= ?:? )
+
+  rewritten query: select [dba.t_two].a, [dba.t_two].b, [dba.t_two].v from [dba.t_two] [dba.t_two] where [dba.t_two].b= ?:?  and [dba.t_two].a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_two.u_two), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_two.u_two), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 8: blocks of an IN list of a unique key go to workers     
+
+===================================================
+id    v    
+1     v1     
+2     v2     
+3     v3     
+4     v4     
+5     v5     
+6     v6     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_key.pk_t_key_id) (key range: (([dba.t_key].id= ?:? ) or ([dba.t_key].id= ?:? ) or ([dba.t_key].id= ?:? )))
+
+  rewritten query: select [dba.t_key].id, [dba.t_key].v from [dba.t_key] [dba.t_key] where (([dba.t_key].id= ?:? ) or ([dba.t_key].id= ?:? ) or ([dba.t_key].id= ?:? ))
+
+  INDEX SCAN (dba.t_key.pk_t_key_id) (key range: (([dba.t_key].id= ?:? ) or ([dba.t_key].id= ?:? ) or ([dba.t_key].id= ?:? )))
+
+  rewritten query: select [dba.t_key].id, [dba.t_key].v from [dba.t_key] [dba.t_key] where (([dba.t_key].id= ?:? ) or ([dba.t_key].id= ?:? ) or ([dba.t_key].id= ?:? ))
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_key.pk_t_key_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_key.pk_t_key_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+a    b    v    
+1     1     v1     
+1     11     v11     
+2     2     v2     
+2     12     v12     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_two.u_two) (key range: (([dba.t_two].b= ?:? ) or ([dba.t_two].b= ?:? ))key range: [dba.t_two].a= ?:? )
+
+  rewritten query: select [dba.t_two].a, [dba.t_two].b, [dba.t_two].v from [dba.t_two] [dba.t_two] where (([dba.t_two].b= ?:? ) or ([dba.t_two].b= ?:? )) and [dba.t_two].a= ?:? 
+
+  INDEX SCAN (dba.t_two.u_two) (key range: (([dba.t_two].b= ?:? ) or ([dba.t_two].b= ?:? ))key range: [dba.t_two].a= ?:? )
+
+  rewritten query: select [dba.t_two].a, [dba.t_two].b, [dba.t_two].v from [dba.t_two] [dba.t_two] where (([dba.t_two].b= ?:? ) or ([dba.t_two].b= ?:? )) and [dba.t_two].a= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_two.u_two), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_two.u_two), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+id    v    
+1     v1     
+2     v2     
+3     v3     
+4     v4     
+5     v5     
+6     v6     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_key.pk_t_key_id) (key range: ([dba.t_key].id>= ?:?  and [dba.t_key].id<= ?:? ))
+
+  rewritten query: select [dba.t_key].id, [dba.t_key].v from [dba.t_key] [dba.t_key] where ([dba.t_key].id>= ?:?  and [dba.t_key].id<= ?:? )
+
+  INDEX SCAN (dba.t_key.pk_t_key_id) (key range: ([dba.t_key].id>= ?:?  and [dba.t_key].id<= ?:? ))
+
+  rewritten query: select [dba.t_key].id, [dba.t_key].v from [dba.t_key] [dba.t_key] where ([dba.t_key].id>= ?:?  and [dba.t_key].id<= ?:? )
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_key.pk_t_key_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.t_key.pk_t_key_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
 
 ===================================================
 0
