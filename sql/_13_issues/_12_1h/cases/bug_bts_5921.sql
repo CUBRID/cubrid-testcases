@@ -17,8 +17,8 @@
  varchar_col VARCHAR(150) DEFAULT 'cubrid_varchar',
  nchar_col NCHAR(200) DEFAULT N'cubrid_nchar',
  nvarchar_col NCHAR VARYING(200) DEFAULT N'cubrid_nvarchar',
- blob_col BLOB,
- clob_col ClOB
+ bfile_col BFILE,
+ cfile_col CfILe
  ); 
 SHOW COLUMNS FROM types;
 drop types;
