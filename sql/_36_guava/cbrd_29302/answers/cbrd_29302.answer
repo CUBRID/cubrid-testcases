@@ -1142,4 +1142,92 @@ count(*)    sum(t.id)    sum(b.v)
 14     105     735     
 
 ===================================================
+    
+Case 19: a correlated subquery of the scan drops rows, the filter of the CAST is taken off; result = nested loop join     
+
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum(b.v)    
+107     319810     5670     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (g.pk_t_group_group_id) (key range: g.group_id=p.group_id)
+
+  rewritten query: (select g.v from [dba.t_group] g where g.group_id=p.group_id)
+
+  HASH JOIN (inner join)
+    TABLE SCAN (p)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) PARALLEL(?) */ count(*), sum(p.v), sum(b.v) from [dba.t_probe] p, [dba.t_build] b where (select g.v from [dba.t_group] g where g.group_id=p.group_id)<? and b.ka_bigint= cast( mod(p.ca*p.cb, ?) as bigint)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_probe), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_group.pk_t_group_group_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum(b.v)    
+107     319810     5670     
+
+===================================================
+    
+Case 20: the filter of the first CAST drops one row of five and is taken off, that of the second CAST is taken off as well; result = nested loop join     
+
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum(b.v)    sum(c.v)    
+504     1437684     24684     23052     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      TABLE SCAN (p)
+      TABLE SCAN (b)
+    TABLE SCAN (c)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b, c) PARALLEL(?) */ count(*), sum(p.v), sum(b.v), sum(c.v) from [dba.t_probe] p, [dba.t_build] b, [dba.t_build] c where b.ka_bigint= cast( mod(p.ca, ?) as bigint) and c.ka_bigint= cast( mod(p.ca*?, ?) as bigint)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_probe), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+            SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum(b.v)    sum(c.v)    
+504     1437684     24684     23052     
+
+===================================================
 0

@@ -34,6 +34,10 @@
  *             filter of the CAST is taken off, that of the integer key stays
  *    Case 18: an integer key overflows only after the first 4,096 rows, behind an index join that has no filter - its
  *             filter, evaluated row by row from there on, is taken off
+ *    Case 19: a correlated subquery in the WHERE clause of the scan drops rows after the filters - the filter of the
+ *             CAST is taken off
+ *    Case 20: two CAST keys, the filter of the first drops one row of five and is taken off - that of the second,
+ *             which drops nine rows of ten, is taken off as well
  */
 
 drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period;
@@ -290,6 +294,23 @@ select /*+ recompile ORDERED USE_NL(g) USE_HASH(b) PARALLEL(0) */ count(*), sum(
 show trace;
 set trace off;
 select /*+ ORDERED USE_NL(g, b) */ count(*), sum(t.id), sum(b.v) from t_unknown t, t_group g, t_build b where g.group_id = t.flag and t.flag < 5 and t.ca * 7 = b.ka;
+
+
+evaluate 'Case 19: a correlated subquery of the scan drops rows, the filter of the CAST is taken off; result = nested loop join';
+set trace on;
+select /*+ recompile ORDERED USE_HASH(b) PARALLEL(0) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_build b where (select g.v from t_group g where g.group_id = p.group_id) < 20 and cast(mod(p.ca * p.cb, 1000) as bigint) = b.ka_bigint;
+show trace;
+set trace off;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_build b where (select g.v from t_group g where g.group_id = p.group_id) < 20 and cast(mod(p.ca * p.cb, 1000) as bigint) = b.ka_bigint;
+
+
+evaluate 'Case 20: the filter of the first CAST drops one row of five and is taken off, that of the second CAST is taken off as well; result = nested loop join';
+-- the first filter leaves the second one more than the 4,096 rows after which it is judged
+set trace on;
+select /*+ recompile ORDERED USE_HASH(b, c) PARALLEL(0) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t_probe p, t_build b, t_build c where cast(mod(p.ca, 125) as bigint) = b.ka_bigint and cast(mod(p.ca * 3, 1000) as bigint) = c.ka_bigint;
+show trace;
+set trace off;
+select /*+ ORDERED USE_NL(b, c) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t_probe p, t_build b, t_build c where cast(mod(p.ca, 125) as bigint) = b.ka_bigint and cast(mod(p.ca * 3, 1000) as bigint) = c.ka_bigint;
 
 
 drop table t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period;
