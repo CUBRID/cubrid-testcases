@@ -16,9 +16,21 @@
  * 9  - DBA replaces a view of another user: the owner and the privileges are kept
  * 10 - the privileges kept can be revoked as before
  * 11 - CREATE OR REPLACE of a view that does not exist creates it, and of a table fails
+ * 12 - a grant that a grantee made is kept with its grantor, and is revoked together with the grant it came from
+ * 13 - all privilege types, and the privileges of a group and of PUBLIC, are kept
+ * 14 - a grantee with the ALTER privilege still cannot replace the view (control), and can still alter it
+ * 15 - a view of a grantee over the replaced view can still be read, with the new definition
+ * 16 - a view created UNDER the replaced view stays under it, and replacing that view without UNDER ends this
+ * 17 - the class attribute, default, column comment and methods of the old definition are not kept
+ * 18 - a CREATE OR REPLACE that fails while it defines the view keeps the old definition and the privileges (control)
+ * 19 - ROLLBACK TO SAVEPOINT undoes the second of two replaces in a transaction, and the privileges are kept
+ * 20 - the INHERIT of the old definition, which picks the super view of a column, is not kept: without INHERIT the
+ *      replace fails as CREATE VIEW does, and with another INHERIT the column comes from that super view
  */
 
 drop view if exists v27642, v27642_u;
+drop view if exists v27642_sub, v27642_old, v27642_f;
+drop view if exists v27642_rd, v27642_rc, v27642_rb, v27642_ra;
 drop table if exists t27642, t27642_snap;
 
 create user cbrd27642_u1;
@@ -165,9 +177,158 @@ select count(*) from db_auth where object_name = 'v27642';
 create or replace view t27642 as select 1 as a;
 select class_name, class_type from db_class where class_name = 't27642';
 
+-- Cases 12 to 16 use v27642 as Case 11 created it: no privileges are granted on it when Case 12 starts
+evaluate 'Case 12: a grant made by a grantee is kept with its grantor and is revoked with the grant it came from';
+grant select on v27642 to cbrd27642_u1 with grant option;
+call login('cbrd27642_u1','') on class db_user;
+grant select on dba.v27642 to cbrd27642_u2;
+call login('dba','') on class db_user;
+
+create or replace view v27642 as select a, b from t27642;
+select grantor_name, grantee_name, auth_type, is_grantable from db_auth where object_name = 'v27642' order by 1, 2, 3;
+call login('cbrd27642_u2','') on class db_user;
+select * from dba.v27642 order by a;
+call login('dba','') on class db_user;
+
+revoke select on v27642 from cbrd27642_u1;
+select grantor_name, grantee_name, auth_type, is_grantable from db_auth where object_name = 'v27642' order by 1, 2, 3;
+call login('cbrd27642_u2','') on class db_user;
+-- error: no privilege
+select * from dba.v27642 order by a;
+call login('dba','') on class db_user;
+
+evaluate 'Case 13: all privilege types, and the privileges of a group and of PUBLIC, are kept';
+create user cbrd27642_g;
+create user cbrd27642_m groups cbrd27642_g;
+grant all privileges on v27642 to cbrd27642_u2;
+grant insert on v27642 to cbrd27642_g;
+grant select on v27642 to public;
+create or replace view v27642 as select a, b from t27642 where a > 1;
+select grantee_name, auth_type, is_grantable from db_auth where object_name = 'v27642' order by 1, 2;
+-- cbrd27642_m has INSERT only through its group and SELECT only through PUBLIC
+call login('cbrd27642_m','') on class db_user;
+insert into dba.v27642 values (4, 'four');
+select * from dba.v27642 order by a;
+-- cbrd27642_u3 is not in the group
+call login('cbrd27642_u3','') on class db_user;
+select * from dba.v27642 order by a;
+-- error: no privilege
+insert into dba.v27642 values (5, 'five');
+call login('dba','') on class db_user;
+delete from t27642 where a = 4;
+
+evaluate 'Case 14: a grantee with ALTER cannot replace the view, and can still alter it';
+-- cbrd27642_u2 has the ALTER privilege granted in Case 13
+call login('cbrd27642_u2','') on class db_user;
+-- error: only the owner or DBA can replace a view
+create or replace view dba.v27642 as select b from dba.t27642;
+select attr_name from db_attribute where class_name = 'v27642' order by def_order;
+alter view dba.v27642 as select a, b from dba.t27642 where a = 3;
+select * from dba.v27642;
+call login('dba','') on class db_user;
+
+evaluate 'Case 15: a view of a grantee over the replaced view can still be read, with the new definition';
+create or replace view v27642 as select a from t27642;
+-- granted again, so that this case does not depend on the privileges of Case 13
+grant select on v27642 to cbrd27642_u2;
+call login('cbrd27642_u2','') on class db_user;
+create view v27642_top as select a from dba.v27642;
+select * from v27642_top order by a;
+call login('dba','') on class db_user;
+create or replace view v27642 as select a * 10 as a from t27642;
+call login('cbrd27642_u2','') on class db_user;
+select * from v27642_top order by a;
+drop view v27642_top;
+call login('dba','') on class db_user;
+
+evaluate 'Case 16: a view created UNDER the replaced view stays under it until it is replaced without UNDER';
+create view v27642_sub under v27642 (b varchar(10)) as select a + 20, b from t27642;
+grant select on v27642_sub to cbrd27642_u1;
+create or replace view v27642 (x) as select a * 100 from t27642;
+select class_name, super_class_name from db_direct_super_class where class_name = 'v27642_sub';
+select attr_name, from_class_name from db_attribute where class_name = 'v27642_sub' order by def_order;
+select * from v27642 order by x;
+call login('cbrd27642_u1','') on class db_user;
+select * from dba.v27642_sub order by b;
+call login('dba','') on class db_user;
+
+create or replace view v27642_sub (y, b) as select a + 30, b from t27642;
+select count(*) from db_direct_super_class where class_name = 'v27642_sub';
+select attr_name, from_class_name from db_attribute where class_name = 'v27642_sub' order by def_order;
+call login('cbrd27642_u1','') on class db_user;
+select * from dba.v27642_sub order by y;
+call login('dba','') on class db_user;
+drop view v27642_sub;
+
+evaluate 'Case 17: the class attribute, default, column comment and methods of the old definition are not kept';
+create view v27642_old class attribute (k int) (a int default 7 comment 'old', b varchar(10)) method m_inst() int function f_inst, class m_cls() int function f_cls file 'old.o' as select a, b from t27642;
+grant select on v27642_old to cbrd27642_u1;
+select attr_name, attr_type, default_value, comment from db_attribute where class_name = 'v27642_old' order by 1;
+select meth_name, meth_type from db_method where class_name = 'v27642_old' order by 1;
+select path_name from db_meth_file where class_name = 'v27642_old';
+create or replace view v27642_old (a int, b varchar(10)) as select a, b from t27642;
+select attr_name, attr_type, default_value, comment from db_attribute where class_name = 'v27642_old' order by 1;
+select count(*) from db_method where class_name = 'v27642_old';
+select count(*) from db_meth_file where class_name = 'v27642_old';
+select grantee_name, auth_type from db_auth where object_name = 'v27642_old';
+drop view v27642_old;
+
+evaluate 'Case 18: a CREATE OR REPLACE that fails while it defines the view keeps the old definition and the privileges';
+create view v27642_f as select a from t27642;
+-- the GRANT and the failing replace are in one transaction, and the COMMIT keeps what the failed statement leaves
+autocommit off;
+grant select on v27642_f to cbrd27642_u1;
+-- error: a view cannot be created UNDER a table, found after the new columns are added, while both statements of
+-- Case 7 are refused before the replace starts
+create or replace view v27642_f under t27642 (z int) as select a, b, a from t27642;
+commit;
+autocommit on;
+select attr_name from db_attribute where class_name = 'v27642_f' order by def_order;
+select grantee_name, auth_type from db_auth where object_name = 'v27642_f';
+call login('cbrd27642_u1','') on class db_user;
+select * from dba.v27642_f order by a;
+call login('dba','') on class db_user;
+
+evaluate 'Case 19: ROLLBACK TO SAVEPOINT undoes the second of two replaces, and the privileges are kept';
+-- v27642_f and its SELECT privilege come from Case 18
+autocommit off;
+create or replace view v27642_f (m) as select a * 2 from t27642;
+grant select on v27642_f to cbrd27642_u3;
+savepoint sp27642;
+create or replace view v27642_f (n, o) as select a * 3, b from t27642;
+revoke select on v27642_f from cbrd27642_u1;
+rollback to savepoint sp27642;
+commit;
+autocommit on;
+select attr_name from db_attribute where class_name = 'v27642_f' order by def_order;
+select grantee_name, auth_type from db_auth where object_name = 'v27642_f' order by 1;
+call login('cbrd27642_u1','') on class db_user;
+select * from dba.v27642_f order by m;
+call login('dba','') on class db_user;
+drop view v27642_f;
+
+evaluate 'Case 20: the INHERIT of the old definition is not kept, and a replace with another INHERIT keeps the privileges';
+create view v27642_ra (c int) as select a from t27642;
+create view v27642_rb (c int) as select a * 10 from t27642;
+create view v27642_rc under v27642_ra, v27642_rb inherit c of v27642_rb as select a * 100 from t27642;
+grant select on v27642_rc to cbrd27642_u1;
+select attr_name, from_class_name from db_attribute where class_name = 'v27642_rc' order by def_order;
+-- error: both super views have a column c and no INHERIT picks one, in CREATE VIEW and in the replace
+create view v27642_rd under v27642_ra, v27642_rb as select a * 100 from t27642;
+create or replace view v27642_rc under v27642_ra, v27642_rb as select a * 100 from t27642;
+select attr_name, from_class_name from db_attribute where class_name = 'v27642_rc' order by def_order;
+select grantee_name, auth_type from db_auth where object_name = 'v27642_rc';
+create or replace view v27642_rc under v27642_ra, v27642_rb inherit c of v27642_ra as select a * 1000 from t27642;
+select attr_name, from_class_name from db_attribute where class_name = 'v27642_rc' order by def_order;
+select grantee_name, auth_type from db_auth where object_name = 'v27642_rc';
+drop view v27642_rc;
+drop view v27642_rb, v27642_ra;
+
 drop view if exists v27642;
 drop view if exists cbrd27642_u1.v27642_u;
 drop table if exists t27642;
 drop user cbrd27642_u1;
 drop user cbrd27642_u2;
 drop user cbrd27642_u3;
+drop user cbrd27642_m;
+drop user cbrd27642_g;
