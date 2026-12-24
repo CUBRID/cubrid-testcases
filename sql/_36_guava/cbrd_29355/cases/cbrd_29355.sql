@@ -10,8 +10,8 @@
  *
  *  Cases 5 to 9 are joins without a hash table in each worker: no_parallel_scan, a small outer table and
  *  parallel(2) keep the nested loop serial, so that one table is built, and no_hash_list_scan or a subquery that reads
- *  the outer row builds none. In Case 10 no_parallel_hash_join makes a hash join scan both of its inputs serially, which
- *  costs more than the build.
+ *  the outer row builds none. In Case 10 no_parallel_hash_join makes a hash join scan both of its inputs serially, but
+ *  its cost does not tell, so the build is not added there: the join would become the slower hash join.
  *
  *  Case 11 has no recompile hint: the second EXECUTE takes the plan of the first one from the plan cache, so its trace
  *  has no Query Plan part, and its Trace Statistics show the join that runs.
