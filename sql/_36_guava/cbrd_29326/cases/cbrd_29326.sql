@@ -5,7 +5,8 @@
  *  not assign in the form the old record has, and a block that only outputs a column writes it to its list file in
  *  that form too. Neither decompresses the string any more, so every reader of the characters must still get them.
  *
- *  The strings are compared through MD5 with the value they are made from, so an answer shows 1 for a right string.
+ *  The strings are compared with the values they are made from. A comparison of one row prints 1 for a right string,
+ *  and the sum of the comparisons of many rows prints the number of right strings.
  *
  *  Coverage:
  *    Case 1:  the columns that an UPDATE does not assign, next to NULL, empty and short strings
@@ -45,8 +46,8 @@ evaluate 'Case 3: the indexes on the strings find the updated rows';
 create index i_v on t_str (v);
 create index i_nc on t_str (n, c);
 update t_str set n = 1000 + id;
-select /*+ recompile */ t.id from t_str t where t.v = (select v from t_src where id = 33) using index i_v(+);
-select /*+ recompile */ t.id from t_str t where t.n = 1044 and t.c = (select c from t_src where id = 44) using index i_nc(+);
+select t.id from t_str t where t.v = (select v from t_src where id = 33) using index i_v(+);
+select t.id from t_str t where t.n = 1044 and t.c = (select c from t_src where id = 44) using index i_nc(+);
 
 
 evaluate 'Case 4: the rows of an older representation';
@@ -75,10 +76,10 @@ select t.k, t.v = s.v as v_same, t.c = s.c as c_same from t_part t, t_src s wher
 
 
 evaluate 'Case 7: plain output of the strings';
-select /*+ recompile */ v from t_src where id = 1;
-select /*+ recompile no_parallel_scan */ id, v, c from t_src where id in (2, 3) order by id;
-select /*+ recompile */ v from t_src where id between 4 and 5 order by v desc;
-select /*+ recompile */ v from t_part where k = -9;
+select v from t_src where id = 1;
+select id, v, c from t_src where id in (2, 3) order by id;
+select v from t_src where id between 4 and 5 order by v desc;
+select v from t_part where k = -9;
 
 
 evaluate 'Case 8: output read by other blocks';
@@ -90,21 +91,21 @@ select count(*) as cnt, sum (x.v = s.v) as v_same, sum (x.c = s.c) as c_same fro
 
 
 evaluate 'Case 9: output next to a reader of the characters';
-select /*+ recompile */ id, length (v) as len, substring (v, 1, 12) as head from t_src where id < 4 order by id;
-select /*+ recompile */ v, upper (substring (v, 1, 5)) as up from t_src where id = 1;
-select /*+ recompile */ count(*) as cnt from (select distinct v from t_str) x;
-select /*+ recompile */ substring (v, 1, 8) as head, count(*) as cnt from (select v from t_str where id < 4 group by v) x group by substring (v, 1, 8) order by 1;
-select /*+ recompile */ substring (x.v, 1, 9) as head from (select v from t_str where id < 30 order by v limit 3) x;
-select /*+ recompile */ id, row_number () over (order by v) as rn from t_str where id < 5 order by id;
+select id, length (v) as len, substring (v, 1, 12) as head from t_src where id < 4 order by id;
+select v, upper (substring (v, 1, 5)) as up from t_src where id = 1;
+select count(*) as cnt from (select distinct v from t_str) x;
+select substring (v, 1, 8) as head, count(*) as cnt from (select v from t_str where id < 4 group by v) x group by substring (v, 1, 8) order by 1;
+select substring (x.v, 1, 9) as head from (select v from t_str where id < 30 order by v limit 3) x order by 1;
+select id, row_number () over (order by v) as rn from t_str where id < 5 order by id;
 
 
 evaluate 'Case 10: a filter on strings, compressed in some rows and short in the others';
 insert into t_copy select id + 1000, concat ('row ', id), 'short' from t_src;
 insert into t_copy select id + 2000, v, c from t_src;
-select /*+ recompile no_parallel_scan */ count(*) as cnt from t_copy where v like 'row 7%';
-select /*+ recompile no_parallel_scan */ count(*) as cnt from t_copy where v in ('row 5', 'row 6') or c = 'char 8';
-select /*+ recompile no_parallel_scan */ id from t_copy where v = (select v from t_src where id = 21) order by id;
-select /*+ recompile no_parallel_scan */ count(*) as cnt, substring (max (v), 1, 7) as mx, min (v) as mn from t_copy where v <> 'none' and id > 1000;
+select count(*) as cnt from t_copy where v like 'row 7%';
+select count(*) as cnt from t_copy where v in ('row 5', 'row 6') or c = 'char 8';
+select id from t_copy where v = (select v from t_src where id = 21) order by id;
+select count(*) as cnt, substring (max (v), 1, 7) as mx, min (v) as mn from t_copy where v <> 'none' and id > 1000;
 
 
 drop table if exists t_str, t_part, t_copy, t_src;
