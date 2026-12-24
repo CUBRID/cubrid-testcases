@@ -20,6 +20,9 @@
  *    Case 10: a derived table with the NO_MERGE hint keeps its ORDER BY as written
  *    Case 11: ON DUPLICATE KEY UPDATE that reads a column of the view stores the value that the order of the view gives
  *    Case 12: ON DUPLICATE KEY UPDATE that does not read the view leaves the view unsorted
+ *    Case 13: a subquery that reads a column of the view outside the GROUP BY, or beside a COUNT, keeps the order of the view
+ *    Case 14: a subquery that reads a GROUP BY key or no column of the view, or is inside an aggregate, leaves the view unsorted
+ *    Case 15: MERGE that inserts the rows of an ordered derived table into an AUTO_INCREMENT column keeps the order of the view
  */
 drop view if exists v_ord;
 drop view if exists v_noord;
@@ -128,6 +131,37 @@ evaluate 'Case 12: ON DUPLICATE KEY UPDATE that does not read the view leaves th
 insert into t_dup (k) select /*+ recompile */ count(*) from v_ord on duplicate key update x = x + 100;
 show trace;
 select k, x from t_dup order by k;
+
+-- v_asc of Case 11 has the rows of v_ord in the opposite order
+evaluate 'Case 13: a subquery that reads a column of the view outside the GROUP BY, or beside a COUNT, keeps the order of the view';
+select /*+ recompile */ g, (select v_ord.id from db_root) x from v_ord group by g order by g;
+show trace;
+select /*+ recompile */ g, (select v_asc.id from db_root) x from v_asc group by g order by g;
+show trace;
+select /*+ recompile */ g from v_ord group by g having (select v_ord.id from db_root) > 10 order by g;
+show trace;
+select /*+ recompile */ g from v_asc group by g having (select v_asc.id from db_root) > 10 order by g;
+show trace;
+select /*+ recompile */ count(*) from v_ord having count(*) > (select min(v_ord.id) from db_root);
+show trace;
+select /*+ recompile */ count(*) from v_asc having count(*) > (select min(v_asc.id) from db_root);
+show trace;
+
+evaluate 'Case 14: a subquery that reads a GROUP BY key or no column of the view, or is inside an aggregate, leaves the view unsorted';
+select /*+ recompile */ g, (select max(k.id) from t_key k where k.k <= v_ord.g) x from v_ord group by g order by g;
+show trace;
+select /*+ recompile */ g, (select max(k.id) from t_key k) x from v_ord group by g order by g;
+show trace;
+select /*+ recompile */ g, sum((select v_ord.id from db_root)) x from v_ord group by g order by g;
+show trace;
+
+evaluate 'Case 15: MERGE that inserts the rows of an ordered derived table into an AUTO_INCREMENT column keeps the order of the view';
+truncate table t_log;
+merge into t_log l using (select id, g from v_ord order by g) s on (l.id = s.id) when not matched then insert (id, g) values (s.id, s.g);
+select seq, id, g from t_log order by seq;
+truncate table t_log;
+merge into t_log l using (select id, g from v_asc order by g) s on (l.id = s.id) when not matched then insert (id, g) values (s.id, s.g);
+select seq, id, g from t_log order by seq;
 
 set trace off;
 drop table t_dup;
