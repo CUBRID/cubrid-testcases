@@ -125,7 +125,7 @@ id    uuid_format(c)    uuid_format(v)
 
 ===================================================
     
-Case 3: the function index follows UPDATE and DELETE     
+Case 3: the function index follows UPDATE and DELETE - the old key no longer finds the updated row, the new key finds it, and the key of the deleted row finds nothing     
 
 ===================================================
 1
@@ -168,7 +168,7 @@ id    v
 
 ===================================================
     
-Case 5: a string input gives a result in its own codeset and collation     
+Case 5: a string input gives a result in its own codeset and collation, and a BIT input in the system codeset and collation     
 
 ===================================================
 cs_utf8    co_utf8    
@@ -201,8 +201,16 @@ co_ci    co_bin    cs_kr    co_kr
 utf8_en_ci     utf8_bin     euckr     euckr_bin     
 
 ===================================================
+cs_bit_lit    co_bit_lit    
+utf8     utf8_bin     
+
+===================================================
+cs_bit_col    co_bit_col    
+utf8     utf8_bin     
+
+===================================================
     
-Case 6: the collation of the input decides how the result compares     
+Case 6: the collation of the input decides how the result compares - equal under utf8_en_ci, not equal under utf8_bin, where the function index gives the same rows as a scan     
 
 ===================================================
 en_ci_eq    bin_eq    
@@ -216,6 +224,29 @@ en_ci_eq    bin_eq
 id    uuid_format(c_ci)    
 2     FEDCBA98-7654-3210-FEDC-BA9876543210     
 
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_uf_coll node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_uf_coll.id,  uuid_format(t_uf_coll.c_ci)  from t_uf_coll t_uf_coll where  uuid_format(t_uf_coll.c_ci) = ?:?  using index t_uf_coll.i_uf_ci(+) order by ?
+===================================================
+id    uuid_format(c_bin)    
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_uf_coll node[?]
+                 index: i_uf_bin term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_uf_coll.id,  uuid_format(t_uf_coll.c_bin)  from t_uf_coll t_uf_coll where  uuid_format(t_uf_coll.c_bin) = ?:?  using index t_uf_coll.i_uf_bin(+) order by ?
 ===================================================
 id    uuid_format(c_bin)    
 
@@ -223,9 +254,23 @@ id    uuid_format(c_bin)
 id    uuid_format(c_bin)    
 2     FEDCBA98-7654-3210-FEDC-BA9876543210     
 
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_uf_coll node[?]
+                 index: i_uf_bin term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_uf_coll.id,  uuid_format(t_uf_coll.c_bin)  from t_uf_coll t_uf_coll where  uuid_format(t_uf_coll.c_bin) = ?:?  using index t_uf_coll.i_uf_bin(+) order by ?
+===================================================
+id    uuid_format(c_bin)    
+2     FEDCBA98-7654-3210-FEDC-BA9876543210     
+
 ===================================================
     
-Case 7: a BIT input must hold exactly 128 bits - 120, 121, 127 and 129 bits fail with an error     
+Case 7: a BIT input must hold exactly 128 bits - BIT(120), BIT(121), BIT(127), BIT(129) and BIT VARYING(127) fail with an error, BIT(128) and BIT VARYING(128) pass     
 
 ===================================================
 Error:-1375
