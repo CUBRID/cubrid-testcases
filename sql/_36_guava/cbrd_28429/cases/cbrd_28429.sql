@@ -1,11 +1,13 @@
 /**
  *  This test case verifies CBRD-28429 : the page batch takes the value of an uncorrelated scalar subquery in the
  *  condition, and reads the page copy of a cached scan.
- *  The page batch filters and computes the rows of a heap scan a page at a time. Two kinds of block ran row by row before:
+ *  The page batch filters and computes the rows of a heap scan a page at a time. Three kinds of block ran row by row before:
  *    - a block whose condition compares with an uncorrelated scalar subquery. The subquery ends before the scan opens, so
  *      the filter now reads its value as a constant.
  *    - a block whose select list holds INDEX_CARDINALITY, ESTIMATED_TABLE_ROWS or a serial. Its scan is a cached scan,
  *      which reads the rows from a copy of the page, and the page batch now reads that copy.
+ *    - a block whose condition holds ESTIMATED_TABLE_ROWS. Its scan is a cached scan too, and the page batch now runs
+ *      that condition on the copy (Case 22).
  *  The results do not change: a query is paired with the same query that has the value written as a constant, and the two
  *  return the same rows. The cases without a trace are controls: they print the same rows with and without the change.
  *  In a trace, "batch pages" of the SCAN line are the pages whose condition ran in the page batch, or "batch skipped" gives
@@ -52,6 +54,8 @@
  *    Case 26: a prepared statement reads the subquery value of each execution, NULL included
  *    Case 27: subquery values of the types DATE, DOUBLE, BIGINT and NUMERIC equal the same values as constants, and
  *      the trace shows batch pages
+ *    Case 28: beside a correlated subquery the page batch of a cached scan runs only the other condition, and the
+ *      subquery runs a row at a time, so that LIMIT stops before the row whose subquery fails
  */
 
 drop table if exists t28429;
@@ -281,6 +285,16 @@ show trace;
 set trace off;
 select /*+ recompile no_parallel_scan */ count (*), min (a), max (a), sum (a) from y28429 where d > date'2021-05-15' and f < 1250e0 and g <> 10000000000000 and n >= 175.00;
 drop table y28429;
+
+evaluate 'Case 28: a correlated subquery in the condition of a cached scan runs a row at a time after the page batch, so LIMIT stops before a row whose subquery fails';
+-- the subquery returns no row for a = 991 and two rows for a = 995. No ORDER BY: it would read every row before LIMIT.
+-- The batch pages of the trace are those of b > 990
+set trace on;
+select /*+ recompile no_parallel_scan */ a, b + index_cardinality ('s28429', 'pk_s28429_k', 0) x from t28429 where b > 990 and b > nvl ((select s.w from s28429 s where s.k <= t28429.a - 993), 0) limit 1;
+show trace;
+set trace off;
+-- the same query without LIMIT reaches that row and fails
+select /*+ recompile no_parallel_scan */ a, b + index_cardinality ('s28429', 'pk_s28429_k', 0) x from t28429 where b > 990 and b > nvl ((select s.w from s28429 s where s.k <= t28429.a - 993), 0);
 
 drop table t28429;
 drop table s28429;

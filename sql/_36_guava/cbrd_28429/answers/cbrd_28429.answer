@@ -1463,6 +1463,41 @@ count(*)    min(a)    max(a)    sum(a)
 ===================================================
 0
 ===================================================
+    
+Case 28: a correlated subquery in the condition of a cached scan runs a row at a time after the page batch, so LIMIT stops before a row whose subquery fails     
+
+===================================================
+0
+===================================================
+a    x    
+991     1991     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (s.pk_s?_k) (key range: (s.k<=[dba.t?].a-?))
+
+  rewritten query: (select s.w from [dba.s?] s where (s.k<=[dba.t?].a-?))
+
+  TABLE SCAN (dba.t?)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t?].a, [dba.t?].b+ index_cardinality('dba.s?', 'pk_s?_k', ?) from [dba.t?] [dba.t?] where ([dba.t?].b> ?:? ) and ([dba.t?].b>nvl((select s.w from [dba.s?] s where (s.k<=[dba.t?].a-?)), ?)) and (inst_num()<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.s?.pk_s?_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+Error:-459
+===================================================
 0
 ===================================================
 0
