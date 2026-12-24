@@ -36,6 +36,9 @@
  *             the fix)
  *    Case 11: a multi-table UPDATE of an updatable view joined with an aggregate inline view that reads the CTE, and a
  *             DELETE of that view with the same subqueries (crashed before the fix)
+ *    Case 12: UPDATE and DELETE of a view with an expression column, with a WITH clause that is kept (a CTE read twice,
+ *             a MATERIALIZE hint, a recursive CTE): the view is still merged, so SET x = n becomes v = n - 1
+ *             (control: as before the fix)
  */
 
 drop view if exists v_29253;
@@ -158,12 +161,27 @@ update v_29253 g, (select 1 i, count(*) a, sum(t.x) b from t_29253 t
    set g.v = d.a, g.w = d.b
  where g.id = d.i;
 select id, v, w from h_29253 order by id;
+-- the subquery counts 100 rows as in Case 1, so 1 + count(*) - 100 selects id 1
 with c as (select k, sum(y) s from u_29253 group by k)
 delete from v_29253 where id in (select 1 + count(*) - 100 from t_29253 t where t.k in (select b.k from c b)
                                                                        and t.x >= (select min(b.s) / 1000 from c b));
 select id, v, w from h_29253 order by id;
 insert into h_29253 values (1, 0, 0);
 update h_29253 set v = 0, w = 0;
+
+evaluate 'Case 12: UPDATE and DELETE of a view with an expression column, with a WITH clause that is kept';
+create view x_29253 as select id, v + 1 as x from h_29253;
+with c as (select 2 k) update x_29253 set x = 20 where id in (select k from c) and id >= (select min(k) from c);
+select id, v, w from h_29253 order by id;
+with c as (select /*+ MATERIALIZE */ 1 k) update x_29253 set x = 10 where id in (select k from c);
+select id, v, w from h_29253 order by id;
+with recursive c (k) as (select 1 union all select k + 1 from c where k < 2) update x_29253 set x = 40 where id in (select k from c);
+select id, v, w from h_29253 order by id;
+with c as (select 2 k) delete from x_29253 where id in (select k from c) and id >= (select min(k) from c);
+select id, v, w from h_29253 order by id;
+insert into h_29253 values (2, 0, 0);
+update h_29253 set v = 0, w = 0;
+drop view x_29253;
 
 drop view v_29253;
 drop table t_29253, u_29253, g_29253, h_29253;
