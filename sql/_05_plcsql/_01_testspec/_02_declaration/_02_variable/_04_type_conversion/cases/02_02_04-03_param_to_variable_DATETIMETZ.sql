@@ -291,8 +291,8 @@ call t_ENUM_DATETIMETZ('ENUM', 'DATETIMETZ', 'yellow' ) ;
 drop procedure t_ENUM_DATETIMETZ ;
 
 
-call print_message('t_BLOB_DATETIMETZ. This scenario is a failure.');
-create or replace procedure t_BLOB_DATETIMETZ(param_type string, variables_type string, param BLOB ) as 
+call print_message('t_BFILE_DATETIMETZ. This scenario is a failure.');
+create or replace procedure t_BFILE_DATETIMETZ(param_type string, variables_type string, param BFILE ) as 
 VAR DATETIMETZ := param ;
 VAR1 DATETIMETZ  ;
 begin
@@ -300,12 +300,12 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_BLOB_DATETIMETZ('BLOB', 'DATETIMETZ', BIT_TO_BLOB(X'000010') ) ;
-drop procedure t_BLOB_DATETIMETZ ;
+call t_BFILE_DATETIMETZ('BFILE', 'DATETIMETZ', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_DATETIMETZ ;
 
 
-call print_message('t_CLOB_DATETIMETZ. This scenario is a failure.');
-create or replace procedure t_CLOB_DATETIMETZ(param_type string, variables_type string, param CLOB ) as 
+call print_message('t_CFILE_DATETIMETZ. This scenario is a failure.');
+create or replace procedure t_CFILE_DATETIMETZ(param_type string, variables_type string, param CFILE ) as 
 VAR DATETIMETZ := param ;
 VAR1 DATETIMETZ  ;
 begin
@@ -313,8 +313,8 @@ VAR1 := VAR ;
     dbms_output.put_line('param_type = ' ||param_type ||', variables_type = '||variables_type||', param=>variables = '|| VAR ); 
     dbms_output.put_line('variables=>variables = ' || VAR1  ); 
 end;
-call t_CLOB_DATETIMETZ('CLOB', 'DATETIMETZ', CHAR_TO_CLOB('This is a Dog') ) ;
-drop procedure t_CLOB_DATETIMETZ ;
+call t_CFILE_DATETIMETZ('CFILE', 'DATETIMETZ', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_DATETIMETZ ;
 
 
 call print_message('t_JSON_DATETIMETZ. This scenario is a failure.');
