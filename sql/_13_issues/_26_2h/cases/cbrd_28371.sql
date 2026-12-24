@@ -149,7 +149,7 @@ select count(*) as cnt_left, count(case when user_nm like '%nm17%' then 1 end) a
 evaluate 'Case 11: a table without a view carries one range, and a constant pattern gets no range';
 --@queryplan
 select count(*) from kc_g where mber_nm like @p;
--- Case 10 deleted the matching rows of kc_u, so the third member returns none here
+-- this case reads kc_u after the DELETE of Case 10
 --@queryplan
 select count(*) from kc_v180 where user_nm like '%nm17%';
 
