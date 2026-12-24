@@ -34,6 +34,12 @@
  *    Case 15:  CBRD-29248 view - the recursive part with DISTINCT and LIMIT
  *    Case 16:  CBRD-29248 static SQL - the recursive part with ORDER BY and LIMIT, with DISTINCT and LIMIT, and both
  *              parts with ORDER BY and LIMIT
+ *    Case 17:  CBRD-29246 view - a set operation with a WITH clause as an operand of EXCEPT and of UNION, read by a
+ *              query (the view is expanded one operand at a time)
+ *    Case 18:  CBRD-29247 view - WITH ROLLUP and LIMIT in the recursive part, the right operand of UNION ALL
+ *    Case 19:  CBRD-29247 static SQL - WITH ROLLUP and LIMIT in the right operand of UNION ALL in a derived table
+ *    Case 20:  CBRD-29247 static SQL - WITH ROLLUP and LIMIT in the right operand of UNION ALL in an IN subquery of
+ *              DELETE
  */
 
 drop view if exists v29246_in, v29246_l, v29246_ex, v29246_r, v29246_sl;
@@ -218,6 +224,68 @@ begin
     return res;
 end;
 select f_29248_rec (7), f_29248_dis (7), f_29248_both (7) from db_root;
+
+drop view if exists v29246_ox, v29246_ou, v29247_rec;
+drop table if exists t29247_m, t29247_g;
+create table t29247_m (i int);
+insert into t29247_m values (1), (2), (3);
+create table t29247_g (a int, v int);
+insert into t29247_g values (1, 10), (1, 20), (2, 30), (2, 40), (3, 50);
+
+
+evaluate 'Case 17: CBRD-29246 view - a set operation with a WITH clause as an operand; result = 1, 2 | 1, 2, 5';
+create view v29246_ox as
+    (with x (n) as (select 1 from db_root) select n from x union select n + 1 from x)
+    except (select 5 from db_root);
+create view v29246_ou as
+    (with x (n) as (select 1 from db_root) select n from x union all select n + 1 from x)
+    union (select 5 from db_root);
+select * from v29246_ox order by 1;
+select * from v29246_ou order by 1;
+
+
+evaluate 'Case 18: CBRD-29247 view - WITH ROLLUP and LIMIT in the recursive part; result = 1, 2, 3';
+create view v29247_rec as
+    with recursive r (n) as (select 1 from db_root
+                             union all
+                             (select r.n + t.i from r, t29247_m t where r.n < 3
+                              group by r.n + t.i with rollup limit 1))
+    select n from r;
+select n from v29247_rec order by n;
+
+
+evaluate 'Case 19: CBRD-29247 static SQL - WITH ROLLUP and LIMIT in a set operand of a derived table; result = 1,9,';
+create or replace function f_29247_op (v int) return varchar as
+    res varchar (100) := '';
+begin
+    for rr in (select v as c, z.a
+               from (select 9 a from db_root
+                     union all
+                     (select a from t29247_g group by a with rollup limit 1)) z
+               order by v, a) loop
+        res := res || rr.a || ',';
+    end loop;
+    return res;
+end;
+select f_29247_op (7) from db_root;
+
+
+evaluate 'Case 20: CBRD-29247 static SQL - WITH ROLLUP and LIMIT in a set operand of DELETE; result = 2';
+create or replace procedure p_29247_del (v int) as
+begin
+    delete from t29247_m
+    where v in (select v from db_root order by v)
+      and i in (select 3 from db_root
+                union all
+                (select a from t29247_g group by a with rollup limit 1));
+end;
+call p_29247_del (7);
+select i from t29247_m order by i;
+
+drop view v29246_ox, v29246_ou, v29247_rec;
+drop function f_29247_op;
+drop procedure p_29247_del;
+drop table t29247_m, t29247_g;
 
 drop view v29246_in, v29246_l, v29246_ex, v29246_r, v29246_sl;
 drop view v29247_ru, v29247_ru2, v29247_gb;
