@@ -64,7 +64,6 @@ select g, a from t_base where g = 2 and a between '10.5' and 40.5 using index no
 
 
 evaluate 'Case 3: host variables, one prepared statement executed with other types';
---@queryplan
 prepare q_idx from 'select g, a from t_base force index (i_base_ga) where g = ? and a between ? and ? order by a';
 prepare q_none from 'select g, a from t_base where g = ? and a between ? and ? using index none order by a';
 --@queryplan
@@ -96,7 +95,6 @@ execute q_none using '1', 2.0, '10', 40.0;
 deallocate prepare q_idx;
 deallocate prepare q_none;
 -- the optimizer merges overlapping ranges of literals, but not of host variables: these reach the scan as three ranges
---@queryplan
 prepare q_idx from 'select g, a from t_base force index (i_base_ga) where g = ? and (a between ? and ? or a between ? and ? or a between ? and ?) order by a';
 prepare q_none from 'select g, a from t_base where g = ? and (a between ? and ? or a between ? and ? or a between ? and ?) using index none order by a';
 --@queryplan
