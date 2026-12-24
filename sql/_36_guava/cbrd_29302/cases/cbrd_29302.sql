@@ -30,9 +30,13 @@
  *    Case 15: an index join that has no filter comes first - the filter of the CAST is taken off, that of the integer
  *             key stays
  *    Case 16: the key overflows only in rows whose WHERE clause is UNKNOWN - the scan keeps reading in batches
+ *    Case 17: a hash join whose key finds a partner for every row comes first and drops rows by another condition - the
+ *             filter of the CAST is taken off, that of the integer key stays
+ *    Case 18: an integer key overflows only after the first 4,096 rows, behind an index join that has no filter - its
+ *             filter, evaluated row by row from there on, is taken off
  */
 
-drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown;
+drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period;
 
 -- 100 build rows, ka holds 1..100
 create table t_build (ka int, ka_bigint bigint, group_id int, v int, stamp datetime);
@@ -265,4 +269,27 @@ select /*+ ORDERED USE_HASH(b) PARALLEL(4) */ count(*), sum(t.id), sum(b.v) from
 select /*+ ORDERED USE_NL(b) */ count(*), sum(t.id), sum(b.v) from t_unknown t, t_build b where t.flag < 5 and t.ca * 7 = b.ka;
 
 
-drop table t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown;
+evaluate 'Case 17: a hash join drops rows by a condition besides its key, the filter of the CAST behind it is taken off and that of the integer key stays; result = nested loop join';
+-- every group has one row, valid for a tenth of the ids. The filter on group_id drops nothing
+create table t_period (group_id int, from_id int, to_id int);
+insert into t_period select group_id, 1, 600 from t_group;
+update statistics on t_period with fullscan;
+set trace on;
+select /*+ recompile ORDERED USE_HASH(g, b) PARALLEL(0) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_period g, t_build b where g.group_id = p.group_id and p.id between g.from_id and g.to_id and cast(mod(p.ca * p.cb, 1000) as bigint) = b.ka_bigint;
+show trace;
+select /*+ recompile ORDERED USE_HASH(g, b) PARALLEL(0) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_period g, t_build b where g.group_id = p.group_id and p.id between g.from_id and g.to_id and mod(p.ca * p.cb, 1000) = b.ka;
+show trace;
+set trace off;
+select /*+ ORDERED USE_NL(g, b) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_period g, t_build b where g.group_id = p.group_id and p.id between g.from_id and g.to_id and mod(p.ca * p.cb, 1000) = b.ka;
+
+
+evaluate 'Case 18: an integer key leaves the batch after the first 4,096 rows behind an index join, its filter is taken off; result = nested loop join';
+update t_unknown set ca = id where id <= 5000;
+set trace on;
+select /*+ recompile ORDERED USE_NL(g) USE_HASH(b) PARALLEL(0) */ count(*), sum(t.id), sum(b.v) from t_unknown t, t_group g, t_build b where g.group_id = t.flag and t.flag < 5 and t.ca * 7 = b.ka;
+show trace;
+set trace off;
+select /*+ ORDERED USE_NL(g, b) */ count(*), sum(t.id), sum(b.v) from t_unknown t, t_group g, t_build b where g.group_id = t.flag and t.flag < 5 and t.ca * 7 = b.ka;
+
+
+drop table t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period;

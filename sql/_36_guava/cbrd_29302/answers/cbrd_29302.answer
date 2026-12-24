@@ -1020,4 +1020,126 @@ count(*)    sum(t.id)    sum(b.v)
 14     105     735     
 
 ===================================================
+    
+Case 17: a hash join drops rows by a condition besides its key, the filter of the CAST behind it is taken off and that of the integer key stays; result = nested loop join     
+
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum(b.v)    
+63     18031     3217     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      TABLE SCAN (p)
+      TABLE SCAN (g)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(g, b) PARALLEL(?) */ count(*), sum(p.v), sum(b.v) from [dba.t_probe] p, [dba.t_period] g, [dba.t_build] b where g.group_id=p.group_id and (p.id>=g.from_id and p.id<=g.to_id) and b.ka_bigint= cast( mod(p.ca*p.cb, ?) as bigint)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_probe), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+            SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_period), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+count(*)    sum(p.v)    sum(b.v)    
+63     18031     3217     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      TABLE SCAN (p)
+      TABLE SCAN (g)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(g, b) PARALLEL(?) */ count(*), sum(p.v), sum(b.v) from [dba.t_probe] p, [dba.t_period] g, [dba.t_build] b where g.group_id=p.group_id and (p.id>=g.from_id and p.id<=g.to_id) and b.ka= mod(p.ca*p.cb, ?)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_probe), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+            SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_period), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(p.v)    sum(b.v)    
+63     18031     3217     
+
+===================================================
+    
+Case 18: an integer key leaves the batch after the first 4,096 rows behind an index join, its filter is taken off; result = nested loop join     
+
+===================================================
+5000
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+14     105     735     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (t)
+      INDEX SCAN (g.pk_t_group_group_id) (key range: g.group_id=t.flag, covered: true)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_NL(g) USE_HASH(b) PARALLEL(?) */ count(*), sum(t.id), sum(b.v) from [dba.t_unknown] t, [dba.t_group] g, [dba.t_build] b where g.group_id=t.flag and (t.flag< ?:? ) and b.ka=t.ca*?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_unknown), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?, last: integer overflow))
+      SCAN (index: dba.t_group.pk_t_group_group_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+            SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+14     105     735     
+
+===================================================
 0
