@@ -23,6 +23,11 @@
  *    Case 13: a subquery that reads a column of the view outside the GROUP BY, or beside a COUNT, keeps the order of the view
  *    Case 14: a subquery that reads a GROUP BY key or no column of the view, or is inside an aggregate, leaves the view unsorted
  *    Case 15: MERGE that inserts the rows of an ordered derived table into an AUTO_INCREMENT column keeps the order of the view
+ *    Case 16: UPDATE and DELETE that read a derived table with its own ORDER BY keep the order of the view below it
+ *    Case 17: a subquery of INSERT or UPDATE on a table with a BEFORE trigger keeps the order of the view below a derived table with its own ORDER BY
+ *    Case 18: a derived table that numbers its rows with ROWNUM or a serial keeps its ORDER BY
+ *    Case 19: RANDOM with a fixed seed in the outer query keeps the order of the view
+ *    Case 20: a serial in the arguments of TABLE or JSON_TABLE keeps the order of the view
  */
 drop view if exists v_ord;
 drop view if exists v_noord;
@@ -32,6 +37,7 @@ drop table if exists t_right;
 drop table if exists t_key;
 drop table if exists t_log;
 drop table if exists t_dup;
+drop table if exists t_val;
 drop serial if exists s_ord;
 
 create table t_left (id int primary key, g int, nm varchar(20));
@@ -163,7 +169,62 @@ truncate table t_log;
 merge into t_log l using (select id, g from v_asc order by g) s on (l.id = s.id) when not matched then insert (id, g) values (s.id, s.g);
 select seq, id, g from t_log order by seq;
 
+-- v_asc of Case 11 has the rows of v_ord in the opposite order, and rows with the same g keep that order below the ORDER BY g
+evaluate 'Case 16: UPDATE and DELETE that read a derived table with its own ORDER BY keep the order of the view below it';
+create table t_val (k int primary key, x int, s varchar(100)) dont_reuse_oid;
+insert into t_val values (1, 0, ''), (2, 0, ''), (3, 0, '');
+update t_val t inner join (select /*+ NO_MERGE */ id, g from v_ord order by g) q on t.k = q.g set t.x = q.id;
+select k, x from t_val order by k;
+update t_val t inner join (select /*+ NO_MERGE */ id, g from v_asc order by g) q on t.k = q.g set t.x = q.id;
+select k, x from t_val order by k;
+update t_val set s = (select group_concat(q.id) from (select id, g from v_ord order by g) q);
+select k, s from t_val order by k;
+update t_val set s = (select group_concat(q.id) from (select id, g from v_asc order by g) q);
+select k, s from t_val order by k;
+truncate table t_log;
+insert into t_log (id, g) select id, g from t_left;
+delete from t_log where id = (select sum(q.id) from (select id, g from v_ord order by g) q where rownum <= 1) - 10;
+select id from t_log order by id;
+delete from t_log where id = (select sum(q.id) from (select id, g from v_asc order by g) q where rownum <= 1) + 1;
+select id from t_log order by id;
+
+evaluate 'Case 17: a subquery of INSERT or UPDATE on a table with a BEFORE trigger keeps the order of the view below a derived table with its own ORDER BY';
+create trigger tr_val_ins before insert on t_val if new.k < 0 execute reject;
+create trigger tr_val_upd before update on t_val if new.k < 0 execute reject;
+insert into t_val values (4, 0, (select group_concat(q.id) from (select id, g from v_ord order by g) q));
+insert into t_val values (5, 0, (select group_concat(q.id) from (select id, g from v_asc order by g) q));
+update t_val set s = (select group_concat(q.id) from (select id, g from v_ord order by g) q) where k = 1;
+update t_val set s = (select group_concat(q.id) from (select id, g from v_asc order by g) q) where k = 2;
+select k, s from t_val where k <> 3 order by k;
+drop trigger tr_val_ins;
+drop trigger tr_val_upd;
+
+evaluate 'Case 18: a derived table that numbers its rows with ROWNUM or a serial keeps its ORDER BY';
+select /*+ recompile */ x.id from (select id from t_left where rownum <= 3 order by id desc) x order by x.id;
+show trace;
+select /*+ recompile */ x.id, x.rn from (select id, rownum rn from t_left order by id desc) x order by x.id;
+show trace;
+create serial s_ord;
+select /*+ recompile */ x.id, x.sn from (select id, s_ord.next_value sn from t_left order by id desc) x order by x.id;
+show trace;
+drop serial s_ord;
+
+evaluate 'Case 19: RANDOM with a fixed seed in the outer query keeps the order of the view';
+select /*+ recompile */ g, max(random(1)) >= 0 from v_ord group by g order by g;
+show trace;
+
+evaluate 'Case 20: a serial in the arguments of TABLE or JSON_TABLE keeps the order of the view';
+create serial s_ord;
+select /*+ recompile */ v.id, x.sn from v_ord v, table({s_ord.next_value + 0 * v.id}) x(sn) order by v.id;
+show trace;
+drop serial s_ord;
+create serial s_ord;
+select /*+ recompile */ v.id, x.sn from v_ord v, json_table(concat('[', s_ord.next_value + 0 * v.id, ']'), '$[*]' columns (sn int path '$')) x order by v.id;
+show trace;
+drop serial s_ord;
+
 set trace off;
+drop table t_val;
 drop table t_dup;
 drop table t_log;
 drop view v_asc;

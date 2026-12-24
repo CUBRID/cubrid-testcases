@@ -23,6 +23,8 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
 5
 ===================================================
 4
@@ -774,11 +776,11 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.v_ord)
 
-  rewritten query: (select /*+ NO_MERGE */ [dba.v_ord].id from (select [dba.v_ord].id, [dba.v_ord].g, [dba.v_ord].nm from [dba.t_left] [dba.v_ord] union all select [dba.v_ord].id, [dba.v_ord].g, [dba.v_ord].nm from [dba.t_right] [dba.v_ord]) [dba.v_ord] (id, g, nm) order by ?)
+  rewritten query: (select /*+ NO_MERGE */ [dba.v_ord].id from ((select [dba.v_ord].id, [dba.v_ord].g, [dba.v_ord].nm from [dba.t_left] [dba.v_ord] union all select [dba.v_ord].id, [dba.v_ord].g, [dba.v_ord].nm from [dba.t_right] [dba.v_ord]) order by ? desc ) [dba.v_ord] (id, g, nm) order by ?)
 
   TABLE SCAN (x)
 
-  rewritten query: select count(*), sum(x.id) from (select /*+ NO_MERGE */ [dba.v_ord].id from (select [dba.v_ord].id, [dba.v_ord].g, [dba.v_ord].nm from [dba.t_left] [dba.v_ord] union all select [dba.v_ord].id, [dba.v_ord].g, [dba.v_ord].nm from [dba.t_right] [dba.v_ord]) [dba.v_ord] (id, g, nm) order by ?) x (id)
+  rewritten query: select count(*), sum(x.id) from (select /*+ NO_MERGE */ [dba.v_ord].id from ((select [dba.v_ord].id, [dba.v_ord].g, [dba.v_ord].nm from [dba.t_left] [dba.v_ord] union all select [dba.v_ord].id, [dba.v_ord].g, [dba.v_ord].nm from [dba.t_right] [dba.v_ord]) order by ? desc ) [dba.v_ord] (id, g, nm) order by ?) x (id)
 
 
 Trace Statistics:
@@ -794,6 +796,7 @@ Trace Statistics:
               SCAN (table: dba.t_left), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (table: dba.t_right), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -1401,6 +1404,341 @@ seq    id    g
 8     13     3     
 9     14     3     
 
+===================================================
+    
+Case 16: UPDATE and DELETE that read a derived table with its own ORDER BY keep the order of the view below it     
+
+===================================================
+0
+===================================================
+3
+===================================================
+3
+===================================================
+k    x    
+1     1     
+2     3     
+3     5     
+
+===================================================
+3
+===================================================
+k    x    
+1     11     
+2     12     
+3     14     
+
+===================================================
+3
+===================================================
+k    s    
+1     11,2,1,12,4,3,14,13,5     
+2     11,2,1,12,4,3,14,13,5     
+3     11,2,1,12,4,3,14,13,5     
+
+===================================================
+3
+===================================================
+k    s    
+1     1,2,11,3,4,12,5,13,14     
+2     1,2,11,3,4,12,5,13,14     
+3     1,2,11,3,4,12,5,13,14     
+
+===================================================
+0
+===================================================
+5
+===================================================
+1
+===================================================
+id    
+2     
+3     
+4     
+5     
+
+===================================================
+1
+===================================================
+id    
+3     
+4     
+5     
+
+===================================================
+    
+Case 17: a subquery of INSERT or UPDATE on a table with a BEFORE trigger keeps the order of the view below a derived table with its own ORDER BY     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+k    s    
+1     11,2,1,12,4,3,14,13,5     
+2     1,2,11,3,4,12,5,13,14     
+4     11,2,1,12,4,3,14,13,5     
+5     1,2,11,3,4,12,5,13,14     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 18: a derived table that numbers its rows with ROWNUM or a serial keeps its ORDER BY     
+
+===================================================
+id    
+3     
+4     
+5     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_left.pk_t_left_id) (covered: true, desc_index: true)
+  skip order by: true
+
+  rewritten query: (select [dba.t_left].id from [dba.t_left] [dba.t_left] where (rownum<= ?:? ) order by ? desc )
+
+  SORT (order by)
+    TABLE SCAN (x)
+
+  rewritten query: select x.id from (select [dba.t_left].id from [dba.t_left] [dba.t_left] where (rownum<= ?:? ) order by ? desc ) x (id) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_left.pk_t_left_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+id    rn    
+1     5     
+2     4     
+3     3     
+4     2     
+5     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_left.pk_t_left_id) (covered: true, desc_index: true)
+  skip order by: true
+
+  rewritten query: (select [dba.t_left].id, (rownum) from [dba.t_left] [dba.t_left] order by ? desc )
+
+  SORT (order by)
+    TABLE SCAN (x)
+
+  rewritten query: select x.id, x.rn from (select [dba.t_left].id, (rownum) as [rn] from [dba.t_left] [dba.t_left] order by ? desc ) x (id, rn) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_left.pk_t_left_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+id    sn    
+1     5     
+2     4     
+3     3     
+4     2     
+5     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_left.pk_t_left_id) (covered: true, desc_index: true)
+  skip order by: true
+
+  rewritten query: (select [dba.t_left].id, (serial_next_value([dba.s_ord], ?)) from [dba.t_left] [dba.t_left] order by ? desc )
+
+  SORT (order by)
+    TABLE SCAN (x)
+
+  rewritten query: select x.id, x.sn from (select [dba.t_left].id, (serial_next_value([dba.s_ord], ?)) as [sn] from [dba.t_left] [dba.t_left] order by ? desc ) x (id, sn) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_left.pk_t_left_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+    
+Case 19: RANDOM with a fixed seed in the outer query keeps the order of the view     
+
+===================================================
+g    max( random(1))>=0    
+1     1     
+2     1     
+3     1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v_ord)
+
+  rewritten query: select [dba.v_ord].g, [dba.v_ord].id, [dba.v_ord].nm from [dba.t_left] [dba.v_ord]
+
+  TABLE SCAN (dba.v_ord)
+
+  rewritten query: select [dba.v_ord].g, [dba.v_ord].id, [dba.v_ord].nm from [dba.t_right] [dba.v_ord]
+
+  SORT (group by)
+    TABLE SCAN (dba.v_ord)
+
+  rewritten query: select [dba.v_ord].g, max( random(?))>=? from ((select [dba.v_ord].g, [dba.v_ord].id, [dba.v_ord].nm from [dba.t_left] [dba.v_ord] union all select [dba.v_ord].g, [dba.v_ord].id, [dba.v_ord].nm from [dba.t_right] [dba.v_ord]) order by ? desc ) [dba.v_ord] (g, id, nm) group by [dba.v_ord].g
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_left), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_right), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 20: a serial in the arguments of TABLE or JSON_TABLE keeps the order of the view     
+
+===================================================
+0
+===================================================
+id    sn    
+1     9     
+2     8     
+3     7     
+4     6     
+5     5     
+11     4     
+12     3     
+13     2     
+14     1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (v)
+
+  rewritten query: select v.id, v.g, v.nm from [dba.t_left] v
+
+  TABLE SCAN (v)
+
+  rewritten query: select v.id, v.g, v.nm from [dba.t_right] v
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (v)
+      TABLE SCAN (x)
+
+  rewritten query: select v.id, x.sn from ((select v.id, v.g, v.nm from [dba.t_left] v union all select v.id, v.g, v.nm from [dba.t_right] v) order by ? desc ) v (id, g, nm), table({serial_next_value([dba.s_ord], ?)+ cast(?*v.id as numeric)}) x (sn) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (set time: ?, fetch: ?, ioread: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_left), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_right), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+id    sn    
+1     9     
+2     8     
+3     7     
+4     6     
+5     5     
+11     4     
+12     3     
+13     2     
+14     1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (v)
+
+  rewritten query: select v.id, v.g, v.nm from [dba.t_left] v
+
+  TABLE SCAN (v)
+
+  rewritten query: select v.id, v.g, v.nm from [dba.t_right] v
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (v)
+      TABLE SCAN (x)
+
+  rewritten query: select v.id, x.sn from ((select v.id, v.g, v.nm from [dba.t_left] v union all select v.id, v.g, v.nm from [dba.t_right] v) order by ? desc ) v (id, g, nm), (json_table ( concat('[',  cast(serial_next_value([dba.s_ord], ?)+ cast(?*v.id as numeric) as varchar), ']'), '$[*]' columns (sn integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as x) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (noscan time: ?, fetch: ?, ioread: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_left), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_right), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
