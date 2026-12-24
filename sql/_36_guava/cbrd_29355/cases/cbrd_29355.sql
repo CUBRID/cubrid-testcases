@@ -13,8 +13,10 @@
  *  the outer row builds none. In Case 10 no_parallel_hash_join makes a hash join scan both of its inputs serially, but
  *  its cost does not tell, so the build is not added there: the join would become the slower hash join.
  *
- *  Case 11 has no recompile hint: the second EXECUTE takes the plan of the first one from the plan cache, so its trace
- *  has no Query Plan part, and its Trace Statistics show the join that runs.
+ *  Case 11 has no recompile hint, so the second EXECUTE runs the plan of the first one: before the fix both ran the
+ *  nested loop, while a plan compiled for all rows was a hash join already. The counts from the trace tell which join
+ *  ran: hash_builds is 1 for the hash join, and nested_loop_hashes is 1 for a nested loop that looks the rows up in a
+ *  hash table. The trace itself is not shown, since its worker lines depend on the number of cores.
  *
  *  Coverage:
  *    Case 1:  an outer join of one row with a grouped derived table is a hash join
@@ -99,9 +101,9 @@ evaluate 'Case 11: a plan compiled for one row stays a hash join when it is exec
 set trace on;
 prepare s_range from 'select /*+ parallel(4) */ count(*), sum(v.ca), sum(v.cd) from t_outer a left join (select ca, count(*) cd from t_inner group by ca) v on a.ca = v.ca where a.cb between ? and ?';
 execute s_range using 500, 500;
-show trace;
+select regexp_count (trace_stats (), 'HASH BUILD #[0-9]') hash_builds, regexp_count (trace_stats (), 'hash temp[(]') nested_loop_hashes from db_root;
 execute s_range using 1, 100000;
-show trace;
+select regexp_count (trace_stats (), 'HASH BUILD #[0-9]') hash_builds, regexp_count (trace_stats (), 'hash temp[(]') nested_loop_hashes from db_root;
 deallocate prepare s_range;
 set trace off;
 
