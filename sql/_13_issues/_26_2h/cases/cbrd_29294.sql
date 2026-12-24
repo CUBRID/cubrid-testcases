@@ -1,13 +1,15 @@
 /**
- *  This test case verifies CBRD-29294: A join on a chain of equalities between columns of different types misses rows
+ *  This test case verifies CBRD-29294: Chained equalities over mixed column types, and MRO with expression or
+ *  EXISTS join keys, return wrong rows
  *
  *  For a.ca = b.ca and b.ca = c.ca the optimizer put the three columns into one equivalence class whatever their
  *  types were. It then used a.ca = c.ca in place of a comparison of the query, although the two types on its sides
  *  convert in their own way and can differ. Columns now share a class only when their types compare in one value space.
  *  In Cases 1 to 7, 13 and 15 the middle table is large and the other two are small, so that joining the small ones
  *  first is cheaper.
- *  The multiple range optimization of ORDER BY ... LIMIT keeps only the first rows of the outer table. It relied on the
- *  classes to find the comparisons that drop such rows later, and now looks at every comparison of the query.
+ *  Multiple Key Ranges Optimization (MRO) of ORDER BY ... LIMIT keeps only the first rows of the outer table. To find
+ *  the comparisons that drop such rows later, it looked only at the classes and at the terms left at the join node, and
+ *  now looks at every comparison of the query.
  *
  *  Coverage:
  *    Case 1:  three written comparisons before UPDATE STATISTICS keep only the row that meets all of them
@@ -24,8 +26,8 @@
  *    Case 11: the same as Case 9 for EXISTS, with INT columns only
  *    Case 12: the same as Case 9 for NOT EXISTS, with INT columns only
  *    Case 13: a chain of SMALLINT, NUMERIC and BIGINT still joins the two small tables first, by the derived comparison
- *    Case 14: ORDER BY ... LIMIT still cuts the rows early (multi_range_opt in the plan) when the join column is a key
- *             column before the sort column
+ *    Case 14: ORDER BY ... LIMIT still uses MRO (multi_range_opt in the plan) when the join column is a key column
+ *             before the sort column
  *    Case 15: a chain of DOUBLE columns still joins the two small tables first, by the derived comparison
  */
 
@@ -178,7 +180,7 @@ create index i_kout on k_out (ca, cc, cb);
 update statistics on k_out, k_inn;
 
 evaluate 'Case 14: ORDER BY LIMIT with the join column before the sort column in the index keeps multi_range_opt; result = 2 rows';
--- cc = 3 by a subquery: with a constant the optimizer drops the join comparison
+-- cc = 3 by a subquery: with a constant the join comparison becomes a dummy join term
 --@queryplan
 select a.ca, a.cb from k_out a, k_inn b where a.cc = b.ca and a.ca in (1, 2) and a.cc = (select min(ca) + 2 from k_inn) order by a.cb limit 2;
 
