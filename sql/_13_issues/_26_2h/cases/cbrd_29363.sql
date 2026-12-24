@@ -15,6 +15,7 @@
  *    Case 6: keys that need more than the buffer, for a scan that is reset after them
  *    Case 7: partitions, of which some have no key
  *    Case 8: UPDATE and DELETE through a covered scan, and CONNECT BY
+ *    Case 9: the trace of one statement of Cases 1, 2, 3, 4, 6 and 7 each shows that its scan is a covered one
  */
 
 drop table if exists t_out, t_cov, t_long, t_part, t_tree;
@@ -36,60 +37,77 @@ update statistics on t_part with fullscan;
 
 
 evaluate 'Case 1: rows, no rows and a count';
-select /*+ recompile */ k, id from t_cov where k = 5 and id < 300 using index i_cov(+) order by 1, 2;
-select /*+ recompile */ k, id from t_cov where k = 5 and id < 0 using index i_cov(+);
-select /*+ recompile */ count(*) as cnt from t_cov where k = 5 using index i_cov(+);
-select /*+ recompile */ count(*) as cnt from t_cov where k = 500 using index i_cov(+);
-select /*+ recompile */ count(*) as cnt, min (id) as mn, max (id) as mx from t_cov where k > 90 using index i_cov(+);
+select k, id from t_cov where k = 5 and id < 300 using index i_cov(+) order by 1, 2;
+select k, id from t_cov where k = 5 and id < 0 using index i_cov(+);
+select count(*) as cnt from t_cov where k = 5 using index i_cov(+);
+select count(*) as cnt from t_cov where k = 500 using index i_cov(+);
+select count(*) as cnt, min (id) as mn, max (id) as mx from t_cov where k > 90 using index i_cov(+);
 
 
 evaluate 'Case 2: ranges with and without keys';
-select /*+ recompile */ k, id from t_cov where k in (200, 1, 300, 3, 400) and id < 200 using index i_cov(+) order by 1, 2;
-select /*+ recompile */ k, id from t_cov where k in (200, 300) using index i_cov(+);
-select /*+ recompile */ distinct k from t_cov where (k between 95 and 200 or k < 2) and id > 100 using index i_cov(+) order by 1;
+select k, id from t_cov where k in (200, 1, 300, 3, 400) and id < 200 using index i_cov(+) order by 1, 2;
+select k, id from t_cov where k in (200, 300) using index i_cov(+);
+select distinct k from t_cov where (k between 95 and 200 or k < 2) and id > 100 using index i_cov(+) order by 1;
 
 
 evaluate 'Case 3: the inner of a semi join';
-select /*+ recompile */ count(*) as cnt from t_out a where exists (select 1 from t_cov b where b.k = a.k and b.id = a.id + 97);
-select /*+ recompile */ count(*) as cnt from t_out a where exists (select 1 from t_cov b where b.k = a.k + 500);
-select /*+ recompile */ count(*) as cnt from t_out a where a.k in (select b.k from t_cov b where b.id > 2950);
+select count(*) as cnt from t_out a where exists (select 1 from t_cov b where b.k = a.k and b.id = a.id + 97);
+select count(*) as cnt from t_out a where exists (select 1 from t_cov b where b.k = a.k + 500);
+select count(*) as cnt from t_out a where a.k in (select b.k from t_cov b where b.id > 2950);
 
 
 evaluate 'Case 4: the inner of an anti join, an outer join and a correlated subquery';
-select /*+ recompile */ count(*) as cnt from t_out a where not exists (select 1 from t_cov b where b.k = a.k + 60 and b.id > 100);
-select /*+ recompile ordered use_nl */ a.id, b.id as bid from t_out a left join t_cov b on b.k = a.k + 90 and b.id < 200 where a.id < 9 order by 1, 2;
-select /*+ recompile */ a.id, (select count(*) from t_cov b where b.k = a.k and b.id < 1000) as cnt, (select max (b.id) from t_cov b where b.k = a.k and b.id < a.id) as mx from t_out a where a.id in (1, 49, 50, 500, 999) order by 1;
+select count(*) as cnt from t_out a where not exists (select 1 from t_cov b where b.k = a.k + 60 and b.id > 100);
+select /*+ ordered use_nl */ a.id, b.id as bid from t_out a left join t_cov b on b.k = a.k + 90 and b.id < 200 where a.id < 9 order by 1, 2;
+select a.id, (select count(*) from t_cov b where b.k = a.k and b.id < 1000) as cnt, (select max (b.id) from t_cov b where b.k = a.k and b.id < a.id) as mx from t_out a where a.id in (1, 49, 50, 500, 999) order by 1;
 
 
 evaluate 'Case 5: descending scans';
-select /*+ recompile index_desc */ k, id from t_cov where k = 7 and id < 400 using index i_cov(+) order by 1 desc, 2 desc;
-select /*+ recompile */ k, id from t_cov where k > 95 using index i_cov(+) order by k desc, id desc limit 5;
-select /*+ recompile index_desc */ k, id from t_cov where k = 700 using index i_cov(+) order by 1 desc, 2 desc;
+select /*+ index_desc */ k, id from t_cov where k = 7 and id < 400 using index i_cov(+) order by 1 desc, 2 desc;
+select k, id from t_cov where k > 95 using index i_cov(+) order by k desc, id desc limit 5;
+select /*+ index_desc */ k, id from t_cov where k = 700 using index i_cov(+) order by 1 desc, 2 desc;
 
 
 evaluate 'Case 6: more keys than the buffer holds';
-select /*+ recompile */ count(*) as cnt, count (distinct substring (s, 1, 9)) as d, sum (length (s)) as len from t_long where k >= 0 and s > 'a' using index i_long(+);
-select /*+ recompile ordered use_nl */ count(*) as cnt, sum (length (b.s)) as len, max (substring (b.s, 1, 8)) as mx from t_out a, t_long b where a.id < 6 and b.k = a.k - 1 and b.s > 'long 5';
-select /*+ recompile */ substring (s, 1, 8) as head from t_long where k in (9, 2, 8) and s < 'long 12' using index i_long(+) order by 1 limit 5;
+select count(*) as cnt, count (distinct substring (s, 1, 9)) as d, sum (length (s)) as len from t_long where k >= 0 and s > 'a' using index i_long(+);
+select /*+ ordered use_nl */ count(*) as cnt, sum (length (b.s)) as len, max (substring (b.s, 1, 8)) as mx from t_out a, t_long b where a.id < 6 and b.k = a.k - 1 and b.s > 'long 5';
+select substring (s, 1, 8) as head from t_long where k in (9, 2, 8) and s < 'long 12' using index i_long(+) order by 1 limit 5;
 
 
 evaluate 'Case 7: partitions';
-select /*+ recompile */ k, id from t_part where k = 7 and id < 200 using index i_part(+) order by 1, 2;
-select /*+ recompile */ k, id from t_part where k = 700 using index i_part(+);
-select /*+ recompile */ count(*) as cnt, max (id) as mx from t_part where k > 30 using index i_part(+);
-select /*+ recompile */ count(*) as cnt from t_out a where exists (select 1 from t_part b where b.k = a.k and b.id = a.id);
+select k, id from t_part where k = 7 and id < 200 using index i_part(+) order by 1, 2;
+select k, id from t_part where k = 700 using index i_part(+);
+select count(*) as cnt, max (id) as mx from t_part where k > 30 using index i_part(+);
+select count(*) as cnt from t_out a where exists (select 1 from t_part b where b.k = a.k and b.id = a.id);
 
 
 evaluate 'Case 8: UPDATE, DELETE and CONNECT BY';
 update t_cov set id = id + 10000 where k = 4 and id < 500;
-select /*+ recompile */ count(*) as cnt, min (id) as mn from t_cov where k = 4 and id > 10000 using index i_cov(+);
+select count(*) as cnt, min (id) as mn from t_cov where k = 4 and id > 10000 using index i_cov(+);
 delete from t_cov where k = 4 and id > 10000;
 delete from t_cov where k = 4000;
-select /*+ recompile */ count(*) as cnt from t_cov where k = 4 using index i_cov(+);
+select count(*) as cnt from t_cov where k = 4 using index i_cov(+);
 create table t_tree (id int, pid int);
 insert into t_tree values (1, 0), (2, 1), (3, 1), (4, 2), (5, 4), (6, 100);
 create index i_tree on t_tree (pid, id);
-select /*+ recompile */ id, pid, level as lv from t_tree where id > 0 start with pid = 0 connect by prior id = pid order by 1;
+select id, pid, level as lv from t_tree where id > 0 start with pid = 0 connect by prior id = pid order by 1;
+
+
+evaluate 'Case 9: the scans of the cases above are covered';
+set trace on;
+select k, id from t_cov where k = 5 and id < 0 using index i_cov(+);
+show trace;
+select k, id from t_cov where k in (200, 300) using index i_cov(+);
+show trace;
+select count(*) as cnt from t_out a where exists (select 1 from t_cov b where b.k = a.k + 500);
+show trace;
+select /*+ ordered use_nl */ a.id, b.id as bid from t_out a left join t_cov b on b.k = a.k + 90 and b.id < 200 where a.id < 9 order by 1, 2;
+show trace;
+select /*+ ordered use_nl */ count(*) as cnt, sum (length (b.s)) as len, max (substring (b.s, 1, 8)) as mx from t_out a, t_long b where a.id < 6 and b.k = a.k - 1 and b.s > 'long 5';
+show trace;
+select k, id from t_part where k = 700 using index i_part(+);
+show trace;
+set trace off;
 
 
 drop table if exists t_out, t_cov, t_long, t_part, t_tree;
