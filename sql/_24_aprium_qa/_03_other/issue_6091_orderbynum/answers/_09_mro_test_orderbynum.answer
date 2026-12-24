@@ -40,11 +40,11 @@ temp(distinct)
     subplan: iscan
                  class: t node[?]
                  index: idx_a_b_cd_d term[?] AND term[?] (covers)
-                 sargs: term[?]
                  cost:  ? card ?
+    sort:  ? desc
     cost:  ? card ?
 Query stmt:
-select distinct t.b from t t where ((t.a= ?:? ) or (t.a= ?:? )) and t.b= ?:?  and (inst_num()) between  ?:?  and  ?:? 
+select distinct t.b from t t where ((t.a= ?:? ) or (t.a= ?:? )) and t.b= ?:?  order by ? desc  for orderby_num() between  ?:?  and  ?:? 
 ===================================================
 c+d    c    
 8     5     

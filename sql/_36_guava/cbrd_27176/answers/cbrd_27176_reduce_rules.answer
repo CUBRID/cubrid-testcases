@@ -1,0 +1,683 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+4
+===================================================
+    
+Case 1: the key columns written in another order and after the other column still drop it     
+
+===================================================
+c    b    a    cnt    
+20     1     1     1     
+10     2     1     1     
+30     1     2     1     
+10     2     2     1     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: t_key node[?]
+                              cost:  ? card ?
+                 sort:  ? asc, ? asc
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key.c, t_key.b, t_key.a, count(*) from t_key t_key group by t_key.b, t_key.a order by ?, ?
+===================================================
+c    b    a    cnt    
+20     1     1     1     
+10     2     1     1     
+30     1     2     1     
+10     2     2     1     
+
+===================================================
+    
+Case 2: with the primary key and the unique key both in GROUP BY, the shorter key is kept     
+
+===================================================
+a    b    pk    cnt    
+1     1     1     1     
+1     2     2     1     
+2     1     3     1     
+2     2     4     1     
+
+Query plan:
+iscan
+    class: t_key node[?]
+    index: pk_t_key_pk 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key.a, t_key.b, t_key.pk, count(*) from t_key t_key group by t_key.pk
+/* ---> skip GROUP BY */
+===================================================
+a    b    pk    cnt    
+1     1     1     1     
+1     2     2     1     
+2     1     3     1     
+2     2     4     1     
+
+===================================================
+    
+Case 3: a key column written twice is kept once and the other column leaves     
+
+===================================================
+a    b    c    cnt    
+1     1     20     1     
+1     2     10     1     
+2     1     30     1     
+2     2     10     1     
+
+Query plan:
+iscan
+    class: t_key node[?]
+    index: u_t_key_a_b 
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key.a, t_key.b, t_key.c, count(*) from t_key t_key group by t_key.a, t_key.b
+/* ---> skip GROUP BY */
+===================================================
+a    b    c    cnt    
+1     1     20     1     
+1     2     10     1     
+2     1     30     1     
+2     2     10     1     
+
+Query plan:
+iscan
+    class: t_key node[?]
+    index: u_t_key_a_b 
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key.a, t_key.b, t_key.c, count(*) from t_key t_key group by t_key.a, t_key.b
+/* ---> skip GROUP BY */
+===================================================
+a    b    c    cnt    
+1     1     20     1     
+1     2     10     1     
+2     1     30     1     
+2     2     10     1     
+
+===================================================
+    
+Case 4: a column written between the key columns leaves, and the ORDER BY on it still orders the rows     
+
+===================================================
+a    b    c    
+1     2     10     
+1     1     20     
+2     2     10     
+2     1     30     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_key node[?]
+                 index: u_t_key_a_b 
+                 sort:  ? asc, ? asc
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key.a, t_key.b, t_key.c from t_key t_key group by t_key.a, t_key.b order by ?, ?
+/* ---> skip GROUP BY */
+===================================================
+a    b    c    
+1     2     10     
+1     1     20     
+2     2     10     
+2     1     30     
+
+===================================================
+    
+Case 5: an expression is neither a key column nor a column that leaves     
+
+===================================================
+pk0    c    cnt    
+1     20     1     
+2     10     1     
+3     30     1     
+4     10     1     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: sscan
+                              class: t_key node[?]
+                              cost:  ? card ?
+                 sort:  
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key.pk+?, t_key.c, count(*) from t_key t_key group by t_key.pk+?, t_key.c order by ?
+===================================================
+pk    c0    cnt    
+1     20     1     
+2     10     1     
+3     30     1     
+4     10     1     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_key node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key.pk, t_key.c+?, count(*) from t_key t_key group by t_key.pk, t_key.c+?
+===================================================
+    
+Case 6: HAVING and an analytic function on a column that left still read its value     
+
+===================================================
+pk    c    cnt    
+1     20     1     
+3     30     1     
+
+Query plan:
+iscan
+    class: t_key node[?]
+    index: pk_t_key_pk 
+    sargs: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key.pk, t_key.c, count(*) from t_key t_key where (t_key.c> ?:? ) group by t_key.pk
+/* ---> skip GROUP BY */
+===================================================
+pk    c    cnt    
+1     20     1     
+3     30     1     
+
+===================================================
+pk    cnt    
+1     1     
+3     1     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_key node[?]
+                 index: pk_t_key_pk 
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key.pk, count(*) from t_key t_key group by t_key.pk having (t_key.c>count(*)* cast(? as bigint)) order by ?
+/* ---> skip GROUP BY */
+===================================================
+pk    cnt    
+1     1     
+3     1     
+
+===================================================
+pk    c    run_sum    
+1     20     40     
+2     10     10     
+3     30     70     
+4     10     20     
+
+Query plan:
+iscan
+    class: t_key node[?]
+    index: pk_t_key_pk 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_key.pk, t_key.c from t_key t_key group by t_key.pk)
+/* ---> skip GROUP BY */
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_key node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? asc nulls first, ? asc nulls first)
+           func[?]: sum partition by () order by (? asc nulls first, ? asc nulls first)
+Query stmt:
+select a_?, a_?, sum(a_?) over (order by ?, ?) from (select t_key.pk, t_key.c from t_key t_key group by t_key.pk) t_key (a_?, a_?) order by ?
+===================================================
+pk    c    run_sum    
+1     20     40     
+2     10     10     
+3     30     70     
+4     10     20     
+
+===================================================
+    
+Case 7: the GROUP BY of a CTE, a derived table and a scalar subquery is reduced as well     
+
+===================================================
+pk    c    cnt    
+1     20     1     
+2     10     1     
+3     30     1     
+4     10     1     
+
+Query plan:
+iscan
+    class: t_key node[?]
+    index: pk_t_key_pk 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_key.pk, t_key.c, count(*) from t_key t_key group by t_key.pk)
+/* ---> skip GROUP BY */
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: g node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select g.pk, g.c, g.cnt from (select t_key.pk, t_key.c, count(*) as [cnt] from t_key t_key group by t_key.pk) g (pk, c, cnt) order by ?
+===================================================
+pk    c    cnt    
+1     20     1     
+2     10     1     
+3     30     1     
+4     10     1     
+
+===================================================
+pk    d    cnt    
+1     p     1     
+2     q     1     
+3     p     1     
+4     q     1     
+
+Query plan:
+iscan
+    class: t_key node[?]
+    index: pk_t_key_pk 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select t_key.pk, t_key.d, count(*) from t_key t_key group by t_key.pk)
+/* ---> skip GROUP BY */
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: dt node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select dt.pk, dt.d, dt.cnt from (select t_key.pk, t_key.d, count(*) as [cnt] from t_key t_key group by t_key.pk) dt (pk, d, cnt) order by ?
+===================================================
+pk    d    cnt    
+1     p     1     
+2     q     1     
+3     p     1     
+4     q     1     
+
+===================================================
+pk    grp_cnt    
+1     1     
+2     1     
+3     1     
+4     1     
+
+Query plan:
+temp(group by)
+    subplan: iscan
+                 class: i node[?]
+                 index: pk_t_key_pk term[?] (covers)
+                 cost:  ? card ?
+    sort:  
+    cost:  ? card ?
+Query stmt:
+(select ? from t_key i where i.pk=o.pk group by i.pk)
+Query plan:
+sscan
+    class: s node[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from (select ? from t_key i where i.pk=o.pk group by i.pk) s (?))
+Query plan:
+iscan
+    class: o node[?]
+    index: pk_t_key_pk (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select o.pk, (select count(*) from (select ? from t_key i where i.pk=o.pk group by i.pk) s (?)) from t_key o order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 8: the GROUP BY on a view is reduced by the primary key of its table     
+
+===================================================
+0
+===================================================
+pk    c    d    cnt    
+1     20     p     1     
+2     10     q     1     
+3     30     p     1     
+4     10     q     1     
+
+Query plan:
+iscan
+    class: v_key node[?]
+    index: pk_t_key_pk 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select v_key.pk, v_key.c, v_key.d, count(*) from t_key v_key group by v_key.pk
+/* ---> skip GROUP BY */
+===================================================
+pk    c    d    cnt    
+1     20     p     1     
+2     10     q     1     
+3     30     p     1     
+4     10     q     1     
+
+===================================================
+    
+Case 9: an invisible unique index is not a key, no column leaves     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+x    y    cnt    
+1     10     1     
+2     20     1     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_inv node[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_inv.x, t_inv.y, count(*) from t_inv t_inv group by t_inv.x, t_inv.y
+===================================================
+    
+Case 10: an outer join, the columns of the table whose primary key is in GROUP BY leave also when its rows are NULL     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+1
+===================================================
+1
+===================================================
+k    z    cnt    
+null     null     2     
+1     100     1     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: idx-join (left outer join)
+                              outer: sscan
+                                         class: m node[?]
+                                         cost:  ? card ?
+                              inner: iscan
+                                         class: s node[?]
+                                         index: pk_t_out_side_k term[?]
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select s.k, s.z, count(*) from t_out_main m left outer join t_out_side s on m.k=s.k group by s.k order by ?, ?
+===================================================
+k    z    cnt    
+null     null     2     
+1     100     1     
+
+===================================================
+    
+Case 11: a partitioned table, the primary key of two columns drops the other column     
+
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+4
+===================================================
+id    p    v    cnt    
+1     1     10     1     
+1     2     20     1     
+2     1     30     1     
+2     2     30     1     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_par node[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_par.id, t_par.p, t_par.v, count(*) from t_par t_par group by t_par.id, t_par.p
+===================================================
+id    p    v    cnt    
+1     1     10     1     
+1     2     20     1     
+2     1     30     1     
+2     2     30     1     
+
+===================================================
+    
+Case 12: a class hierarchy, the primary key holds across the subclass, so the query on ALL drops the other column     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+1
+===================================================
+Error:-670
+===================================================
+id    v    cnt    
+1     10     1     
+2     20     1     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_cls node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_cls.id, t_cls.v, count(*) from  all t_cls t_cls group by t_cls.id
+===================================================
+    
+Case 13: a statement prepared while the primary key holds groups on every column after the key is dropped; result = 2 rows, then 3     
+
+===================================================
+0
+===================================================
+2
+===================================================
+0
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_pk_drop node[?]
+                 index: pk_t_pk_drop_k 
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_pk_drop.k, t_pk_drop.v, count(*) from t_pk_drop t_pk_drop group by t_pk_drop.k order by ?, ?
+/* ---> skip GROUP BY */
+===================================================
+k    v    cnt    
+1     10     1     
+2     20     1     
+
+===================================================
+0
+===================================================
+1
+===================================================
+k    v    cnt    
+1     10     1     
+1     30     1     
+2     20     1     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_pk_drop node[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_pk_drop.k, t_pk_drop.v, count(*) from t_pk_drop t_pk_drop group by t_pk_drop.k, t_pk_drop.v
+===================================================
+0
+===================================================
+    
+Case 14: a statement prepared while a NOT NULL unique key holds groups on every column after the key is dropped; result = 2 rows, then 3     
+
+===================================================
+0
+===================================================
+2
+===================================================
+0
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_uq_drop node[?]
+                 index: u_uq_drop_k 
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_uq_drop.k, t_uq_drop.v, count(*) from t_uq_drop t_uq_drop group by t_uq_drop.k order by ?, ?
+/* ---> skip GROUP BY */
+===================================================
+k    v    cnt    
+1     10     1     
+2     20     1     
+
+===================================================
+0
+===================================================
+1
+===================================================
+k    v    cnt    
+1     10     1     
+1     30     1     
+2     20     1     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_uq_drop node[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_uq_drop.k, t_uq_drop.v, count(*) from t_uq_drop t_uq_drop group by t_uq_drop.k, t_uq_drop.v
+===================================================
+0
+===================================================
+    
+Case 15: a statement prepared while a unique column is NOT NULL groups on every column after NOT NULL is removed; result = 2 rows, then 4     
+
+===================================================
+0
+===================================================
+2
+===================================================
+0
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_nn_drop node[?]
+                 index: u_t_nn_drop_k 
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_nn_drop.k, t_nn_drop.v, count(*) from t_nn_drop t_nn_drop group by t_nn_drop.k order by ?, ?
+/* ---> skip GROUP BY */
+===================================================
+k    v    cnt    
+1     10     1     
+2     20     1     
+
+===================================================
+0
+===================================================
+2
+===================================================
+k    v    cnt    
+null     30     1     
+null     40     1     
+1     10     1     
+2     20     1     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: t_nn_drop node[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_nn_drop.k, t_nn_drop.v, count(*) from t_nn_drop t_nn_drop group by t_nn_drop.k, t_nn_drop.v
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0

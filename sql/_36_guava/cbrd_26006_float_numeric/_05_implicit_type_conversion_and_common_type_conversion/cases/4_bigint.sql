@@ -11,7 +11,7 @@
  *    Case 5:  BIGINT + DOUBLE => DOUBLE
  *    Case 6:  BIGINT + high-precision Float NUMERIC preserves full precision
  *    Case 7:  BIGINT with -, *, / and NUMERIC, and BIGINT / BIGINT integer division
- *    Case 8:  BIGINT + BIGINT overflow behavior
+ *    Case 8:  BIGINT + BIGINT overflow behavior (error)
  */
 
 -- ===========================================================================
@@ -53,6 +53,6 @@ SELECT CAST(1 AS BIGINT) / CAST(3 AS NUMERIC),
 SELECT CAST(1 AS BIGINT) / CAST(3 AS BIGINT),
        TYPEOF(CAST(1 AS BIGINT) / CAST(3 AS BIGINT));
 
-evaluate 'Case 8: BIGINT + BIGINT overflow behavior';
+evaluate 'Case 8: BIGINT + BIGINT overflow behavior (error)';
 SELECT CAST(9223372036854775807 AS BIGINT) + CAST(1 AS BIGINT),
        TYPEOF(CAST(9223372036854775807 AS BIGINT) + CAST(1 AS BIGINT));
