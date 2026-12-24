@@ -15,13 +15,14 @@
  *    Case 4:  rows of an older representation, after columns were added and dropped
  *    Case 5:  rows that an UPDATE moves to another partition
  *    Case 6:  a trigger, ON DUPLICATE KEY UPDATE and MERGE
- *    Case 7:  plain output of the columns, by a sequential scan, an index scan and under ORDER BY
+ *    Case 7:  plain output of the columns, by a sequential scan, an index scan and under ORDER BY, and of strings of
+ *             several bytes a character
  *    Case 8:  output read by an outer block, a CTE, a set operator and CREATE TABLE AS
  *    Case 9:  output next to an expression, a filter, DISTINCT, GROUP BY, LIMIT and an analytic function on the column
  *    Case 10: a filter on compressed strings, with short and long values in turn
  */
 
-drop table if exists t_str, t_part, t_copy, t_src;
+drop table if exists t_str, t_part, t_copy, t_src, t_ko;
 create table t_src (id int primary key, v varchar(3000), c varchar(300));
 insert into t_src select rownum, repeat (concat ('row ', rownum, ' text '), 30 + mod (rownum, 50)), rpad (concat ('char ', rownum), 300, ' ') from db_class a, db_class b limit 200;
 -- a trigger refers to the row, which a table that reuses OIDs does not allow
@@ -80,6 +81,15 @@ select v from t_src where id = 1;
 select id, v, c from t_src where id in (2, 3) order by id;
 select v from t_src where id between 4 and 5 order by v desc;
 select v from t_part where k = -9;
+-- of several bytes a character, with a precision of just the characters that are stored
+create table t_ko (id int primary key, v varchar(400) collate utf8_bin, c char(400) collate utf8_bin);
+insert into t_ko values (1, repeat (_utf8'가나다라' collate utf8_bin, 100), repeat (_utf8'마바사아' collate utf8_bin, 100));
+insert into t_ko values (2, repeat (_utf8'abcd' collate utf8_bin, 100), _utf8'가' collate utf8_bin);
+select id, v from t_ko where id = 1;
+select id, v from t_ko order by v;
+select id, c from t_ko order by c;
+update t_ko set id = id + 10;
+select id, v, char_length (v) as v_len, char_length (c) as c_len from t_ko order by id;
 
 
 evaluate 'Case 8: output read by other blocks';
@@ -108,4 +118,4 @@ select id from t_copy where v = (select v from t_src where id = 21) order by id;
 select count(*) as cnt, substring (max (v), 1, 7) as mx, min (v) as mn from t_copy where v <> 'none' and id > 1000;
 
 
-drop table if exists t_str, t_part, t_copy, t_src;
+drop table if exists t_str, t_part, t_copy, t_src, t_ko;
