@@ -8,8 +8,8 @@
  *  (select t2.c2 from t2 where t2.c1 = t1.c1) therefore raises the single row error when it runs for either of them.
  *  Those two rows have the smallest c3 of their c2 group and of the table, so a filter that keeps the first ranks
  *  drops them. A statement returns its rows when the subquery runs for the kept rows only, and fails when it runs for
- *  every row. Without the change, each statement of Cases 1 and 3 to 9 and the first two of Case 2 fail.
- *  Cases 10 to 14 fail with and without the change, as their subquery has to stay in the inline view.
+ *  every row. Without the change, each statement of Cases 1, 3 to 9 and 14 and the first two of Case 2 fail.
+ *  Cases 10 to 13 fail with and without the change, as their subquery has to stay in the inline view.
  *
  *  Coverage:
  *    Case 1:  RANK() with PARTITION BY in a CTE, the failing rows are outside the filter
@@ -26,7 +26,7 @@
  *    Case 11: the item has RANDOM(), and the statement still fails
  *    Case 12: the window function sorts by the subquery result, and the statement still fails
  *    Case 13: the item also has a subquery that does not read the inline view, and the statement still fails
- *    Case 14: the statement of Case 1 with the hint no_push_pred still fails
+ *    Case 14: the statement of Case 1 with the hint no_push_pred returns the same rows
  */
 
 drop table if exists t1, t2;
@@ -185,7 +185,7 @@ from (select t1.c1, rank() over (order by t1.c3 desc) as rk,
 where r.rk <= 3 order by r.c1;
 
 
-evaluate 'Case 14: the statement of Case 1 with the hint no_push_pred; result = error -459';
+evaluate 'Case 14: the statement of Case 1 with the hint no_push_pred; result = the rows of Case 1';
 with r as (select t1.c1, t1.c2, rank() over (partition by t1.c2 order by t1.c3 desc) as rk,
                   (select t2.c2 from t2 where t2.c1 = t1.c1) as w
            from t1)
