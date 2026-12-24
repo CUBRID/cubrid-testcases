@@ -16,7 +16,7 @@
  *  Coverage:
  *    Case 1:  ROWNUM over a hash join driven by an ordered view follows the sort order
  *    Case 2:  trace of the Case 1 query - the join probes the ordered list serially with no exchange queue
- *    Case 3:  WHERE ROWNUM <= N over a hash join driven by an ordered view takes the first N rows of the sort order
+ *    Case 3:  WHERE ROWNUM <= N over a hash join driven by an ordered view takes the first N rows and numbers them in the sort order
  *    Case 4:  LIMIT with no ORDER BY over an ordered view, read alone or driving a hash join, takes the first rows of the sort order
  *    Case 5:  ROWNUM over a hash join driven by an index scan follows the key order, and the join has no exchange queue
  *    Case 6:  ROWNUM over a hash join driven by a view whose ORDER BY an index scan skips follows the key order
@@ -68,9 +68,9 @@ select /*+ recompile */ count(*), sum(cast(rn as bigint) * a) from (select /*+ N
 show trace;
 set trace off;
 
-evaluate 'Case 3: WHERE ROWNUM <= N over a hash join driven by an ordered view takes the first N rows of the sort order';
-select count(*), sum(id) from (select /*+ NO_MERGE ORDERED USE_HASH(j) */ x.id from (select distinct a, id, b from px_ord order by a, id) x, px_key j where x.id = j.id and rownum <= 15000) y;
-select count(*), sum(id) from (select /*+ NO_MERGE ORDERED USE_HASH(j) PARALLEL(1) */ x.id from (select distinct a, id, b from px_ord order by a, id) x, px_key j where x.id = j.id and rownum <= 15000) y;
+evaluate 'Case 3: WHERE ROWNUM <= N over a hash join driven by an ordered view takes the first N rows and numbers them in the sort order';
+select count(*), sum(id), sum(cast(rn as bigint) * a) from (select /*+ NO_MERGE ORDERED USE_HASH(j) */ rownum rn, x.a, x.id from (select distinct a, id, b from px_ord order by a, id) x, px_key j where x.id = j.id and rownum <= 15000) y;
+select count(*), sum(id), sum(cast(rn as bigint) * a) from (select /*+ NO_MERGE ORDERED USE_HASH(j) PARALLEL(1) */ rownum rn, x.a, x.id from (select distinct a, id, b from px_ord order by a, id) x, px_key j where x.id = j.id and rownum <= 15000) y;
 
 evaluate 'Case 4: LIMIT with no ORDER BY over an ordered view, read alone or driving a hash join, takes the first rows of the sort order';
 select count(*), sum(id) from (select /*+ NO_MERGE */ x.id, x.b from (select distinct a, id, b from px_ord order by a, id) x limit 15000) y;

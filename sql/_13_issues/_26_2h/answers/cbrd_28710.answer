@@ -83,15 +83,15 @@ Trace Statistics:
 0
 ===================================================
     
-Case 3: WHERE ROWNUM <= N over a hash join driven by an ordered view takes the first N rows of the sort order     
+Case 3: WHERE ROWNUM <= N over a hash join driven by an ordered view takes the first N rows and numbers them in the sort order     
 
 ===================================================
-count(*)    sum(id)    
-15000     150023618     
+count(*)    sum(id)    sum( cast(rn as bigint)*a)    
+15000     150023618     5625164372440     
 
 ===================================================
-count(*)    sum(id)    
-15000     150023618     
+count(*)    sum(id)    sum( cast(rn as bigint)*a)    
+15000     150023618     5625164372440     
 
 ===================================================
     
