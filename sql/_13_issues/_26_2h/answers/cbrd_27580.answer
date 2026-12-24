@@ -137,6 +137,15 @@ g    a
 2     30     
 2     40     
 
+Query plan:
+iscan
+    class: t_base node[?]
+    index: i_base_ga term[?] AND term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_base.g, t_base.a from t_base t_base where (t_base.a>= ?:?  and t_base.a<= ?:? ) and t_base.g= ?:?  using index t_base.i_base_ga(+) order by ?
+/* ---> skip ORDER BY */
 ===================================================
 g    a    
 2     10     
@@ -279,6 +288,15 @@ g    a
 2     20     
 2     40     
 
+Query plan:
+iscan
+    class: t_base node[?]
+    index: i_base_ga term[?] AND term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_base.g, t_base.a from t_base t_base where ((t_base.a>= ?:?  and t_base.a<= ?:? ) or (t_base.a>= ?:?  and t_base.a<= ?:? ) or (t_base.a>= ?:?  and t_base.a<= ?:? )) and t_base.g= ?:?  using index t_base.i_base_ga(+) order by ?
+/* ---> skip ORDER BY */
 ===================================================
 g    a    
 2     5     
@@ -399,7 +417,7 @@ id    p    d
 
 ===================================================
     
-Case 7: a DESC index column and a descending scan     
+Case 7: a DESC index column, a descending scan, an index skip scan and a DELETE     
 
 ===================================================
 g    a    
@@ -441,6 +459,62 @@ g    a
 2     20     
 2     11     
 2     10     
+
+===================================================
+g    a    
+null     20     
+1     20     
+1     40     
+2     11     
+2     20     
+2     30     
+2     40     
+3     40     
+
+Query plan:
+iscan
+    class: t_base node[?]
+    index: i_base_ga term[?] (covers) (index skip scan)
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_SS */ t_base.g, t_base.a from t_base t_base where (t_base.a>= ?:?  and t_base.a<= ?:? ) using index t_base.i_base_ga(+) order by ?, ?
+/* ---> skip ORDER BY */
+===================================================
+g    a    
+null     20     
+1     20     
+1     40     
+2     11     
+2     20     
+2     30     
+2     40     
+3     40     
+
+===================================================
+5
+Query plan:
+iscan
+    class: t_desc node[?]
+    index: i_desc_ga term[?] AND term[?] (covers)
+    cost:  ? card ?
+Query stmt:
+select t_desc,class t_desc from t_desc t_desc where (t_desc.a>= ?:?  and t_desc.a<= ?:? ) and t_desc.g= ?:?  using index t_desc.i_desc_ga(+)
+===================================================
+g    a    
+null     20     
+1     5     
+1     10     
+1     20     
+1     40     
+1     41     
+2     null     
+2     0     
+2     5     
+2     41     
+3     10     
+3     40     
+3     41     
 
 ===================================================
     
@@ -527,6 +601,68 @@ k    g    a
 1     2     20     
 1     2     30     
 1     2     40     
+2     2     11     
+2     2     20     
+2     2     30     
+2     2     40     
+3     2     20     
+3     2     30     
+3     2     40     
+4     2     30     
+4     2     40     
+5     2     0     
+5     2     5     
+5     2     10     
+5     2     11     
+5     2     20     
+5     2     30     
+5     2     40     
+
+===================================================
+k    g    a    
+3     1     10     
+3     1     20     
+3     1     40     
+
+===================================================
+k    g    a    
+3     1     10     
+3     1     20     
+3     1     40     
+
+===================================================
+k    g    a    
+1     2     10     
+1     2     11     
+1     2     20     
+1     2     30     
+1     2     40     
+2     2     10     
+2     2     11     
+2     2     20     
+2     2     30     
+2     2     40     
+3     2     20     
+3     2     30     
+3     2     40     
+4     2     30     
+4     2     40     
+5     2     0     
+5     2     5     
+5     2     10     
+5     2     11     
+5     2     20     
+5     2     30     
+5     2     40     
+
+===================================================
+k    g    a    
+1     2     10     
+1     2     11     
+1     2     20     
+1     2     30     
+1     2     40     
+2     2     10     
 2     2     11     
 2     2     20     
 2     2     30     
