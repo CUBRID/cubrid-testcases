@@ -42,7 +42,7 @@
  *              NO_HASH_LOOKUP
  *    Case 23:  exact numbers of two types, NUMERIC against INT and BIGINT and the reverse, NUMERIC beyond the BIGINT
  *              range among them: the hash answers and the rows are those of NO_HASH_LOOKUP
- *    Case 24:  a list value the comparison's conversion does not read (an INT of a TIME comparison): the lookups read
+ *    Case 24:  a list value the conversion of the comparison does not read (an INT of a TIME comparison): the lookups read
  *              the list and the rows are those of NO_HASH_LOOKUP
  */
 
