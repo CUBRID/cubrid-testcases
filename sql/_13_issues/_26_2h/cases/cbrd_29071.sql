@@ -38,6 +38,8 @@ select id, bfile_to_bit (b), cfile_to_char (c) from t_lob where id > 10 order by
 
 evaluate 'Case 2: an UPDATE that fails on a unique key keeps the BFILE and CFILE values; the UPDATE prints an error';
 insert into t_lob select id + 20, b, c from t_lob where id <= 2;
+-- The answer has Error:-975 because CTP runs with ha_mode=yes, and with HA the unique key check of a multi-row UPDATE
+-- reports ER_REPL_MULTI_UPDATE_UNIQUE_VIOLATION. Without HA the same UPDATE reports the unique key violation, Error:-670.
 update t_lob set id = id - 20, b = b, c = c where id > 20;
 commit;
 select id, bfile_to_bit (b), cfile_to_char (c) from t_lob where id > 20 order by id;
@@ -73,6 +75,7 @@ select id, bfile_to_bit (b), cfile_to_char (c) from t_trg where id > 10 order by
 
 evaluate 'Case 5: an UPDATE that fails on a unique key keeps the values of a table with an UPDATE trigger; the UPDATE prints an error';
 insert into t_trg select id + 20, b, c from t_trg where id <= 2;
+-- As in Case 2, the answer has Error:-975 only because CTP runs with ha_mode=yes. Without HA the error is Error:-670.
 update t_trg set id = id - 20, b = b, c = c where id > 20;
 commit;
 select id, bfile_to_bit (b), cfile_to_char (c) from t_trg where id > 20 order by id;
