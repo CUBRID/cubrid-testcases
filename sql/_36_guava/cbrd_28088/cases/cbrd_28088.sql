@@ -7,7 +7,7 @@
  *  first partition the merge folds: when it folds fewer than 3 rows a group, the merge stops there and the sort
  *  takes the rows as they are. The GROUPBY line of the trace then says hash merge: no (the groups fold little),
  *  where a build without the fix prints the hash merge partitions of a merge that ran to the end. The threshold is
- *  lower for keys wider than 200 bytes, whose sort costs more; the width of an aggregate's argument does not count.
+ *  lower for keys wider than 200 bytes, whose sort costs more; the width of an aggregate argument does not count.
  *  The groups, their aggregates, and with agg_hash_respect_order=yes their order, must equal the sort path of the
  *  NO_HASH_AGGREGATE hint.
  *
