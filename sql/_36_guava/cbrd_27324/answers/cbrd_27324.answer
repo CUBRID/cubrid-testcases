@@ -1,0 +1,521 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: SET SYSTEM PARAMETERS with print_index_detail; result = the statement fails     
+
+===================================================
+Error:-839
+===================================================
+0
+===================================================
+3
+===================================================
+    
+Case 2: CREATE INDEX with the clause alone and next to ONLINE and PARALLEL; result = no DEDUPLICATE in SHOW CREATE TABLE, no hidden key column in _db_index_key     
+
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_index     CREATE TABLE [t_index] ([a] INTEGER, [b] INTEGER, [c] CHARACTER VARYING(20),  INDEX [i_alone] ([a]),  INDEX [i_desc] ([a] DESC, [b]),  INDEX [i_func] ( lower([dba.t_index].[c])),  INDEX [i_filter] ([b], [a]) WHERE [dba.t_index].b>10,  INDEX [i_invisible] ([c]) INVISIBLE COMMENT 'hidden',  INDEX [i_online] ([c], [a]),  INDEX [i_dedup_online] ([c], [b]),  INDEX [i_parallel] ([c] DESC, [a]),  INDEX [i_dedup_parallel] ([c] DESC, [b]),  INDEX [i_reverse] ([b] DESC)) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+index_name    key_count    is_unique    status    
+i_alone     1     NO     NORMAL INDEX     
+i_dedup_online     2     NO     NORMAL INDEX     
+i_dedup_parallel     2     NO     NORMAL INDEX     
+i_desc     2     NO     NORMAL INDEX     
+i_filter     2     NO     NORMAL INDEX     
+i_func     1     NO     NORMAL INDEX     
+i_invisible     1     NO     INVISIBLE INDEX     
+i_online     2     NO     NORMAL INDEX     
+i_parallel     2     NO     NORMAL INDEX     
+i_reverse     1     NO     NORMAL INDEX     
+
+===================================================
+index_of.index_name    key_order    key_attr_name    asc_desc    func    
+i_alone     0     a     0     null     
+i_dedup_online     0     c     0     null     
+i_dedup_online     1     b     0     null     
+i_dedup_parallel     0     c     1     null     
+i_dedup_parallel     1     b     0     null     
+i_desc     0     a     1     null     
+i_desc     1     b     0     null     
+i_filter     0     b     0     null     
+i_filter     1     a     0     null     
+i_func     0     null     0      lower([dba.t_index].[c])     
+i_invisible     0     c     0     null     
+i_online     0     c     0     null     
+i_online     1     a     0     null     
+i_parallel     0     c     1     null     
+i_parallel     1     a     0     null     
+i_reverse     0     b     1     null     
+
+===================================================
+a    b    
+1     10     
+1     20     
+1     30     
+
+Query plan:
+iscan
+    class: t_index node[?]
+    index: i_desc term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_index.a, t_index.b from t_index t_index where t_index.a= ?:?  using index t_index.i_desc(+) order by ?
+/* ---> skip ORDER BY */
+===================================================
+c    
+Lee     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_index node[?]
+                 index: i_func term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_index.c from t_index t_index where  lower(t_index.c)= ?:?  using index t_index.i_func(+) order by ?
+===================================================
+    
+Case 3: the clause in CREATE TABLE; result = no DEDUPLICATE in SHOW CREATE TABLE, no hidden key column in _db_index_key     
+
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_child     CREATE TABLE [t_child] ([id] INTEGER NOT NULL, [pa] INTEGER, [pb] INTEGER, [grp] INTEGER,  CONSTRAINT [pk_t_child_id] PRIMARY KEY  ([id]),  INDEX [i_grp] ([grp]),  CONSTRAINT [fk_t_child_pb] FOREIGN KEY  ([pb]) REFERENCES [dba.t_parent] ([id]) ON DELETE CASCADE ON UPDATE RESTRICT,  CONSTRAINT [fk_table] FOREIGN KEY  ([pa]) REFERENCES [dba.t_parent] ([id]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+index_name    key_count    is_foreign_key    
+fk_t_child_pb     1     YES     
+fk_table     1     YES     
+i_grp     1     NO     
+pk_t_child_id     1     NO     
+
+===================================================
+index_of.index_name    key_order    key_attr_name    
+fk_t_child_pb     0     pb     
+fk_table     0     pa     
+i_grp     0     grp     
+pk_t_child_id     0     id     
+
+===================================================
+    
+Case 4: the clause in ALTER TABLE; result = no DEDUPLICATE in SHOW CREATE TABLE, no hidden key column in _db_index_key     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_alter     CREATE TABLE [t_alter] ([id] INTEGER NOT NULL, [pa] INTEGER, [grp] INTEGER, [pb] INTEGER,  CONSTRAINT [pk_t_alter_id] PRIMARY KEY  ([id]),  INDEX [i_grp] ([grp]),  CONSTRAINT [fk_alter] FOREIGN KEY  ([pa]) REFERENCES [dba.t_parent] ([id]) ON DELETE CASCADE ON UPDATE RESTRICT,  CONSTRAINT [fk_t_alter_pb] FOREIGN KEY  ([pb]) REFERENCES [dba.t_parent] ([id]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+index_name    key_count    is_foreign_key    
+fk_alter     1     YES     
+fk_t_alter_pb     1     YES     
+i_grp     1     NO     
+pk_t_alter_id     1     NO     
+
+===================================================
+index_of.index_name    key_order    key_attr_name    
+fk_alter     0     pa     
+fk_t_alter_pb     0     pb     
+i_grp     0     grp     
+pk_t_alter_id     0     id     
+
+===================================================
+    
+Case 5: no clause, only the parameter; result = no DEDUPLICATE in SHOW CREATE TABLE, no hidden key column in _db_index_key     
+
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_auto     CREATE TABLE [t_auto] ([id] INTEGER NOT NULL, [pa] INTEGER, [grp] INTEGER,  CONSTRAINT [pk_t_auto_id] PRIMARY KEY  ([id]),  INDEX [i_grp] ([grp]),  CONSTRAINT [fk_auto] FOREIGN KEY  ([pa]) REFERENCES [dba.t_parent] ([id]) ON DELETE CASCADE ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+index_name    key_count    is_foreign_key    
+fk_auto     1     YES     
+i_grp     1     NO     
+pk_t_auto_id     1     NO     
+
+===================================================
+index_of.index_name    key_order    key_attr_name    
+fk_auto     0     pa     
+i_grp     0     grp     
+pk_t_auto_id     0     id     
+
+===================================================
+    
+Case 6: the foreign keys of Cases 3 to 5; result = each orphan row fails, the delete of parent 3 fails, the delete of parent 2 cascades     
+
+===================================================
+4
+===================================================
+2
+===================================================
+2
+===================================================
+Error:-922
+===================================================
+Error:-922
+===================================================
+Error:-922
+===================================================
+Error:-922
+===================================================
+Error:-922
+===================================================
+Error:-924
+===================================================
+1
+===================================================
+id    name    
+1     one     
+3     three     
+
+===================================================
+id    pa    pb    grp    
+1     1     1     5     
+4     3     1     6     
+
+===================================================
+id    pa    pb    grp    
+1     1     1     5     
+
+===================================================
+id    pa    grp    
+1     1     5     
+
+===================================================
+    
+Case 7: CREATE UNIQUE INDEX and CREATE REVERSE UNIQUE INDEX with the clause; result = both are made, and a duplicate key fails     
+
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+0
+===================================================
+Error:-670
+===================================================
+Error:-670
+===================================================
+1
+===================================================
+a    b    
+1     10     
+2     20     
+3     30     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_unique     CREATE TABLE [t_unique] ([a] INTEGER, [b] INTEGER,  CONSTRAINT [u_a] UNIQUE KEY  ([a]),  CONSTRAINT [u_b] UNIQUE KEY  ([b] DESC)) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+index_name    key_count    is_unique    
+u_a     1     YES     
+u_b     1     YES     
+
+===================================================
+    
+Case 8: levels 0 and 14 at the ends of the old range, and 15, 99 and a number past INT outside it; result = every index and foreign key is made     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_range     CREATE TABLE [t_range] ([id] INTEGER, [pa] INTEGER, [pb] INTEGER,  INDEX [i_table] ([id], [pa]),  INDEX [i_low] ([id]),  INDEX [i_high] ([id] DESC),  INDEX [i_over] ([id], [pa] DESC),  INDEX [i_far] ([id] DESC, [pa]),  INDEX [i_big] ([id] DESC, [pb]),  CONSTRAINT [fk_t_range_pb] FOREIGN KEY  ([pb]) REFERENCES [dba.t_parent] ([id]) ON DELETE RESTRICT ON UPDATE RESTRICT,  CONSTRAINT [fk_range] FOREIGN KEY  ([pa]) REFERENCES [dba.t_parent] ([id]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+index_name    key_count    
+fk_range     1     
+fk_t_range_pb     1     
+i_big     2     
+i_far     2     
+i_high     1     
+i_low     1     
+i_over     2     
+i_table     2     
+
+===================================================
+index_of.index_name    key_order    key_attr_name    
+fk_range     0     pa     
+fk_t_range_pb     0     pb     
+i_big     0     id     
+i_big     1     pb     
+i_far     0     id     
+i_far     1     pa     
+i_high     0     id     
+i_low     0     id     
+i_over     0     id     
+i_over     1     pa     
+i_table     0     id     
+i_table     1     pa     
+
+===================================================
+    
+Case 9: a negative level, a string, no value, no equal sign, the clause twice and PARALLEL = 17; result = every statement fails and makes no index     
+
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 10: columns named _dedup_ and _dedup_07, an added column, a column comment and a view column; result = the names are kept and the rows come back     
+
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+_dedup_    _dedup_07    v    _dedup_added    
+1     70     a     5     
+1     71     b     5     
+2     72     c     5     
+
+===================================================
+attr_name    comment    
+_dedup_     kept     
+_dedup_07     null     
+_dedup_added     null     
+v     null     
+
+===================================================
+_dedup_view    
+70     
+71     
+
+===================================================
+    
+Case 11: an index, a primary key and a foreign key on _dedup_ columns; result = every key column is in the catalog views     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+TABLE    CREATE TABLE    
+dba.t_name     CREATE TABLE [t_name] ([_dedup_] INTEGER COMMENT 'kept', [_dedup_07] INTEGER NOT NULL, [v] CHARACTER VARYING(20), [_dedup_added] INTEGER DEFAULT 5,  CONSTRAINT [pk_t_name__dedup_07] PRIMARY KEY  ([_dedup_07]),  INDEX [i_name] ([v], [_dedup_])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_name_child     CREATE TABLE [t_name_child] ([id] INTEGER, [_dedup_01] INTEGER,  CONSTRAINT [fk_t_name_child__dedup_01] FOREIGN KEY  ([_dedup_01]) REFERENCES [dba.t_name] ([_dedup_07]) ON DELETE RESTRICT ON UPDATE RESTRICT) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+index_name    key_count    
+fk_t_name_child__dedup_01     1     
+i_name     2     
+pk_t_name__dedup_07     1     
+
+===================================================
+index_name    key_order    key_attr_name    
+fk_t_name_child__dedup_01     0     _dedup_01     
+i_name     0     v     
+i_name     1     _dedup_     
+pk_t_name__dedup_07     0     _dedup_07     
+
+===================================================
+index_name    seq_in_index    column_name    
+fk_t_name_child__dedup_01     1     _dedup_01     
+i_name     1     v     
+i_name     2     _dedup_     
+pk_t_name__dedup_07     1     _dedup_07     
+
+===================================================
+constraint_name    ordinal_position    column_name    
+fk_t_name_child__dedup_01     1     _dedup_01     
+pk_t_name__dedup_07     1     _dedup_07     
+
+===================================================
+v    _dedup_    
+b     1     
+c     2     
+
+Query plan:
+iscan
+    class: t_name node[?]
+    index: i_name term[?] (covers)
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_name.v, t_name.[_dedup_] from t_name t_name where (t_name.v> ?:? ) using index t_name.i_name(+) order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 12: the columns of the two views whose names hold dedup, next to one column that stays; result = only key_count and seq_in_index     
+
+===================================================
+class_name    attr_name    
+db_index     key_count     
+
+===================================================
+class_name    attr_name    
+statistics     seq_in_index     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+    
+Case 13: a unique index on v next to i_name (v, _dedup_), an index on (v, _dedup_added) next to that unique index, and a copy of i_name; result = the first two are made, the copy fails     
+
+===================================================
+0
+===================================================
+0
+===================================================
+Error:-272
+===================================================
+index_name    key_count    is_unique    
+i_name     2     NO     
+i_v_added     2     NO     
+pk_t_name__dedup_07     1     YES     
+u_v     1     YES     
+
+===================================================
+    
+Case 14: foreign keys on (a, _dedup_x) next to an index on it, on (a, _dedup_y) and on (a), and a copy of the first; result = the first three are made with their own key columns and refuse an orphan row, the copy fails     
+
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+Error:-272
+===================================================
+1
+===================================================
+Error:-922
+===================================================
+Error:-922
+===================================================
+Error:-922
+===================================================
+a    _dedup_x    _dedup_y    
+1     10     20     
+
+===================================================
+index_name    key_count    is_foreign_key    
+fk_a     1     YES     
+fk_x     2     YES     
+fk_y     2     YES     
+i_fk_x     2     NO     
+
+===================================================
+index_name    key_order    key_attr_name    
+fk_a     0     a     
+fk_x     0     a     
+fk_x     1     _dedup_x     
+fk_y     0     a     
+fk_y     1     _dedup_y     
+i_fk_x     0     a     
+i_fk_x     1     _dedup_x     
+
+===================================================
+    
+Case 15: deduplicate_key_level set to 15 and -2 outside the range, and to -1 and 14 at its ends; result = 15 and -2 fail, -1 and 14 are set     
+
+===================================================
+Error:-839
+===================================================
+Error:-839
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
