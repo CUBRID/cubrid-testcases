@@ -23,8 +23,8 @@
  *    Case 9:  host variables in the key, with the plan reused for a second set of values
  *    Case 10: an EXISTS subquery joined on an expression gets a filter
  *    Case 11: no filter for a join that also has a key column of an outer table, and for a LEFT OUTER JOIN
- *    Case 12: several joins on one scan - two expression keys, an expression key joined before a column key, and
- *             eight expression keys joined before a column key, which keeps its filter
+ *    Case 12: several joins on one scan - two expression keys, an expression key joined before a column key, the same
+ *             with a DATETIME column key, and eight expression keys joined before a column key, which keeps its filter
  *    Case 13: the key reads a long VARCHAR that is stored compressed - the WHERE clause stays in the batch
  *    Case 14: the build input does not fit in max_hash_list_scan_size and spills
  */
@@ -32,16 +32,17 @@
 drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build;
 
 -- 100 build rows, ka holds 1..100
-create table t_build (ka int, ka_bigint bigint, group_id int, v int);
-insert into t_build select rownum, rownum, mod(rownum, 5), rownum from db_class a, db_class b limit 100;
+create table t_build (ka int, ka_bigint bigint, group_id int, v int, stamp datetime);
+insert into t_build select rownum, rownum, mod(rownum, 5), rownum, adddate(datetime'2026-01-01 00:00:00', rownum) from db_class a, db_class b limit 100;
 
 -- 6,000 probe rows on 105 heap pages. The rows are more than the 4,096 after which a filter that drops too little is taken
 -- off, the pages more than the parallel_scan_page_threshold that test_mode=yes lowers from 256 to 32, so that the
 -- PARALLEL(4) queries scan them in parallel workers.
 -- mod(ca * cb, 1000) finds a partner in one row of ten, mod(ca * cb, 200) in one row of two. Every eleventh cb is NULL
-create table t_probe (id int primary key, ca int, cb int, group_id int, v int, pad varchar(200));
+create table t_probe (id int primary key, ca int, cb int, group_id int, v int, stamp datetime, pad varchar(200));
 insert into t_probe
-  select rownum, rownum, case when mod(rownum, 11) = 0 then null else 7 end, mod(rownum, 5), rownum, repeat('p', 200)
+  select rownum, rownum, case when mod(rownum, 11) = 0 then null else 7 end, mod(rownum, 5), rownum,
+    adddate(datetime'2026-01-01 00:00:00', rownum), repeat('p', 200)
   from db_class a, db_class b, db_class c limit 6000;
 
 create table t_group (group_id int primary key, v int);
@@ -127,7 +128,7 @@ select /*+ ORDERED USE_NL(p, b) */ count(*), sum(p.v), sum(b.v) from t_group g, 
 
 -- the group 99 of the overflowing row is not in t_group. Case 8 reads the same row
 evaluate 'Case 7: a row whose key overflows is dropped by an earlier join; result = nested loop join, no error';
-insert into t_probe values (6001, 2147483647, 2, 99, 0, null);
+insert into t_probe values (6001, 2147483647, 2, 99, 0, null, null);
 set trace on;
 select /*+ recompile ORDERED USE_NL(g) USE_HASH(b) PARALLEL(0) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_group g, t_build b where g.group_id = p.group_id and mod(p.ca * p.cb, 1000) = b.ka;
 show trace;
@@ -185,6 +186,10 @@ show trace;
 -- it 100 rows, too few to judge it
 select /*+ recompile ORDERED USE_HASH(b, c) PARALLEL(0) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t_probe p, t_build b, t_build c where cast(mod(p.ca * p.cb, 200) as bigint) = b.ka_bigint and p.id = c.ka;
 show trace;
+-- the batch does not read a DATETIME key, so the filter of c runs row by row. The filter of the expression must wait
+-- behind it: it drops one row of twenty and would be taken off if it saw all of them
+select /*+ recompile ORDERED USE_HASH(b, c) PARALLEL(0) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t_probe p, t_build b, t_build c where abs(mod(p.ca * 7, 105)) = b.ka and p.stamp = c.stamp;
+show trace;
 -- a scan has at most eight filters: the last expression key goes without one, not the column key of k
 select /*+ recompile ORDERED USE_HASH(b, c, d, e, f, g, h, i, k) PARALLEL(0) */ count(*), sum(p.v), sum(k.v)
   from t_probe p, t_build b, t_build c, t_build d, t_build e, t_build f, t_build g, t_build h, t_build i, t_build k
@@ -195,6 +200,7 @@ show trace;
 set trace off;
 select /*+ ORDERED USE_NL(b, c) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t_probe p, t_build b, t_build c where mod(p.ca * p.cb, 1000) = b.ka and cast(mod(p.ca * 3, 1000) as bigint) = c.ka_bigint;
 select /*+ ORDERED USE_NL(b, c) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t_probe p, t_build b, t_build c where cast(mod(p.ca * p.cb, 200) as bigint) = b.ka_bigint and p.id = c.ka;
+select /*+ ORDERED USE_NL(b, c) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t_probe p, t_build b, t_build c where abs(mod(p.ca * 7, 105)) = b.ka and p.stamp = c.stamp;
 -- ka is unique in t_build, so the eight equal keys are one join
 select /*+ ORDERED USE_NL(b, k) */ count(*), sum(p.v), sum(k.v) from t_probe p, t_build b, t_build k where mod(p.ca * 7, 200) = b.ka and p.id = k.ka;
 

@@ -674,6 +674,37 @@ Trace Statistics:
      
 
 ===================================================
+count(*)    sum(p.v)    sum(b.v)    sum(c.v)    
+94     4735     4795     4735     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      TABLE SCAN (p)
+      TABLE SCAN (b)
+    TABLE SCAN (c)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b, c) PARALLEL(?) */ count(*), sum(p.v), sum(b.v), sum(c.v) from [dba.t_probe] p, [dba.t_build] b, [dba.t_build] c where b.ka= abs( mod(p.ca*?, ?)) and p.stamp=c.stamp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_probe), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+            SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
 count(*)    sum(p.v)    sum(k.v)    
 57     2900     2900     
 
@@ -762,6 +793,10 @@ count(*)    sum(p.v)    sum(b.v)    sum(c.v)
 ===================================================
 count(*)    sum(p.v)    sum(b.v)    sum(c.v)    
 52     2603     2621     2603     
+
+===================================================
+count(*)    sum(p.v)    sum(b.v)    sum(c.v)    
+94     4735     4795     4735     
 
 ===================================================
 count(*)    sum(p.v)    sum(k.v)    
