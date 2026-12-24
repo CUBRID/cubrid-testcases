@@ -83,7 +83,8 @@ deallocate prepare st;
 
 evaluate 'Case 7: blocks of one key stay on the main thread, and the same blocks on a plain index go to workers';
 set trace on;
-(select id, v from t_key where id = 1) union all (select id, v from t_key where id = 2) order by 1, 2;
+-- recompile: a statement found in the plan cache has no plan in its trace, or one that an earlier statement left in the session
+(select /*+ recompile */ id, v from t_key where id = 1) union all (select id, v from t_key where id = 2) order by 1, 2;
 show trace;
 (select id, v from t_plain where id = 1) union all (select id, v from t_plain where id = 2) order by 1, 2;
 show trace;
