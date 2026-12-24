@@ -24,10 +24,13 @@
  * 17 - the class attribute, default, column comment and methods of the old definition are not kept
  * 18 - a CREATE OR REPLACE that fails while it defines the view keeps the old definition and the privileges (control)
  * 19 - ROLLBACK TO SAVEPOINT undoes the second of two replaces in a transaction, and the privileges are kept
+ * 20 - the INHERIT of the old definition, which picks the super view of a column, is not kept: without INHERIT the
+ *      replace fails as CREATE VIEW does, and with another INHERIT the column comes from that super view
  */
 
 drop view if exists v27642, v27642_u;
 drop view if exists v27642_sub, v27642_old, v27642_f;
+drop view if exists v27642_rd, v27642_rc, v27642_rb, v27642_ra;
 drop table if exists t27642, t27642_snap;
 
 create user cbrd27642_u1;
@@ -303,6 +306,23 @@ call login('cbrd27642_u1','') on class db_user;
 select * from dba.v27642_f order by m;
 call login('dba','') on class db_user;
 drop view v27642_f;
+
+evaluate 'Case 20: the INHERIT of the old definition is not kept, and a replace with another INHERIT keeps the privileges';
+create view v27642_ra (c int) as select a from t27642;
+create view v27642_rb (c int) as select a * 10 from t27642;
+create view v27642_rc under v27642_ra, v27642_rb inherit c of v27642_rb as select a * 100 from t27642;
+grant select on v27642_rc to cbrd27642_u1;
+select attr_name, from_class_name from db_attribute where class_name = 'v27642_rc' order by def_order;
+-- error: both super views have a column c and no INHERIT picks one, in CREATE VIEW and in the replace
+create view v27642_rd under v27642_ra, v27642_rb as select a * 100 from t27642;
+create or replace view v27642_rc under v27642_ra, v27642_rb as select a * 100 from t27642;
+select attr_name, from_class_name from db_attribute where class_name = 'v27642_rc' order by def_order;
+select grantee_name, auth_type from db_auth where object_name = 'v27642_rc';
+create or replace view v27642_rc under v27642_ra, v27642_rb inherit c of v27642_ra as select a * 1000 from t27642;
+select attr_name, from_class_name from db_attribute where class_name = 'v27642_rc' order by def_order;
+select grantee_name, auth_type from db_auth where object_name = 'v27642_rc';
+drop view v27642_rc;
+drop view v27642_rb, v27642_ra;
 
 drop view if exists v27642;
 drop view if exists cbrd27642_u1.v27642_u;
