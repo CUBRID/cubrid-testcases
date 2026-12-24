@@ -5,17 +5,18 @@
  *  subquery. When the outer table is scanned in parallel, each worker builds that table for itself, but the cost of
  *  the join left the build out, so an outer join of a few rows with a large derived table took the nested loop. The
  *  fix adds the build at the price per row that a hash join pays for it, only when the nested loop runs in parallel.
- *  The plan of each query shows the join method (hash-join or nl-join) and the join order. The query with use_nl after
- *  each of Cases 2 to 4 runs the same join as a nested loop and must return the same row.
+ *  The plan of each query shows the join method (hash-join or nl-join) and the join order. The query with use_nl in
+ *  each of Cases 2 to 4 and 11 runs the same join as a nested loop and must return the same row.
  *
- *  Cases 5 to 9 are joins without a hash table in each worker: no_parallel_scan, a small outer table and
- *  parallel(2) keep the nested loop serial, so that one table is built, and no_hash_list_scan or a subquery that reads
- *  the outer row builds none. In Case 10 no_parallel_hash_join makes a hash join scan both of its inputs serially, but
- *  its cost does not tell, so the build is not added there: the join would become the slower hash join.
+ *  Cases 5 to 10 are joins to which the build is not added. no_parallel_scan and a small outer table keep the nested
+ *  loop serial, so that one table is built, and no_hash_list_scan or a subquery that reads the outer row builds none.
+ *  At parallel(2) the optimizer costs the join as a serial one. In Case 10, the query of Case 1 with
+ *  no_parallel_hash_join, a hash join scans both of its inputs serially, but its cost does not tell: with the build
+ *  added, the join would become the slower hash join.
  *
  *  Case 11 has no recompile hint, so the second EXECUTE runs the plan of the first one: before the fix both ran the
  *  nested loop, while a plan compiled for all rows was a hash join already. The counts from the trace tell which join
- *  ran: hash_builds is 1 for the hash join, and nested_loop_hashes is 1 for a nested loop that looks the rows up in a
+ *  ran: hash_builds counts the hash joins, and nested_loop_hashes counts the nested loops that look the rows up in a
  *  hash table. The trace itself is not shown, since its worker lines depend on the number of cores.
  *
  *  Coverage:
@@ -29,7 +30,7 @@
  *    Case 8:  a serial join of a small table with a slightly larger derived table keeps the table as the outer, so
  *             that the table is not scanned again for each row of the derived table
  *    Case 9:  under parallel(2) the join stays a nested loop
- *    Case 10: under no_parallel_hash_join the join with a derived table of 26,000 rows stays a nested loop
+ *    Case 10: under no_parallel_hash_join the join stays a nested loop
  *    Case 11: a plan compiled for one row is a hash join and stays one when it is executed again for all rows
  */
 
@@ -61,16 +62,19 @@ select /*+ recompile parallel(4) */ count(*), sum(v.ca), sum(v.cd) from t_outer 
 evaluate 'Case 2: an outer join of one row with a UNION ALL derived table is a hash join';
 --@queryplan
 select /*+ recompile parallel(4) */ count(*), sum(v.ca), sum(v.cb) from t_outer a left join (select ca, cb from t_inner where cb <= 2 union all select ca, cb from t_inner where cb > 2) v on a.ca = v.ca where a.cb = 500;
+--@queryplan
 select /*+ recompile parallel(4) use_nl */ count(*), sum(v.ca), sum(v.cb) from t_outer a left join (select ca, cb from t_inner where cb <= 2 union all select ca, cb from t_inner where cb > 2) v on a.ca = v.ca where a.cb = 500;
 
 evaluate 'Case 3: a derived table joined above another nested loop is a hash join';
 --@queryplan
 select /*+ recompile parallel(4) */ count(*), sum(v.ca), sum(v.cd) from t_outer a left join t_one b on a.cb > b.ca left join (select ca, count(*) cd from t_inner group by ca) v on a.ca = v.ca where a.cb = 500;
+--@queryplan
 select /*+ recompile parallel(4) use_nl */ count(*), sum(v.ca), sum(v.cd) from t_outer a left join t_one b on a.cb > b.ca left join (select ca, count(*) cd from t_inner group by ca) v on a.ca = v.ca where a.cb = 500;
 
 evaluate 'Case 4: a derived table joined above a hash join is a hash join';
 --@queryplan
 select /*+ recompile parallel(4) */ count(*), sum(v.ca), sum(v.cd) from t_outer a join t_dim d on a.cb = d.ca left join (select ca, count(*) cd from t_inner group by ca) v on a.ca = v.ca where d.cb = 5;
+--@queryplan
 select /*+ recompile parallel(4) use_nl */ count(*), sum(v.ca), sum(v.cd) from t_outer a join t_dim d on a.cb = d.ca left join (select ca, count(*) cd from t_inner group by ca) v on a.ca = v.ca where d.cb = 5;
 
 evaluate 'Case 5: under no_parallel_scan the join stays a nested loop';
@@ -93,9 +97,9 @@ evaluate 'Case 9: under parallel(2) the join stays a nested loop';
 --@queryplan
 select /*+ recompile parallel(2) */ count(*), sum(v.ca), sum(v.cd) from t_outer a left join (select ca, count(*) cd from t_inner group by ca) v on a.ca = v.ca where a.cb = 500;
 
-evaluate 'Case 10: under no_parallel_hash_join the join with a derived table of 26,000 rows stays a nested loop';
+evaluate 'Case 10: under no_parallel_hash_join the join stays a nested loop';
 --@queryplan
-select /*+ recompile parallel(4) no_parallel_hash_join */ count(*), sum(v.ca), sum(v.cd) from t_outer a left join (select ca, count(*) cd from t_inner where ca <= 26000 group by ca) v on a.ca = v.ca where a.cb = 500;
+select /*+ recompile parallel(4) no_parallel_hash_join */ count(*), sum(v.ca), sum(v.cd) from t_outer a left join (select ca, count(*) cd from t_inner group by ca) v on a.ca = v.ca where a.cb = 500;
 
 evaluate 'Case 11: a plan compiled for one row stays a hash join when it is executed again for all rows';
 set trace on;
@@ -106,5 +110,7 @@ execute s_range using 1, 100000;
 select regexp_count (trace_stats (), 'HASH BUILD #[0-9]') hash_builds, regexp_count (trace_stats (), 'hash temp[(]') nested_loop_hashes from db_root;
 deallocate prepare s_range;
 set trace off;
+--@queryplan
+select /*+ recompile parallel(4) use_nl */ count(*), sum(v.ca), sum(v.cd) from t_outer a left join (select ca, count(*) cd from t_inner group by ca) v on a.ca = v.ca where a.cb between 1 and 100000;
 
 drop table t_outer, t_inner, t_small, t_dim, t_one;
