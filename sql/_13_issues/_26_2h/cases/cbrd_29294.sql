@@ -11,6 +11,8 @@
  *  the comparisons that drop such rows later, it looked only at the classes and at the terms left at the join node, and
  *  now looks at every comparison of the query.
  *
+ *  Each query of Cases 9 to 12 and 14 is followed by a no_multi_range_opt twin that must return the same rows.
+ *
  *  Coverage:
  *    Case 1:  three written comparisons before UPDATE STATISTICS keep only the row that meets all of them
  *    Case 2:  a chain of DOUBLE, NUMERIC and FLOAT returns every row that meets the two written comparisons
@@ -148,19 +150,23 @@ select a.ca, b.ca, c.ca from json_string a, json_decimal c, json_number b where 
 
 
 evaluate 'Case 9: ORDER BY LIMIT on the outer table of an INT = DOUBLE join; result = 2 rows';
-select a.ca, a.cb from limit_outer a, limit_inner b where a.cc = b.ca and a.ca in (1, 2) order by a.cb limit 2;
+select a.cb from limit_outer a, limit_inner b where a.cc = b.ca and a.ca in (1, 2) order by a.cb limit 2;
+select /*+ no_multi_range_opt */ a.cb from limit_outer a, limit_inner b where a.cc = b.ca and a.ca in (1, 2) order by a.cb limit 2;
 
 
 evaluate 'Case 10: ORDER BY LIMIT with an expression in the join comparison; result = 2 rows';
-select a.ca, a.cb from limit_outer a, limit_inner b where a.cc + 0 = b.ca and a.ca in (1, 2) order by a.cb limit 2;
+select a.cb from limit_outer a, limit_inner b where a.cc + 0 = b.ca and a.ca in (1, 2) order by a.cb limit 2;
+select /*+ no_multi_range_opt */ a.cb from limit_outer a, limit_inner b where a.cc + 0 = b.ca and a.ca in (1, 2) order by a.cb limit 2;
 
 
 evaluate 'Case 11: ORDER BY LIMIT with EXISTS; result = 2 rows';
-select a.ca, a.cb from limit_outer a where a.ca in (1, 2) and exists (select 1 from limit_duplicate b where b.ca = a.cc) order by a.cb limit 2;
+select a.cb from limit_outer a where a.ca in (1, 2) and exists (select 1 from limit_duplicate b where b.ca = a.cc) order by a.cb limit 2;
+select /*+ no_multi_range_opt */ a.cb from limit_outer a where a.ca in (1, 2) and exists (select 1 from limit_duplicate b where b.ca = a.cc) order by a.cb limit 2;
 
 
 evaluate 'Case 12: ORDER BY LIMIT with NOT EXISTS; result = 2 rows';
-select a.ca, a.cb from limit_outer a where a.ca in (1, 2) and not exists (select 1 from limit_duplicate b where b.ca = a.cc) order by a.cb desc limit 2;
+select a.cb from limit_outer a where a.ca in (1, 2) and not exists (select 1 from limit_duplicate b where b.ca = a.cc) order by a.cb desc limit 2;
+select /*+ no_multi_range_opt */ a.cb from limit_outer a where a.ca in (1, 2) and not exists (select 1 from limit_duplicate b where b.ca = a.cc) order by a.cb desc limit 2;
 
 
 evaluate 'Case 13: a chain of SMALLINT, NUMERIC and BIGINT joins the two small tables first; result = 2 rows';
@@ -183,7 +189,8 @@ update statistics on mro_outer, mro_inner;
 
 -- cc = 3 by a subquery: with a constant the join comparison becomes a dummy join term
 --@queryplan
-select a.ca, a.cb from mro_outer a, mro_inner b where a.cc = b.ca and a.ca in (1, 2) and a.cc = (select min(ca) + 2 from mro_inner) order by a.cb limit 2;
+select a.cb from mro_outer a, mro_inner b where a.cc = b.ca and a.ca in (1, 2) and a.cc = (select min(ca) + 2 from mro_inner) order by a.cb limit 2;
+select /*+ no_multi_range_opt */ a.cb from mro_outer a, mro_inner b where a.cc = b.ca and a.ca in (1, 2) and a.cc = (select min(ca) + 2 from mro_inner) order by a.cb limit 2;
 
 
 evaluate 'Case 15: a chain of DOUBLE columns joins the two small tables first; result = 2 rows';
