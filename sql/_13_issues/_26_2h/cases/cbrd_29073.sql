@@ -11,7 +11,8 @@
  *
  *  Over a partitioned table, giving up left the error of the failed read behind, on which a debug server
  *  stopped when it opened the next partition, and the aggregates after the one that gave up got no value:
- *  COUNT (b) returned 0 and MIN (b) returned NULL.
+ *  COUNT (b) returned 0 and MIN (b) returned NULL. When parallel workers then read the rows, a COUNT (*) that
+ *  was answered before MAX gave up was added to the rows they counted and came out twice as large.
  *
  *  Coverage:
  *    Case 1:  MAX over keys that are NULL in every row returns NULL, also when the plan runs again
@@ -22,9 +23,10 @@
  *    Case 6:  the same COUNT (*) is answered without a scan again under READ COMMITTED
  *    Case 7:  MAX over a partitioned table whose keys are NULL in every row returns NULL
  *    Case 8:  the other aggregates of such a query return their values, wherever MAX stands among them
+ *    Case 9:  COUNT (*) beside MAX counts every row once when parallel workers read them
  */
 
-drop table if exists t_29073, c_29073, p_29073;
+drop table if exists t_29073, c_29073, p_29073, q_29073;
 
 -- 20,000 rows put the NULL keys on many leaf pages, so that MAX walks over the leaf pages from the last one back
 create table t_29073 (a int, b int);
@@ -83,4 +85,15 @@ select count (*), min (b), max (a) from p_29073;
 select min (b), max (a), max (b), count (*) from p_29073;
 select count (*), min (b), sum (b % 10), max (a) from p_29073;
 
-drop table t_29073, c_29073, p_29073;
+-- the rows fill enough pages for the parallel scan that the hint asks for
+create table q_29073 (a int, b int not null, c varchar (200), primary key (b)) partition by hash (b) partitions 3;
+create index i_q_29073 on q_29073 (a, b);
+insert into q_29073 select null, rownum, repeat ('x', 150) from db_class x, db_class y, db_class z limit 60000;
+
+evaluate 'Case 9: MAX with COUNT (*) under the PARALLEL hint, three times, and with COUNT (b); count = 60000';
+select /*+ PARALLEL (4) */ max (a), count (*) from q_29073;
+select /*+ PARALLEL (4) */ max (a), count (*) from q_29073;
+select /*+ PARALLEL (4) */ max (a), count (*) from q_29073;
+select /*+ PARALLEL (4) */ count (*), min (b), max (a), count (b) from q_29073;
+
+drop table t_29073, c_29073, p_29073, q_29073;
