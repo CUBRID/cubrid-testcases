@@ -95,17 +95,18 @@ select id, pid, level as lv from t_tree where id > 0 start with pid = 0 connect 
 
 evaluate 'Case 9: the scans of the cases above are covered';
 set trace on;
-select k, id from t_cov where k = 5 and id < 0 using index i_cov(+);
+-- recompile: a statement found in the plan cache has no plan in its trace, or one that an earlier statement left in the session
+select /*+ recompile */ k, id from t_cov where k = 5 and id < 0 using index i_cov(+);
 show trace;
-select k, id from t_cov where k in (200, 300) using index i_cov(+);
+select /*+ recompile */ k, id from t_cov where k in (200, 300) using index i_cov(+);
 show trace;
-select count(*) as cnt from t_out a where exists (select 1 from t_cov b where b.k = a.k + 500);
+select /*+ recompile */ count(*) as cnt from t_out a where exists (select 1 from t_cov b where b.k = a.k + 500);
 show trace;
-select /*+ ordered use_nl */ a.id, b.id as bid from t_out a left join t_cov b on b.k = a.k + 90 and b.id < 200 where a.id < 9 order by 1, 2;
+select /*+ recompile ordered use_nl */ a.id, b.id as bid from t_out a left join t_cov b on b.k = a.k + 90 and b.id < 200 where a.id < 9 order by 1, 2;
 show trace;
-select /*+ ordered use_nl */ count(*) as cnt, sum (length (b.s)) as len, max (substring (b.s, 1, 8)) as mx from t_out a, t_long b where a.id < 6 and b.k = a.k - 1 and b.s > 'long 5';
+select /*+ recompile ordered use_nl */ count(*) as cnt, sum (length (b.s)) as len, max (substring (b.s, 1, 8)) as mx from t_out a, t_long b where a.id < 6 and b.k = a.k - 1 and b.s > 'long 5';
 show trace;
-select k, id from t_part where k = 700 using index i_part(+);
+select /*+ recompile */ k, id from t_part where k = 700 using index i_part(+);
 show trace;
 set trace off;
 

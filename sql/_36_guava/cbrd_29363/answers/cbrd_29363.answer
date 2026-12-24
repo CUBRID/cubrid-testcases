@@ -238,6 +238,11 @@ k    id
 ===================================================
 trace    
 
+Query Plan:
+  INDEX SCAN (dba.t_cov.i_cov) (key range: ([dba.t_cov].id< ?:? )key range: [dba.t_cov].k= ?:? , covered: true)
+
+  rewritten query: select [dba.t_cov].k, [dba.t_cov].id from [dba.t_cov] [dba.t_cov] where ([dba.t_cov].id< ?:? ) and [dba.t_cov].k= ?:?  using index [dba.t_cov].i_cov(+)
+
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (index: dba.t_cov.i_cov), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
@@ -248,6 +253,11 @@ k    id
 
 ===================================================
 trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_cov.i_cov) (key range: (([dba.t_cov].k= ?:? ) or ([dba.t_cov].k= ?:? )), covered: true)
+
+  rewritten query: select [dba.t_cov].k, [dba.t_cov].id from [dba.t_cov] [dba.t_cov] where (([dba.t_cov].k= ?:? ) or ([dba.t_cov].k= ?:? )) using index [dba.t_cov].i_cov(+)
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -260,6 +270,13 @@ cnt
 
 ===================================================
 trace    
+
+Query Plan:
+  NESTED LOOPS (semi join)
+    TABLE SCAN (a)
+    INDEX SCAN (b.i_cov) (key range: b.k=a.k+?, covered: true)
+
+  rewritten query: select count(*) from [dba.t_out] a semi join [dba.t_cov] b on b.k=a.k+?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -288,6 +305,14 @@ id    bid
 ===================================================
 trace    
 
+Query Plan:
+  SORT (order by)
+    NESTED LOOPS (left outer join)
+      INDEX SCAN (a.pk_t_out_id) (key range: (a.id< ?:? ))
+      INDEX SCAN (b.i_cov) (key range: b.k=a.k+?key range: (b.id< ?:? ), covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ a.id, b.id from [dba.t_out] a left outer join [dba.t_cov] b on (b.id< ?:? ) and b.k=a.k+? where (a.id< ?:? ) order by ?, ?
+
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (index: dba.t_out.pk_t_out_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
@@ -302,6 +327,13 @@ cnt    len    mx
 ===================================================
 trace    
 
+Query Plan:
+  NESTED LOOPS (inner join)
+    INDEX SCAN (a.pk_t_out_id) (key range: (a.id< ?:? ))
+    INDEX SCAN (b.i_long) (key range: b.k=a.k-?key range: (b.s> ?:? ), covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*), sum( char_length(b.s)), max( substring(b.s from ? for ?)) from [dba.t_out] a, [dba.t_long] b where (a.id< ?:? ) and b.k=a.k-? and (b.s> ?:? )
+
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (index: dba.t_out.pk_t_out_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
@@ -313,6 +345,11 @@ k    id
 
 ===================================================
 trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_part.i_part) (key range: [dba.t_part].k= ?:? , covered: true)
+
+  rewritten query: select [dba.t_part].k, [dba.t_part].id from [dba.t_part] [dba.t_part] where [dba.t_part].k= ?:?  using index [dba.t_part].i_part(+)
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
