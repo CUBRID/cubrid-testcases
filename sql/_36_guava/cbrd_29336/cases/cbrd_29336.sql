@@ -1,23 +1,29 @@
 /**
- *  This test case verifies CBRD-29336: an index without statistics was taken for the smallest index of its table
+ *  This test case verifies CBRD-29336: CREATE INDEX and ALTER INDEX ... REBUILD collect the statistics of the index
  *
- *  An index has no statistics from CREATE INDEX or ALTER INDEX ... REBUILD to the next UPDATE STATISTICS, and the
- *  optimizer got 1 page for it. Of two indexes that serve the same predicates it takes the one with fewer pages, so
- *  the new index won however big it was. The fix does not compare the pages when only one of the two has
- *  statistics: the index with fewer columns is taken, then the one with statistics.
+ *  Before the fix an index had no statistics until the next UPDATE STATISTICS, and the optimizer got 1 page for it. Of
+ *  two indexes that serve the same predicates it takes the one with fewer pages, so the new index won however big it
+ *  was. Now the new index has its own pages and keys at once. The rows, the columns and the other indexes keep the
+ *  statistics of the last UPDATE STATISTICS, and a table without statistics gets none for its new index.
  *
  *  t_29336 has 10000 rows. pad is a string of 128 characters, so an index that holds it is many times bigger than one
- *  on a or on (a, b). The trace of each statement names the index it used. Each statement has the recompile hint, as
- *  its plan must come from the statistics of that moment.
+ *  on a or on (a, b). In Case 1 to Case 7 the trace of each statement names the index it used. Each statement has the
+ *  recompile hint, as its plan must come from the statistics of that moment. From Case 8 on, SHOW INDEXES prints the
+ *  number of keys in the statistics (Cardinality).
  *
  *  Coverage:
  *    Case 1: only i_narrow (a), with statistics
  *    Case 2: i_wide (a, pad) just created - i_narrow, for a covering scan and for one that reads the table
  *    Case 3: both with statistics - i_narrow
  *    Case 4: i_wide rebuilt - i_narrow
- *    Case 5: i_wide with statistics, i_narrow just created - i_narrow, a new index is not left out
+ *    Case 5: i_wide with statistics, i_narrow just created - i_narrow
  *    Case 6: i_pair (a, b) with statistics and i_wide rebuilt, as many columns - i_pair
- *    Case 7: a table and one under it, i_wide just created on both - i_narrow: the pages of the two are added up
+ *    Case 7: a table and one under it, i_wide just created on both - i_narrow
+ *    Case 8: rows added after the statistics, then an index - only the new index counts the added rows
+ *    Case 9: a partitioned table - the new index of the table has the sum of its partitions
+ *    Case 10: an online index
+ *    Case 11: an index and a primary key on a table without statistics - no statistics
+ *    Case 12: a rolled back CREATE INDEX leaves the statistics as they were
  */
 
 drop table if exists t_29336_sub, t_29336_super, t_29336;
@@ -78,5 +84,38 @@ select /*+ recompile no_parallel_scan */ count (*) from all t_29336_super where 
 show trace;
 
 set trace off;
+
+evaluate 'Case 8: 10000 rows added after the statistics - 20000 keys for i_v, the other indexes as before';
+insert into t_29336 select id + 10000, a + 1000, b, pad, v + 10000 from t_29336;
+create index i_v on t_29336 (v);
+show indexes from t_29336;
+
+evaluate 'Case 9: a partitioned table - the keys of i_part are the sum of the partitions';
+create table t_29336_part (id int, a int) partition by hash (id) partitions 4;
+insert into t_29336_part select id, a from t_29336;
+update statistics on t_29336_part with fullscan;
+create index i_part on t_29336_part (id);
+show indexes from t_29336_part;
+show indexes from t_29336_part__p__p1;
+
+evaluate 'Case 10: an online index - 20000 keys for i_online';
+create index i_online on t_29336 (id, v) with online;
+show indexes from t_29336;
+
+evaluate 'Case 11: a table without statistics - none for its new indexes';
+create table t_29336_none (id int, a int);
+insert into t_29336_none select id, a from t_29336;
+create index i_none on t_29336_none (a);
+alter table t_29336_none add constraint pk_none primary key (id);
+show indexes from t_29336_none;
+
+evaluate 'Case 12: a rolled back CREATE INDEX - the indexes and the keys of Case 10';
+autocommit off;
+create index i_rollback on t_29336 (b);
+rollback;
+autocommit on;
+show indexes from t_29336;
+
+drop table t_29336_none, t_29336_part;
 drop table t_29336_sub, t_29336_super;
 drop table t_29336;

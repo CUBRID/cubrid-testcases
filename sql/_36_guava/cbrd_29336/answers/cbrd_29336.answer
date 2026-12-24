@@ -216,6 +216,98 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+    
+Case 8: 10000 rows added after the statistics - 20000 keys for i_v, the other indexes as before     
+
+===================================================
+10000
+===================================================
+0
+===================================================
+Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
+dba.t_29336     1     i_pair     1     a     A     7000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_pair     2     b     A     7000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_v     1     v     A     20000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_wide     1     a     A     10000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_wide     2     pad     A     10000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     0     pk_t_29336_id     1     id     A     10000     null     null     NO     BTREE     null     null     YES     
+
+===================================================
+    
+Case 9: a partitioned table - the keys of i_part are the sum of the partitions     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
+dba.t_29336_part     1     i_part     1     id     A     20000     null     null     YES     BTREE     null     null     YES     
+
+===================================================
+Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
+dba.t_29336_part__p__p1     1     i_part     1     id     A     4968     null     null     YES     BTREE     null     null     YES     
+
+===================================================
+    
+Case 10: an online index - 20000 keys for i_online     
+
+===================================================
+0
+===================================================
+Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
+dba.t_29336     1     i_online     1     id     A     20000     null     null     NO     BTREE     null     null     YES     
+dba.t_29336     1     i_online     2     v     A     20000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_pair     1     a     A     7000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_pair     2     b     A     7000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_v     1     v     A     20000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_wide     1     a     A     10000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_wide     2     pad     A     10000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     0     pk_t_29336_id     1     id     A     10000     null     null     NO     BTREE     null     null     YES     
+
+===================================================
+    
+Case 11: a table without statistics - none for its new indexes     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
+dba.t_29336_none     1     i_none     1     a     A     0     null     null     YES     BTREE     null     null     YES     
+dba.t_29336_none     0     pk_none     1     id     A     0     null     null     NO     BTREE     null     null     YES     
+
+===================================================
+    
+Case 12: a rolled back CREATE INDEX - the indexes and the keys of Case 10     
+
+===================================================
+0
+===================================================
+0
+===================================================
+Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
+dba.t_29336     1     i_online     1     id     A     20000     null     null     NO     BTREE     null     null     YES     
+dba.t_29336     1     i_online     2     v     A     20000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_pair     1     a     A     7000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_pair     2     b     A     7000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_v     1     v     A     20000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_wide     1     a     A     10000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_wide     2     pad     A     10000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     0     pk_t_29336_id     1     id     A     10000     null     null     NO     BTREE     null     null     YES     
+
+===================================================
+0
+===================================================
 0
 ===================================================
 0
