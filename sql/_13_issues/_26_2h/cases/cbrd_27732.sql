@@ -1,7 +1,7 @@
 /**
  *  This test case verifies CBRD-27732: partitioned ORDER BY LIMIT preserves all input rows.
  *  Small partitions must not lose rows when large partitions can use parallel scans.
- *  Each query is compared with NO_PARALLEL_SCAN and independently computed rows.
+ *  Each query is compared with its NO_PARALLEL_SCAN twin.
  *  TRACE records isolated partition controls and combined scans, not exact worker counts.
  *  Empty-partition controls are not claimed to have mixed serial and parallel scans.
  *  Coverage:
@@ -25,19 +25,16 @@
 
 drop table if exists t_front, t_back;
 
--- Small rows use short padding, while 262144 large-partition rows exceed the scan page floor by a wide margin
+-- p_small holds 999 short rows in about 5 heap pages, below the parallel heap scan threshold of 32 pages under CTP, so that it is read serially
+-- p_large holds 16384 SHA-padded rows in 113 heap pages, about 3.5 times that threshold, so that it is read in parallel
 create table t_front (id int, v int, pad varchar(200)) partition by range (id) (partition p_small values less than (1000), partition p_large values less than MAXVALUE);
 insert into t_front select rownum, rownum, 's' from db_class aa, db_class bb, db_class cc limit 999;
 insert into t_front select 1000 + rownum, 1000 + rownum, sha2(cast(rownum as varchar), 256) from db_class aa, db_class bb, db_class cc limit 2048;
 insert into t_front select id + 2048, v + 2048, pad from t_front where id >= 1000;
 insert into t_front select id + 4096, v + 4096, pad from t_front where id >= 1000;
 insert into t_front select id + 8192, v + 8192, pad from t_front where id >= 1000;
-insert into t_front select id + 16384, v + 16384, pad from t_front where id >= 1000;
-insert into t_front select id + 32768, v + 32768, pad from t_front where id >= 1000;
-insert into t_front select id + 65536, v + 65536, pad from t_front where id >= 1000;
-insert into t_front select id + 131072, v + 131072, pad from t_front where id >= 1000;
 
--- The same large input precedes 999 short rows in the last partition
+-- The same rows with the small partition last: p_large 121 heap pages read in parallel, then p_small about 5 heap pages read serially
 create table t_back (id int, v int, pad varchar(200)) partition by range (id) (partition p_large values less than (300000), partition p_small values less than MAXVALUE);
 insert into t_back select case when id < 1000 then id + 300000 else id end, case when id < 1000 then v + 300000 else v end, pad from t_front;
 update statistics on t_front, t_back with fullscan;
@@ -95,9 +92,9 @@ select /*+ recompile no_parallel_scan */ id, v from t_front order by v, id limit
 
 
 evaluate 'Case 9: Descending OFFSET crosses partition boundary; result = NO_PARALLEL_SCAN';
-select /*+ recompile  */ id, v from t_front order by v desc, id desc limit 262142, 5;
+select /*+ recompile  */ id, v from t_front order by v desc, id desc limit 16382, 5;
 show trace;
-select /*+ recompile no_parallel_scan */ id, v from t_front order by v desc, id desc limit 262142, 5;
+select /*+ recompile no_parallel_scan */ id, v from t_front order by v desc, id desc limit 16382, 5;
 
 
 evaluate 'Case 10: Small last partition, descending top five; result = NO_PARALLEL_SCAN';
@@ -122,6 +119,7 @@ evaluate 'Case 13: Tied sort values with deterministic id tie breaker; result = 
 select /*+ recompile  */ id, v from t_front order by mod(v, 3), id limit 5;
 show trace;
 select /*+ recompile no_parallel_scan */ id, v from t_front order by mod(v, 3), id limit 5;
+-- Case 14 reads t_front with its small first partition emptied here
 delete from t_front where id < 1000;
 update statistics on t_front with fullscan;
 
@@ -130,6 +128,7 @@ evaluate 'Case 14: Empty first partition; result = NO_PARALLEL_SCAN';
 select /*+ recompile  */ id, v from t_front order by v, id limit 5;
 show trace;
 select /*+ recompile no_parallel_scan */ id, v from t_front order by v, id limit 5;
+-- Case 15 reads t_back with its large partition emptied here
 delete from t_back where id < 300000;
 update statistics on t_back with fullscan;
 
@@ -138,6 +137,7 @@ evaluate 'Case 15: Empty large partition and nonempty small last partition; resu
 select /*+ recompile  */ id, v from t_back order by v desc, id desc limit 5;
 show trace;
 select /*+ recompile no_parallel_scan */ id, v from t_back order by v desc, id desc limit 5;
+-- Case 16 reads t_front with both partitions emptied here
 delete from t_front;
 update statistics on t_front with fullscan;
 
