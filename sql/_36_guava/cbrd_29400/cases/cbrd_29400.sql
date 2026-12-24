@@ -68,6 +68,7 @@ show trace;
 
 
 evaluate 'Case 2: other filters';
+-- the filters leave no row: the plan is what this case checks
 select /*+ recompile */ count(*) as cnt, sum (t.id) as ids from k, mk, t, fa, fb, fc, fd, da, db, dc, dd where k.id = mk.kid and mk.tid = t.id and fa.tid = t.id and fb.tid = t.id and fc.tid = t.id and fd.tid = t.id and da.id = fa.did and db.id = fb.did and dc.id = fc.did and dd.id = fd.did and dd.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6') and da.nm = 'd876' and db.nm < 'd5' and fa.id > 15000;
 show trace;
 set trace off;
@@ -82,7 +83,7 @@ select /*+ ordered */ count(*) as cnt, sum (t.id) as ids from k, mk, t, fa, da, 
 
 evaluate 'Case 4: outer joins, EXISTS and NOT EXISTS';
 select count(*) as cnt, count (fc.id) as fc_cnt, count (dc.id) as dc_cnt from k join mk on k.id = mk.kid join t on mk.tid = t.id join fa on fa.tid = t.id join da on da.id = fa.did join fb on fb.tid = t.id join db on db.id = fb.did left join fc on fc.tid = t.id and fc.id < 9000 left join dc on dc.id = fc.did left join fd on fd.tid = mk.tid left join dd on dd.id = fd.did where k.nm in ('k876', 'k7');
-select count(*) as cnt, sum (t.id) as ids from k, mk, t, fa, da, fb, db, dc where k.id = mk.kid and mk.tid = t.id and fa.tid = t.id and da.id = fa.did and fb.tid = t.id and db.id = fb.did and dc.id = da.id and k.nm = 'k876' and exists (select 1 from fc where fc.tid = t.id and fc.id > 5000) and not exists (select 1 from fd where fd.tid = t.id and fd.id > 55000);
+select count(*) as cnt, sum (t.id) as ids from k, mk, t, fa, da, fb, db, dc where k.id = mk.kid and mk.tid = t.id and fa.tid = t.id and da.id = fa.did and fb.tid = t.id and db.id = fb.did and dc.id = da.id and k.nm = 'k876' and exists (select 1 from fc where fc.tid = t.id and fc.id > 5000) and not exists (select 1 from fd where fd.tid = t.id and fd.id > 75000);
 
 
 evaluate 'Case 5: join hints';
