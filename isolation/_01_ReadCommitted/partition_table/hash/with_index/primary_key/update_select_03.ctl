@@ -34,7 +34,7 @@ MC: wait until C1 ready;
 
 /* test case */
 /* the updated rows do not cross partitions before and after update*/
-C1: update t1 set id=7 where id=2;
+C1: update t1 set id=-2 where id=2;
 MC: wait until C1 ready;
 C1: select * from t1 where id<8 order by 1,2;
 C2: select * from t1 where id<8 order by 1,2;
