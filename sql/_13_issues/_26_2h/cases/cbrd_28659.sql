@@ -75,5 +75,5 @@ show trace;
 deallocate prepare s;
 
 set trace off;
-set system parameters 'plan_cache_bind_variants=5';
+set system parameters 'plan_cache_bind_variants=default';
 drop table t_28659;

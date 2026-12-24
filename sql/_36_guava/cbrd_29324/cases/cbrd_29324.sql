@@ -6,12 +6,14 @@
  *  scan the table and a common value could read most of the table through the index. Such a statement now keeps a plan
  *  for each group of values when the values can choose the access path. The trace shows the scan of each execution.
  *
+ *  The answers need the default value of the parameter plan_cache_bind_variants: with 0 a statement keeps one plan.
+ *
  *  Coverage:
  *    Case 1:  the common value first, then a rare value, then both again
  *    Case 2:  a rare value first, then the common value, then both again
  *    Case 3:  an IN list and a range
  *    Case 4:  an ORDER BY that an index of another column gives
- *    Case 5:  UPDATE and DELETE
+ *    Case 5:  UPDATE and DELETE, and the rows that they leave
  *    Case 6:  controls that keep one plan: a column of even values, a unique key, a column without an index
  */
 
@@ -38,7 +40,8 @@ show trace;
 deallocate prepare q;
 
 evaluate 'Case 2: a rare value first; result = index scan, table scan, index scan, table scan';
-prepare q from 'select /* case 2 */ sum (amt), count (*) from t_skew where status = ?';
+-- the other select list keeps this statement from the plans of Case 1
+prepare q from 'select /* case 2 */ max (amt), count (*) from t_skew where status = ?';
 execute q using 77;
 show trace;
 execute q using 1;
@@ -72,18 +75,20 @@ show trace;
 deallocate prepare q;
 
 evaluate 'Case 5: UPDATE and DELETE; result = index scan, table scan, index scan, table scan';
-prepare q from 'update t_skew set amt = amt + 0 where status = ?';
+prepare q from 'update t_skew set amt = amt + 100000 where status = ?';
 execute q using 77;
 show trace;
 execute q using 1;
 show trace;
 deallocate prepare q;
-prepare q from 'delete from t_skew where status = ? and amt < 0';
+select status, count (*), min (amt), max (amt) from t_skew where status in (1, 77, 78) group by status order by status;
+prepare q from 'delete from t_skew where status = ? and amt > 135000';
 execute q using 77;
 show trace;
 execute q using 1;
 show trace;
 deallocate prepare q;
+select status, count (*), min (amt), max (amt) from t_skew where status in (1, 77, 78) group by status order by status;
 
 evaluate 'Case 6: controls that keep one plan; result = index scan for the first two, table scan for the third';
 prepare q from 'select /* case 6 */ sum (amt), count (*) from t_skew where even_v = ?';

@@ -87,11 +87,16 @@ Case 2: a rare value first; result = index scan, table scan, index scan, table s
 ===================================================
 0
 ===================================================
-sum(amt)    count(*)    
+max(amt)    count(*)    
 759     1     
 
 ===================================================
 trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_status) (key range: [dba.t_skew].[status]= ?:? )
+
+  rewritten query: select max([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].[status]= ?:? 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -99,11 +104,16 @@ Trace Statistics:
      
 
 ===================================================
-sum(amt)    count(*)    
-720004000     36000     
+max(amt)    count(*)    
+40000     36000     
 
 ===================================================
 trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select max([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].[status]= ?:? 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -112,7 +122,7 @@ Trace Statistics:
      
 
 ===================================================
-sum(amt)    count(*)    
+max(amt)    count(*)    
 779     1     
 
 ===================================================
@@ -124,8 +134,8 @@ Trace Statistics:
      
 
 ===================================================
-sum(amt)    count(*)    
-720004000     36000     
+max(amt)    count(*)    
+40000     36000     
 
 ===================================================
 trace    
@@ -312,6 +322,12 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+status    count(*)    min(amt)    max(amt)    
+1     36000     100001     140000     
+77     1     100759     100759     
+78     1     769     769     
+
+===================================================
 0
 ===================================================
 0
@@ -321,7 +337,7 @@ trace
 Query Plan:
   INDEX SCAN (dba.t_skew.i_status) (key range: [dba.t_skew].[status]= ?:? )
 
-  rewritten query: select [dba.t_skew],class [dba.t_skew] from [dba.t_skew] [dba.t_skew] where ([dba.t_skew].amt< ?:? ) and [dba.t_skew].[status]= ?:? 
+  rewritten query: select [dba.t_skew],class [dba.t_skew] from [dba.t_skew] [dba.t_skew] where ([dba.t_skew].amt> ?:? ) and [dba.t_skew].[status]= ?:? 
 
 Trace Statistics:
   DELETE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -332,14 +348,14 @@ Trace Statistics:
      
 
 ===================================================
-0
+4500
 ===================================================
 trace    
 
 Query Plan:
   TABLE SCAN (dba.t_skew)
 
-  rewritten query: select [dba.t_skew],class [dba.t_skew] from [dba.t_skew] [dba.t_skew] where ([dba.t_skew].amt< ?:? ) and [dba.t_skew].[status]= ?:? 
+  rewritten query: select [dba.t_skew],class [dba.t_skew] from [dba.t_skew] [dba.t_skew] where ([dba.t_skew].amt> ?:? ) and [dba.t_skew].[status]= ?:? 
 
 Trace Statistics:
   DELETE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -352,6 +368,12 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+status    count(*)    min(amt)    max(amt)    
+1     31500     100001     135000     
+77     1     100759     100759     
+78     1     769     769     
+
+===================================================
     
 Case 6: controls that keep one plan; result = index scan for the first two, table scan for the third     
 
@@ -359,7 +381,7 @@ Case 6: controls that keep one plan; result = index scan for the first two, tabl
 0
 ===================================================
 sum(amt)    count(*)    
-380100     20     
+2106090     18     
 
 ===================================================
 trace    
@@ -376,7 +398,7 @@ Trace Statistics:
 
 ===================================================
 sum(amt)    count(*)    
-380120     20     
+2106108     18     
 
 ===================================================
 trace    
@@ -392,7 +414,7 @@ Trace Statistics:
 0
 ===================================================
 sum(amt)    count(*)    
-5     1     
+100005     1     
 
 ===================================================
 trace    
@@ -409,7 +431,7 @@ Trace Statistics:
 
 ===================================================
 sum(amt)    count(*)    
-6     1     
+100006     1     
 
 ===================================================
 trace    
@@ -424,9 +446,7 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-sum(amt)    count(*)    
-720004000     36000     
-
+Error:-458
 ===================================================
 trace    
 
@@ -443,7 +463,7 @@ Trace Statistics:
 
 ===================================================
 sum(amt)    count(*)    
-80016000     4000     
+80116000     4000     
 
 ===================================================
 trace    
