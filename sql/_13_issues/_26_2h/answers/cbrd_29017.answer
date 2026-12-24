@@ -1,183 +1,201 @@
 ===================================================
     
-a PL/CSQL variable in GROUP BY/HAVING of a derived table or a CTE, or of a query on them, in a static SQL.     
+Case 1: FALSE AND NULL is FALSE and TRUE OR NULL is TRUE in both orders     
+
+===================================================
+0
+===================================================
+r    
+FALSE, FALSE, TRUE, TRUE     
 
 ===================================================
     
-A (fixed by CBRD-27633, kept for regression): a deferred name in GROUP BY/HAVING of a derived table or a CTE     
+Case 2: truth tables - the left operand goes T, F, N in the outer loop and the right operand in the inner loop     
+
+===================================================
+0
+===================================================
+r_and    r_or    r_not_and    r_not_or    
+TFNFFFNFN     TTTTFNTNN     FTNTTTNTN     FFFFTNFNN     
 
 ===================================================
     
-is made a host variable before FIELD, DECODE, BETWEEN, ... are typed. B (CBRD-27927): a name in GROUP BY/HAVING     
+Case 3: IF takes TRUE OR NULL and NOT (FALSE AND NULL) as TRUE, and WHILE runs while NULL OR i < 2 is TRUE     
+
+===================================================
+0
+===================================================
+r    
+A1 B1 C1 D1 W2     
 
 ===================================================
     
-of a query on a CTE or a derived table, incl. the recursive part of a recursive CTE, is deferred, not reported as not defined.     
-
-===================================================
-0
-===================================================
-0
-===================================================
-4
-===================================================
-    
-A: HAVING of a derived table     
-
-===================================================
-0
-===================================================
-0
-===================================================
-0
-===================================================
-f_a_field(2)    f_a_field(5)    
-1     0     
-
-===================================================
-f_a_decode(2)    f_a_decode(5)    
-1     0     
-
-===================================================
-f_a_between(2)    f_a_between(5)    
-2     0     
+Case 4: with lo < v < hi and n NULL - v between hi and n, v between n and lo, v between lo and n, v between n and hi,     
 
 ===================================================
     
-A: GROUP BY of a derived table, and an alias of its select list in HAVING     
+Case 4: n between lo and hi, v not between hi and n, v not between n and hi     
 
 ===================================================
 0
 ===================================================
-0
-===================================================
-f_a_group(2)    f_a_group(5)    
-0:2 1:2      0:4      
+r_short    
+F F N N N T N     
 
 ===================================================
-f_a_alias(2)    
-1     
+0
+===================================================
+r_int    
+F F N N N T N     
+
+===================================================
+0
+===================================================
+r_bigint    
+F F N N N T N     
+
+===================================================
+0
+===================================================
+r_numeric    
+F F N N N T N     
+
+===================================================
+0
+===================================================
+r_float    
+F F N N N T N     
+
+===================================================
+0
+===================================================
+r_double    
+F F N N N T N     
+
+===================================================
+0
+===================================================
+r_varchar    
+F F N N N T N     
+
+===================================================
+0
+===================================================
+r_char    
+F F N N N T N     
+
+===================================================
+0
+===================================================
+r_date    
+F F N N N T N     
+
+===================================================
+0
+===================================================
+r_time    
+F F N N N T N     
+
+===================================================
+0
+===================================================
+r_datetime    
+F F N N N T N     
+
+===================================================
+0
+===================================================
+r_timestamp    
+F F N N N T N     
 
 ===================================================
     
-A: HAVING of a CTE. B: HAVING of the recursive part of a recursive CTE     
-
-===================================================
-0
-===================================================
-0
-===================================================
-f_a_cte(2)    f_a_cte(5)    
-1     0     
-
-===================================================
-f_a_cte_rec(1)    f_a_cte_rec(2)    
-3     1     
+Case 5: false between true and n, true between n and false, true between false and n, false between n and true,     
 
 ===================================================
     
-B: GROUP BY/HAVING of a query on a CTE or a derived table     
+Case 5: n between false and true, false not between true and n, true not between n and true     
 
 ===================================================
 0
 ===================================================
-0
-===================================================
-0
-===================================================
-0
-===================================================
-f_b_cte(2)    f_b_derived(2)    f_b_derived(3)    
-2     2     3     
-
-===================================================
-f_b_group(2)    
-0:2 1:2      
-
-===================================================
-f_b_cte_group(10)    
-11:1 12:2 13:1      
+r_boolean    
+F F N N N T N     
 
 ===================================================
     
-B: INSERT, UPDATE and DELETE with GROUP BY/HAVING of a query on a derived table     
+Case 6: the 7 expressions of Case 4 with an INT value and BIGINT and DOUBLE bounds, and with a DATE value and VARCHAR and DATETIME bounds     
 
 ===================================================
 0
 ===================================================
 0
 ===================================================
-    
-null     
-
-===================================================
-i    c    
-2     12     
+r_mixed_num    r_mixed_date    
+F F N N N T N     F F N N N T N     
 
 ===================================================
     
-A and B: HAVING of a derived table on a CTE     
+Case 7: SQL - the 4 expressions of Case 1, then the 7 expressions of Case 4 with INT 3, 5, 7     
 
 ===================================================
-0
-===================================================
-f_ab(2)    f_ab(5)    
-1     0     
+a1    a2    o1    o2    
+0     0     1     1     
 
 ===================================================
-    
-the same queries in a SQL with host variables     
-
-===================================================
-0
-===================================================
-count(*)    
-1     
-
-===================================================
-0
-===================================================
-max(k)    
-2     
-
-===================================================
-0
-===================================================
-    
-an alias of the select list in GROUP BY/HAVING is still resolved before a PL/CSQL variable of the same name,     
+b1    b2    b3    b4    b5    b6    b7    
+0     0     null     null     null     1     null     
 
 ===================================================
     
-also in a query on a derived table or a CTE (2 groups of the alias k > 1, not 1 or 3 by the variable k = 100)     
-
-===================================================
-0
-===================================================
-0
-===================================================
-0
-===================================================
-f_alias_first(100)    
-2     
-
-===================================================
-f_alias_first_dt(100)    f_alias_first_cte(100)    
-2     2     
+Case 8: with a = CHAR(2) a, b = CHAR(1) a and a2 = CHAR(2) b - a between null and b, a not between null and b,     
 
 ===================================================
     
-a name that is not a column, an alias or a PL/CSQL variable is still a compile error,     
+Case 8: null between b and a, a between b and null, a2 between null and b, then a in (null, b), a not in (null, b),     
 
 ===================================================
     
-in a query on a derived table or a CTE as in a query on a table     
+Case 8: a2 in (null, b), then a CASE expression and a CASE statement on a with WHEN null and WHEN b     
 
 ===================================================
-Error:-1360
+0
 ===================================================
-Error:-1360
+r    
+NNNNF TFN BB     
+
 ===================================================
-Error:-1360
+b1    b2    b3    b4    b5    
+null     null     null     null     0     
+
+===================================================
+i1    i2    i3    c1    
+1     0     null     B     
+
+===================================================
+    
+Case 9: with z = DOUBLE -0.0 and y = FLOAT -0.0 - z between 0.0 and 1.0, z not between 0.0 and 1.0,     
+
+===================================================
+    
+Case 9: y between 0.0 and 1.0, y not between 0.0 and 1.0, z between -1.0 and -0.0, z between null and 1.0     
+
+===================================================
+0
+===================================================
+r    
+TFTFTN     
+
+===================================================
+d1    d2    f1    f2    d3    d4    
+1     0     1     0     1     null     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
