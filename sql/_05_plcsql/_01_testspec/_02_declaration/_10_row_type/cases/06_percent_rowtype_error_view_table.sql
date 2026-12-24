@@ -13,8 +13,8 @@ create table type_unsupport_tbl (
    T_BITVARYING BIT VARYING(64) default 0xaa,
    T_JSON JSON,
    T_ENUM ENUM('x-small', 'small', 'medium', 'large', 'x-large'),
-   T_BLOB BLOB,
-   T_CLOB CLOB,
+   T_BFILE BFILE,
+   T_CFILE CFILE,
    T_SET SET default {'c','c','c','b','b','a'},
    T_MULTISET MULTISET default {'c','c','c','b','b','a'},
    T_SEQUENCE SEQUENCE default {'c','c','c','b','b','a'},
@@ -142,9 +142,9 @@ end;
 
 
 drop view type_unsupport ;
-create view type_unsupport AS SELECT ID, T_BLOB FROM type_unsupport_tbl;
+create view type_unsupport AS SELECT ID, T_BFILE FROM type_unsupport_tbl;
 
-evaluate '09. %rowtype, BLOB';
+evaluate '09. %rowtype, BFILE';
 create or replace procedure test_rowtype as
     r type_unsupport%ROWTYPE;
 begin
@@ -155,10 +155,10 @@ end;
 
 
 drop view type_unsupport ;
-create view type_unsupport AS SELECT ID, T_CLOB FROM type_unsupport_tbl;
+create view type_unsupport AS SELECT ID, T_CFILE FROM type_unsupport_tbl;
 
 
-evaluate '10. %rowtype, CLOB';
+evaluate '10. %rowtype, CFILE';
 create or replace procedure test_rowtype as
     r type_unsupport%ROWTYPE;
 begin

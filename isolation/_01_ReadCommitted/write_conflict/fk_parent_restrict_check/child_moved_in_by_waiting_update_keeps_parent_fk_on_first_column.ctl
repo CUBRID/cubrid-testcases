@@ -7,6 +7,8 @@ Author: hgryoo
 Test Point:
 A child UPDATE moves the row to a parent through a RESTRICT foreign key on its first column, and waits on the check of its foreign key on the second column, whose parent another transaction is deleting. A DELETE of the new parent meets the entry the UPDATE wrote for it and waits for the UPDATE.
 The other DELETE rolls back, the UPDATE commits, and the parent DELETE fails on the foreign key, so no orphan is left.
+The UPDATE writes the entries of both foreign keys and then checks the foreign keys in the order of the indexes of the table. The case relies on that order putting fk_t27463_hc_p first, as in the order they are declared here: the UPDATE checks its new parent, which passes, and then waits on fk_t27463_hc_q. The case does not check that order.
+In the other order the UPDATE would wait on fk_t27463_hc_q before it checks the new parent, and after the rollback its check would meet the mark of the parent DELETE that waits for the UPDATE. CUBRID/cubrid#8198 notes that deadlock in its Remarks, so neither case declares fk_t27463_hc_q first.
 
 NUM_CLIENTS = 3
 C3: DELETE FROM t27463_hq WHERE id = 2;
