@@ -306,6 +306,79 @@ dba.t_29336     1     i_wide     2     pad     A     10000     null     null    
 dba.t_29336     0     pk_t_29336_id     1     id     A     10000     null     null     NO     BTREE     null     null     YES     
 
 ===================================================
+    
+Case 13: a table partitioned after its statistics, i_wide just created - i_narrow     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+10000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_?_late.i_narrow) (key range: ([dba.t_?_late].a>= ?:?  and [dba.t_?_late].a<= ?:? ), covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.t_?_late] [dba.t_?_late] where ([dba.t_?_late].a>= ?:?  and [dba.t_?_late].a<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_?_late.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+           PARTITION (index: dba.t_?_late__p__p?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+           PARTITION (index: dba.t_?_late__p__p?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+    
+Case 14: a partition split after the statistics, i_wide just created - i_narrow     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+10000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_?_late.i_narrow) (key range: ([dba.t_?_late].a>= ?:?  and [dba.t_?_late].a<= ?:? ), covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.t_?_late] [dba.t_?_late] where ([dba.t_?_late].a>= ?:?  and [dba.t_?_late].a<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_?_late.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+           PARTITION (index: dba.t_?_late__p__p?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+           PARTITION (index: dba.t_?_late__p__p?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+           PARTITION (index: dba.t_?_late__p__p?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
 0
 ===================================================
 0

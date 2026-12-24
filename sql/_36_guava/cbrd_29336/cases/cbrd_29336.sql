@@ -8,8 +8,9 @@
  *
  *  t_29336 has 10000 rows. pad is a string of 128 characters, so an index that holds it is many times bigger than one
  *  on a or on (a, b). In Case 1 to Case 7 the trace of each statement names the index it used. Each statement has the
- *  recompile hint, as its plan must come from the statistics of that moment. From Case 8 on, SHOW INDEXES prints the
- *  number of keys in the statistics (Cardinality).
+ *  recompile hint, as its plan must come from the statistics of that moment. In Case 8 to Case 12, SHOW INDEXES
+ *  prints the number of keys in the statistics (Cardinality). For a partitioned table it adds up the partitions, so
+ *  Case 13 and Case 14, where a partition has no statistics, look at the index of the trace again.
  *
  *  Coverage:
  *    Case 1: only i_narrow (a), with statistics
@@ -24,6 +25,8 @@
  *    Case 10: an online index
  *    Case 11: an index and a primary key on a table without statistics - no statistics
  *    Case 12: a rolled back CREATE INDEX leaves the statistics as they were
+ *    Case 13: a table partitioned after its statistics, i_wide just created - i_narrow
+ *    Case 14: a partition split after the statistics, i_wide just created - i_narrow
  */
 
 drop table if exists t_29336_sub, t_29336_super, t_29336;
@@ -116,6 +119,27 @@ rollback;
 autocommit on;
 show indexes from t_29336;
 
+evaluate 'Case 13: a table partitioned after its statistics, i_wide just created - i_narrow';
+create table t_29336_late (id int, a int, pad varchar(200));
+insert into t_29336_late select id, mod (a, 1000), pad from t_29336;
+create index i_narrow on t_29336_late (a);
+update statistics on t_29336_late with fullscan;
+alter table t_29336_late partition by range (id) (partition p0 values less than (101), partition p1 values less than maxvalue);
+create index i_wide on t_29336_late (a, pad);
+set trace on;
+select /*+ recompile no_parallel_scan */ count (*) from t_29336_late where a between 0 and 499;
+show trace;
+
+evaluate 'Case 14: a partition split after the statistics, i_wide just created - i_narrow';
+drop index i_wide on t_29336_late;
+update statistics on t_29336_late with fullscan;
+alter table t_29336_late reorganize partition p1 into (partition p2 values less than (10001), partition p3 values less than maxvalue);
+create index i_wide on t_29336_late (a, pad);
+select /*+ recompile no_parallel_scan */ count (*) from t_29336_late where a between 0 and 499;
+show trace;
+set trace off;
+
+drop table t_29336_late;
 drop table t_29336_none, t_29336_part;
 drop table t_29336_sub, t_29336_super;
 drop table t_29336;
