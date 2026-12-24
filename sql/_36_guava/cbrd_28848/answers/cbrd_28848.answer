@@ -32,7 +32,7 @@
 0
 ===================================================
     
-Case 1: AUTO policy executes aggregates, hash join, hash GROUP BY, and sort     
+Case 1: AUTO policy executes aggregates, hash join, hash GROUP BY, and top-N sort     
 
 ===================================================
 0
@@ -198,6 +198,26 @@ Case 5: A sort with a PARALLEL hint under a tight runtime_memory_target gives th
 count(*)    
 10000     
 
+Query plan:
+temp(order by)
+    subplan: nl-join (cross join)
+                 outer: sscan
+                            class: a node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: b node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? desc, ? desc, ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ PARALLEL(?) */ ?, a.s, b.x, a.id from t_rt_main a, t_rt_seed b order by ? desc , ? desc , ? for orderby_num()<= ?:? )
+Query plan:
+sscan
+    class: q node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from (select /*+ PARALLEL(?) */ ?, a.s, b.x, a.id from t_rt_main a, t_rt_seed b order by ? desc , ? desc , ? for orderby_num()<= ?:? ) q (?, s, x, id)
 ===================================================
     
 Case 6: runtime_memory_target and runtime_memory_limit range and relation checks     

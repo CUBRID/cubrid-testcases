@@ -6,7 +6,7 @@
  *  Hard-limit abort behavior is covered by the companion shell test case.
  *
  *  Coverage:
- *    Case 1:  AUTO policy executes aggregates, hash join, hash GROUP BY, and sort
+ *    Case 1:  AUTO policy executes aggregates, hash join, hash GROUP BY, and top-N sort
  *    Case 2:  MANUAL policy returns identical results and plans
  *    Case 3:  AUTO policy repeated nested CTE query with empty join result
  *    Case 4:  AUTO policy repeated nested CTE query with matching join rows
@@ -44,7 +44,7 @@ CREATE VIEW v_rt_3 AS SELECT c0 x0, c1 x1 FROM t_rt_b GROUP BY c0, c1 HAVING c1 
 
 UPDATE STATISTICS ON t_rt_main, t_rt_dim, t_rt_a, t_rt_b WITH FULLSCAN;
 
-evaluate 'Case 1: AUTO policy executes aggregates, hash join, hash GROUP BY, and sort';
+evaluate 'Case 1: AUTO policy executes aggregates, hash join, hash GROUP BY, and top-N sort';
 SET SYSTEM PARAMETERS 'work_memory_policy=auto';
 
 SELECT COUNT(*),
@@ -168,8 +168,10 @@ evaluate 'Case 5: A sort with a PARALLEL hint under a tight runtime_memory_targe
 SET SYSTEM PARAMETERS 'work_memory_policy=auto';
 SET SYSTEM PARAMETERS 'runtime_memory_target=10M';
 
-SELECT /*+ PARALLEL(8) */ COUNT(*)
-FROM (SELECT a.id, a.s, b.x FROM t_rt_main a, t_rt_seed b ORDER BY a.s DESC, b.x DESC, a.id ASC) q;
+-- without the LIMIT the ORDER BY goes when the view is merged; the plan shows the sort
+--@queryplan
+SELECT COUNT(*)
+FROM (SELECT /*+ PARALLEL(8) */ a.id, a.s, b.x FROM t_rt_main a, t_rt_seed b ORDER BY a.s DESC, b.x DESC, a.id ASC LIMIT 10000000) q;
 
 evaluate 'Case 6: runtime_memory_target and runtime_memory_limit range and relation checks';
 SET SYSTEM PARAMETERS 'runtime_memory_target=9M';
