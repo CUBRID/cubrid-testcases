@@ -24,7 +24,7 @@
  *    Case 10: empty and one-row outer tables
  *    Case 11: scan stopped by LIMIT at the first, a middle and the last row
  *    Case 12: class hierarchy, two classes read as the outer
- *    Case 13: db_serial (no MVCC) as the outer
+ *    Case 13: db_serial (no MVCC) as the outer, read from the page itself since CBRD-28684
  *    Case 14: INSERT SELECT into the same table and DELETE joined to the outer
  *    Case 15: the same join with FOR UPDATE, which never reads from the copy
  */
@@ -66,7 +66,7 @@ insert into t_base select id, grp from t_drive where id <= 300;
 insert into t_derived (id, grp, extra) select id, grp, 0 from t_drive where id between 301 and 700;
 -- target of INSERT SELECT
 create table t_copy (id int, grp int);
--- db_serial has no MVCC header check: its records are always visible
+-- db_serial has no MVCC header check: its records are always visible, and since CBRD-28684 a scan of a class without MVCC never reads from the copy
 create serial serial_alpha start with 100 increment by 5;
 create serial serial_beta start with 7;
 select serial_alpha.next_value, serial_beta.next_value from db_root;
