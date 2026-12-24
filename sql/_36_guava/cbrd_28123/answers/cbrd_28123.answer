@@ -19,6 +19,10 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
 5
 ===================================================
 4
@@ -833,6 +837,99 @@ Trace Statistics:
               SCAN (table: dba.t_right), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
+===================================================
+    
+Case 11: ON DUPLICATE KEY UPDATE that reads a column of the view stores the value that the order of the view gives     
+
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+2
+===================================================
+k    x    
+1     0     
+2     0     
+3     0     
+9     1     
+
+===================================================
+2
+===================================================
+k    x    
+1     0     
+2     0     
+3     0     
+9     14     
+
+===================================================
+6
+===================================================
+k    x    
+1     11     
+2     12     
+3     14     
+9     14     
+
+===================================================
+6
+===================================================
+k    x    
+1     1     
+2     3     
+3     5     
+9     14     
+
+===================================================
+    
+Case 12: ON DUPLICATE KEY UPDATE that does not read the view leaves the view unsorted     
+
+===================================================
+2
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v_ord)
+
+  rewritten query: select [dba.v_ord].id, [dba.v_ord].g, [dba.v_ord].nm from [dba.t_left] [dba.v_ord]
+
+  TABLE SCAN (dba.v_ord)
+
+  rewritten query: select [dba.v_ord].id, [dba.v_ord].g, [dba.v_ord].nm from [dba.t_right] [dba.v_ord]
+
+  TABLE SCAN (dba.v_ord)
+
+  rewritten query: select count(*) from (select [dba.v_ord].id, [dba.v_ord].g, [dba.v_ord].nm from [dba.t_left] [dba.v_ord] union all select [dba.v_ord].id, [dba.v_ord].g, [dba.v_ord].nm from [dba.t_right] [dba.v_ord]) [dba.v_ord] (id, g, nm)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.t_left), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.t_right), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+k    x    
+1     1     
+2     3     
+3     5     
+9     114     
+
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================

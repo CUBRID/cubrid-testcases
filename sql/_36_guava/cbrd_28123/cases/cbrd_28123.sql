@@ -18,13 +18,17 @@
  *    Case 8:  INSERT ... SELECT ... ORDER BY into an AUTO_INCREMENT column keeps the order of the view
  *    Case 9:  a derived table with an analytic function keeps its ORDER BY
  *    Case 10: a derived table with the NO_MERGE hint keeps its ORDER BY as written
+ *    Case 11: ON DUPLICATE KEY UPDATE that reads a column of the view stores the value that the order of the view gives
+ *    Case 12: ON DUPLICATE KEY UPDATE that does not read the view leaves the view unsorted
  */
 drop view if exists v_ord;
 drop view if exists v_noord;
+drop view if exists v_asc;
 drop table if exists t_left;
 drop table if exists t_right;
 drop table if exists t_key;
 drop table if exists t_log;
+drop table if exists t_dup;
 drop serial if exists s_ord;
 
 create table t_left (id int primary key, g int, nm varchar(20));
@@ -106,8 +110,29 @@ show trace;
 select /*+ recompile */ count(*), sum(x.id) from (select /*+ NO_MERGE */ id from v_noord order by id) x;
 show trace;
 
+-- the view has 9 rows, so the row of COUNT meets the key 9 of t_dup and the rows of GROUP BY meet the keys 1, 2 and 3
+evaluate 'Case 11: ON DUPLICATE KEY UPDATE that reads a column of the view stores the value that the order of the view gives';
+create view v_asc (id, g, nm) as select id, g, nm from t_left union all select id, g, nm from t_right order by id;
+create table t_dup (k int primary key, x int);
+insert into t_dup values (1, 0), (2, 0), (3, 0), (9, 0);
+insert into t_dup (k) select count(*) from v_ord on duplicate key update x = v_ord.id;
+select k, x from t_dup order by k;
+insert into t_dup (k) select count(*) from v_asc on duplicate key update x = v_asc.id;
+select k, x from t_dup order by k;
+insert into t_dup (k) select g from v_ord group by g on duplicate key update x = v_ord.id;
+select k, x from t_dup order by k;
+insert into t_dup (k) select g from v_asc group by g on duplicate key update x = v_asc.id;
+select k, x from t_dup order by k;
+
+evaluate 'Case 12: ON DUPLICATE KEY UPDATE that does not read the view leaves the view unsorted';
+insert into t_dup (k) select /*+ recompile */ count(*) from v_ord on duplicate key update x = x + 100;
+show trace;
+select k, x from t_dup order by k;
+
 set trace off;
+drop table t_dup;
 drop table t_log;
+drop view v_asc;
 drop view v_ord;
 drop view v_noord;
 drop table t_left;
