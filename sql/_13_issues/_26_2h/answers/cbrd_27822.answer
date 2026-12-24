@@ -549,6 +549,34 @@ v    g    x
 65     2     40     
 
 ===================================================
+    
+Case 27: a nested-loop join with ROWNUM = 2 OR ROWNUM = 9, with its plan -- the join rows between the two returned rows count too     
+
+===================================================
+r    k    g    x    y    
+2     1     1     10     200     
+1     9     3     60     300     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: o node[?]
+               index: i_ord_gx term[?] (covers)
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: i node[?]
+               index: i_in_gy term[?] (covers)
+               cost:  ? card ?
+    sargs: term[?]
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? asc nulls first, ? asc nulls first)
+           func[?]: row_number partition by (? asc nulls first) order by (? asc nulls first)
+           func[?]: rank partition by () order by (? asc nulls first)
+Query stmt:
+select /*+ ORDERED USE_NL */ row_number() over (partition by ? order by ?), rank() over (order by ?), o.g, o.x, i.y from t_ord o, t_in i where o.g=i.g and (o.g> ?:? ) and ((rownum= ?:? ) or (rownum= ?:? )) using index i.i_in_gy(+), o.i_ord_gx(+)
+===================================================
 0
 ===================================================
 0

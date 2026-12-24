@@ -1,6 +1,7 @@
 /**
  *  CBRD-27822: ROW_NUMBER, RANK, DENSE_RANK and FIRST_VALUE must take in the rows a LIMIT offset skips
- *  under a forced index scan, also when that scan drives a nested-loop join.
+ *  under a forced index scan, also when that scan drives a nested-loop join, and under a heap scan or a
+ *  hash join (Cases 16 and 21), where no key limit exists.
  *
  *  Under the LIMIT optimization (ROW_NUMBER, RANK, DENSE_RANK, FIRST_VALUE whose OVER order is empty
  *  or covered by the index) the analytic values are computed while the rows are read. With an index
@@ -22,10 +23,10 @@
  *  The OVER order of ROW_NUMBER in Case 12 starts with g desc, although g is the partition key, because
  *  it gives the partition key the direction of the scan: keep it, or the index does not cover that order.
  *
- *  Cases 19 to 26 read the same tables and t_null, which holds NULL in x and p. Their rows come in the
+ *  Cases 19 to 27 read the same tables and t_null, which holds NULL in x and p. Their rows come in the
  *  order of the forced indexes too: in Case 19 the index on (g, x, p), so that the rows with equal g and x
- *  have one order, and then the index on (g, x desc), and in Case 20 the inner rows come in the order of
- *  the index on (g, y). Case 21 prints no column of a table.
+ *  have one order, and then the index on (g, x desc), and in Cases 20 and 27 the inner rows come in the
+ *  order of the index on (g, y). Case 21 prints no column of a table.
  *
  *  Coverage:
  *  1    an empty OVER clause: the skipped row is counted
@@ -73,6 +74,8 @@
  *  25   a cursor of a stored function that takes the offset and the row count from its parameters, called
  *       with three offsets, the last one 0 (a control: the same value before the fix)
  *  26   ROWNUM and RANK in one expression
+ *  27   a nested-loop join with a condition on two separate row numbers: the join rows between the two
+ *       returned rows count too
  */
 
 drop table if exists t1;
@@ -240,6 +243,11 @@ select f_off(1, 4) as s_one, f_off(6, 5) as s_six, f_off(0, 2) as s_none;
 
 evaluate 'Case 26: ROWNUM and RANK in one expression -- both go on from the skipped rows';
 select /*+ recompile */ rownum * 10 + rank() over (order by g) as v, g, x from t_ord where g > 0 using index i_ord_gx(+) limit 3, 3;
+
+
+evaluate 'Case 27: a nested-loop join with ROWNUM = 2 OR ROWNUM = 9, with its plan -- the join rows between the two returned rows count too';
+--@queryplan
+select /*+ recompile ordered use_nl */ row_number() over (partition by o.g order by o.x) as r, rank() over (order by o.g) as k, o.g, o.x, i.y from t_ord o, t_in i where o.g = i.g and o.g > 0 and (rownum = 2 or rownum = 9) using index o.i_ord_gx(+), i.i_in_gy(+);
 
 
 drop table t1;
