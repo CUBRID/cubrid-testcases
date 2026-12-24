@@ -40,6 +40,8 @@
  *    Case 19:  CBRD-29247 static SQL - WITH ROLLUP and LIMIT in the right operand of UNION ALL in a derived table
  *    Case 20:  CBRD-29247 static SQL - WITH ROLLUP and LIMIT in the right operand of UNION ALL in an IN subquery of
  *              DELETE
+ *    Case 21:  CBRD-29246 static SQL - the left operand of a set operation in a derived table; the right operand reads
+ *              the table that has the CTE name (before the fix it read the CTE: 2,2,5,)
  */
 
 drop view if exists v29246_in, v29246_l, v29246_ex, v29246_r, v29246_sl;
@@ -282,6 +284,24 @@ end;
 call p_29247_del (7);
 select i from t29247_m order by i;
 
+
+evaluate 'Case 21: CBRD-29246 static SQL - the left operand of a set operation; result = 2,5,77,';
+create or replace function f_29246_l (v int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select z.a as i
+                from ((with c29246 (a) as (select 2 from dual) select a from c29246 union all select a + 3 from c29246)
+                      union all
+                      select a from c29246) z
+               where v in (select v from dual order by v)
+               order by i) loop
+        res := res || r.i || ',';
+    end loop;
+    return res;
+end;
+select f_29246_l (7) from db_root;
+
+drop function f_29246_l;
 drop view v29246_ox, v29246_ou, v29247_rec;
 drop function f_29247_op;
 drop procedure p_29247_del;
