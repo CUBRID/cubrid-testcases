@@ -19,6 +19,7 @@
  *    Case 7:  each trigger fires once and sees the new value
  *    Case 8:  a value that the statement names stays
  *    Case 9:  the second execution of a prepared statement
+ *    Case 10: an expression over a host variable beside a session variable, which failed with Error -1383
  */
 
 drop view if exists v_plain, v_trig;
@@ -200,6 +201,27 @@ select 't_plain' as tbl, a, v, case when year (ts) > 2001 then 'now' else nvl (t
 deallocate prepare q_upd;
 deallocate prepare q_mrg;
 deallocate prepare q_odku;
+
+
+evaluate 'Case 10: an expression over a host variable beside a session variable; result = v 35 and now, a = 3 of t_trig deleted';
+truncate table t_log;
+delete from t_plain;
+delete from t_trig;
+insert into t_plain (a, v) values (1, 1), (2, 2), (3, 3);
+insert into t_trig (a, v) values (1, 1), (2, 2), (3, 3);
+prepare q_mrg from 'merge into t_plain t using t_src s on (t.a = s.a) when matched then update set t.v = ? + ''3'' + @x';
+execute q_mrg using 2;
+deallocate prepare q_mrg;
+prepare q_upd from 'update v_plain set v = ? + ''3'' + @x where a = 3';
+execute q_upd using 2;
+deallocate prepare q_upd;
+prepare q_trig from 'update t_trig set v = ? + ''3'' + @x where a = 2';
+execute q_trig using 2;
+deallocate prepare q_trig;
+prepare q_del from 'delete from v_trig where a = ? + ''2'' + @x - 30';
+execute q_del using 1;
+deallocate prepare q_del;
+select 't_plain' as tbl, a, v, case when year (ts) > 2001 then 'now' else nvl (to_char (ts, 'YYYY'), 'null') end as ts_is from t_plain union all select 't_trig' as tbl, a, v, case when year (ts) > 2001 then 'now' else nvl (to_char (ts, 'YYYY'), 'null') end as ts_is from t_trig order by 1, 2;
 
 
 drop variable @x;
