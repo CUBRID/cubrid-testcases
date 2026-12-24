@@ -99,6 +99,7 @@ evaluate 'Case 11: a plan compiled for one row stays a hash join when it is exec
 set trace on;
 prepare s_range from 'select /*+ parallel(4) */ count(*), sum(v.ca), sum(v.cd) from t_outer a left join (select ca, count(*) cd from t_inner group by ca) v on a.ca = v.ca where a.cb between ? and ?';
 execute s_range using 500, 500;
+show trace;
 execute s_range using 1, 100000;
 show trace;
 deallocate prepare s_range;

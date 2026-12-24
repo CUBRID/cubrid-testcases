@@ -375,10 +375,6 @@ count(*)    sum(v.ca)    sum(v.cd)
 1     500     1     
 
 ===================================================
-count(*)    sum(v.ca)    sum(v.cd)    
-100000     999950000     99995     
-
-===================================================
 trace    
 
 Query Plan:
@@ -393,6 +389,31 @@ Query Plan:
 
   rewritten query: select /*+ PARALLEL(?) */ count(*), sum(v.ca), sum(v.cd) from [dba.t_outer] a left outer join (select [dba.t_inner].ca, count(*) from [dba.t_inner] [dba.t_inner] group by [dba.t_inner].ca) v (ca, cd) on a.ca=v.ca where (a.cb>= ?:?  and a.cb<= ?:? )
 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_inner), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge: no (the groups fold little), readrows: ?, rows: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+count(*)    sum(v.ca)    sum(v.cd)    
+100000     999950000     99995     
+
+===================================================
+trace    
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
