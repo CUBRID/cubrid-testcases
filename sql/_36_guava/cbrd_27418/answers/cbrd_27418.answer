@@ -1,4 +1,8 @@
 ===================================================
+    
+Case 1: dba can SELECT * from each sensitivity label view, which has the specified columns, in order     
+
+===================================================
 owner_name    class_name    attr_name    grade    grade_level    info_type    source    labeled_by    created_time    updated_time    
 
 ===================================================
@@ -12,6 +16,10 @@ name    comment    created_time    updated_time
 
 ===================================================
 table_catalog    table_schema    table_name    column_name    grade    grade_level    info_type    source    labeled_by    create_time    update_time    
+
+===================================================
+    
+Case 2: the label tables have the specified column types, OBJECT domains and NOT NULL columns, in order     
 
 ===================================================
 class_name    def_order    attr_name    data_type    prec    domain_class_name    is_nullable    
@@ -35,6 +43,10 @@ _db_sensitivity_label_source     0     name     STRING     255     null     NO
 _db_sensitivity_label_source     1     comment     STRING     1024     null     YES     
 _db_sensitivity_label_source     2     created_time     DATETIME     23     null     YES     
 _db_sensitivity_label_source     3     updated_time     DATETIME     23     null     YES     
+
+===================================================
+    
+Case 3: the label tables have the specified primary keys and the grade_level unique key, and no foreign key     
 
 ===================================================
 class_name    index_name    is_unique    is_primary_key    is_foreign_key    key_order    key_attr_name    
