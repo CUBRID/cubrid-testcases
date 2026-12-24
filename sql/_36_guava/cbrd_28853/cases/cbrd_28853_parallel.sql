@@ -8,8 +8,9 @@
  *  whose session still keeps the class of the old body, so the workers must run the new body.
  *  Each parallel query is followed by its no_parallel_scan twin and the two results must match.
  *  The trace line of parallel workers under SCAN shows that the workers called the function.
- *  The scan calls the function for every row, and the query prints the rows whose value it
- *  keeps, so a worker that runs an old body prints other values.
+ *  The scan calls the function for every row and keeps the last four rows and every row whose
+ *  value is not the one that the current body returns, so a row for which a worker ran an old
+ *  body adds a row to the result.
  *
  *  Coverage:
  *    Case 1:  the workers run the body that c1 created
@@ -31,26 +32,26 @@
 
 
 evaluate 'Case 1: the workers run the body that c1 created; result = no_parallel_scan';
-@c1: select /*+ parallel(4) */ a, f_pe(a) from t_big where mod(f_pe(a), 100000) > 65532 order by a;
+@c1: select /*+ parallel(4) */ a, f_pe(a) from t_big where f_pe(a) <> a + 100000 or a > 65532 order by a;
 @c1: show trace;
-@c1: select /*+ no_parallel_scan */ a, f_pe(a) from t_big where mod(f_pe(a), 100000) > 65532 order by a;
+@c1: select /*+ no_parallel_scan */ a, f_pe(a) from t_big where f_pe(a) <> a + 100000 or a > 65532 order by a;
 -- the twin shows no parallel workers line: the hint keeps it serial
 @c1: show trace;
 
 
 evaluate 'Case 2: the workers run the body that c2 replaced; result = no_parallel_scan';
 @c2: create or replace function f_pe(n int) return int parallel_enable as begin return n + 200000; end;
-@c1: select /*+ parallel(4) */ a, f_pe(a) from t_big where mod(f_pe(a), 100000) > 65532 order by a;
+@c1: select /*+ parallel(4) */ a, f_pe(a) from t_big where f_pe(a) <> a + 200000 or a > 65532 order by a;
 @c1: show trace;
-@c1: select /*+ no_parallel_scan */ a, f_pe(a) from t_big where mod(f_pe(a), 100000) > 65532 order by a;
+@c1: select /*+ no_parallel_scan */ a, f_pe(a) from t_big where f_pe(a) <> a + 200000 or a > 65532 order by a;
 
 
 evaluate 'Case 3: the workers run the body that c2 dropped and created again; result = no_parallel_scan';
 @c2: drop function f_pe;
 @c2: create function f_pe(n int) return int parallel_enable as begin return n + 300000; end;
-@c1: select /*+ parallel(4) */ a, f_pe(a) from t_big where mod(f_pe(a), 100000) > 65532 order by a;
+@c1: select /*+ parallel(4) */ a, f_pe(a) from t_big where f_pe(a) <> a + 300000 or a > 65532 order by a;
 @c1: show trace;
-@c1: select /*+ no_parallel_scan */ a, f_pe(a) from t_big where mod(f_pe(a), 100000) > 65532 order by a;
+@c1: select /*+ no_parallel_scan */ a, f_pe(a) from t_big where f_pe(a) <> a + 300000 or a > 65532 order by a;
 
 
 @c1: set trace off;
