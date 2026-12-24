@@ -151,11 +151,11 @@ select id, a, typeof(a) from t_rw order by id;
 evaluate 'Case 7: kept rows of numeric(10,2) to numeric(12,2) take the same disk size as the rows inserted after the ALTER';
 -- a fixed NUMERIC value with 3 digits or more now keeps its digits in the header, so 1.00 and 2.55 take the size of 2.56
 create table t_dsz (id int primary key, a numeric(10,2));
-insert into t_dsz values (1, 0), (2, 1.00), (3, 2.55), (4, 2.56), (5, 99999999.99), (6, null);
+insert into t_dsz values (1, 0), (2, 0.99), (3, 1.00), (4, 2.55), (5, 2.56), (6, 99999999.99), (7, null);
 alter table t_dsz modify a numeric(12,2);
-insert into t_dsz values (11, 0), (12, 1.00), (13, 2.55), (14, 2.56), (15, 99999999.99), (16, null);
+insert into t_dsz values (11, 0), (12, 0.99), (13, 1.00), (14, 2.55), (15, 2.56), (16, 99999999.99), (17, null);
 create table t_dsz_twin (id int primary key, a numeric(12,2));
-insert into t_dsz_twin values (1, 0), (2, 1.00), (3, 2.55), (4, 2.56), (5, 99999999.99), (6, null);
+insert into t_dsz_twin values (1, 0), (2, 0.99), (3, 1.00), (4, 2.55), (5, 2.56), (6, 99999999.99), (7, null);
 select id, a, disk_size(a) from t_dsz order by id;
 select id, a, disk_size(a) from t_dsz_twin order by id;
 
@@ -165,7 +165,7 @@ insert into t_rng values (1, 1.25), (2, 0), (3, -9.99), (4, null), (5, 12345678.
 alter table t_rng modify a numeric(20,2);
 create table t_rng_n (id int, a numeric(3,2));
 insert into t_rng_n select id, a from t_rng where id < 5;
-select id, a from t_rng_n order by id;
+select id, a from t_rng_n order by id, a;
 -- the next INSERT fails on purpose: 12345678.91 does not fit numeric(3,2)
 insert into t_rng_n select id, a from t_rng where id = 5;
 select id, cast(a as numeric(3,2)) from t_rng where id < 5 order by id;
