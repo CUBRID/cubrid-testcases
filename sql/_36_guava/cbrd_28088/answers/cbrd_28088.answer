@@ -13,12 +13,20 @@
 ===================================================
 120000
 ===================================================
+0
+===================================================
+120000
+===================================================
 count(*)    count(distinct ca)    
 120000     60000     
 
 ===================================================
 count(*)    count(distinct ca)    
 120000     30000     
+
+===================================================
+count(*)    count(distinct ca)    
+120000     60000     
 
 ===================================================
 count(*)    count(distinct ca)    
@@ -271,6 +279,68 @@ id    substr(ca, 1, 12)    c    s
 30000     group-029999     2     11     
 59999     group-059998     2     8     
 60000     group-059999     2     10     
+
+===================================================
+    
+Case 6: agg_hash_respect_order=yes, 2 rows a group of an int key, max () of a 396-byte column - the merge stops     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+60000
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_argument)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.t_argument].ca, count(*), sum([dba.t_argument].cb), max([dba.t_argument].cc) from [dba.t_argument] [dba.t_argument] group by [dba.t_argument].ca
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_argument), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge: no (the groups fold little), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+60000
+===================================================
+count(*)    sum(c)    sum(s)    sum( cast(ca as bigint)*s)    sum( cast(ca as bigint)*id)    
+60000     120000     480003     14400006001     71999999980000     
+
+===================================================
+count(*)    sum(c)    sum(s)    sum( cast(ca as bigint)*s)    sum( cast(ca as bigint)*id)    
+60000     120000     480003     14400006001     71999999980000     
+
+===================================================
+count(*)    
+60000     
+
+===================================================
+count(*)    
+60000     
+
+===================================================
+id    ca    c    s    substr(m, 1, 12)    
+1     0     2     8     group-000000     
+2     1     2     10     group-000001     
+30000     29999     2     11     group-029999     
+59999     59998     2     8     group-059998     
+60000     59999     2     10     group-059999     
 
 ===================================================
 0
