@@ -363,4 +363,58 @@ nl-join (left outer join)
 Query stmt:
 select /*+ NO_PARALLEL_HASH_JOIN PARALLEL(?) */ count(*), sum(v.ca), sum(v.cd) from t_outer a left outer join (select t_inner.ca, count(*) from t_inner t_inner where (t_inner.ca<= ?:? ) group by t_inner.ca) v (ca, cd) on a.ca=v.ca where a.cb= ?:? 
 ===================================================
+    
+Case 11: a plan compiled for one row stays a hash join when it is executed again for all rows     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(v.ca)    sum(v.cd)    
+1     500     1     
+
+===================================================
+count(*)    sum(v.ca)    sum(v.cd)    
+100000     999950000     99995     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_inner)
+
+  rewritten query: (select [dba.t_inner].ca, count(*) from [dba.t_inner] [dba.t_inner] group by [dba.t_inner].ca)
+
+  HASH JOIN (left outer join)
+    TABLE SCAN (a)
+    TABLE SCAN (v)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(v.ca), sum(v.cd) from [dba.t_outer] a left outer join (select [dba.t_inner].ca, count(*) from [dba.t_inner] [dba.t_inner] group by [dba.t_inner].ca) v (ca, cd) on a.ca=v.ca where (a.cb>= ?:?  and a.cb<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_inner), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge: no (the groups fold little), readrows: ?, rows: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
 0

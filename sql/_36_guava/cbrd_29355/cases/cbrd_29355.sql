@@ -13,6 +13,9 @@
  *  the outer row builds none. In Case 10 no_parallel_hash_join makes a hash join scan both of its inputs serially, which
  *  costs more than the build.
  *
+ *  Case 11 has no recompile hint: the second EXECUTE takes the plan of the first one from the plan cache, so its trace
+ *  has no Query Plan part, and its Trace Statistics show the join that runs.
+ *
  *  Coverage:
  *    Case 1:  an outer join of one row with a grouped derived table is a hash join
  *    Case 2:  an outer join of one row with a UNION ALL derived table is a hash join
@@ -25,6 +28,7 @@
  *             that the table is not scanned again for each row of the derived table
  *    Case 9:  under parallel(2) the join stays a nested loop
  *    Case 10: under no_parallel_hash_join the join with a derived table of 26,000 rows stays a nested loop
+ *    Case 11: a plan compiled for one row is a hash join and stays one when it is executed again for all rows
  */
 
 drop table if exists t_outer, t_inner, t_small, t_dim, t_one;
@@ -90,5 +94,14 @@ select /*+ recompile parallel(2) */ count(*), sum(v.ca), sum(v.cd) from t_outer 
 evaluate 'Case 10: under no_parallel_hash_join the join with a derived table of 26,000 rows stays a nested loop';
 --@queryplan
 select /*+ recompile parallel(4) no_parallel_hash_join */ count(*), sum(v.ca), sum(v.cd) from t_outer a left join (select ca, count(*) cd from t_inner where ca <= 26000 group by ca) v on a.ca = v.ca where a.cb = 500;
+
+evaluate 'Case 11: a plan compiled for one row stays a hash join when it is executed again for all rows';
+set trace on;
+prepare s_range from 'select /*+ parallel(4) */ count(*), sum(v.ca), sum(v.cd) from t_outer a left join (select ca, count(*) cd from t_inner group by ca) v on a.ca = v.ca where a.cb between ? and ?';
+execute s_range using 500, 500;
+execute s_range using 1, 100000;
+show trace;
+deallocate prepare s_range;
+set trace off;
 
 drop table t_outer, t_inner, t_small, t_dim, t_one;
