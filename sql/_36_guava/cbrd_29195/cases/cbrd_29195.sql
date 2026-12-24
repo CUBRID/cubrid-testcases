@@ -24,9 +24,11 @@
  *    Case 12:  the filter of an inner table of a nested loop join, of a correlated subquery and of an index key
  *    Case 13:  a NUMERIC column and BIGINT values up to the ends of their range
  *    Case 14:  a NUMERIC column and an operand of 39 and 40 digits, positive and negative, next to a term that rejects most rows
+ *    Case 15:  an operand that fails next to a term that no row or only some rows pass, under OR, repeated in the output
+ *              list, in an inner table and in a parallel scan, executed again with a value that does not fail
  */
 
-drop table if exists t_fixed, t_empty, t_null, t_big;
+drop table if exists t_fixed, t_empty, t_null, t_big, t_wide, t_digits;
 create table t_fixed (id int primary key, i int, b bigint, d double, n numeric(12,2), dt date, s varchar(20), sh smallint, k int);
 insert into t_fixed
   select rownum, mod (rownum, 100), mod (rownum, 100) * 1000, mod (rownum, 100) / 4.0, mod (rownum, 100) / 8.0,
@@ -213,7 +215,6 @@ deallocate prepare q;
 select count(*), sum (i) from t_fixed where k = 3 and i > 51 using index i_fixed_k_i;
 
 evaluate 'Case 13: a NUMERIC column and BIGINT values up to the ends of their range';
-drop table if exists t_wide;
 create table t_wide (id int primary key, n numeric(38,10), m numeric(38,0));
 insert into t_wide values (1, 1000000000000000.5, 9223372036854775807), (2, 999999999999999, 9223372036854775808), (3, 9223372036854775807, -9223372036854775808), (4, -9223372036854775808.5, -9223372036854775809), (5, 9999999999999999999999999999.5, 0);
 prepare q from 'select id from t_wide where n > cast (? as bigint) + 0 order by id';
@@ -269,5 +270,47 @@ execute q using -55;
 deallocate prepare q;
 select count(*), sum (id), min (n), max (n) from t_fixed where k = 3 and n > 5;
 select count(*), sum (id), min (n), max (n) from t_fixed where k = 3 and n > -5;
+
+-- the index of Case 12 would take the operand as a key bound, which is computed before any row
+evaluate 'Case 15: an operand that fails next to a term that keeps every row or some rows from it';
+drop index i_fixed_k_i on t_fixed;
+prepare q from 'select count(*), sum (id) from t_fixed where k = 100 and i > 1000 / ?';
+execute q using 0;
+deallocate prepare q;
+prepare q from 'select count(*), sum (id) from t_fixed where k = ? and i > 1000 / ?';
+execute q using 100, 0;
+execute q using 3, 20;
+execute q using 3, 0;
+execute q using 100, 0;
+execute q using 3, 50;
+deallocate prepare q;
+select count(*), sum (id) from t_fixed where k = 3 and i > 50;
+select count(*), sum (id) from t_fixed where k = 3 and i > 20;
+prepare q from 'select count(*), sum (id) from t_fixed where (k < ? or i > 1000 / ?) and sh < 50';
+execute q using 7, 0;
+execute q using 3, 0;
+execute q using 3, 20;
+deallocate prepare q;
+select count(*), sum (id) from t_fixed where (k < 3 or i > 50) and sh < 50;
+select count(*), sum (id) from t_fixed where sh < 50;
+prepare q from 'select count(*), sum (i - 1000 / ?) from t_fixed where k = ? and i > 1000 / ?';
+execute q using 0, 100, 0;
+execute q using 20, 3, 20;
+deallocate prepare q;
+select count(*), sum (i - 50) from t_fixed where k = 3 and i > 50;
+prepare q from 'select /*+ ordered use_nl(t_in) */ count(*), sum (t_in.id) from t_fixed t_out, t_fixed t_in where t_out.id <= 5 and t_in.k = t_out.k + ? and t_in.i > 1000 / ?';
+execute q using 100, 0;
+execute q using 0, 20;
+execute q using 0, 0;
+deallocate prepare q;
+select /*+ ordered use_nl(t_in) */ count(*), sum (t_in.id) from t_fixed t_out, t_fixed t_in where t_out.id <= 5 and t_in.k = t_out.k and t_in.i > 50;
+create table t_big as select t.id, t.i, t.k, t.s from t_fixed t, (select rownum from t_fixed limit 40) c;
+prepare q from 'select /*+ parallel(4) */ count(*), sum (id) from t_big where k = ? and i > 1000 / ?';
+execute q using 100, 0;
+execute q using 3, 20;
+execute q using 3, 0;
+deallocate prepare q;
+select /*+ no_parallel */ count(*), sum (id) from t_big where k = 3 and i > 50;
+drop table t_big;
 
 drop table t_fixed, t_empty, t_null;
