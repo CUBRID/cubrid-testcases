@@ -477,6 +477,7 @@ from (select a, b, c, rownum rn
 
 set system parameters 'optimizer_enable_merge_join=yes';
 
+evaluate 'Case 23: both inputs heap, ORDER BY the outer join column - final sort skipped; result = trace shows MERGE JOIN over two table scans and no SORT (order by) on top, merge row equals nl row';
 -- Cases 23 to 33 check the merge output order. tf and tg are small heap copies of ta and tb
 -- (no index), both with NULL keys. th is tf with an index on the non-join column b.
 create table tf (a int, b int);
@@ -491,7 +492,6 @@ create index i_th_b on th(b);
 
 update statistics on tf, tg, th;
 
-evaluate 'Case 23: both inputs heap, ORDER BY the outer join column - final sort skipped; result = trace shows MERGE JOIN over two table scans and no SORT (order by) on top, merge row equals nl row';
 set trace on;
 select /*+ ORDERED USE_MERGE */ tf.a, tg.a from tf, tg where tf.a = tg.a order by tf.a limit 1;
 show trace;
