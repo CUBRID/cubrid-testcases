@@ -1,9 +1,9 @@
 /**
- *  This test case verifies CBRD-29405: INDEX_LS returns wrong COUNT and SUM when the select list of a GROUP BY query has a correlated subquery or an analytic function
+ *  This test case verifies CBRD-29405: INDEX_LS returns wrong COUNT and SUM when the select list of a GROUP BY query has a correlated subquery or an analytic function, and when an aggregate query without GROUP BY has a LIMIT
  *
  *  A loose index scan reads each key prefix once and skips the other rows, so it is off for a query with COUNT(*), SUM or another
  *  aggregate that needs every row. A correlated subquery or an analytic function in the select list moves the aggregates into a
- *  derived table, and before the fix the derived table lost that mark, so it was scanned loosely.
+ *  derived table, and so does a LIMIT without GROUP BY. Before the fix the derived table lost that mark, so it was scanned loosely.
  *  Each query is followed by its twin without the hint, so the two results must match. The plan of Case 5 shows that the hint
  *  still takes effect when the aggregates allow a loose scan.
  *
@@ -13,6 +13,7 @@
  *    Case 3: COUNT(*) with a correlated aggregate subquery over the same table - same result with and without the hint
  *    Case 4: COUNT(*) in HAVING with a correlated scalar subquery - same result with and without the hint
  *    Case 5: MIN, MAX and COUNT(DISTINCT) with a correlated scalar subquery - the plan keeps the loose index scan
+ *    Case 6: COUNT(*) and SUM without GROUP BY, with a LIMIT - same result with and without the hint
  */
 
 drop table if exists t_loose, t_name;
@@ -44,5 +45,9 @@ evaluate 'Case 5: MIN, MAX and COUNT(DISTINCT) with a correlated scalar subquery
 --@queryplan
 select /*+ INDEX_LS */ a, (select w from t_name where v = t_loose.a) m, min (b), max (b), count (distinct b) from t_loose where a in (1, 2) group by a order by a;
 select a, (select w from t_name where v = t_loose.a) m, min (b), max (b), count (distinct b) from t_loose where a in (1, 2) group by a order by a;
+
+evaluate 'Case 6: COUNT(*) and SUM without GROUP BY, with a LIMIT - same result with and without the hint';
+select /*+ INDEX_LS */ count (*), sum (b) from t_loose where a in (1, 2) limit 1;
+select count (*), sum (b) from t_loose where a in (1, 2) limit 1;
 
 drop table if exists t_loose, t_name;
