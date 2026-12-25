@@ -46,10 +46,12 @@
  *              partitioned table are 0
  *    Case 18:  avg_row_length of a partitioned table is the average over all
  *              its rows, not over its partitions
+ *    Case 19:  action_statement of a trigger that executes an SQL statement is
+ *              that statement (a control - the fix does not change it)
  */
 
 drop view if exists v_len;
-drop table if exists t_len, t_dt, t_sub, t_ca, t_enum, t_part_hash, t_part_expr, t_rows_part, t_rows_heap, t_trig, t_ai, t_empty_part, t_avg_part;
+drop table if exists t_len, t_dt, t_sub, t_ca, t_enum, t_part_hash, t_part_expr, t_rows_part, t_rows_heap, t_trig, t_ai, t_empty_part, t_avg_part, t_trig_stmt;
 drop synonym if exists s_remote;
 drop synonym if exists s_local;
 drop server if exists srv_27914;
@@ -175,6 +177,12 @@ insert into t_avg_part select level, case when level < 3 then 'a' else repeat ('
 evaluate 'Case 18: avg_row_length of a partitioned table is the average over all its rows, not over its partitions';
 select avg_row_length, estimated_avg_row_length ('t_avg_part__p__p_short'), estimated_avg_row_length ('t_avg_part__p__p_long') from information_schema.tables where table_name = 't_avg_part';
 
+create table t_trig_stmt (a int);
+create trigger tr27914_stmt after insert on t_trig_stmt execute update t_trig_stmt set a = 0 where a < 0;
+
+evaluate 'Case 19: action_statement of a trigger that executes an SQL statement is that statement';
+select trigger_name, action_statement from information_schema.triggers where event_object_table = 't_trig_stmt' order by trigger_name;
+
 drop function f27914_java;
 drop function f27914_current_schema;
 drop function f27914_schema;
@@ -185,4 +193,4 @@ drop serial s_prec;
 drop serial s_cache1;
 drop serial s_cache2;
 drop view v_len;
-drop table t_len, t_dt, t_sub, t_ca, t_enum, t_part_hash, t_part_expr, t_rows_part, t_rows_heap, t_trig, t_ai, t_empty_part, t_avg_part;
+drop table t_len, t_dt, t_sub, t_ca, t_enum, t_part_hash, t_part_expr, t_rows_part, t_rows_heap, t_trig, t_ai, t_empty_part, t_avg_part, t_trig_stmt;
