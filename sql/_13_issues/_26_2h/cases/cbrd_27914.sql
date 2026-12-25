@@ -11,7 +11,7 @@
  *
  *  Coverage:
  *    Case 1:   a view column of undetermined length shows the maximum VARCHAR
- *              or BIT VARYING length
+ *              or BIT VARYING length, and character_maximum_length is a BIGINT
  *    Case 2:   datetime_precision is 0 for DATE, TIME and TIMESTAMP types and 3
  *              for DATETIME types
  *    Case 3:   sub_part is NULL for a whole-column key and the prefix length
@@ -39,9 +39,9 @@
  *              returns
  *    Case 15:  auto_increment is a NUMERIC(38,0) that shows the next id after
  *              an insert
- *    Case 16:  data_length and data_free of a partitioned table are at least
- *              the sums of estimated_data_length and estimated_data_free over
- *              its partitions
+ *    Case 16:  data_length and data_free of a partitioned table are the sums of
+ *              estimated_data_length and estimated_data_free over its partitions
+ *              plus one page, the empty heap of the partitioned table itself
  *    Case 17:  estimated_table_rows and estimated_avg_row_length of an empty
  *              partitioned table are 0
  *    Case 18:  avg_row_length of a partitioned table is the average over all
@@ -61,8 +61,10 @@ create table t_len (a varchar(10), b varchar(10), c bit varying(10), d bit(8));
 -- nvl of a BIT VARYING and a BIT column is a BIT VARYING of undetermined length
 create view v_len as select a || b as c_concat, null as c_null, nvl (c, d) as c_nvl_bit from t_len;
 
-evaluate 'Case 1: a view column of undetermined length shows the maximum VARCHAR or BIT VARYING length';
-select column_name, character_maximum_length, character_octet_length, column_type from information_schema.columns where table_name = 'v_len' order by column_name;
+-- the database that CTP creates is utf8, so character_octet_length is the length times 4
+-- typeof shows the type that the view declares, which is BIGINT also without the CAST that the fix adds
+evaluate 'Case 1: a view column of undetermined length shows the maximum VARCHAR or BIT VARYING length, and character_maximum_length is a BIGINT';
+select column_name, typeof (character_maximum_length), character_maximum_length, character_octet_length, column_type from information_schema.columns where table_name = 'v_len' order by column_name;
 
 create table t_dt (c_date date, c_time time, c_timestamp timestamp, c_timestamptz timestamptz, c_timestampltz timestampltz, c_datetime datetime, c_datetimetz datetimetz, c_datetimeltz datetimeltz);
 
@@ -96,6 +98,7 @@ select synonym_name, case when target_catalog = database () then 'database ()' e
 
 create table t_enum (e enum ('x', 'y'));
 
+-- e takes the charset and collation of the database
 evaluate 'Case 7: an ENUM column shows the charset and collation that db_attribute shows';
 select i.character_set_name, i.collation_name, a.charset, a.collation from information_schema.columns i, db_attribute a where i.table_name = 't_enum' and i.column_name = 'e' and a.class_name = 't_enum' and a.attr_name = 'e';
 
@@ -156,8 +159,8 @@ select typeof (auto_increment), auto_increment from information_schema.tables wh
 set system parameters 'auto_increment_cache_size=default';
 
 -- Case 16 reads the rows inserted into t_rows_part for Case 12
--- at least, not equal: a partitioned table also counts the pages of its own heap
-evaluate 'Case 16: data_length and data_free of a partitioned table are at least the sums of estimated_data_length and estimated_data_free over its partitions';
+-- the values depend on the page size, which is 16K in the database that CTP creates
+evaluate 'Case 16: data_length and data_free of a partitioned table are the sums of estimated_data_length and estimated_data_free over its partitions plus one page, the empty heap of the partitioned table itself';
 select data_length, estimated_data_length ('t_rows_part__p__p0') + estimated_data_length ('t_rows_part__p__p1') as part_data_length, data_free, estimated_data_free ('t_rows_part__p__p0') + estimated_data_free ('t_rows_part__p__p1') as part_data_free from information_schema.tables where table_name = 't_rows_part';
 
 create table t_empty_part (id int) partition by hash (id) partitions 2;

@@ -20,13 +20,13 @@
 0
 ===================================================
     
-Case 1: a view column of undetermined length shows the maximum VARCHAR or BIT VARYING length     
+Case 1: a view column of undetermined length shows the maximum VARCHAR or BIT VARYING length, and character_maximum_length is a BIGINT     
 
 ===================================================
-column_name    character_maximum_length    character_octet_length    column_type    
-c_concat     1073741823     4294967292     VARCHAR(1073741823)     
-c_null     1073741823     4294967292     VARCHAR(1073741823)     
-c_nvl_bit     1073741823     null     BIT VARYING(1073741823)     
+column_name    typeof(character_maximum_length)    character_maximum_length    character_octet_length    column_type    
+c_concat     bigint     1073741823     4294967292     VARCHAR(1073741823)     
+c_null     bigint     1073741823     4294967292     VARCHAR(1073741823)     
+c_nvl_bit     bigint     1073741823     null     BIT VARYING(1073741823)     
 
 ===================================================
 0
@@ -222,7 +222,7 @@ numeric (38, 0)     2
 0
 ===================================================
     
-Case 16: data_length and data_free of a partitioned table are at least the sums of estimated_data_length and estimated_data_free over its partitions     
+Case 16: data_length and data_free of a partitioned table are the sums of estimated_data_length and estimated_data_free over its partitions plus one page, the empty heap of the partitioned table itself     
 
 ===================================================
 data_length    part_data_length    data_free    part_data_free    
