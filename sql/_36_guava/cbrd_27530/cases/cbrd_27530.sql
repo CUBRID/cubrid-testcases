@@ -120,10 +120,12 @@
  *    sorted after the scan, and the same scan runs in parallel.
  *
  *    Case 39 (tw, ty and tz): the merge reads an input in index order only when
- *    both sides of the join term have the same domain or are both numeric. A
- *    VARCHAR = INT term is rewritten with a cast and never reaches this check,
- *    so the case joins CHAR(3) to VARCHAR(10). The two types sort the same
- *    keys in the same order, so only the plan shows the refusal.
+ *    the two join columns are in one equivalence class. Since CBRD-29294 a CHAR
+ *    and a VARCHAR column are not, so no index scan is generated to feed the
+ *    merge, and both inputs are heap scans that are sorted, in spite of the
+ *    index pin. A VARCHAR = INT term is rewritten with a cast and is no join of
+ *    two columns, so the case joins CHAR(3) to VARCHAR(10). The two types sort
+ *    the same keys in the same order, so only the plan shows the refusal.
  *
  *    Cases 40 and 41 (tpk and tfk, a PK-FK pair as in cbrd_26599): with the
  *    parameter on, the planner still builds a SORT-LIMIT plan over the index
@@ -870,7 +872,7 @@ insert into tz select lpad(cast(mod(rownum, 20) as varchar), 3, '0'), rownum fro
 create index i_tz_s on tz(s);
 update statistics on tw, ty, tz;
 
--- CHAR(3) = VARCHAR(10): the domains differ
+-- CHAR(3) = VARCHAR(10): the types differ
 --@queryplan
 select /*+ USE_MERGE */ 'merge' q, count(*) cnt, sum(v) sv, sum(w) sw from tw, ty where tw.s = ty.s
 using index i_tw_s(+), i_ty_s(+);
