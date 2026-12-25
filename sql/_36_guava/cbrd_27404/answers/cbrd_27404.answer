@@ -13,8 +13,14 @@
 ===================================================
 0
 ===================================================
-count(*)    
-178504     
+    
+Case 1: covered index scans feed both merge inputs and scan in parallel; twins = no_parallel_scan, whose trace shows no parallel scan line, and use_nl     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k)    
+178504     10745910900     
 
 ===================================================
 trace    
@@ -27,7 +33,7 @@ Query Plan:
       SORT (temp)
         INDEX SCAN (b.i_mj_k) (key range: (b.k>= ?:?  and b.k<= ?:? ), covered: true)
 
-  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*) from [dba.mj] a, [dba.mj] b where a.k=b.k and (a.k>= ?:?  and a.k<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) using index a.i_mj_k(+), b.i_mj_k(+)
+  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.k as bigint)+ cast(b.k as bigint)) from [dba.mj] a, [dba.mj] b where a.k=b.k and (a.k>= ?:?  and a.k<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) using index a.i_mj_k(+), b.i_mj_k(+)
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -47,15 +53,64 @@ Trace Statistics:
      
 
 ===================================================
-0
+count(*)    sum( cast(a.k as bigint)+b.k)    
+178504     10745910900     
+
 ===================================================
-result    
-PASS     
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        INDEX SCAN (a.i_mj_k) (key range: (a.k>= ?:?  and a.k<= ?:? ), covered: true)
+      SORT (temp)
+        INDEX SCAN (b.i_mj_k) (key range: (b.k>= ?:?  and b.k<= ?:? ), covered: true)
+
+  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SCAN NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.k as bigint)+ cast(b.k as bigint)) from [dba.mj] a, [dba.mj] b where a.k=b.k and (a.k>= ?:?  and a.k<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) using index a.i_mj_k(+), b.i_mj_k(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MERGELIST (parallel merge workers: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
 
 ===================================================
 0
 ===================================================
-count(*)    sum( cast(d1.g as bigint)+d2.g)    count(case when d1.p=d2.p then 1 end)    
+count(*)    sum( cast(a.k as bigint)+b.k)    
+178504     10745910900     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: a node[?]
+               index: i_mj_k term[?] (covers)
+               cost:  ? card ?
+    inner: iscan
+               class: b node[?]
+               index: i_mj_k term[?] (covers)
+               filtr: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.k as bigint)+ cast(b.k as bigint)) from mj a, mj b where a.k=b.k and (a.k>= ?:?  and a.k<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) using index a.i_mj_k(+), b.i_mj_k(+)
+===================================================
+    
+Case 2: GROUP BY derived tables feed both merge inputs and their temp scans run in parallel; twins = no_parallel_scan and use_nl     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(dmax.g as bigint)+dmin.g)    count(case when dmax.p=dmin.p then 1 end)    
 40000     1599960000     40000     
 
 ===================================================
@@ -75,11 +130,11 @@ Query Plan:
   SORT (temp)
     MERGE JOIN (inner join)
       SORT (temp)
-        TABLE SCAN (d?)
+        TABLE SCAN (dmax)
       SORT (temp)
-        TABLE SCAN (d?)
+        TABLE SCAN (dmin)
 
-  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(d?.g as bigint)+ cast(d?.g as bigint)), count(case when d?.p=d?.p then ? end) from (select [dba.mj].g, max([dba.mj].pad) as [p] from [dba.mj] [dba.mj] where ([dba.mj].g< ?:? ) group by [dba.mj].g) d? (g, p), (select [dba.mj].g, min([dba.mj].pad) as [p] from [dba.mj] [dba.mj] where ([dba.mj].g< ?:? ) group by [dba.mj].g) d? (g, p) where d?.g=d?.g
+  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(dmax.g as bigint)+ cast(dmin.g as bigint)), count(case when dmax.p=dmin.p then ? end) from (select [dba.mj].g, max([dba.mj].pad) as [p] from [dba.mj] [dba.mj] where ([dba.mj].g< ?:? ) group by [dba.mj].g) dmax (g, p), (select [dba.mj].g, min([dba.mj].pad) as [p] from [dba.mj] [dba.mj] where ([dba.mj].g< ?:? ) group by [dba.mj].g) dmin (g, p) where dmax.g=dmin.g
 
 
 Trace Statistics:
@@ -89,13 +144,13 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.mj), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
-        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge: no (the groups fold little), readrows: ?, rows: ?)
                 (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.mj), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
-        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge: no (the groups fold little), readrows: ?, rows: ?)
                 (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
       MERGELIST (parallel merge workers: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -113,14 +168,55 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-result    
-PASS     
+count(*)    sum( cast(dmax.g as bigint)+dmin.g)    count(case when dmax.p=dmin.p then 1 end)    
+40000     1599960000     40000     
+
+===================================================
+count(*)    sum( cast(dmax.g as bigint)+dmin.g)    count(case when dmax.p=dmin.p then 1 end)    
+40000     1599960000     40000     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: mj node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select mj.g, max(mj.pad) from mj mj where (mj.g< ?:? ) group by mj.g)
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: mj node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select mj.g, min(mj.pad) from mj mj where (mj.g< ?:? ) group by mj.g)
+Query plan:
+nl-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: dmax node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: dmin node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(dmax.g as bigint)+ cast(dmin.g as bigint)), count(case when dmax.p=dmin.p then ? end) from (select mj.g, max(mj.pad) as [p] from mj mj where (mj.g< ?:? ) group by mj.g) dmax (g, p), (select mj.g, min(mj.pad) as [p] from mj mj where (mj.g< ?:? ) group by mj.g) dmin (g, p) where dmax.g=dmin.g
+===================================================
+    
+Case 3: index scans on the nullable key feed both merge inputs and scan in parallel; twins = no_parallel_scan and use_nl     
 
 ===================================================
 0
 ===================================================
-count(*)    
-176146     
+count(*)    sum( cast(a.kn as bigint)+b.kn)    
+176146     10621504068     
 
 ===================================================
 trace    
@@ -133,7 +229,7 @@ Query Plan:
       SORT (temp)
         INDEX SCAN (b.i_mj_kn) (key range: (b.kn>= ?:?  and b.kn<= ?:? ), covered: true)
 
-  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*) from [dba.mj] a, [dba.mj] b where a.kn=b.kn and (a.kn>= ?:?  and a.kn<= ?:? ) and (b.kn>= ?:?  and b.kn<= ?:? ) using index a.i_mj_kn(+), b.i_mj_kn(+)
+  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.kn as bigint)+ cast(b.kn as bigint)) from [dba.mj] a, [dba.mj] b where a.kn=b.kn and (a.kn>= ?:?  and a.kn<= ?:? ) and (b.kn>= ?:?  and b.kn<= ?:? ) using index a.i_mj_kn(+), b.i_mj_kn(+)
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -155,14 +251,40 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-result    
-PASS     
+count(*)    sum( cast(a.kn as bigint)+b.kn)    
+176146     10621504068     
+
+===================================================
+count(*)    sum( cast(a.kn as bigint)+b.kn)    
+176146     10621504068     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: a node[?]
+               index: i_mj_kn term[?] (covers)
+               cost:  ? card ?
+    inner: iscan
+               class: b node[?]
+               index: i_mj_kn term[?] (covers)
+               filtr: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.kn as bigint)+ cast(b.kn as bigint)) from mj a, mj b where a.kn=b.kn and (a.kn>= ?:?  and a.kn<= ?:? ) and (b.kn>= ?:?  and b.kn<= ?:? ) using index a.i_mj_kn(+), b.i_mj_kn(+)
+===================================================
+    
+Case 4: derived tables grouped on kn with a NULL group feed both merge inputs, scan in parallel, and the NULL group joins nothing; twins = no_parallel_scan and use_nl     
+
+===================================================
+count(*)    count(kn)    
+30001     30000     
 
 ===================================================
 0
 ===================================================
-count(*)    count(case when d1.p=d2.p then 1 end)    
-30000     595     
+count(*)    sum( cast(dmax.kn as bigint)+dmin.kn)    count(case when dmax.p=dmin.p then 1 end)    
+30000     899970000     595     
 
 ===================================================
 trace    
@@ -171,21 +293,21 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.mj)
 
-  rewritten query: (select max([dba.mj].pad), [dba.mj].kn from [dba.mj] [dba.mj] where (([dba.mj].kn< ?:? ) or [dba.mj].kn is null ) group by [dba.mj].kn)
+  rewritten query: (select [dba.mj].kn, max([dba.mj].pad) from [dba.mj] [dba.mj] where (([dba.mj].kn< ?:? ) or [dba.mj].kn is null ) group by [dba.mj].kn)
 
   SORT (group by)
     TABLE SCAN (dba.mj)
 
-  rewritten query: (select min([dba.mj].pad), [dba.mj].kn from [dba.mj] [dba.mj] where (([dba.mj].kn< ?:? ) or [dba.mj].kn is null ) group by [dba.mj].kn)
+  rewritten query: (select [dba.mj].kn, min([dba.mj].pad) from [dba.mj] [dba.mj] where (([dba.mj].kn< ?:? ) or [dba.mj].kn is null ) group by [dba.mj].kn)
 
   SORT (temp)
     MERGE JOIN (inner join)
       SORT (temp)
-        TABLE SCAN (d?)
+        TABLE SCAN (dmax)
       SORT (temp)
-        TABLE SCAN (d?)
+        TABLE SCAN (dmin)
 
-  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), count(case when d?.p=d?.p then ? end) from (select max([dba.mj].pad) as [p], [dba.mj].kn from [dba.mj] [dba.mj] where (([dba.mj].kn< ?:? ) or [dba.mj].kn is null ) group by [dba.mj].kn) d? (p, kn), (select min([dba.mj].pad) as [p], [dba.mj].kn from [dba.mj] [dba.mj] where (([dba.mj].kn< ?:? ) or [dba.mj].kn is null ) group by [dba.mj].kn) d? (p, kn) where d?.kn=d?.kn
+  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(dmax.kn as bigint)+ cast(dmin.kn as bigint)), count(case when dmax.p=dmin.p then ? end) from (select [dba.mj].kn, max([dba.mj].pad) as [p] from [dba.mj] [dba.mj] where (([dba.mj].kn< ?:? ) or [dba.mj].kn is null ) group by [dba.mj].kn) dmax (kn, p), (select [dba.mj].kn, min([dba.mj].pad) as [p] from [dba.mj] [dba.mj] where (([dba.mj].kn< ?:? ) or [dba.mj].kn is null ) group by [dba.mj].kn) dmin (kn, p) where dmax.kn=dmin.kn
 
 
 Trace Statistics:
@@ -195,13 +317,13 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.mj), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
-        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge partitions: ? (levels: ?, sorted parts: ?) (workers: ?), groups (est.): ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge partitions: ? (levels: ?, sorted parts: ?) (workers: ?), readrows: ?, rows: ?)
                 (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.mj), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
-        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge partitions: ? (levels: ?, sorted parts: ?) (workers: ?), groups (est.): ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge partitions: ? (levels: ?, sorted parts: ?) (workers: ?), readrows: ?, rows: ?)
                 (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
       MERGELIST (parallel merge workers: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -219,8 +341,49 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-result    
-PASS     
+count(*)    sum( cast(dmax.kn as bigint)+dmin.kn)    count(case when dmax.p=dmin.p then 1 end)    
+30000     899970000     595     
+
+===================================================
+count(*)    sum( cast(dmax.kn as bigint)+dmin.kn)    count(case when dmax.p=dmin.p then 1 end)    
+30000     899970000     595     
+
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: mj node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select mj.kn, max(mj.pad) from mj mj where ((mj.kn< ?:? ) or mj.kn is null ) group by mj.kn)
+Query plan:
+temp(group by)
+    subplan: sscan
+                 class: mj node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select mj.kn, min(mj.pad) from mj mj where ((mj.kn< ?:? ) or mj.kn is null ) group by mj.kn)
+Query plan:
+nl-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: dmax node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: dmin node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(dmax.kn as bigint)+ cast(dmin.kn as bigint)), count(case when dmax.p=dmin.p then ? end) from (select mj.kn, max(mj.pad) as [p] from mj mj where ((mj.kn< ?:? ) or mj.kn is null ) group by mj.kn) dmax (kn, p), (select mj.kn, min(mj.pad) as [p] from mj mj where ((mj.kn< ?:? ) or mj.kn is null ) group by mj.kn) dmin (kn, p) where dmax.kn=dmin.kn
+===================================================
+    
+Case 5: index scans that are not covered feed both merge inputs and scan in parallel with a lookup; twins = no_parallel_scan and use_nl     
 
 ===================================================
 0
@@ -261,8 +424,414 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
-result    
-PASS     
+count(*)    sum( cast(a.g as bigint)+b.g)    
+38804     3961888400     
 
+===================================================
+count(*)    sum( cast(a.g as bigint)+b.g)    
+38804     3961888400     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: a node[?]
+               index: i_mj_k term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: b node[?]
+               index: i_mj_k term[?]
+               filtr: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.g as bigint)+ cast(b.g as bigint)) from mj a, mj b where a.k=b.k and (a.k>= ?:?  and a.k<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) using index a.i_mj_k(+), b.i_mj_k(+)
+===================================================
+    
+Case 6: a LEFT OUTER merge join scans both index inputs in parallel; twins = no_parallel_scan and use_nl     
+
+===================================================
+0
+===================================================
+count(*)    count(b.k)    sum( cast(a.k as bigint))    sum( cast(b.k as bigint))    
+119104     59704     4473075150     3573194850     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (left outer join)
+      SORT (temp)
+        INDEX SCAN (a.i_mj_k) (key range: (a.k>= ?:?  and a.k<= ?:? ), covered: true)
+      SORT (temp)
+        INDEX SCAN (b.i_mj_k) (key range: (b.k>= ?:?  and b.k<= ?:? ), covered: true)
+
+  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), count(b.k), sum( cast(a.k as bigint)), sum( cast(b.k as bigint)) from [dba.mj] a left outer join [dba.mj] b on (b.k>= ?:?  and b.k<= ?:? ) and a.k=b.k where (a.k>= ?:?  and a.k<= ?:? ) using index a.i_mj_k(+), b.i_mj_k(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      MERGELIST
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: mergeable list)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: mergeable list)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    count(b.k)    sum( cast(a.k as bigint))    sum( cast(b.k as bigint))    
+119104     59704     4473075150     3573194850     
+
+===================================================
+count(*)    count(b.k)    sum( cast(a.k as bigint))    sum( cast(b.k as bigint))    
+119104     59704     4473075150     3573194850     
+
+Query plan:
+idx-join (left outer join)
+    outer: iscan
+               class: a node[?]
+               index: i_mj_k term[?] (covers)
+               cost:  ? card ?
+    inner: iscan
+               class: b node[?]
+               index: i_mj_k term[?] (covers)
+               filtr: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), count(b.k), sum( cast(a.k as bigint)), sum( cast(b.k as bigint)) from mj a left outer join mj b on (b.k>= ?:?  and b.k<= ?:? ) and a.k=b.k where (a.k>= ?:?  and a.k<= ?:? ) using index a.i_mj_k(+), b.i_mj_k(+)
+===================================================
+    
+Case 7: the result of an inner merge feeds an outer merge as a temp list, and every input scan runs in parallel; twins = no_parallel_scan and use_nl     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k+c.k)    
+297308     21518508150     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        MERGE JOIN (inner join)
+          SORT (temp)
+            INDEX SCAN (a.i_mj_k) (key range: (a.k>= ?:?  and a.k<= ?:? ), covered: true)
+          SORT (temp)
+            INDEX SCAN (b.i_mj_k) (key range: (b.k>= ?:?  and b.k<= ?:? ), covered: true)
+      SORT (temp)
+        INDEX SCAN (c.i_mj_k) (key range: (c.k>= ?:?  and c.k<= ?:? ), covered: true)
+
+  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.k as bigint)+ cast(b.k as bigint)+ cast(c.k as bigint)) from [dba.mj] a, [dba.mj] b, [dba.mj] c where a.k=b.k and b.k=c.k and (a.k>= ?:?  and a.k<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) and (c.k>= ?:?  and c.k<= ?:? ) using index a.i_mj_k(+), b.i_mj_k(+), c.i_mj_k(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      MERGELIST (parallel merge workers: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+            MERGELIST (parallel merge workers: ?)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                     (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: mergeable list)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                        (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                     (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: mergeable list)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                        (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: mergeable list)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k+c.k)    
+297308     21518508150     
+
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k+c.k)    
+297308     21518508150     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: iscan
+                          class: a node[?]
+                          index: i_mj_k term[?] (covers)
+                          cost:  ? card ?
+               inner: iscan
+                          class: b node[?]
+                          index: i_mj_k term[?] (covers)
+                          filtr: term[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: c node[?]
+               index: i_mj_k term[?] (covers)
+               filtr: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.k as bigint)+ cast(b.k as bigint)+ cast(c.k as bigint)) from mj a, mj b, mj c where a.k=b.k and b.k=c.k and (a.k>= ?:?  and a.k<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) and (c.k>= ?:?  and c.k<= ?:? ) using index a.i_mj_k(+), b.i_mj_k(+), c.i_mj_k(+)
+===================================================
+    
+Case 8: a correlated subquery on one merge input keeps its own scan serial while both inputs scan in parallel; twins = no_parallel_scan and use_nl     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k)    sum( cast(a.g as bigint))    
+59410     1800480588     4739282058     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (x.i_mj_k) (key range: x.k=a.k+?)
+
+  rewritten query: (select min(x.g) from [dba.mj] x where x.k=a.k+?)
+
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        INDEX SCAN (a.i_mj_k) (key range: (a.k>= ?:?  and a.k<= ?:? ))
+      SORT (temp)
+        INDEX SCAN (b.i_mj_k) (key range: (b.k>= ?:?  and b.k<= ?:? ), covered: true)
+
+  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.k as bigint)+ cast(b.k as bigint)), sum( cast(a.g as bigint)) from [dba.mj] a, [dba.mj] b where a.k=b.k and (a.k>= ?:?  and a.k<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) and (a.g>(select min(x.g) from [dba.mj] x where x.k=a.k+?)) using index a.i_mj_k(+), b.i_mj_k(+)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      MERGELIST (parallel merge workers: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+               (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, gather: mergeable list) (lookup time: ?..?, rows: ?..?)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+          SUBQUERY (correlated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+              SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: disabled)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: mergeable list)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k)    sum( cast(a.g as bigint))    
+59410     1800480588     4739282058     
+
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k)    sum( cast(a.g as bigint))    
+59410     1800480588     4739282058     
+
+Query plan:
+iscan
+    class: x node[?]
+    index: i_mj_k term[?]
+    cost:  ? card ?
+Query stmt:
+(select min(x.g) from mj x where x.k=a.k+?)
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: a node[?]
+               index: i_mj_k term[?] (bitmap heap scan)
+               sargs: term[?]
+               subqs: ?
+               cost:  ? card ?
+    inner: iscan
+               class: b node[?]
+               index: i_mj_k term[?] (covers)
+               filtr: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.k as bigint)+ cast(b.k as bigint)), sum( cast(a.g as bigint)) from mj a, mj b where a.k=b.k and (a.k>= ?:?  and a.k<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) and (a.g>(select min(x.g) from mj x where x.k=a.k+?)) using index a.i_mj_k(+), b.i_mj_k(+)
+===================================================
+    
+Case 9: index skip scans in both merge inputs stay serial while a range scan of the same index runs in parallel; twins = no_parallel_scan     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k)    
+178504     10745910900     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        INDEX SCAN (a.i_mj_sk) (key range: (a.s>= ?:?  and a.s<= ?:? ), key filter: (a.k>= ?:?  and a.k<= ?:? ), covered: true)
+      SORT (temp)
+        INDEX SCAN (b.i_mj_sk) (key range: (b.s>= ?:?  and b.s<= ?:? ), key filter: (b.k>= ?:?  and b.k<= ?:? ), covered: true)
+
+  rewritten query: select /*+ USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.k as bigint)+ cast(b.k as bigint)) from [dba.mj] a, [dba.mj] b where a.k=b.k and (a.s>= ?:?  and a.s<= ?:? ) and (a.k>= ?:?  and a.k<= ?:? ) and (b.s>= ?:?  and b.s<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) using index a.i_mj_sk(+), b.i_mj_sk(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      MERGELIST (parallel merge workers: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_sk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: mergeable list)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_sk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: mergeable list)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k)    
+178504     10745910900     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        INDEX SCAN (a.i_mj_sk) (key range: (a.k>= ?:?  and a.k<= ?:? ), covered: true)
+      SORT (temp)
+        INDEX SCAN (b.i_mj_sk) (key range: (b.k>= ?:?  and b.k<= ?:? ), covered: true)
+
+  rewritten query: select /*+ INDEX_SS USE_MERGE NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.k as bigint)+ cast(b.k as bigint)) from [dba.mj] a, [dba.mj] b where a.k=b.k and (a.k>= ?:?  and a.k<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) using index a.i_mj_sk(+), b.i_mj_sk(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      MERGELIST (parallel merge workers: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_sk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_sk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k)    
+178504     10745910900     
+
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k)    
+178504     10745910900     
+
+===================================================
+    
+Case 10: a nested loop join feeds one merge input, and its driving index scan runs in parallel; twins = no_parallel_scan and use_nl     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k+c.k)    
+297308     21518508150     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (temp)
+    MERGE JOIN (inner join)
+      SORT (temp)
+        NESTED LOOPS (inner join)
+          INDEX SCAN (a.i_mj_k) (key range: (a.k>= ?:?  and a.k<= ?:? ), covered: true)
+          INDEX SCAN (b.i_mj_k) (key range: a.k=b.k, key filter: (b.k>= ?:?  and b.k<= ?:? ), covered: true)
+      SORT (temp)
+        INDEX SCAN (c.i_mj_k) (key range: (c.k>= ?:?  and c.k<= ?:? ), covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL(b) USE_MERGE(c) NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.k as bigint)+ cast(b.k as bigint)+ cast(c.k as bigint)) from [dba.mj] a, [dba.mj] b, [dba.mj] c where a.k=b.k and b.k=c.k and (a.k>= ?:?  and a.k<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) and (c.k>= ?:?  and c.k<= ?:? ) using index a.i_mj_k(+), b.i_mj_k(+), c.i_mj_k(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      MERGELIST (parallel merge workers: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: mergeable list)
+            SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.mj.i_mj_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, covered: true, gather: mergeable list)
+          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                  (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k+c.k)    
+297308     21518508150     
+
+===================================================
+count(*)    sum( cast(a.k as bigint)+b.k+c.k)    
+297308     21518508150     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: iscan
+                          class: a node[?]
+                          index: i_mj_k term[?] (covers)
+                          cost:  ? card ?
+               inner: iscan
+                          class: b node[?]
+                          index: i_mj_k term[?] (covers)
+                          filtr: term[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: c node[?]
+               index: i_mj_k term[?] (covers)
+               filtr: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL NO_PARALLEL_SUBQUERY PARALLEL(?) */ count(*), sum( cast(a.k as bigint)+ cast(b.k as bigint)+ cast(c.k as bigint)) from mj a, mj b, mj c where a.k=b.k and b.k=c.k and (a.k>= ?:?  and a.k<= ?:? ) and (b.k>= ?:?  and b.k<= ?:? ) and (c.k>= ?:?  and c.k<= ?:? ) using index a.i_mj_k(+), b.i_mj_k(+), c.i_mj_k(+)
 ===================================================
 0
