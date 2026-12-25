@@ -3,25 +3,26 @@
  *
  *  FIELD compares the search value with the candidates as strings when all of them are strings, as numbers when all
  *  of them are numbers, and otherwise converts the candidates into the type of the search value. FORMAT formats the
- *  number in its own type. Before the fix a host variable of FIELD kept no type, so FIELD('123', ..., 123.0, ...)
- *  compared '123' with 123.0 as numbers and returned 3 where the literals return 0; and the host variable of the
- *  number of FORMAT took DOUBLE, so a NUMERIC lost its digits after the 17th one.
+ *  number in its own type. Before the fix a host variable of FIELD kept no type, so FIELD of the string 123 and the
+ *  candidates 1, 12, 123.0, 1234, 12345 compared the string with 123.0 as numbers and returned 3 where the literals
+ *  return 0, and the host variable of the number of FORMAT took DOUBLE, so a NUMERIC lost its digits after the 17th
+ *  one.
  *  With the fix a host variable takes the type of its value, as the literal of the value does: every case selects
  *  the function with literals and with host variables in one row, and the two columns must be the same.
  *
  *  Coverage:
  *    Case 1:  FIELD, string search value and numeric candidates - SQL PREPARE / EXECUTE
  *    Case 2:  FIELD, one statement executed again with values of other types (string, number, NULL)
- *    Case 3:  FIELD, only some arguments bound; a table column as the search value
- *    Case 4:  FIELD, values bound by the driver - '0123' matches 123 only when the two compare as numbers
+ *    Case 3:  FIELD, only some arguments bound, and a table column as the search value
+ *    Case 4:  FIELD, values bound by the driver - the string 0123 matches 123 only when the two compare as numbers
  *    Case 5:  FORMAT of a NUMERIC wider than DOUBLE - SQL PREPARE / EXECUTE
  *    Case 6:  FORMAT, one statement executed again with values of other types (string, integer, double, NULL)
  *    Case 7:  FORMAT, values bound by the driver (the test tool binds a NUMERIC as DOUBLE: Case 5 and 6 bind one)
  *    Case 8:  FORMAT of strings with a sign or an exponent - SQL PREPARE / EXECUTE and the driver
  *    Case 9:  FORMAT, the decimals executed again with values of other types (the decimals stay a BIGINT)
- *    Case 10: FORMAT of an expression over a host variable (ABS (?), ? + 1)
- *    Case 11: FIELD with a column of another collation as the search value or a candidate; an earlier commit of the
- *             fix failed here with -1150 only in a database of ISO-8859-1 (en_US, as the one of CTP); a UTF-8
+ *    Case 10: FORMAT of an expression over a host variable (ABS of a host variable, a host variable + 1)
+ *    Case 11: FIELD with a column of another collation as the search value or a candidate - an earlier commit of the
+ *             fix failed here with -1150 only in a database of ISO-8859-1 (en_US, as the one of CTP), while a UTF-8
  *             database gives the same answer with or without that defect
  *    Case 12: FIELD with host variables in ORDER BY
  */
