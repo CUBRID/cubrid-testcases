@@ -18,7 +18,7 @@
  *    Case 8:  REPLACE needs DELETE and ON DUPLICATE KEY UPDATE needs UPDATE of the view owner
  *    Case 9:  MERGE needs the privilege of each clause it writes with
  *    Case 10: an SP in a trigger is refused UPDATE that its owner lost, after another trigger
- *             made the view cache with authorization off in the same transaction, and the same SP
+ *             made the view cache for the view owner in the same transaction, and the same SP
  *             updates the view again once UPDATE is granted back
  *    Case 11: a nested view over the join view allows UPDATE of a column of the owner table and
  *             refuses UPDATE of a column of the table the owner can only read
@@ -143,10 +143,13 @@ merge into u28759_own.v28759_ins d using (select 3 as id, 3 as v from db_root) s
 merge into u28759_own.v28759_ins d using (select 1 as id, 9 as v from db_root) s on (d.id = s.id) when matched then update set d.v = s.v when not matched then insert values (s.id, s.v);
 select id, v from u28759_own.v28759_ins order by id;
 
-evaluate 'Case 10: an SP in a trigger is refused UPDATE that its owner lost, after another trigger made the view cache with authorization off in the same transaction';
+evaluate 'Case 10: an SP in a trigger is refused UPDATE that its owner lost, after another trigger made the view cache for the view owner in the same transaction';
+-- a trigger runs with the privileges of its owner, so tr28759_a belongs to the view owner in this case
+call login('dba', '') on class db_user;
+alter trigger u28759_run.tr28759_a owner to u28759_own;
 call login('u28759_own', '') on class db_user;
 revoke update on v28759_tt from u28759_run;
--- tr28759_a runs its UPDATE with authorization off like a trigger on the table does, and leaves the view cache of v28759_tt
+-- tr28759_a runs its UPDATE as the view owner, and leaves the view cache of v28759_tt made for that owner
 -- tr28759_b runs p28759_dyn with the privileges of u28759_run, who lost UPDATE on v28759_tt
 autocommit off;
 insert into u28759_run.t28759_a values (1);
@@ -163,6 +166,8 @@ select id, y from t28759_tt order by id;
 rollback;
 autocommit on;
 
+call login('dba', '') on class db_user;
+alter trigger u28759_own.tr28759_a owner to u28759_run;
 call login('u28759_run', '') on class db_user;
 evaluate 'Case 11: a nested view over the join view allows UPDATE of a column of the owner table and refuses UPDATE of a column of the table the owner can only read';
 update u28759_own.v28759_join_n set memo = 'n' where id = 1;
