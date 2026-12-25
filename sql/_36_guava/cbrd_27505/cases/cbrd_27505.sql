@@ -40,7 +40,7 @@
  *    Case 18: prior VARCHAR = CAST(DOUBLE 1000.5 AS VARCHAR(2)), no START WITH row: no error, 0 rows
  *    Case 19: prior INT = CAST(DOUBLE AS INT) with START WITH rows: 4 rows
  *    Case 20: trace: Cases 1, 6 and 4 run as a hash list scan (SCAN (hash temp(m), ...)), Cases 15 and 17
- *             keep the single table plan (SCAN (table: ...) under CONNECTBY)
+ *             keep the single table plan (SCAN (table: ...) under CONNECTBY), Cases 8 and 9 run as a hash list scan
  *    Case 21: prior NUMERIC(14,0) = NUMERIC(18,4) with 14 digit keys: 4 rows. Two NUMERICs hash by value, so this
  *             query runs as a hash list scan.
  *    Case 22: prior NUMERIC(38,0) = NUMERIC(38,-5): 4 rows, as a hash list scan for a negative scale too.
@@ -59,6 +59,9 @@
  *    Case 31: CONNECT BY over a join with db_root, prior ns + 0 = ns and prior nl + 0 = nl on NUMERIC(10,2)
  *             and NUMERIC(12,4) columns: 9 rows with the level 2 rows, the same as NO_HASH_LIST_SCAN.
  *             The trace shows SCAN (hash temp(m), ...) for the query and none for its twin.
+ *    Case 32: host variables in the keys: prior SMALLINT = INT + a bind, and prior SMALLINT + a bind = INT + a bind
+ *             with an INT and a DOUBLE value: 3 rows each, the same as NO_HASH_LIST_SCAN. The trace shows
+ *             SCAN (hash temp(m), ...) for each query and none for its twin.
  */
 
 drop table if exists hs_si, hs_is, hs_cv, hs_bd, hs_db, hs_na, hs_nb, hs_in, hs_ni, hs_dn, hs_fd, hs_mk, hs_iv, hs_ivn, hs_cg, hs_cp, hs_nl, hs_nq, hs_kc, hs_ke, hs_nj;
@@ -208,7 +211,7 @@ select n, level lv, sys_connect_by_path(n, '/') pth from hs_cp start with n = 1 
 select /*+ NO_HASH_LIST_SCAN */ n, level lv, sys_connect_by_path(n, '/') pth from hs_cp start with n = 1 connect by prior id = cast(pid as int) order siblings by n;
 
 
-evaluate 'Case 20: trace of Cases 1, 6, 4 (hash temp) and 15, 17 (single table plan)';
+evaluate 'Case 20: trace of Cases 1, 6, 4 (hash temp), 15, 17 (single table plan) and 8, 9 (hash temp)';
 set trace on;
 select n, level lv from hs_si start with n = 1 connect by prior id = pid order siblings by n;
 show trace;
@@ -219,6 +222,10 @@ show trace;
 select n, level lv from hs_iv start with n = 99 connect by prior id = pid order siblings by n;
 show trace;
 select n, level lv from hs_cg start with n = 99 connect by prior k = cast(k as numeric(2,0)) order siblings by n;
+show trace;
+select n, level lv from hs_na start with n = 1 connect by prior id = pid + 0 order siblings by n;
+show trace;
+select n, level lv from hs_nb start with n = 1 connect by prior id + 0 = pid order siblings by n;
 show trace;
 set trace off;
 
@@ -293,6 +300,27 @@ select level lv, sys_connect_by_path(x.id, '/') pth from hs_nj x, db_root r star
 show trace;
 select /*+ NO_HASH_LIST_SCAN */ level lv, sys_connect_by_path(x.id, '/') pth from hs_nj x, db_root r start with x.id > 0 connect by nocycle prior x.ns + 0 = x.ns and prior x.nl + 0 = x.nl order by 2;
 show trace;
+set trace off;
+
+
+evaluate 'Case 32: prior smallint = int + bind, prior smallint + bind = int + bind; 3 rows each';
+set trace on;
+prepare st_child from 'select n, level lv, sys_connect_by_path(n, ''/'') pth from hs_si start with n = 1 connect by prior id = pid + ? order siblings by n';
+execute st_child using 0;
+show trace;
+prepare st_child_twin from 'select /*+ NO_HASH_LIST_SCAN */ n, level lv, sys_connect_by_path(n, ''/'') pth from hs_si start with n = 1 connect by prior id = pid + ? order siblings by n';
+execute st_child_twin using 0;
+show trace;
+deallocate prepare st_child;
+deallocate prepare st_child_twin;
+prepare st_both from 'select n, level lv, sys_connect_by_path(n, ''/'') pth from hs_si start with n = 1 connect by prior id + ? = pid + ? order siblings by n';
+execute st_both using 0, 0e0;
+show trace;
+prepare st_both_twin from 'select /*+ NO_HASH_LIST_SCAN */ n, level lv, sys_connect_by_path(n, ''/'') pth from hs_si start with n = 1 connect by prior id + ? = pid + ? order siblings by n';
+execute st_both_twin using 0, 0e0;
+show trace;
+deallocate prepare st_both;
+deallocate prepare st_both_twin;
 set trace off;
 
 

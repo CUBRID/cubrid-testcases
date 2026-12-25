@@ -376,7 +376,7 @@ n    lv    pth
 
 ===================================================
     
-Case 20: trace of Cases 1, 6, 4 (hash temp) and 15, 17 (single table plan)     
+Case 20: trace of Cases 1, 6, 4 (hash temp), 15, 17 (single table plan) and 8, 9 (hash temp)     
 
 ===================================================
 0
@@ -486,6 +486,52 @@ Trace Statistics:
     SCAN (table: dba.hs_cg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
     CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
       SCAN (table: dba.hs_cg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+n    lv    
+1     1     
+2     2     
+3     3     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.hs_na)
+
+  rewritten query: select [dba.hs_na].n, level from [dba.hs_na] [dba.hs_na] start with [dba.hs_na].n= ?:?  connect by  prior [dba.hs_na].id=[dba.hs_na].pid+ cast(? as numeric) order siblings by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.hs_na), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+n    lv    
+1     1     
+2     2     
+3     3     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.hs_nb)
+
+  rewritten query: select [dba.hs_nb].n, level from [dba.hs_nb] [dba.hs_nb] start with [dba.hs_nb].n= ?:?  connect by [dba.hs_nb].pid= prior [dba.hs_nb].id+ cast(? as numeric) order siblings by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.hs_nb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
@@ -843,6 +889,122 @@ Trace Statistics:
     ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
+===================================================
+0
+===================================================
+    
+Case 32: prior smallint = int + bind, prior smallint + bind = int + bind; 3 rows each     
+
+===================================================
+0
+===================================================
+0
+===================================================
+n    lv    pth    
+1     1     /1     
+2     2     /1/2     
+4     3     /1/2/4     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.hs_si)
+
+  rewritten query: select [dba.hs_si].n, level,  sys_connect_by_path( cast([dba.hs_si].n as varchar), '/') from [dba.hs_si] [dba.hs_si] start with [dba.hs_si].n= ?:?  connect by  prior [dba.hs_si].id=[dba.hs_si].pid+ ?:?  order siblings by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.hs_si), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+n    lv    pth    
+1     1     /1     
+2     2     /1/2     
+4     3     /1/2/4     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.hs_si)
+
+  rewritten query: select /*+ NO_HASH_LIST_SCAN */ [dba.hs_si].n, level,  sys_connect_by_path( cast([dba.hs_si].n as varchar), '/') from [dba.hs_si] [dba.hs_si] start with [dba.hs_si].n= ?:?  connect by  prior [dba.hs_si].id=[dba.hs_si].pid+ ?:?  order siblings by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.hs_si), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.hs_si), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+n    lv    pth    
+1     1     /1     
+2     2     /1/2     
+4     3     /1/2/4     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.hs_si)
+
+  rewritten query: select [dba.hs_si].n, level,  sys_connect_by_path( cast([dba.hs_si].n as varchar), '/') from [dba.hs_si] [dba.hs_si] start with [dba.hs_si].n= ?:?  connect by  prior [dba.hs_si].id+ ?:? =[dba.hs_si].pid+ ?:?  order siblings by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.hs_si), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+n    lv    pth    
+1     1     /1     
+2     2     /1/2     
+4     3     /1/2/4     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.hs_si)
+
+  rewritten query: select /*+ NO_HASH_LIST_SCAN */ [dba.hs_si].n, level,  sys_connect_by_path( cast([dba.hs_si].n as varchar), '/') from [dba.hs_si] [dba.hs_si] start with [dba.hs_si].n= ?:?  connect by  prior [dba.hs_si].id+ ?:? =[dba.hs_si].pid+ ?:?  order siblings by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.hs_si), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.hs_si), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
