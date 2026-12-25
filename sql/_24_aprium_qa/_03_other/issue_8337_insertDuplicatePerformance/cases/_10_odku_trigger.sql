@@ -27,7 +27,7 @@ select * from t order by 1;
 
 select * from tr_action order by 1;
 
-update t set i=i+1 where i>3;
+update t set i=i+1 where i>3 order by i desc;
 
 delete from t  where i>3;
 
@@ -76,7 +76,7 @@ select * from t order by 1;
 
 select * from tr_action order by 1;
 
-update t set i=i+1 where i>3;
+update t set i=i+1 where i>3 order by i desc;
 
 delete from t  where i>3;
 
