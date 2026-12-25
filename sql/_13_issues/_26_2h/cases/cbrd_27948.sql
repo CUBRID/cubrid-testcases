@@ -9,7 +9,9 @@
  *  constant-false branch made the client crash, and a VARCHAR(n) branch before a JSON branch got a result
  *  of n characters that a longer JSON value overflowed. Now the node always gets the precision.
  *
- *  t1 has one row whose k is a, so every branch that compares k with q is false and the result comes from ELSE.
+ *  t1 has one row whose k is a, so every branch that compares k with q is false and the result comes from ELSE,
+ *  except in the last query of Case 4, where the branch that compares k with a matches, and in the last query
+ *  of Case 7, where the THEN NULL branch matches.
  *
  *  Coverage:
  *    Case 1:  the reported simple CASE - NUMERIC result, constant-false WHEN, then THEN NULL
