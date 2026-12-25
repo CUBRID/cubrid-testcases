@@ -6,7 +6,7 @@ Author: hgryoo
 
 Test Point:
 The schedule of cascade_child_held_for_update with 20000 children: the cascade keeps more children than it holds in
-memory, so it keeps the earlier ones in a list file. C3 holds child 19999, the last one. While C1 waits for C3 it
+memory, so it keeps the earlier ones in a list file. C3 holds child 19999, one before the last. While C1 waits for C3 it
 holds none of the children it locked before, so C2 updates child 1 at once. When C3 commits, C2 and then C1 end,
 with no deadlock.
 Before CBRD-27654 C1 waited while it held the earlier children, and C2 waited for C1 on child 1.
