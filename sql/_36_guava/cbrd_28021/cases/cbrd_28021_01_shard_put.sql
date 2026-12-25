@@ -1,8 +1,9 @@
 -- CBRD-28021: with the default settings a logged parallel index build puts its leaves with the shard workers
 --
--- s holds 150000 rows of about 300 bytes: its heap takes about 3,200 data pages, over the 2,048 of
--- parallel_index_build_page_threshold, so a build takes 2 workers where the machine has more than 2 cores, and each
--- worker puts the leaves of one key range (fewer cores: the build sorts serially, and reads the same). Each index is
+-- s holds 150000 rows of about 300 bytes: its heap takes about 3,200 data pages, over the 256 of
+-- parallel_index_build_page_threshold, so a build takes 4 workers, the default of parallelism (a worker needs 256
+-- pages: CBRD-28919), or 3 where the machine has 3 cores, and each worker puts the leaves of one key range (2 cores
+-- or fewer: the build sorts serially, and reads the same). Each index is
 -- built with index_build_parallel_leaf on (the shard put) and off (the merge of the main thread), and both builds
 -- must read back the same rows in the same order: the count and a position-weighted sum of the ids, by tag, give
 -- one sum. k is in utf8_en_ci and gives every two rows one key in two cases, so the unique index on k fails with
@@ -11,11 +12,11 @@
 -- Where the key is unique (id, (g, id desc), n, unique id, lk), the heap sorted by the key gives the same sum as
 -- well, so a build that is wrong both ways still fails. lk holds 14000 keys of about 2,950 bytes, over
 -- DB_PAGESIZE / 8, so every key goes to the overflow key file, whose pages the shard workers mail to the leader;
--- its heap takes about 3,500 pages, over the 2,048 of parallel_index_build_page_threshold, so it builds in parallel
--- too. g has 7 keys of about 21,400 rows each, whose OIDs go to the overflow OID pages, which the shard workers mail
--- to the leader as well: the builds on (g) give one sum on and off, and the count and the sum of the ids of each key
--- read through the index match those of the heap. p is 'p' on every row: a build whose keys do not split into two
--- ranges leaves the shard put for the merge of the main thread, and reads the same.
+-- its heap takes about 3,500 pages, so it builds in parallel too. g has 7 keys of about 21,400 rows each, whose
+-- OIDs go to the overflow OID pages, which the shard workers mail to the leader as well: the builds on (g) give
+-- one sum on and off, and the count and the sum of the ids of each key read through the index match those of the
+-- heap. p is 'p' on every row: a build whose keys do not split into two ranges leaves the shard put for the merge
+-- of the main thread, and reads the same.
 
 drop table if exists s;
 drop table if exists sig;

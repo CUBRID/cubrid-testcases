@@ -6,7 +6,7 @@ create table variance_groupby(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob,
+	col5 cfile,
 	col6 monetary
 );
 
@@ -56,7 +56,7 @@ select col3, variance(all col6) over(partition by col3) variance from variance_g
 select col4, variance(col6) over(partition by col4) variance from variance_groupby group by col4;
 select 1 from (select col3, col4, variance(unique col6) over(partition by col4) variance from variance_groupby group by col4);
 select 1 from (select col3, col4, variance(distinct col6) over(partition by col3) variance from variance_groupby group by col3, col4);
-select 1 from (select col3, col4, clob_to_char(col5), variance(col6) over(partition by col4) variance from variance_groupby group by col3, col4);
+select 1 from (select col3, col4, cfile_to_char(col5), variance(col6) over(partition by col4) variance from variance_groupby group by col3, col4);
 
 
 --TEST: over(order by) clause + group by
@@ -72,13 +72,13 @@ select col3, variance(col6) over(partition by col3 order by col3) variance from 
 select col4, variance(all col2) over(partition by col4 order by col4) variance from variance_groupby group by col4;
 select 1 from (select col3, col4, variance(unique col2) over(partition by col4 order by col3) variance from variance_groupby group by col4);
 select 1 from (select col3, col4, variance(distinctrow col6) over(partition by col3 order by col4) variance from variance_groupby group by col3, col4);
-select 1 from (select col3, col4, clob_to_char(col5), variance(all col6) over(partition by col4 order by col3) variance from variance_groupby group by col3, col4);
+select 1 from (select col3, col4, cfile_to_char(col5), variance(all col6) over(partition by col4 order by col3) variance from variance_groupby group by col3, col4);
 
 
 --TEST: over(partition by.. order by ..) clause + group by ... having ...
 select col1, variance(col1) over(partition by col1 order by col1) variance from variance_groupby group by col1 having col1 > 500;
-select col4, variance(col2) over(partition by col4 order by col4) variance from variance_groupby group by col4 having right(max(clob_to_char(col5)), 4) =  '.com';
-select col1, col2, col3, col4, clob_to_char(col5), variance(col6) over(partition by col3 order by col1) variance from variance_groupby group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right(clob_to_char(col5), 12) = '@domainname.com';
+select col4, variance(col2) over(partition by col4 order by col4) variance from variance_groupby group by col4 having right(max(cfile_to_char(col5)), 4) =  '.com';
+select col1, col2, col3, col4, cfile_to_char(col5), variance(col6) over(partition by col3 order by col1) variance from variance_groupby group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right(cfile_to_char(col5), 12) = '@domainname.com';
 
 
 

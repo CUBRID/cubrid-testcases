@@ -354,11 +354,11 @@ Case 3: NUMERIC add, subtract and multiply
 
 ===================================================
 q    cast(12345678901234567 as numeric(38,0))+1    cast(99999999999999999999999999999999999998 as numeric(38,0))+1    cast(0.999 as numeric(4,3))+ cast(0.001 as numeric(4,3))    cast(1.25 as numeric(5,2))+ cast(3 as bigint)    
-c3a     12345678901234568     99999999999999999999999999999999999999     1.999     4.25     
+c3a     12345678901234568     99999999999999999999999999999999999999     1.000     4.25     
 
 ===================================================
 q    cast(1 as numeric(38,10))- cast(0.0000000001 as numeric(38,10))    cast(-99999.99 as numeric(7,2))-0.01    cast(5 as numeric(10,0))- cast(5.000001 as numeric(10,6))    cast(-9223372036854775808 as numeric(20,0))-1    
-c3b     0.9999999999     -99999.9900000001     -0.000001     -9223372036854775808.0000000001     
+c3b     0.9999999999     -100000.00     -0.000001     -9223372036854775809     
 
 ===================================================
 q    cast(1.25 as numeric(5,2))* cast(3 as bigint)    cast(12345678901234567890 as numeric(20,0))* cast(12345678901234567 as numeric(17,0))    cast(1.0000000001 as numeric(38,10))* cast(1.0000000001 as numeric(38,10))    cast(-0.5 as numeric(2,1))* cast(0 as numeric(1,0))    
@@ -448,6 +448,46 @@ c4i     3     0.0050
 c4i     4     -0.0050     
 c4i     5     99999999.9999     
 c4i     6     null     
+
+===================================================
+q    round( cast(1.5 as numeric(2,1)), -1e19)    round( cast(-0.5 as numeric(2,1)), -1.5e300)    round( cast(123.45 as numeric(5,2)), -1e15)    round( cast(123.45 as numeric(5,2)), -200000000000000)    round( cast(99999999999999999999999999999999999999 as numeric(38,0)),  cast(-9223372036854775808 as bigint))    
+c4j     0.0     0.0     0.00     0.00     0     
+
+===================================================
+q    trunc( cast(-123.45 as numeric(5,2)), -1000000000000000)    trunc( cast(99999999999999999999999999999999999999 as numeric(38,0)), -200000000000000)    trunc( cast(123.45 as numeric(5,2)),  cast(-9223372036854775808 as bigint))    
+c4k     0.00     0     0.00     
+
+===================================================
+0
+===================================================
+4
+===================================================
+q    id    id    round(r.n, p.p)    trunc(r.n, p.p)    
+c4l     1     1     0.0000     0.0000     
+c4l     1     2     0.0000     0.0000     
+c4l     1     3     0.0000     0.0000     
+c4l     1     4     0.0000     0.0000     
+c4l     2     1     0.0000     0.0000     
+c4l     2     2     0.0000     0.0000     
+c4l     2     3     0.0000     0.0000     
+c4l     2     4     0.0000     0.0000     
+c4l     6     1     null     null     
+c4l     6     2     null     null     
+c4l     6     3     null     null     
+c4l     6     4     null     null     
+
+===================================================
+q    trunc( cast(99999999999999999999999999999999999999 as numeric(38,0)), -37)    trunc( cast(99999999999999999999999999999999999999 as numeric(38,0)), -38)    trunc( cast(99999999999999999999999999999999999999 as numeric(38,0)), -39)    round( cast(49999999999999999999999999999999999999 as numeric(38,0)), -38)    round( cast(49999999999999999999999999999999999999 as numeric(38,0)), -39)    
+c4m     90000000000000000000000000000000000000     0     0     0     0     
+
+===================================================
+q    id    round(n, -1e19-id)    round(n, -2e14-id)    
+c4n     1     0.0000     0.0000     
+c4n     2     0.0000     0.0000     
+c4n     3     0.0000     0.0000     
+c4n     4     0.0000     0.0000     
+c4n     5     0.0000     0.0000     
+c4n     6     null     null     
 
 ===================================================
     
@@ -1428,13 +1468,13 @@ temp(order by)
                  subplan: m-join (inner join)
                               edge:  term[?]
                               outer: temp
-                                         order: b[?]
+                                         order: phony (term[?])
                                          subplan: sscan
                                                       class: x node[?]
                                                       cost:  ? card ?
                                          cost:  ? card ?
                               inner: temp
-                                         order: d[?]
+                                         order: phony (term[?])
                                          subplan: sscan
                                                       class: y node[?]
                                                       cost:  ? card ?
@@ -1498,13 +1538,13 @@ temp(order by)
                  subplan: m-join (inner join)
                               edge:  term[?]
                               outer: temp
-                                         order: n[?]
+                                         order: phony (term[?])
                                          subplan: sscan
                                                       class: x node[?]
                                                       cost:  ? card ?
                                          cost:  ? card ?
                               inner: temp
-                                         order: d[?]
+                                         order: phony (term[?])
                                          subplan: sscan
                                                       class: y node[?]
                                                       cost:  ? card ?
