@@ -685,7 +685,7 @@ iscan
     sort:  ? asc, ? asc
     cost:  ? card ?
 Query stmt:
-select /*+ INDEX_SS MATERIALIZE */ tbl_a.cola, tbl_a.colb, tbl_a.colc from tbl_a tbl_a where tbl_a.colc= ?:?  order by ?, ?
+select /*+ INDEX_SS MATERIALIZE */ tbl_a.cola, tbl_a.colb, tbl_a.colc from tbl_a tbl_a where tbl_a.colc= ?:?  using index tbl_a.i?_cola_colc_colb(+) order by ?, ?
 /* ---> skip ORDER BY */
 Query plan:
 sscan
@@ -693,7 +693,7 @@ sscan
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-with q(cola, colb, colc) as (select /*+ INDEX_SS MATERIALIZE */ tbl_a.cola, tbl_a.colb, tbl_a.colc from tbl_a tbl_a where tbl_a.colc= ?:?  order by ?, ?)select 'Q?', q.cola, q.colb, q.colc from q q where (inst_num()<= ?:? )
+with q(cola, colb, colc) as (select /*+ INDEX_SS MATERIALIZE */ tbl_a.cola, tbl_a.colb, tbl_a.colc from tbl_a tbl_a where tbl_a.colc= ?:?  using index tbl_a.i?_cola_colc_colb(+) order by ?, ?)select 'Q?', q.cola, q.colb, q.colc from q q where (inst_num()<= ?:? )
 ===================================================
 trace    
 
@@ -701,11 +701,11 @@ Query Plan:
   INDEX SCAN (dba.tbl_a.i?_cola_colc_colb) (key range: [dba.tbl_a].colc= ?:? , covered: true)
   skip order by: true
 
-  rewritten query: select /*+ INDEX_SS MATERIALIZE */ [dba.tbl_a].cola, [dba.tbl_a].colb, [dba.tbl_a].colc from [dba.tbl_a] [dba.tbl_a] where [dba.tbl_a].colc= ?:?  order by ?, ?
+  rewritten query: select /*+ INDEX_SS MATERIALIZE */ [dba.tbl_a].cola, [dba.tbl_a].colb, [dba.tbl_a].colc from [dba.tbl_a] [dba.tbl_a] where [dba.tbl_a].colc= ?:?  using index [dba.tbl_a].i?_cola_colc_colb(+) order by ?, ?
 
   TABLE SCAN (dba.q)
 
-  rewritten query: with q(cola, colb, colc) as (select /*+ INDEX_SS MATERIALIZE */ [dba.tbl_a].cola, [dba.tbl_a].colb, [dba.tbl_a].colc from [dba.tbl_a] [dba.tbl_a] where [dba.tbl_a].colc= ?:?  order by ?, ?)select 'Q?', [dba.q].cola, [dba.q].colb, [dba.q].colc from [dba.q] [dba.q] where (inst_num()<= ?:? )
+  rewritten query: with q(cola, colb, colc) as (select /*+ INDEX_SS MATERIALIZE */ [dba.tbl_a].cola, [dba.tbl_a].colb, [dba.tbl_a].colc from [dba.tbl_a] [dba.tbl_a] where [dba.tbl_a].colc= ?:?  using index [dba.tbl_a].i?_cola_colc_colb(+) order by ?, ?)select 'Q?', [dba.q].cola, [dba.q].colb, [dba.q].colc from [dba.q] [dba.q] where (inst_num()<= ?:? )
 
 
 Trace Statistics:
