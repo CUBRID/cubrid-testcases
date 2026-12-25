@@ -12,8 +12,8 @@ In this case, 3 transations update overlapped data.
 
 NUM_CLIENTS = 4 
 C1: update on table t1: 1, 2, 3, 4, 5. C1 block C2 and C3 on different objects   
-C2: update on table t1: 3, 4, 5, 6. (Transaction C2 is blocked, waiting for lock on 3）
-C3: update on table t1: 4, 5, 6. (Transaction C3 is blocked, waiting for lock on 4)
+C2: update on table t1: 3, 4. (Transaction C2 is blocked, waiting for lock on 3)
+C3: update on table t1: 4, 6. (6 is in t1_p0, which is scanned before t1_p1, and is not locked by C1. Transaction C3 is blocked, waiting for lock on 4)
 C4: C4 select on table t1, this client is used to check the update result 
 */
 
@@ -42,9 +42,9 @@ MC: wait until C1 ready;
 /* test case */
 C1: update t1 set col='aa' where id<6;
 MC: wait until C1 ready;
-C2: update t1 set col='bb' where id>2;
+C2: update t1 set col='bb' where id>2 and id<5;
 MC: wait until C2 blocked;
-C3: update t1 set col='cc' where id>3; 
+C3: update t1 set col='cc' where id=4 or id=6;
 MC: wait until C3 blocked;
 C1: rollback;
 MC: wait until C3 ready;
