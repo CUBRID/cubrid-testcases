@@ -1,0 +1,497 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+0
+===================================================
+300
+===================================================
+0
+===================================================
+    
+Case 1: view that selects CONNECT_BY_ROOT; result = memoize off     
+
+===================================================
+count(*)    
+36     
+
+===================================================
+r    count(*)    sum(a.k)    
+1     18     54     
+2     18     72     
+
+===================================================
+0
+===================================================
+count(*)    
+36     
+
+===================================================
+r    count(*)    sum(a.k)    
+1     18     54     
+2     18     72     
+
+===================================================
+0
+===================================================
+    
+Case 2: inline view that selects PRIOR; result = memoize off     
+
+===================================================
+k    k    p    
+1     1     null     
+1     2     1     
+1     3     2     
+1     4     3     
+1     5     4     
+1     6     5     
+2     1     null     
+2     2     1     
+2     3     2     
+2     4     3     
+2     5     4     
+2     6     5     
+3     1     null     
+3     2     1     
+3     3     2     
+3     4     3     
+3     5     4     
+3     6     5     
+4     1     null     
+4     2     1     
+4     3     2     
+4     4     3     
+4     5     4     
+4     6     5     
+5     1     null     
+5     2     1     
+5     3     2     
+5     4     3     
+5     5     4     
+5     6     5     
+6     1     null     
+6     2     1     
+6     3     2     
+6     4     3     
+6     5     4     
+6     6     5     
+
+===================================================
+0
+===================================================
+k    k    p    
+1     1     null     
+1     2     1     
+1     3     2     
+1     4     3     
+1     5     4     
+1     6     5     
+2     1     null     
+2     2     1     
+2     3     2     
+2     4     3     
+2     5     4     
+2     6     5     
+3     1     null     
+3     2     1     
+3     3     2     
+3     4     3     
+3     5     4     
+3     6     5     
+4     1     null     
+4     2     1     
+4     3     2     
+4     4     3     
+4     5     4     
+4     6     5     
+5     1     null     
+5     2     1     
+5     3     2     
+5     4     3     
+5     5     4     
+5     6     5     
+6     1     null     
+6     2     1     
+6     3     2     
+6     4     3     
+6     5     4     
+6     6     5     
+
+===================================================
+0
+===================================================
+    
+Case 3: inline view that selects SYS_CONNECT_BY_PATH; result = memoize off     
+
+===================================================
+count(*)    
+36     
+
+===================================================
+p    count(*)    
+/1     6     
+/1/2     6     
+/1/2/3     6     
+/1/2/3/4     6     
+/1/2/3/4/5     6     
+/1/2/3/4/5/6     6     
+
+===================================================
+0
+===================================================
+count(*)    
+36     
+
+===================================================
+p    count(*)    
+/1     6     
+/1/2     6     
+/1/2/3     6     
+/1/2/3/4     6     
+/1/2/3/4/5     6     
+/1/2/3/4/5/6     6     
+
+===================================================
+0
+===================================================
+    
+Case 4: LEFT JOIN to the view of Case 1; result = memoize off     
+
+===================================================
+count(*)    
+6     
+
+===================================================
+g    k    r    count(*)    
+1     4     2     40     
+2     5     1     60     
+3     6     2     90     
+4     null     null     110     
+
+===================================================
+0
+===================================================
+count(*)    
+6     
+
+===================================================
+g    k    r    count(*)    
+1     4     2     40     
+2     5     1     60     
+3     6     2     90     
+4     null     null     110     
+
+===================================================
+0
+===================================================
+    
+Case 5: START WITH reads a column of the outer table; result = memoize off     
+
+===================================================
+0
+===================================================
+g    count(*)    sum(d.k)    sum(d.p)    
+1     240     840     600     
+2     300     1200     840     
+3     360     1620     1080     
+4     330     1650     990     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_tree)
+
+  rewritten query: (select [dba.t_tree].k,  prior [dba.t_tree].k from [dba.t_tree] [dba.t_tree] start with [dba.t_tree].k=o.g connect by  prior [dba.t_tree].k=[dba.t_tree].k-?)
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o.g, count(*), sum(d.k), sum(d.p) from [dba.t_outer] o, (select [dba.t_tree].k,  prior [dba.t_tree].k from [dba.t_tree] [dba.t_tree] start with [dba.t_tree].k=o.g connect by  prior [dba.t_tree].k=[dba.t_tree].k-?) d (k, p) group by o.g
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_tree), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+g    count(*)    sum(d.k)    sum(d.p)    
+1     240     840     600     
+2     300     1200     840     
+3     360     1620     1080     
+4     330     1650     990     
+
+===================================================
+0
+===================================================
+    
+Case 6: the select list reads a column of the outer table beside PRIOR; result = memoize off     
+
+===================================================
+0
+===================================================
+g    count(*)    sum(d.p)    sum(d.s)    
+1     240     600     840     
+2     360     900     2520     
+3     540     1350     5670     
+4     660     1650     9240     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_tree)
+
+  rewritten query: (select  prior [dba.t_tree].k, [dba.t_tree].k*o.g from [dba.t_tree] [dba.t_tree] start with [dba.t_tree].k= ?:?  connect by  prior [dba.t_tree].k=[dba.t_tree].k-?)
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o.g, count(*), sum(d.p), sum(d.s) from [dba.t_outer] o, (select  prior [dba.t_tree].k, [dba.t_tree].k*o.g from [dba.t_tree] [dba.t_tree] start with [dba.t_tree].k= ?:?  connect by  prior [dba.t_tree].k=[dba.t_tree].k-?) d (p, s) group by o.g
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_tree), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+g    count(*)    sum(d.p)    sum(d.s)    
+1     240     600     840     
+2     360     900     2520     
+3     540     1350     5670     
+4     660     1650     9240     
+
+===================================================
+0
+===================================================
+    
+Case 7: CONNECT BY block nested in a derived table that reads the outer table; result = memoize off     
+
+===================================================
+0
+===================================================
+g    count(*)    sum(d.k)    sum(d.r)    
+1     200     800     320     
+2     240     1080     360     
+3     270     1350     450     
+4     220     1210     330     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_tree)
+
+  rewritten query: (select [dba.t_tree].k, ( connect_by_root [dba.t_tree].k) from [dba.t_tree] [dba.t_tree] where ([dba.t_tree].k>o.g) start with ([dba.t_tree].k<= ?:? ) connect by  prior [dba.t_tree].k=[dba.t_tree].k-?)
+
+  TABLE SCAN (c)
+
+  rewritten query: (select c.k, c.r from (select [dba.t_tree].k, ( connect_by_root [dba.t_tree].k) as [r] from [dba.t_tree] [dba.t_tree] where ([dba.t_tree].k>o.g) start with ([dba.t_tree].k<= ?:? ) connect by  prior [dba.t_tree].k=[dba.t_tree].k-?) c (k, r))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o.g, count(*), sum(d.k), sum(d.r) from [dba.t_outer] o, (select c.k, c.r from (select [dba.t_tree].k, ( connect_by_root [dba.t_tree].k) as [r] from [dba.t_tree] [dba.t_tree] where ([dba.t_tree].k>o.g) start with ([dba.t_tree].k<= ?:? ) connect by  prior [dba.t_tree].k=[dba.t_tree].k-?) c (k, r)) d (k, r) group by o.g
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.t_tree), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+g    count(*)    sum(d.k)    sum(d.r)    
+1     200     800     320     
+2     240     1080     360     
+3     270     1350     450     
+4     220     1210     330     
+
+===================================================
+0
+===================================================
+    
+Case 8: CONNECT BY subquery in the join term of a table; result = memoize off     
+
+===================================================
+0
+===================================================
+g    count(*)    sum(i.k)    
+1     80     440     
+2     120     660     
+3     180     990     
+4     220     1210     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_tree)
+
+  rewritten query: (select max( prior [dba.t_tree].k) from [dba.t_tree] [dba.t_tree] start with [dba.t_tree].k=o.g connect by  prior [dba.t_tree].k=[dba.t_tree].k-?)
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      TABLE SCAN (i)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o.g, count(*), sum(i.k) from [dba.t_outer] o, [dba.t_tree] i where i.k+?>=(select max( prior [dba.t_tree].k) from [dba.t_tree] [dba.t_tree] start with [dba.t_tree].k=o.g connect by  prior [dba.t_tree].k=[dba.t_tree].k-?) group by o.g
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (table: dba.t_tree), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+      SUBQUERY (correlated)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_tree), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+g    count(*)    sum(i.k)    
+1     80     440     
+2     120     660     
+3     180     990     
+4     220     1210     
+
+===================================================
+0
+===================================================
+    
+Case 9: CTE that selects all three operators; result = memoize off     
+
+===================================================
+k    p    r    s    count(*)    
+1     null     1     /1     6     
+2     null     2     /2     6     
+3     1     1     /1/3     6     
+4     2     2     /2/4     6     
+5     3     1     /1/3/5     6     
+6     4     2     /2/4/6     6     
+
+===================================================
+0
+===================================================
+k    p    r    s    count(*)    
+1     null     1     /1     6     
+2     null     2     /2     6     
+3     1     1     /1/3     6     
+4     2     2     /2/4     6     
+5     3     1     /1/3/5     6     
+6     4     2     /2/4/6     6     
+
+===================================================
+0
+===================================================
+    
+Case 10: PRIOR in the WHERE clause of the CONNECT BY block; result = memoize off     
+
+===================================================
+k    count(*)    
+3     6     
+4     6     
+5     6     
+6     6     
+
+===================================================
+0
+===================================================
+k    count(*)    
+3     6     
+4     6     
+5     6     
+6     6     
+
+===================================================
+0
+===================================================
+    
+Case 11: UNION ALL of two CONNECT BY blocks; result = memoize off     
+
+===================================================
+k    count(*)    
+null     6     
+1     24     
+2     24     
+3     6     
+4     6     
+5     6     
+
+===================================================
+0
+===================================================
+k    count(*)    
+null     6     
+1     24     
+2     24     
+3     6     
+4     6     
+5     6     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
