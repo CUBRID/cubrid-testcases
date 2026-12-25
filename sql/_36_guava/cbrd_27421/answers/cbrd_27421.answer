@@ -121,7 +121,7 @@ L     U_OWN     t_own     a
 
 ===================================================
     
-Case 2: u_group_owner, a member of the owner g_own, sees the labels of t_go and t_pub     
+Case 3: u_group_owner, a member of the owner g_own, sees the labels of t_go and t_pub     
 
 ===================================================
     
@@ -136,7 +136,7 @@ L     G_OWN     t_go     a
 
 ===================================================
     
-Case 2: u_sel sees the labels of t_sel, t_pub and the root of t_p     
+Case 4: u_sel sees the labels of t_sel, t_pub and the root of t_p     
 
 ===================================================
     
@@ -153,7 +153,7 @@ L     DBA     t_sel     a
 
 ===================================================
     
-Case 2: u_group_sel, a member of g_sel granted SELECT on t_sel, sees the labels of t_sel and t_pub     
+Case 5: u_group_sel, a member of g_sel granted SELECT on t_sel, sees the labels of t_sel and t_pub     
 
 ===================================================
     
@@ -168,7 +168,7 @@ L     DBA     t_sel     a
 
 ===================================================
     
-Case 3: u_ins, granted INSERT and UPDATE on t_sel, sees the label of t_pub only     
+Case 6: u_ins, granted INSERT and UPDATE on t_sel, sees the label of t_pub only     
 
 ===================================================
     
@@ -181,7 +181,7 @@ L     DBA     t_pub     a
 
 ===================================================
     
-Case 3: u_alt, granted ALTER ON SENSITIVITY LABEL, sees the label of t_pub only     
+Case 7: u_alt, granted ALTER ON SENSITIVITY LABEL, sees the label of t_pub only     
 
 ===================================================
     
@@ -194,7 +194,7 @@ L     DBA     t_pub     a
 
 ===================================================
     
-Case 4: u_label, granted SELECT ON SENSITIVITY LABEL, sees the six labels     
+Case 8: u_label, granted SELECT ON SENSITIVITY LABEL, sees the six labels     
 
 ===================================================
     
@@ -217,7 +217,7 @@ L     U_OWN     t_own     a
 
 ===================================================
     
-Case 4: u_group_label, a member of g_label granted SELECT ON SENSITIVITY LABEL, sees the six labels     
+Case 9: u_group_label, a member of g_label granted SELECT ON SENSITIVITY LABEL, sees the six labels     
 
 ===================================================
     
@@ -240,7 +240,7 @@ L     U_OWN     t_own     a
 
 ===================================================
     
-Case 4: u_group_dba, a member of the DBA group, sees the six labels     
+Case 10: u_group_dba, a member of the DBA group, sees the six labels     
 
 ===================================================
     
@@ -263,7 +263,7 @@ L     U_OWN     t_own     a
 
 ===================================================
     
-Case 4: u_none sees the six labels while PUBLIC holds SELECT ON SENSITIVITY LABEL     
+Case 11: u_none sees the six labels while PUBLIC holds SELECT ON SENSITIVITY LABEL     
 
 ===================================================
     
@@ -292,7 +292,7 @@ L     U_OWN     t_own     a
 
 ===================================================
     
-Case 4: after REVOKE from PUBLIC, u_none sees the label of t_pub only     
+Case 12: after REVOKE from PUBLIC, u_none sees the label of t_pub only     
 
 ===================================================
     
@@ -311,7 +311,7 @@ L     DBA     t_pub     a
 
 ===================================================
     
-Case 4: after REVOKE from u_label, u_label sees the label of t_pub only     
+Case 13: after REVOKE from u_label, u_label sees the label of t_pub only     
 
 ===================================================
     
@@ -330,7 +330,7 @@ L     DBA     t_pub     a
 
 ===================================================
     
-Case 5: after REVOKE SELECT on t_sel, u_sel sees the labels of t_p and t_pub only     
+Case 14: after REVOKE SELECT on t_sel, u_sel sees the labels of t_p and t_pub only     
 
 ===================================================
     
@@ -355,7 +355,7 @@ null
 
 ===================================================
     
-Case 6: g1 is 3 and g2 is 5, and a name not registered, NULL and the empty string are NULL     
+Case 15: g1 is 3 and g2 is 5, and a name not registered, NULL and the empty string are NULL     
 
 ===================================================
 0
@@ -371,7 +371,7 @@ g1    g2    g9    null_name    empty_name
 
 ===================================================
     
-Case 6: the argument is lowercased, so G1 is 3, and g4 and G4 are 4     
+Case 16: the argument is lowercased, so G1 is 3, and g4 and G4 are 4     
 
 ===================================================
 upper_g1    g4    upper_g4    
@@ -379,7 +379,7 @@ upper_g1    g4    upper_g4
 
 ===================================================
     
-Case 6: a trailing space is part of the name, so g1 with a space is 9 and g1 padded as CHAR(10) is NULL     
+Case 17: a trailing space is part of the name, so g1 with a space is 9 and g1 padded as CHAR(10) is NULL     
 
 ===================================================
 g1_space    g1_char10    
@@ -387,7 +387,7 @@ g1_space    g1_char10
 
 ===================================================
     
-Case 6: g1 written in utf8 is 3 and the non-ASCII name is 11     
+Case 18: g1 written in utf8 is 3 and the non-ASCII name is 11     
 
 ===================================================
 utf8_g1    non_ascii_name    
@@ -395,7 +395,7 @@ utf8_g1    non_ascii_name
 
 ===================================================
     
-Case 6: the 254-byte name is 13, a 255-byte name and a name with a NUL byte are NULL     
+Case 19: the 254-byte name is 13, a 255-byte name and a name with a NUL byte are NULL     
 
 ===================================================
 name_254    name_255    g1_nul    
@@ -403,7 +403,7 @@ name_254    name_255    g1_nul
 
 ===================================================
     
-Case 7: u_none, with no privilege, gets 3 for g1     
+Case 20: u_none, with no privilege, gets 3 for g1     
 
 ===================================================
     
@@ -419,7 +419,7 @@ null
 
 ===================================================
     
-Case 8: the level of each label equals the grade_level column of db_sensitivity_label     
+Case 21: the level of each label equals the grade_level column of db_sensitivity_label     
 
 ===================================================
 0
@@ -442,7 +442,7 @@ t_sel     g1     3     3
 
 ===================================================
     
-Case 8: in WHERE, the labels with a level of 5 or more are those of grade g2     
+Case 22: in WHERE, the labels with a level of 5 or more are those of grade g2     
 
 ===================================================
 class_name    grade    
@@ -452,7 +452,7 @@ t_p     g2
 
 ===================================================
     
-Case 8: in the select list, each row gets the level of its column value, and NULL for zz and NULL     
+Case 23: in the select list, each row gets the level of its column value, and NULL for zz and NULL     
 
 ===================================================
 id    gn    lv    
@@ -463,7 +463,7 @@ id    gn    lv
 
 ===================================================
     
-Case 8: INSERT VALUES stores 5 for g2 and UPDATE SET stores 3 for g1     
+Case 24: INSERT VALUES stores 5 for g2 and UPDATE SET stores 3 for g1     
 
 ===================================================
 2
@@ -476,7 +476,7 @@ id    lv
 
 ===================================================
     
-Case 8: a view and a PL/CSQL function return the same levels as the select list     
+Case 25: a view and a PL/CSQL function return the same levels as the select list     
 
 ===================================================
 id    lv    
@@ -494,7 +494,7 @@ id    lv
 
 ===================================================
     
-Case 9: one prepared statement returns NULL, then 7 after g3 is created, then NULL after g3 is dropped     
+Case 26: one prepared statement returns NULL, then 7 after g3 is created, then NULL after g3 is dropped     
 
 ===================================================
 0
@@ -518,7 +518,7 @@ null
 0
 ===================================================
     
-Case 9: a select run twice with the same text returns 5, then 6 after g2 is altered to level 6     
+Case 27: a select run twice with the same text returns 5, then 6 after g2 is altered to level 6     
 
 ===================================================
 g2    
@@ -532,7 +532,7 @@ g2
 
 ===================================================
     
-Case 9: g5 created in an open transaction is 8, and NULL after ROLLBACK     
+Case 28: g5 created in an open transaction is 8, and NULL after ROLLBACK     
 
 ===================================================
 0
@@ -548,7 +548,7 @@ null
 
 ===================================================
     
-Case 10: no label, grade, info_type or source of this file is left     
+Case 29: no label, grade, info_type or source of this file is left     
 
 ===================================================
 0
