@@ -3,6 +3,28 @@
  *  ALTER and ALL PRIVILEGES ON SENSITIVITY LABEL, and db_auth and SHOW GRANTS
  *  show these grants beside object grants. What SELECT and ALTER allow on
  *  labels is checked by CBRD-27419, CBRD-27420 and CBRD-27421.
+ *
+ *  Coverage:
+ *    Case 1:  a GRANT SELECT by DBA gives u_select one db_auth row of the label grant
+ *    Case 2:  GRANT ALL PRIVILEGES gives an ALTER row and a SELECT row
+ *    Case 3:  a GRANT of the privilege list SELECT, ALTER gives an ALTER row and a SELECT row
+ *    Case 4:  a GRANT to a user list gives each user a SELECT row
+ *    Case 5:  REVOKE ALL PRIVILEGES removes both rows
+ *    Case 6:  a REVOKE of the privilege list SELECT, ALTER removes both rows
+ *    Case 7:  a REVOKE from a user list removes the row of each user
+ *    Case 8:  a user outside the DBA group cannot GRANT on the label
+ *    Case 9:  a user outside the DBA group cannot REVOKE on the label, and db_auth stays
+ *    Case 10: a DBA group member revokes a grant of DBA but cannot REVOKE from dba
+ *    Case 11: GRANT WITH GRANT OPTION on the label fails
+ *    Case 12: SHOW GRANTS FOR a group member lists the label grant of its group
+ *    Case 13: a repeated GRANT on the label behaves as a repeated GRANT on a table
+ *    Case 14: a REVOKE SELECT after ALL PRIVILEGES behaves as on a table and leaves ALTER, and a second one fails
+ *    Case 15: SHOW GRANTS FOR u_select prints its label grant
+ *    Case 16: a GRANT by a DBA group member records DBA as the grantor, and a GRANT to dba fails
+ *    Case 17: a GRANT by DBA to itself succeeds and adds no row, and a REVOKE from itself fails
+ *    Case 18: GRANT INSERT on the label fails and adds no row
+ *    Case 19: db_auth shows the label row to its grantee and to a cub_select_catalog member, not to others
+ *    Case 20: dropping the grantees leaves no label row in db_auth
  */
 drop table if exists t_group, t_duplicate, t_partial;
 
