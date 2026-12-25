@@ -27,11 +27,18 @@
  *  whose subquery reads a CTE ran serial, so it never reached the crash. Now its two CTEs run
  *  one after the other before the jobs of the top block, each with an executor of its own.
  *
+ *  Case 5 places the statement of Case 1 inside a derived table. The derived table runs as a
+ *  job, and the clear at the end of that job left the executor of the CTE body on the cached
+ *  plan, so a later execution still stopped the server. Now every parallel subquery executor
+ *  of a statement is deleted when the statement ends (fixed by CUBRID/cubrid#9133).
+ *
  *  Coverage:
  *    Case 1:  the issue query, three executions of one cached plan
  *    Case 2:  the issue query over a CTE that returns rows, three executions of one cached plan
  *    Case 3:  two CTEs with executors of their own run one after the other, the second reads the first
  *    Case 4:  the Case 2 query with a bind on c2 inside the CTE, prepared once and executed with three bind values
+ *    Case 5:  the issue query inside a derived table joined with another derived table, three
+ *             executions of one cached plan
  */
 
 drop view if exists v_pb;
@@ -118,6 +125,19 @@ prepare q_cte_serial from 'with c as (select t4.x1 x0 from (select t3.c2 x0 from
 execute q_cte_serial using 4;
 execute q_cte_serial using 1;
 deallocate prepare q_cte_serial;
+
+
+evaluate 'Case 5: the issue query inside a derived table three times on one cached plan; result = no_parallel_subquery';
+-- the derived tables z and y run as the two jobs of the statement; z holds the CTE, whose body runs jobs of its own
+select z.x0, y.m from (with c as (select t4.x1 x0 from (select t3.c2 x0 from t_pa, t_pa t3) d1 left join v_pb t4 on d1.x0 = t4.x1 where 1 < t4.x0) select t8.x0 from c w5 join v_pb2 t6 on w5.x0 = t6.x1 join c w7 on t6.x1 = w7.x0, v_pb3 t8 where w7.x0 = t8.x1) z, (select count(*) m from t_pa) y order by 1, 2;
+select z.x0, y.m from (with c as (select t4.x1 x0 from (select t3.c2 x0 from t_pa, t_pa t3) d1 left join v_pb t4 on d1.x0 = t4.x1 where 1 < t4.x0) select t8.x0 from c w5 join v_pb2 t6 on w5.x0 = t6.x1 join c w7 on t6.x1 = w7.x0, v_pb3 t8 where w7.x0 = t8.x1) z, (select count(*) m from t_pa) y order by 1, 2;
+-- the third execution is traced: parallel workers under SUBQUERY shows the jobs ran
+set trace on;
+select z.x0, y.m from (with c as (select t4.x1 x0 from (select t3.c2 x0 from t_pa, t_pa t3) d1 left join v_pb t4 on d1.x0 = t4.x1 where 1 < t4.x0) select t8.x0 from c w5 join v_pb2 t6 on w5.x0 = t6.x1 join c w7 on t6.x1 = w7.x0, v_pb3 t8 where w7.x0 = t8.x1) z, (select count(*) m from t_pa) y order by 1, 2;
+show trace;
+-- trace goes off before the twin: its plan would stay in the session
+set trace off;
+select /*+ no_parallel_subquery */ z.x0, y.m from (with c as (select t4.x1 x0 from (select t3.c2 x0 from t_pa, t_pa t3) d1 left join v_pb t4 on d1.x0 = t4.x1 where 1 < t4.x0) select /*+ no_parallel_subquery */ t8.x0 from c w5 join v_pb2 t6 on w5.x0 = t6.x1 join c w7 on t6.x1 = w7.x0, v_pb3 t8 where w7.x0 = t8.x1) z, (select count(*) m from t_pa) y order by 1, 2;
 
 drop view v_rb;
 drop view v_rb2;
