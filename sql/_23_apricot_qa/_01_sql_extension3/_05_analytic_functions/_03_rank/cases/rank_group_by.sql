@@ -6,7 +6,7 @@ create table rank_groupby(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob
+	col5 cfile
 );
 
 
@@ -55,7 +55,7 @@ select col3, rank() over(partition by col3) rank from rank_groupby group by col3
 select col4, rank() over(partition by col4) rank from rank_groupby group by col4;
 select max(col3), col4, rank() over(partition by col4) rank from rank_groupby group by col4;
 select col3, col4, rank() over(partition by col3) rank from rank_groupby group by col3, col4;
-select col3, col4, max(clob_to_char(col5)), rank() over(partition by col4) rank from rank_groupby group by col3, col4;
+select col3, col4, max(cfile_to_char(col5)), rank() over(partition by col4) rank from rank_groupby group by col3, col4;
 
 
 --TEST: over(order by) clause + group by
@@ -71,13 +71,13 @@ select col3, rank() over(partition by col3 order by col3) rank from rank_groupby
 select col4, rank() over(partition by col4 order by col4) rank from rank_groupby group by col4;
 select max(col3), col4, rank() over(partition by col4 order by max(col3)) rank from rank_groupby group by col4;
 select col3, col4, rank() over(partition by col3 order by col4) rank from rank_groupby group by col3, col4;
-select col3, col4, min(clob_to_char(col5)), rank() over(partition by col4 order by col3) rank from rank_groupby group by col3, col4;
+select col3, col4, min(cfile_to_char(col5)), rank() over(partition by col4 order by col3) rank from rank_groupby group by col3, col4;
 
 
 --TEST: over(partition by.. order by ..) clause + group by ... having ...
 select col1, rank() over(partition by col1 order by col1) rank from rank_groupby group by col1 having col1 > 500;
-select col4, rank() over(partition by col4 order by col4) rank from rank_groupby group by col4 having right(max(clob_to_char(col5)), 4) =  '.com' order by 1;
-select col1, col2, col3, col4, max(clob_to_char(col5)), rank() over(partition by col3 order by col1) rank from rank_groupby group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right((clob_to_char(col5)), 12) = '@domainname.com';
+select col4, rank() over(partition by col4 order by col4) rank from rank_groupby group by col4 having right(max(cfile_to_char(col5)), 4) =  '.com' order by 1;
+select col1, col2, col3, col4, max(cfile_to_char(col5)), rank() over(partition by col3 order by col1) rank from rank_groupby group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right((cfile_to_char(col5)), 12) = '@domainname.com';
  
 
 
