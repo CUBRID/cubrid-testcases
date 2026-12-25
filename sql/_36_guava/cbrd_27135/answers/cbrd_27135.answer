@@ -24,7 +24,7 @@ Query Plan:
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
      
 
 ===================================================
@@ -66,7 +66,7 @@ Query Plan:
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
     ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
             (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
@@ -424,7 +424,7 @@ Trace Statistics:
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
              (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
-        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
                 (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
 
@@ -939,16 +939,16 @@ Query Plan:
   SORT (distinct)
     TABLE SCAN (dba.px_rn)
 
-  rewritten query: (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ?)
+  rewritten query: (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ? for orderby_num()<= ?:? )
 
   TABLE SCAN (x)
 
-  rewritten query: (select /*+ NO_MERGE */ rownum, x.val, x.id from (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ?) x (val, id, pad) where (rownum<= ?:? ))
+  rewritten query: (select /*+ NO_MERGE */ rownum, x.val, x.id from (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ? for orderby_num()<= ?:? ) x (val, id, pad) where (rownum<= ?:? ))
 
   SORT (order by)
     TABLE SCAN (y)
 
-  rewritten query: select y.rn, y.val, y.id from (select /*+ NO_MERGE */ rownum as [rn], x.val, x.id from (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ?) x (val, id, pad) where (rownum<= ?:? )) y (rn, val, id) order by ?
+  rewritten query: select y.rn, y.val, y.id from (select /*+ NO_MERGE */ rownum as [rn], x.val, x.id from (select distinct [dba.px_rn].val, [dba.px_rn].id, [dba.px_rn].pad from [dba.px_rn] [dba.px_rn] order by ?, ? for orderby_num()<= ?:? ) x (val, id, pad) where (rownum<= ?:? )) y (rn, val, id) order by ?
 
 
 Trace Statistics:
@@ -961,7 +961,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch skipped: no vectorizable filter term)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
                     (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
@@ -998,7 +998,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (table: dba.px_rn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch skipped: no vectorizable filter term)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
                     (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
