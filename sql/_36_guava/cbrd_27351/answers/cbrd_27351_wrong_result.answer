@@ -146,23 +146,22 @@ R2: an ORDER BY view read only by COUNT(*) in two subqueries (expected 3, 3)
 trace    
 
 Query Plan:
-  SORT (order by)
-    SORT (group by)
-      TABLE SCAN (v?)
+  SORT (group by)
+    TABLE SCAN (v?)
 
-  rewritten query: (select ?, max(v?.b) from [dba.t_?_ord] v? group by v?.a order by ? desc )
-
-  TABLE SCAN (v?)
-
-  rewritten query: (select count(*) from (select ?, max(v?.b) from [dba.t_?_ord] v? group by v?.a order by ? desc ) v? (?))
+  rewritten query: (select ? from [dba.t_?_ord] v? group by v?.a)
 
   TABLE SCAN (v?)
 
-  rewritten query: (select count(*) from (select ?, max(v?.b) from [dba.t_?_ord] v? group by v?.a order by ? desc ) v? (?))
+  rewritten query: (select count(*) from (select ? from [dba.t_?_ord] v? group by v?.a) v? (?))
+
+  TABLE SCAN (v?)
+
+  rewritten query: (select count(*) from (select ? from [dba.t_?_ord] v? group by v?.a) v? (?))
 
   TABLE SCAN (db_root)
 
-  rewritten query: select (select count(*) from (select ?, max(v?.b) from [dba.t_?_ord] v? group by v?.a order by ? desc ) v? (?)), (select count(*) from (select ?, max(v?.b) from [dba.t_?_ord] v? group by v?.a order by ? desc ) v? (?)) from db_root db_root
+  rewritten query: select (select count(*) from (select ? from [dba.t_?_ord] v? group by v?.a) v? (?)), (select count(*) from (select ? from [dba.t_?_ord] v? group by v?.a) v? (?)) from db_root db_root
 
 
 Trace Statistics:
@@ -171,9 +170,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       CTE (non_recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.t_?_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
-          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
-          ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+          SCAN (table: dba.t_?_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)

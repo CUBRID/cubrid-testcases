@@ -721,10 +721,9 @@ temp(distinct)
     subplan: sscan
                  class: px_drv node[?]
                  cost:  ? card ?
-    sort:  ? asc, ? asc
     cost:  ? card ?
 Query stmt:
-(select distinct px_drv.a, px_drv.id, px_drv.s from px_drv px_drv order by ?, ?)
+(select distinct px_drv.a, px_drv.id, px_drv.s from px_drv px_drv)
 Query plan:
 parallel idx-join (inner join)
     outer: sscan
@@ -736,7 +735,7 @@ parallel idx-join (inner join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select count(*), sum(k.d) from (select distinct px_drv.a, px_drv.id, px_drv.s from px_drv px_drv order by ?, ?) x (a, id, s), px_dkey k where x.id=k.id
+select count(*), sum(k.d) from (select distinct px_drv.a, px_drv.id, px_drv.s from px_drv px_drv) x (a, id, s), px_dkey k where x.id=k.id
 ===================================================
 0
 ===================================================
@@ -1166,7 +1165,7 @@ Query Plan:
 
   TABLE SCAN (z)
 
-  rewritten query: select count(*), sum(z.id) from ((select x.id from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b) union all select [dba.px_key].id from [dba.px_key] [dba.px_key]) order by ?) z (id)
+  rewritten query: select count(*), sum(z.id) from (select x.id from (select distinct [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, b) union all select [dba.px_key].id from [dba.px_key] [dba.px_key]) z (id)
 
 
 Trace Statistics:
@@ -1186,8 +1185,6 @@ Trace Statistics:
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
           SCAN (table: dba.px_key), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
                (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch skipped: no vectorizable filter term)
-      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
-              (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
 
 ===================================================
