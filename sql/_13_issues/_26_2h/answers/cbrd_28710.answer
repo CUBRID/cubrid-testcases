@@ -1469,4 +1469,922 @@ count(*)    sum( cast(id as bigint))
 ===================================================
 0
 ===================================================
+    
+Case 51: the client receives the rows of a view that forwards an ordered view in the sort order     
+
+===================================================
+a    id    substr(y.b, 1, 4)    
+199     16000     6751     
+6387     11000     33d6     
+12575     6000     a8c6     
+18763     1000     a9b7     
+18962     17000     b1d4     
+25150     12000     831b     
+31338     7000     708b     
+37526     2000     08f9     
+37725     18000     c92b     
+43913     13000     c7bc     
+50101     8000     67ff     
+56289     3000     e930     
+56488     19000     e9cf     
+62676     14000     5898     
+68864     9000     d5ab     
+75052     4000     1bd6     
+75251     20000     d979     
+81439     15000     3f74     
+87627     10000     b7a7     
+93815     5000     a35f     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ? for orderby_num()<= ?:? )
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ? for orderby_num()<= ?:? ) x (a, id, c, b) where  mod(x.id, ?)=?)
+
+  TABLE SCAN (y)
+
+  rewritten query: select y.a, y.id,  substr(y.b, ?, ?) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ? for orderby_num()<= ?:? ) x (a, id, c, b) where  mod(x.id, ?)=?) y (a, id, c, b)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+a    id    substr(y.b, 1, 4)    
+199     16000     6751     
+6387     11000     33d6     
+12575     6000     a8c6     
+18763     1000     a9b7     
+18962     17000     b1d4     
+25150     12000     831b     
+31338     7000     708b     
+37526     2000     08f9     
+37725     18000     c92b     
+43913     13000     c7bc     
+50101     8000     67ff     
+56289     3000     e930     
+56488     19000     e9cf     
+62676     14000     5898     
+68864     9000     d5ab     
+75052     4000     1bd6     
+75251     20000     d979     
+81439     15000     3f74     
+87627     10000     b7a7     
+93815     5000     a35f     
+
+===================================================
+    
+Case 52: the client receives the rows of UNION ALL with an ordered view in the order of the operands     
+
+===================================================
+a    id    substr(x.b, 1, 4)    
+199     16000     6751     
+6387     11000     33d6     
+12575     6000     a8c6     
+18763     1000     a9b7     
+18962     17000     b1d4     
+25150     12000     831b     
+31338     7000     708b     
+37526     2000     08f9     
+37725     18000     c92b     
+43913     13000     c7bc     
+50101     8000     67ff     
+56289     3000     e930     
+56488     19000     e9cf     
+62676     14000     5898     
+68864     9000     d5ab     
+75052     4000     1bd6     
+75251     20000     d979     
+81439     15000     3f74     
+87627     10000     b7a7     
+93815     5000     a35f     
+7919     1     c4ca     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ? for orderby_num()<= ?:? )
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.a, x.id,  substr(x.b, ?, ?) from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ? for orderby_num()<= ?:? ) x (a, id, c, b) where  mod(x.id, ?)=?
+
+  INDEX SCAN (dba.px_ord.pk_px_ord_id) (key range: [dba.px_ord].id= ?:? )
+
+  rewritten query: select [dba.px_ord].a, [dba.px_ord].id,  substr([dba.px_ord].b, ?, ?) from [dba.px_ord] [dba.px_ord] where [dba.px_ord].id= ?:? 
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (index: dba.px_ord.pk_px_ord_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+a    id    substr(x.b, 1, 4)    
+199     16000     6751     
+6387     11000     33d6     
+12575     6000     a8c6     
+18763     1000     a9b7     
+18962     17000     b1d4     
+25150     12000     831b     
+31338     7000     708b     
+37526     2000     08f9     
+37725     18000     c92b     
+43913     13000     c7bc     
+50101     8000     67ff     
+56289     3000     e930     
+56488     19000     e9cf     
+62676     14000     5898     
+68864     9000     d5ab     
+75052     4000     1bd6     
+75251     20000     d979     
+81439     15000     3f74     
+87627     10000     b7a7     
+93815     5000     a35f     
+7919     1     c4ca     
+
+===================================================
+    
+Case 53: GROUP_CONCAT with no ORDER BY of its own over a view that forwards an ordered view follows the sort order     
+
+===================================================
+group_concat(y.id)    count(y.b)    
+16000,1200,17200,2400,18400,3600,19600,4800,6000,7200,8400,9600,10800,12000,13200,14400,15600,800,16800,2000,18000,3200,19200,4400,5600,6800,8000,9200,10400,11600,12800,14000,15200,400,16400,1600,17600,2800,18800,4000,20000,5200,6400,7600,8800,10000,11200,12400,13600,14800     50     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ? for orderby_num()<= ?:? )
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ? for orderby_num()<= ?:? ) x (a, id, c, b) where  mod(x.id, ?)=?)
+
+  TABLE SCAN (y)
+
+  rewritten query: select group_concat(y.id), count(y.b) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ? for orderby_num()<= ?:? ) x (a, id, c, b) where  mod(x.id, ?)=?) y (a, id, c, b)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+group_concat(y.id)    count(y.b)    
+16000,1200,17200,2400,18400,3600,19600,4800,6000,7200,8400,9600,10800,12000,13200,14400,15600,800,16800,2000,18000,3200,19200,4400,5600,6800,8000,9200,10400,11600,12800,14000,15200,400,16400,1600,17600,2800,18800,4000,20000,5200,6400,7600,8800,10000,11200,12400,13600,14800     50     
+
+===================================================
+    
+Case 54: a running total kept in a session variable by a scalar subquery follows the sort order     
+
+===================================================
+0
+===================================================
+count(y.b)    sum((select (@s := @s+y.c) from db_root))    
+20000     900133566     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b))
+
+  TABLE SCAN (db_root)
+
+  rewritten query: (select (@s := @s+y.c) from db_root db_root)
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(y.b), sum((select (@s := @s+y.c) from db_root db_root)) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b)) y (a, id, c, b)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+0
+===================================================
+count(y.b)    sum((select (@s := @s+y.c) from db_root))    
+20000     900133566     
+
+===================================================
+    
+Case 55: a session variable counted in an EXISTS subquery follows the sort order     
+
+===================================================
+0
+===================================================
+count(y.b)    sum(y.id)    
+5000     50004596     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b))
+
+  TABLE SCAN (db_root)
+
+  rewritten query: (select ? from db_root db_root where (@s := @s+?)<=? and (y.a>=?) and inst_num()<=?)
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(y.b), sum(y.id) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b)) y (a, id, c, b) where  exists (select ? from db_root db_root where (@s := @s+?)<=? and (y.a>=?) and inst_num()<=?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(y.b)    sum(y.id)    
+5000     50004596     
+
+===================================================
+    
+Case 56: a session variable counted in an operand of UNION follows the sort order     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(u.v as bigint)*u.a)    
+20001     13333692393720     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b))
+
+  TABLE SCAN (y)
+
+  rewritten query: select  cast((@s := @s+?) as double), y.a,  cast(y.b as varchar) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b)) y (a, id, c, b)
+
+  TABLE SCAN (db_root)
+
+  rewritten query: select  cast(? as double), ?,  cast( cast( cast( cast('' as varchar) as varchar) as varchar) as varchar) from db_root db_root
+
+  TABLE SCAN (u)
+
+  rewritten query: select count(*), sum( cast(u.v as bigint)* cast(u.a as bigint)) from (select  cast((@s := @s+?) as double) as [v], y.a,  cast(y.b as varchar) as [b] from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b)) y (a, id, c, b) union select  cast(? as double), ?,  cast( cast( cast( cast('' as varchar) as varchar) as varchar) as varchar) from db_root db_root) u (v, a, b)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SUBQUERY (uncorrelated)
+                SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(u.v as bigint)*u.a)    
+20001     13333692393720     
+
+===================================================
+    
+Case 57: a session variable counted in the ON clause of a LEFT JOIN follows the sort order     
+
+===================================================
+0
+===================================================
+count(y.b)    count(j.id)    sum(j.id)    
+20000     5000     50004596     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b))
+
+  HASH JOIN (left outer join)
+    TABLE SCAN (y)
+    TABLE SCAN (j)
+
+  rewritten query: select /*+ USE_HASH(j) */ count(y.b), count(j.id), sum(j.id) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b)) y (a, id, c, b) left outer join [dba.px_key] j on (@s := @s+?)<=? and j.id=y.id
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          SCAN (table: dba.px_key), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(y.b)    count(j.id)    sum(j.id)    
+20000     5000     50004596     
+
+===================================================
+    
+Case 58: a session variable counted in the WHERE clause after a LEFT JOIN follows the sort order     
+
+===================================================
+0
+===================================================
+count(y.b)    sum(y.id)    
+5000     50004596     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b))
+
+  HASH JOIN (left outer join)
+    TABLE SCAN (y)
+    TABLE SCAN (j)
+
+  rewritten query: select /*+ USE_HASH(j) */ count(y.b), sum(y.id) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b)) y (a, id, c, b) left outer join [dba.px_key] j on j.id=y.id where (@s := @s+ if(j.id is null , ?, ?))<=?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          SCAN (table: dba.px_key), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(y.b)    sum(y.id)    
+5000     50004596     
+
+===================================================
+    
+Case 59: a hash table built from a view with a session variable in its select list follows the sort order     
+
+===================================================
+0
+===================================================
+count(y.id)    sum( cast(y.v as bigint)*y.a)    
+20000     13333692393720     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b))
+
+  TABLE SCAN (m)
+
+  rewritten query: (select /*+ NO_MERGE */ (@s := @s+?), m.a, m.id from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b)) m (a, id, c, b))
+
+  HASH JOIN (left outer join)
+    TABLE SCAN (j)
+    TABLE SCAN (y)
+
+  rewritten query: select /*+ USE_HASH(y) */ count(y.id), sum( cast(y.v as bigint)* cast(y.a as bigint)) from [dba.px_key] j left outer join (select /*+ NO_MERGE */ (@s := @s+?), m.a, m.id from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b)) m (a, id, c, b)) y (v, a, id) on j.id=y.id
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.px_key), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      (parallel workers: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(y.id)    sum( cast(y.v as bigint)*y.a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 60: JSON_ARRAYAGG in a hash GROUP BY over an ordered view follows the sort order in each group     
+
+===================================================
+g    j    count(x.b)    
+0     45f943986187af437a76ae68d2b497a5     398     
+1     999dbe6ac25546ea024446798328fcc8     401     
+2     44c583c28446ec05277bbf9d5899572e     399     
+3     d9b6e5f1c32fc0fb5f753d8d4e84fc5e     401     
+4     6aa0260e1f003899a25f1cd0e0913583     401     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ? for orderby_num()<= ?:? )
+
+  SORT (order by)
+    SORT (group by)
+      TABLE SCAN (x)
+
+  rewritten query: select x.a div ?,  md?( cast(json_arrayagg(x.id) as varchar(?))), count(x.b) from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ? for orderby_num()<= ?:? ) x (a, id, c, b) where  mod(x.id, ?)=? group by x.a div ? order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+g    j    count(x.b)    
+0     45f943986187af437a76ae68d2b497a5     398     
+1     999dbe6ac25546ea024446798328fcc8     401     
+2     44c583c28446ec05277bbf9d5899572e     399     
+3     d9b6e5f1c32fc0fb5f753d8d4e84fc5e     401     
+4     6aa0260e1f003899a25f1cd0e0913583     401     
+
+===================================================
+    
+Case 61: a HAVING clause that reads a column of the first row of each group follows the sort order     
+
+===================================================
+count(*)    sum(z.g)    
+25     611     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b))
+
+  SORT (group by)
+    TABLE SCAN (y)
+
+  rewritten query: (select /*+ NO_MERGE */ y.a div ?, count(y.b) from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b)) y (a, id, c, b) group by y.a div ? having  mod(y.id, ?)=?)
+
+  TABLE SCAN (z)
+
+  rewritten query: select count(*), sum(z.g) from (select /*+ NO_MERGE */ y.a div ? as [g], count(y.b) as [n] from (select /*+ NO_MERGE */ x.a, x.id, x.c, x.b from (select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].c, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?) x (a, id, c, b)) y (a, id, c, b) group by y.a div ? having  mod(y.id, ?)=?) z (g, n)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (the groups fold little), readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum(z.g)    
+25     611     
+
+===================================================
+    
+Case 62: INSERT SELECT from a CTE with ORDER BY that the query reads twice stores the sort order     
+
+===================================================
+0
+===================================================
+20010
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.px_ord.i_ord_a_id) ()
+  skip order by: true
+
+  rewritten query: select /*+ NO_MERGE */ [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] order by ?, ?
+
+  TABLE SCAN (dba.c)
+
+  rewritten query: select [dba.c].a, [dba.c].b from [dba.c] [dba.c]
+
+  TABLE SCAN (dba.c)
+
+  rewritten query: select [dba.c].a, [dba.c].b from [dba.c] [dba.c] where ([dba.c].id<= ?:? )
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        CTE (non_recursive_part)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.px_ord.i_ord_a_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20010     13342406342535     
+
+===================================================
+0
+===================================================
+20010
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20010     13342406342535     
+
+===================================================
+    
+Case 63: INSERT SELECT from a GROUP BY view whose ORDER BY the GROUP BY covers without its constant key stores the group order     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */  char_length([dba.px_ord].b), [dba.px_ord].a, max([dba.px_ord].b) from [dba.px_ord] [dba.px_ord] where  char_length([dba.px_ord].b)=? group by [dba.px_ord].a,  char_length([dba.px_ord].b) using index [dba.px_ord].i_ord_a_id(-))
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.a, x.mb from (select /*+ NO_MERGE */  char_length([dba.px_ord].b) as [n], [dba.px_ord].a, max([dba.px_ord].b) as [mb] from [dba.px_ord] [dba.px_ord] where  char_length([dba.px_ord].b)=? group by [dba.px_ord].a,  char_length([dba.px_ord].b) using index [dba.px_ord].i_ord_a_id(-)) x (n, a, mb)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch skipped: GROUP BY key not a plain column)
+            GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge partitions: ? (levels: ?, sorted parts: ?) (workers: ?), readrows: ?, rows: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+count(*)    sum( cast(k as bigint)*a)    
+20000     13333692393720     
+
+===================================================
+    
+Case 64: traces of the shapes of Cases 46, 47, 48 and 49 - the scan of the view under each hierarchical query is serial     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+3001     34139169     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ?, [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ? as [pid], [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?) x (id, pid, b, ha_?))
+
+  TABLE SCAN (d)
+
+  rewritten query: (select /*+ NO_MERGE */ d.id from (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ? as [pid], [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?) x (id, pid, b, ha_?)) d (id, pid, b) start with d.pid=? connect by  prior d.id=d.pid and (@v := @v+?)<=?)
+
+  TABLE SCAN (c)
+
+  rewritten query: select count(*), sum( cast(c.id as bigint)) from (select /*+ NO_MERGE */ d.id from (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ? as [pid], [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?) x (id, pid, b, ha_?)) d (id, pid, b) start with d.pid=? connect by  prior d.id=d.pid and (@v := @v+?)<=?) c (id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                     (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch skipped: no vectorizable filter term)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                        (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6000     71466079     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ?, [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ? as [pid], [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?) x (id, pid, b, ha_?))
+
+  TABLE SCAN (d)
+
+  rewritten query: select count(*), sum( cast(d.id as bigint)) from (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ? as [pid], [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?) x (id, pid, b, ha_?)) d (id, pid, b) where (@v := @v+?)<=? start with d.pid=? connect by  prior d.id=d.pid
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch skipped: no vectorizable filter term)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                    (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6000     71466079     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ?, [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ? as [pid], [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?) x (id, pid, b, ha_?))
+
+  SORT (order by)
+    TABLE SCAN (d)
+
+  rewritten query: (select /*+ NO_MERGE */ d.id from (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ? as [pid], [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?) x (id, pid, b, ha_?)) d (id, pid, b) where (@v := @v+?)<=? start with d.pid=? connect by  prior d.id=d.pid order by ?)
+
+  TABLE SCAN (c)
+
+  rewritten query: select count(*), sum( cast(c.id as bigint)) from (select /*+ NO_MERGE */ d.id from (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ? as [pid], [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?) x (id, pid, b, ha_?)) d (id, pid, b) where (@v := @v+?)<=? start with d.pid=? connect by  prior d.id=d.pid order by ?) c (id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                     (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch skipped: no vectorizable filter term)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                        (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(id as bigint))    
+6000     71466079     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ?, [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ? as [pid], [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?) x (id, pid, b, ha_?))
+
+  SORT (distinct)
+    TABLE SCAN (d)
+
+  rewritten query: (select distinct d.id from (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ? as [pid], [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?) x (id, pid, b, ha_?)) d (id, pid, b) where (@v := @v+?)<=? start with d.pid=? connect by  prior d.id=d.pid)
+
+  TABLE SCAN (c)
+
+  rewritten query: select count(*), sum( cast(c.id as bigint)) from (select distinct d.id from (select /*+ NO_MERGE */ x.id, x.pid, x.b from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].id div ? as [pid], [dba.px_ord].b,  mod([dba.px_ord].id, ?) from [dba.px_ord] [dba.px_ord] order by ?, ?) x (id, pid, b, ha_?)) d (id, pid, b) where (@v := @v+?)<=? start with d.pid=? connect by  prior d.id=d.pid) c (id)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                     (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch skipped: no vectorizable filter term)
+                ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                        (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
 0
