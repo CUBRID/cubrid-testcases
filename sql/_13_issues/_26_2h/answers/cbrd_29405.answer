@@ -1,0 +1,127 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5000
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+    
+Case 1: COUNT(*) and SUM with a correlated scalar subquery - same result with and without the hint     
+
+===================================================
+a    m    count(*)    sum(b)    
+1     10     1000     4998     
+2     20     1000     4997     
+
+===================================================
+a    m    count(*)    sum(b)    
+1     10     1000     4998     
+2     20     1000     4997     
+
+===================================================
+    
+Case 2: COUNT(*) with ROW_NUMBER - same result with and without the hint     
+
+===================================================
+a    count(*)    r    
+1     1000     1     
+2     1000     2     
+
+===================================================
+a    count(*)    r    
+1     1000     1     
+2     1000     2     
+
+===================================================
+    
+Case 3: COUNT(*) with a correlated aggregate subquery over the same table - same result with and without the hint     
+
+===================================================
+a    m    count(*)    
+3     4973     1000     
+4     4984     1000     
+
+===================================================
+a    m    count(*)    
+3     4973     1000     
+4     4984     1000     
+
+===================================================
+    
+Case 4: COUNT(*) in HAVING with a correlated scalar subquery - same result with and without the hint     
+
+===================================================
+a    m    
+1     10     
+2     20     
+3     null     
+4     null     
+
+===================================================
+a    m    
+1     10     
+2     20     
+3     null     
+4     null     
+
+===================================================
+    
+Case 5: MIN, MAX and COUNT(DISTINCT) with a correlated scalar subquery - the plan keeps the loose index scan     
+
+===================================================
+a    m    min(b)    max(b)    count(distinct b)    
+1     10     0     10     11     
+2     20     0     10     11     
+
+Query plan:
+iscan
+    class: t_loose node[?]
+    index: i_loose_abc term[?] (covers) (loose index scan on prefix ?)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select /*+ INDEX_LS */ t_loose.a, min(t_loose.b), max(t_loose.b), count(distinct t_loose.b) from t_loose t_loose where ((t_loose.a= ?:? ) or (t_loose.a= ?:? )) group by t_loose.a)
+/* ---> skip GROUP BY */
+Query plan:
+sscan
+    class: t_name node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select t_name.w from t_name t_name where t_name.v=a_?)
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: t_loose node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select a_?, (select t_name.w from t_name t_name where t_name.v=a_?), a_?, a_?, a_? from (select /*+ INDEX_LS */ t_loose.a, min(t_loose.b), max(t_loose.b), count(distinct t_loose.b) from t_loose t_loose where ((t_loose.a= ?:? ) or (t_loose.a= ?:? )) group by t_loose.a) t_loose (a_?, a_?, a_?, a_?) order by ?
+===================================================
+a    m    min(b)    max(b)    count(distinct b)    
+1     10     0     10     11     
+2     20     0     10     11     
+
+===================================================
+    
+Case 6: COUNT(*) and SUM without GROUP BY, with a LIMIT - same result with and without the hint     
+
+===================================================
+count(*)    sum(b)    
+2000     9995     
+
+===================================================
+count(*)    sum(b)    
+2000     9995     
+
+===================================================
+0
