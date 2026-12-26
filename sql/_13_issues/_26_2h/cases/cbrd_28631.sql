@@ -10,9 +10,11 @@
  *  exactly at its root was not compiled at all. The fix keeps the programs made within one compile, and
  *  compiles such a root as a program of its own.
  *
- *  The results are the same before and after the fix. Before it Case 1, Case 2 and Case 4 took seconds (a
- *  chain of 250 CASE operands) where they now take milliseconds. Each case prints its sum, which the comment above the
- *  query gives.
+ *  The results are the same before and after the fix, so this file passes without the fix as well. Before it
+ *  Case 1, Case 2 and Case 4 took seconds, where they now take milliseconds. The label of each case gives the
+ *  expected result: the values in Case 1 and Case 2, a formula in Case 3, and the ids of the rows in Case 4.
+ *  The shell TC cbrd_28631 of cubrid-testcases-private-ex checks what differs: that long chains compile
+ *  without the exponential time, and that a chain of 64, 128 or 192 is compiled.
  *
  *  Coverage:
  *    Case 1: a chain of 250 CASE operands - only the term that matches a adds its value
