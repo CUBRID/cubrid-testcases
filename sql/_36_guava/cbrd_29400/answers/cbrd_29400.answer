@@ -234,16 +234,208 @@ cnt    ids
 Case 5: join hints     
 
 ===================================================
+0
+===================================================
 cnt    ids    
 420     4158060     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      HASH JOIN (inner join)
+        HASH JOIN (inner join)
+          HASH JOIN (inner join)
+            HASH JOIN (inner join)
+              HASH JOIN (inner join)
+                HASH JOIN (inner join)
+                  HASH JOIN (inner join)
+                    HASH JOIN (inner join)
+                      TABLE SCAN (dba.dc)
+                      TABLE SCAN (dba.fc)
+                    TABLE SCAN (dba.fb)
+                  TABLE SCAN (dba.db)
+                TABLE SCAN (dba.fa)
+              TABLE SCAN (dba.da)
+            TABLE SCAN (dba.mk)
+          TABLE SCAN (dba.k)
+        TABLE SCAN (dba.t)
+      TABLE SCAN (dba.fd)
+    TABLE SCAN (dba.dd)
+
+  rewritten query: select /*+ USE_HASH PARALLEL(?) */ count(*), sum([dba.t].id) from [dba.dd] [dba.dd], [dba.fa] [dba.fa], [dba.da] [dba.da], [dba.dc] [dba.dc], [dba.db] [dba.db], [dba.fb] [dba.fb], [dba.k] [dba.k], [dba.mk] [dba.mk], [dba.fd] [dba.fd], [dba.t] [dba.t], [dba.fc] [dba.fc] where [dba.k].id=[dba.mk].kid and [dba.mk].tid=[dba.t].id and [dba.fa].tid=[dba.t].id and [dba.fb].tid=[dba.t].id and [dba.fc].tid=[dba.t].id and [dba.fd].tid=[dba.t].id and [dba.da].id=[dba.fa].did and [dba.db].id=[dba.fb].did and [dba.dc].id=[dba.fc].did and [dba.dd].id=[dba.fd].did and (([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? )) and (([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.fd), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+            SCAN (table: dba.dd), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.fc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+            SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+              SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                  SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                    SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                          SUBQUERY (uncorrelated)
+                            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                              SCAN (table: dba.t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                        SUBQUERY (uncorrelated)
+                          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                            SCAN (table: dba.k), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                      SUBQUERY (uncorrelated)
+                        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+                          SCAN (table: dba.mk), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                    SUBQUERY (uncorrelated)
+                      HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                        SCAN (table: dba.da), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                  SUBQUERY (uncorrelated)
+                    HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                      SCAN (table: dba.fa), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                SUBQUERY (uncorrelated)
+                  HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                    SCAN (table: dba.db), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+              SUBQUERY (uncorrelated)
+                HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                  RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+                  SCAN (table: dba.fb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+            SUBQUERY (uncorrelated)
+              HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+                SCAN (table: dba.dc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
 
 ===================================================
 cnt    ids    
 420     4158060     
 
 ===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    SORT (temp)
+      MERGE JOIN (inner join)
+        SORT (temp)
+          NESTED LOOPS (inner join)
+            NESTED LOOPS (inner join)
+              NESTED LOOPS (inner join)
+                NESTED LOOPS (inner join)
+                  NESTED LOOPS (inner join)
+                    NESTED LOOPS (inner join)
+                      NESTED LOOPS (inner join)
+                        HASH JOIN (inner join)
+                          TABLE SCAN (dba.dc)
+                          TABLE SCAN (dba.fc)
+                        INDEX SCAN (dba.fb.i_fb_t) (key range: [dba.fb].tid=[dba.fc].tid)
+                      INDEX SCAN (dba.db.pk_db_id) (key range: [dba.db].id=[dba.fb].did)
+                    INDEX SCAN (dba.fa.i_fa_t) (key range: [dba.fa].tid=[dba.fb].tid)
+                  INDEX SCAN (dba.da.pk_da_id) (key range: [dba.da].id=[dba.fa].did, covered: true)
+                INDEX SCAN (dba.mk.i_mk_t) (key range: [dba.mk].tid=[dba.fc].tid)
+              INDEX SCAN (dba.k.pk_k_id) (key range: [dba.k].id=[dba.mk].kid, covered: true)
+            INDEX SCAN (dba.t.pk_t_id) (key range: [dba.mk].tid=[dba.t].id, covered: true)
+        SORT (temp)
+          TABLE SCAN (dba.fd)
+    INDEX SCAN (dba.dd.pk_dd_id) (key range: [dba.dd].id=[dba.fd].did, covered: true)
+
+  rewritten query: select /*+ USE_MERGE(fd) USE_HASH(fc, dc) PARALLEL(?) */ count(*), sum([dba.t].id) from [dba.dd] [dba.dd], [dba.fa] [dba.fa], [dba.da] [dba.da], [dba.dc] [dba.dc], [dba.db] [dba.db], [dba.fb] [dba.fb], [dba.k] [dba.k], [dba.mk] [dba.mk], [dba.fd] [dba.fd], [dba.t] [dba.t], [dba.fc] [dba.fc] where [dba.k].id=[dba.mk].kid and [dba.mk].tid=[dba.t].id and [dba.fa].tid=[dba.t].id and [dba.fb].tid=[dba.t].id and [dba.fc].tid=[dba.t].id and [dba.fd].tid=[dba.t].id and [dba.da].id=[dba.fa].did and [dba.db].id=[dba.fb].did and [dba.dc].id=[dba.fc].did and [dba.dd].id=[dba.fd].did and (([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? )) and (([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.dd.pk_dd_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          MERGELIST
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.fc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                  SCAN (index: dba.fb.i_fb_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                    SCAN (index: dba.db.pk_db_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                    MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+                      SCAN (index: dba.fa.i_fa_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                        SCAN (index: dba.da.pk_da_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+                          SCAN (index: dba.mk.i_mk_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                            SCAN (index: dba.k.pk_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                            MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+                              SCAN (index: dba.t.pk_t_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                SUBQUERY (uncorrelated)
+                  HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                    RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+                    SCAN (table: dba.dc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.fd), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
 cnt    ids    
 420     4158060     
 
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        NESTED LOOPS (inner join)
+          NESTED LOOPS (inner join)
+            NESTED LOOPS (inner join)
+              NESTED LOOPS (inner join)
+                NESTED LOOPS (inner join)
+                  NESTED LOOPS (inner join)
+                    NESTED LOOPS (inner join)
+                      TABLE SCAN (dba.dc)
+                      INDEX SCAN (dba.fc.i_fc_d) (key range: [dba.dc].id=[dba.fc].did)
+                    INDEX SCAN (dba.fb.i_fb_t) (key range: [dba.fb].tid=[dba.fc].tid)
+                  INDEX SCAN (dba.db.pk_db_id) (key range: [dba.db].id=[dba.fb].did)
+                INDEX SCAN (dba.fa.i_fa_t) (key range: [dba.fa].tid=[dba.fb].tid)
+              INDEX SCAN (dba.da.pk_da_id) (key range: [dba.da].id=[dba.fa].did, covered: true)
+            INDEX SCAN (dba.mk.i_mk_t) (key range: [dba.mk].tid=[dba.fc].tid)
+          INDEX SCAN (dba.k.pk_k_id) (key range: [dba.k].id=[dba.mk].kid, covered: true)
+        INDEX SCAN (dba.t.pk_t_id) (key range: [dba.mk].tid=[dba.t].id, covered: true)
+      INDEX SCAN (dba.fd.i_fd_t) (key range: [dba.fd].tid=[dba.t].id)
+    INDEX SCAN (dba.dd.pk_dd_id) (key range: [dba.dd].id=[dba.fd].did, covered: true)
+
+  rewritten query: select /*+ USE_NL PARALLEL(?) */ count(*), sum([dba.t].id) from [dba.dd] [dba.dd], [dba.fa] [dba.fa], [dba.da] [dba.da], [dba.dc] [dba.dc], [dba.db] [dba.db], [dba.fb] [dba.fb], [dba.k] [dba.k], [dba.mk] [dba.mk], [dba.fd] [dba.fd], [dba.t] [dba.t], [dba.fc] [dba.fc] where [dba.k].id=[dba.mk].kid and [dba.mk].tid=[dba.t].id and [dba.fa].tid=[dba.t].id and [dba.fb].tid=[dba.t].id and [dba.fc].tid=[dba.t].id and [dba.fd].tid=[dba.t].id and [dba.da].id=[dba.fa].did and [dba.db].id=[dba.fb].did and [dba.dc].id=[dba.fc].did and [dba.dd].id=[dba.fd].did and (([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? ) or ([dba.dc].nm= ?:? )) and (([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ) or ([dba.db].nm= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.dc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (index: dba.fc.i_fc_d), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.fb.i_fb_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SCAN (index: dba.db.pk_db_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+            SCAN (index: dba.fa.i_fa_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+              SCAN (index: dba.da.pk_da_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+              MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+                SCAN (index: dba.mk.i_mk_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                  SCAN (index: dba.k.pk_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                  MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+                    SCAN (index: dba.t.pk_t_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                      SCAN (index: dba.fd.i_fd_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                        SCAN (index: dba.dd.pk_dd_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+0
 ===================================================
 0

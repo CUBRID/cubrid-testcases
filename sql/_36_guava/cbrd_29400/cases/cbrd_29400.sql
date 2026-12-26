@@ -11,7 +11,7 @@
  *    Case 2: the same with other filters
  *    Case 3: the joins of Cases 1 and 2 with the tables written in another order, and in a fixed order
  *    Case 4: outer joins, EXISTS and NOT EXISTS over nine tables or more
- *    Case 5: join hints
+ *    Case 5: join hints, and the join methods that the plans take from them
  */
 
 drop table if exists k, mk, t, fa, fb, fc, fd, da, db, dc, dd;
@@ -87,9 +87,14 @@ select count(*) as cnt, sum (t.id) as ids from k, mk, t, fa, da, fb, db, dc wher
 
 
 evaluate 'Case 5: join hints';
-select /*+ use_hash */ count(*) as cnt, sum (t.id) as ids from dd, fa, da, dc, db, fb, k, mk, fd, t, fc where k.id = mk.kid and mk.tid = t.id and fa.tid = t.id and fb.tid = t.id and fc.tid = t.id and fd.tid = t.id and da.id = fa.did and db.id = fb.did and dc.id = fc.did and dd.id = fd.did and dc.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6') and db.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6');
-select /*+ use_hash (fc, dc) use_merge (fd) */ count(*) as cnt, sum (t.id) as ids from dd, fa, da, dc, db, fb, k, mk, fd, t, fc where k.id = mk.kid and mk.tid = t.id and fa.tid = t.id and fb.tid = t.id and fc.tid = t.id and fd.tid = t.id and da.id = fa.did and db.id = fb.did and dc.id = fc.did and dd.id = fd.did and dc.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6') and db.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6');
-select /*+ use_nl */ count(*) as cnt, sum (t.id) as ids from dd, fa, da, dc, db, fb, k, mk, fd, t, fc where k.id = mk.kid and mk.tid = t.id and fa.tid = t.id and fb.tid = t.id and fc.tid = t.id and fd.tid = t.id and da.id = fa.did and db.id = fb.did and dc.id = fc.did and dd.id = fd.did and dc.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6') and db.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6');
+set trace on;
+select /*+ recompile parallel(0) use_hash */ count(*) as cnt, sum (t.id) as ids from dd, fa, da, dc, db, fb, k, mk, fd, t, fc where k.id = mk.kid and mk.tid = t.id and fa.tid = t.id and fb.tid = t.id and fc.tid = t.id and fd.tid = t.id and da.id = fa.did and db.id = fb.did and dc.id = fc.did and dd.id = fd.did and dc.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6') and db.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6');
+show trace;
+select /*+ recompile parallel(0) use_hash(fc, dc) use_merge(fd) */ count(*) as cnt, sum (t.id) as ids from dd, fa, da, dc, db, fb, k, mk, fd, t, fc where k.id = mk.kid and mk.tid = t.id and fa.tid = t.id and fb.tid = t.id and fc.tid = t.id and fd.tid = t.id and da.id = fa.did and db.id = fb.did and dc.id = fc.did and dd.id = fd.did and dc.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6') and db.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6');
+show trace;
+select /*+ recompile parallel(0) use_nl */ count(*) as cnt, sum (t.id) as ids from dd, fa, da, dc, db, fb, k, mk, fd, t, fc where k.id = mk.kid and mk.tid = t.id and fa.tid = t.id and fb.tid = t.id and fc.tid = t.id and fd.tid = t.id and da.id = fa.did and db.id = fb.did and dc.id = fc.did and dd.id = fd.did and dc.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6') and db.nm in ('d876', 'd877', 'd878', 'd87', 'd8', 'd76', 'd6');
+show trace;
+set trace off;
 
 
 drop table if exists k, mk, t, fa, fb, fc, fd, da, db, dc, dd;
