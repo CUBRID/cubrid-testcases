@@ -46,8 +46,10 @@
  *    Case 24: a scan of 3,000 rows, the filter of a CAST drops half of them - it is judged that early and taken off
  *    Case 25: the filter of a CAST drops each of the first 1,000 rows and none of the 2,000 after them - it is judged
  *             again and taken off
- *    Case 26: two CAST keys, the filter of the first drops none of the first 500 rows and each of the others - it is not
- *             the last filter, so it is judged only after 4,096 rows and stays
+ *    Case 26: two CAST keys, the filter of the first drops none of the first 500 rows and each of the others - that of
+ *             the second is on behind it, so it is judged only after 4,096 rows and stays
+ *    Case 27: a scan of 3,000 rows, two CAST keys whose filters drop a half and a third - that of the second is taken
+ *             off, then that of the first, which has no filter on behind it any more
  */
 
 drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period, t_long, t_day, t_few;
@@ -391,6 +393,14 @@ select /*+ recompile ORDERED USE_HASH(b, c) PARALLEL(0) */ count(*), sum(p.v), s
 show trace;
 set trace off;
 select /*+ ORDERED USE_NL(b, c) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t_probe p, t_build b, t_build c where cast(greatest(p.id - 400, 1) as bigint) = b.ka_bigint and cast(mod(p.ca * 3, 1000) as bigint) = c.ka_bigint;
+
+
+evaluate 'Case 27: a scan of 3,000 rows, the filters of both CASTs drop too few and are taken off; result = nested loop join';
+set trace on;
+select /*+ recompile ORDERED USE_HASH(b, c) PARALLEL(0) */ count(*), sum(t.id), sum(b.v), sum(c.v) from t_few t, t_build b, t_build c where cast(mod(t.id, 200) as bigint) = b.ka_bigint and cast(mod(t.id * 3, 200) as bigint) = c.ka_bigint;
+show trace;
+set trace off;
+select /*+ ORDERED USE_NL(b, c) */ count(*), sum(t.id), sum(b.v), sum(c.v) from t_few t, t_build b, t_build c where cast(mod(t.id, 200) as bigint) = b.ka_bigint and cast(mod(t.id * 3, 200) as bigint) = c.ka_bigint;
 
 
 drop table t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period, t_long, t_day, t_few;
