@@ -180,25 +180,25 @@ create view v1 as
 with recursive t as (select a from t1 where b >= 'c') 
   select * from t2,t where t2.c=t.a;
 show create view v1;
-select * from v1;
+select * from v1 order by 1, 2;
 
 create view v2 as 
 with recursive t as (select a, count(*) from t1 where b >= 'c' group by a) 
   select * from t2,t where t2.c=t.a;
 show create view v2;
-select * from v2;
+select * from v2 order by 1, 2, 3;
 
 create view v3 as
 with recursive t(c) as (select a from t1 where b >= 'c')
 select * from t r1 where r1.c=4;
 show create view v3;
-select * from v3;
+select * from v3 order by 1;
 
 create view v4(c,d) as
 with recursive t(c) as (select a from t1 where b >= 'c')
 select * from t r1, t r2 where r1.c=r2.c and r2.c=4;
 show create view v4;
-select * from v4;
+select * from v4 order by 1, 2;
 drop view v1,v2,v3,v4;
 
 create view v1(a) as 
