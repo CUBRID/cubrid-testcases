@@ -1,0 +1,287 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+2
+===================================================
+2
+===================================================
+0
+===================================================
+    
+Case 1: NEXT_VALUE in the select item of an IN subquery is evaluated once for each subquery row; result = 10, 20, 30 and next value 3     
+
+===================================================
+cb    
+10     
+20     
+30     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: tb node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct serial_next_value(s?, ?)+ cast(tb.ca as numeric)- cast(tb.ca as numeric) from tb tb)
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: av? node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.cb from ta ta, (select distinct serial_next_value(s?, ?)+ cast(tb.ca as numeric)- cast(tb.ca as numeric) from tb tb) av? (av_?) where ta.ca=av?.av_? order by ?
+===================================================
+nv    
+3     
+
+===================================================
+    
+Case 2: NEXT_VALUE in the select item of an = ANY subquery is evaluated once for each subquery row; result = 10, 20, 30 and next value 3     
+
+===================================================
+0
+===================================================
+cb    
+10     
+20     
+30     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: tb node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct serial_next_value(s?, ?)+ cast(tb.ca as numeric)- cast(tb.ca as numeric) from tb tb)
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: av? node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.cb from ta ta, (select distinct serial_next_value(s?, ?)+ cast(tb.ca as numeric)- cast(tb.ca as numeric) from tb tb) av? (av_?) where ta.ca=av?.av_? order by ?
+===================================================
+nv    
+3     
+
+===================================================
+    
+Case 3: NEXT_VALUE in the select item of an IN subquery that joins two tables is evaluated once for each joined row; result = 10, 20, 30 and next value 3     
+
+===================================================
+0
+===================================================
+cb    
+10     
+20     
+30     
+
+Query plan:
+temp(distinct)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: tb node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: tc node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct serial_next_value(s?, ?)+ cast(tb.ca as numeric)- cast(tb.ca as numeric) from tb tb, tc tc where tb.ca=tc.ca)
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: av? node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.cb from ta ta, (select distinct serial_next_value(s?, ?)+ cast(tb.ca as numeric)- cast(tb.ca as numeric) from tb tb, tc tc where tb.ca=tc.ca) av? (av_?) where ta.ca=av?.av_? order by ?
+===================================================
+nv    
+3     
+
+===================================================
+    
+Case 4: a session variable assignment in the select item of an IN subquery is evaluated once for each subquery row; result = 10, 20, 30 and variable 2     
+
+===================================================
+0
+===================================================
+cb    
+10     
+20     
+30     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: tb node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct  cast((@v? := @v?+?)+tb.ca-tb.ca as double) from tb tb)
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: ta node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.cb from ta ta where ta.ca in (select distinct  cast((@v? := @v?+?)+tb.ca-tb.ca as double) from tb tb) order by ?
+===================================================
+v1    
+2     
+
+===================================================
+    
+Case 5: NEXT_VALUE in the WHERE of an IN subquery is evaluated once for each subquery row; result = 10, 20, 30 and next value 3     
+
+===================================================
+0
+===================================================
+cb    
+10     
+20     
+30     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: tb node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct tb.ca from tb tb where serial_next_value(s?, ?)+ cast(tb.ca as numeric)- cast(tb.ca as numeric)<=?)
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: av? node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.cb from ta ta, (select distinct tb.ca from tb tb where serial_next_value(s?, ?)+ cast(tb.ca as numeric)- cast(tb.ca as numeric)<=?) av? (av_?) where ta.ca=av?.av_? order by ?
+===================================================
+nv    
+3     
+
+===================================================
+    
+Case 6: NEXT_VALUE in the WHERE of a NOT IN subquery is evaluated once for each subquery row; result = 40 and next value 3     
+
+===================================================
+0
+===================================================
+cb    
+40     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: tb node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct tb.ca from tb tb where serial_next_value(s?, ?)+ cast(tb.ca as numeric)- cast(tb.ca as numeric)<=?)
+Query plan:
+sscan
+    class: ta node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select ta.cb from ta ta where ta.ca not in (select distinct tb.ca from tb tb where serial_next_value(s?, ?)+ cast(tb.ca as numeric)- cast(tb.ca as numeric)<=?)
+===================================================
+nv    
+3     
+
+===================================================
+    
+Case 7: NEXT_VALUE on the left side of IN is evaluated once for each outer row; result = 1, 2 and next value 3     
+
+===================================================
+0
+===================================================
+ca    
+1     
+2     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: tc node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct tc.ca from tc tc)
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: tb node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select tb.ca from tb tb where serial_next_value(s?, ?)+ cast(tb.ca as numeric)- cast(tb.ca as numeric) in (select distinct tc.ca from tc tc) order by ?
+===================================================
+nv    
+3     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
