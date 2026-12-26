@@ -60,29 +60,32 @@ end;
 
 call t(1);
 
-
--- u is created first so that t can call it, and then replaced to call t
-evaluate 'Case 5: two procedures that call each other fail with a stack overflow; result = Error:-889';
-create or replace procedure u() as
-begin
-    -- Placeholder; will be updated later
-    null;
-end;
-
-create or replace procedure t() as
-begin
-    u();
-end;
-
-create or replace procedure u() as
-begin
-    t();
-end;
-
-call t(); 
-
-drop procedure u;
 drop procedure t;
+
+
+-- t and u are in one package, so they call each other without asking the server for the EXECUTE
+-- authorization, and the recursion always ends with a stack overflow
+evaluate 'Case 5: two procedures that call each other fail with a stack overflow; result = Error:-889';
+create or replace package pkg_mutual as
+    procedure t();
+    procedure u();
+end;
+
+create or replace package body pkg_mutual as
+    procedure t() as
+    begin
+        u();
+    end;
+
+    procedure u() as
+    begin
+        t();
+    end;
+end;
+
+call pkg_mutual.t();
+
+drop package pkg_mutual;
 
 
 -- f_sql is created first so that its SELECT statement can call it, and then replaced
