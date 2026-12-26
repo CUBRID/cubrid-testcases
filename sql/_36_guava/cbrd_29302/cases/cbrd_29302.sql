@@ -50,6 +50,8 @@
  *             the second is on behind it, so it is judged only after 4,096 rows and stays
  *    Case 27: a scan of 3,000 rows, two CAST keys whose filters drop a half and a third - that of the second is taken
  *             off, then that of the first, which has no filter on behind it any more
+ *    Case 28: a scan of 3,000 rows, a CAST key and an integer key behind it, whose filters drop half of the rows - that
+ *             of the CAST is taken off, that of the integer key does not delay it and stays
  */
 
 drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period, t_long, t_day, t_few;
@@ -401,6 +403,14 @@ select /*+ recompile ORDERED USE_HASH(b, c) PARALLEL(0) */ count(*), sum(t.id), 
 show trace;
 set trace off;
 select /*+ ORDERED USE_NL(b, c) */ count(*), sum(t.id), sum(b.v), sum(c.v) from t_few t, t_build b, t_build c where cast(mod(t.id, 200) as bigint) = b.ka_bigint and cast(mod(t.id * 3, 200) as bigint) = c.ka_bigint;
+
+
+evaluate 'Case 28: a scan of 3,000 rows, the filter of the CAST drops half of them and is taken off, that of the integer key behind it stays; result = nested loop join';
+set trace on;
+select /*+ recompile ORDERED USE_HASH(b, c) PARALLEL(0) */ count(*), sum(t.id), sum(b.v), sum(c.v) from t_few t, t_build b, t_build c where cast(mod(t.id, 200) as bigint) = b.ka_bigint and mod(t.id * 3, 200) = c.ka;
+show trace;
+set trace off;
+select /*+ ORDERED USE_NL(b, c) */ count(*), sum(t.id), sum(b.v), sum(c.v) from t_few t, t_build b, t_build c where cast(mod(t.id, 200) as bigint) = b.ka_bigint and mod(t.id * 3, 200) = c.ka;
 
 
 drop table t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period, t_long, t_day, t_few;

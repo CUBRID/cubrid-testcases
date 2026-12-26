@@ -1547,4 +1547,47 @@ count(*)    sum(t.id)    sum(b.v)    sum(c.v)
 1005     1458000     51000     51000     
 
 ===================================================
+    
+Case 28: a scan of 3,000 rows, the filter of the CAST drops half of them and is taken off, that of the integer key behind it stays; result = nested loop join     
+
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    sum(c.v)    
+1005     1458000     51000     51000     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      TABLE SCAN (t)
+      TABLE SCAN (b)
+    TABLE SCAN (c)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b, c) PARALLEL(?) */ count(*), sum(t.id), sum(b.v), sum(c.v) from [dba.t_few] t, [dba.t_build] b, [dba.t_build] c where b.ka_bigint= cast( mod(t.id, ?) as bigint) and c.ka= mod(t.id*?, ?)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_few), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+            SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    sum(c.v)    
+1005     1458000     51000     51000     
+
+===================================================
 0
