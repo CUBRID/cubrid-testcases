@@ -32,28 +32,34 @@
  *    Case 16: the key overflows only in rows whose WHERE clause is UNKNOWN - the scan keeps reading in batches
  *    Case 17: a hash join whose key finds a partner for every row comes first and drops rows by another condition - the
  *             filter of the CAST is taken off, that of the integer key stays
- *    Case 18: an integer key overflows only after the first 4,096 rows, behind an index join that has no filter - its
- *             filter, evaluated row by row from there on, is taken off
+ *    Case 18: an integer key overflows after its filter has been judged and kept, behind an index join that has no
+ *             filter - the filter, evaluated row by row from there on, is taken off
  *    Case 19: a correlated subquery in the WHERE clause of the scan drops rows after the filters - the filter of the
  *             CAST is taken off
  *    Case 20: two CAST keys, the filter of the first drops one row of five and is taken off - that of the second,
  *             which drops nine rows of ten, is taken off as well
  *    Case 21: an integer key overflows after the filter of the second key, a CAST, has been kept. Its own filter, which
  *             drops half of the rows, is taken off - the kept one is taken off as well
- *    Case 22: the batch cannot read the first key, a CAST of a DATETIME to DATE, whose filter drops nine rows of ten and
+ *    Case 22: the batch cannot read the first key, a CAST of a DATETIME to DATE, whose filter drops most of the rows and
  *             stays - the second key, a CAST, is computed only for the rows that filter leaves
  *    Case 23: the same with a first key that the batch gives up at the first row, a substring of a compressed VARCHAR
+ *    Case 24: a scan of 3,000 rows, the filter of a CAST drops half of them - it is judged that early and taken off
+ *    Case 25: the filter of a CAST drops each of the first 1,000 rows and none of the 2,000 after them - it is judged
+ *             again and taken off
+ *    Case 26: two CAST keys, the filter of the first drops none of the first 500 rows and each of the others - it is not
+ *             the last filter, so it is judged only after 4,096 rows and stays
  */
 
-drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period, t_long, t_day;
+drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period, t_long, t_day, t_few;
 
 -- 100 build rows, ka holds 1..100
 create table t_build (ka int, ka_bigint bigint, group_id int, v int, stamp datetime);
 insert into t_build select rownum, rownum, mod(rownum, 5), rownum, adddate(datetime'2026-01-01 00:00:00', rownum) from db_class a, db_class b limit 100;
 
 -- 6,000 probe rows on 105 heap pages. The rows are more than the 4,096 after which a filter that drops too little is taken
--- off, the pages more than the parallel_scan_page_threshold that test_mode=yes lowers from 256 to 32, so that the
--- PARALLEL(4) queries scan them in parallel workers.
+-- off (the last filter, if its key is evaluated row by row: 256, and again whenever they double), the pages more than the
+-- parallel_scan_page_threshold that test_mode=yes lowers from 256 to 32, so that the PARALLEL(4) queries scan them in
+-- parallel workers.
 -- mod(ca * cb, 1000) finds a partner in one row of ten, mod(ca * cb, 200) in one row of two. Every eleventh cb is NULL
 create table t_probe (id int primary key, ca int, cb int, group_id int, v int, stamp datetime, pad varchar(200));
 insert into t_probe
@@ -150,7 +156,7 @@ select /*+ recompile ORDERED USE_NL(g) USE_HASH(b) PARALLEL(0) */ count(*), sum(
 show trace;
 set trace off;
 select /*+ ORDERED USE_NL(g, b) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_group g, t_build b where g.group_id = p.group_id and mod(p.ca * p.cb, 1000) = b.ka;
--- the filter of the CAST is taken off after 4,096 rows (Case 15), so the first row overflows for it
+-- the filter of the CAST is taken off behind the index join (Case 15), so the first row overflows for it
 update t_probe set ca = 2147483647, cb = 2, group_id = 99 where id = 1;
 set trace on;
 select /*+ recompile ORDERED USE_NL(g) USE_HASH(b) PARALLEL(0) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_group g, t_build b where g.group_id = p.group_id and cast(mod(p.ca * p.cb, 1000) as bigint) = b.ka_bigint;
@@ -292,7 +298,7 @@ set trace off;
 select /*+ ORDERED USE_NL(g, b) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_period g, t_build b where g.group_id = p.group_id and p.id between g.from_id and g.to_id and mod(p.ca * p.cb, 1000) = b.ka;
 
 
-evaluate 'Case 18: an integer key leaves the batch after the first 4,096 rows behind an index join, its filter is taken off; result = nested loop join';
+evaluate 'Case 18: an integer key leaves the batch after its filter has been kept, behind an index join, the filter is taken off; result = nested loop join';
 update t_unknown set ca = id where id <= 5000;
 set trace on;
 select /*+ recompile ORDERED USE_NL(g) USE_HASH(b) PARALLEL(0) */ count(*), sum(t.id), sum(b.v) from t_unknown t, t_group g, t_build b where g.group_id = t.flag and t.flag < 5 and t.ca * 7 = b.ka;
@@ -310,7 +316,7 @@ select /*+ ORDERED USE_NL(b) */ count(*), sum(p.v), sum(b.v) from t_probe p, t_b
 
 
 evaluate 'Case 20: the filter of the first CAST drops one row of five and is taken off, that of the second CAST is taken off as well; result = nested loop join';
--- the first filter leaves the second one more than the 4,096 rows after which it is judged
+-- the second filter has been judged and kept by then, and is judged again when its rows have doubled
 set trace on;
 select /*+ recompile ORDERED USE_HASH(b, c) PARALLEL(0) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t_probe p, t_build b, t_build c where cast(mod(p.ca, 125) as bigint) = b.ka_bigint and cast(mod(p.ca * 3, 1000) as bigint) = c.ka_bigint;
 show trace;
@@ -320,11 +326,11 @@ select /*+ ORDERED USE_NL(b, c) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t
 
 evaluate 'Case 21: an integer key leaves the batch and its filter is taken off after that of the second key has been kept, the kept one is taken off as well; result = nested loop join';
 -- 24,000 rows in the order of p.id. The key of the first filter overflows in one row, whose WHERE clause is UNKNOWN, behind
--- 21,900 others. The second filter has then tested the half that the first one leaves, more than the 4,096 rows after
+-- 21,900 others. The second filter has then tested the half that the first one leaves, more than the 256 rows after
 -- which it is judged
 create table t_long (id int, n int, flag int, stamp datetime);
 insert into t_long
-  select x.id, case when x.id = 23500 then 2000000000 else x.id end, case when x.id = 23500 then null else 1 end, adddate(datetime'2026-01-01 00:00:00', mod(x.id, 10))
+  select x.id, case when x.id = 23500 then 2000000000 else x.id end, case when x.id = 23500 then null else 1 end, adddate(datetime'2026-01-01 00:00:00', mod(x.id, 100))
   from (select (n.group_id * 6000) + p.id as id from t_probe p, t_group n where n.group_id < 4) x;
 update statistics on t_long with fullscan;
 set trace on;
@@ -336,7 +342,7 @@ select /*+ ORDERED USE_NL(b, c) */ count(*), sum(t.id), sum(b.v), sum(c.v) from 
 
 
 evaluate 'Case 22: the first key, a CAST of a DATETIME, is tested outside the batch and its filter stays, the second key is computed only for the rows it leaves; result = nested loop join';
--- the second filter drops half of its rows, too few to stay. The first one leaves it 2,400 rows, less than the 4,096 after
+-- the second filter drops half of its rows, too few to stay. The first one leaves it 240 rows, less than the 256 after
 -- which it is judged, so that it is taken off only if it tests rows that the first one drops
 create table t_day (d date);
 insert into t_day values (date'2026-01-02');
@@ -359,4 +365,32 @@ select /*+ ORDERED USE_HASH(w, b) PARALLEL(4) */ count(*), sum(t.id), sum(b.v) f
 select /*+ ORDERED USE_NL(w, b) */ count(*), sum(t.id), sum(b.v) from t_wide t, t_wide_build w, t_build b where substr(t.s, 1, 10) = w.k and cast(mod(t.id, 200) as bigint) = b.ka_bigint;
 
 
-drop table t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period, t_long, t_day;
+evaluate 'Case 24: a scan of 3,000 rows, the filter of the CAST drops half of them and is taken off; result = nested loop join';
+-- n finds a partner in none of the first 1,000 rows and in every row after them
+create table t_few (id int, n int);
+insert into t_few select id, case when id <= 1000 then 1000 else mod(id, 100) + 1 end from t_probe where id <= 3000 order by id;
+update statistics on t_few with fullscan;
+set trace on;
+select /*+ recompile ORDERED USE_HASH(b) PARALLEL(0) */ count(*), sum(t.id), sum(b.v) from t_few t, t_build b where cast(mod(t.id, 200) as bigint) = b.ka_bigint;
+show trace;
+set trace off;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(t.id), sum(b.v) from t_few t, t_build b where cast(mod(t.id, 200) as bigint) = b.ka_bigint;
+
+
+evaluate 'Case 25: the filter of the CAST drops the first 1,000 rows and none of the 2,000 after them, it is taken off; result = nested loop join';
+set trace on;
+select /*+ recompile ORDERED USE_HASH(b) PARALLEL(0) */ count(*), sum(t.id), sum(b.v) from t_few t, t_build b where cast(t.n as bigint) = b.ka_bigint;
+show trace;
+set trace off;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(t.id), sum(b.v) from t_few t, t_build b where cast(t.n as bigint) = b.ka_bigint;
+
+
+evaluate 'Case 26: the filter of the first CAST drops none of the first 500 rows and each of the others, both filters stay; result = nested loop join';
+set trace on;
+select /*+ recompile ORDERED USE_HASH(b, c) PARALLEL(0) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t_probe p, t_build b, t_build c where cast(greatest(p.id - 400, 1) as bigint) = b.ka_bigint and cast(mod(p.ca * 3, 1000) as bigint) = c.ka_bigint;
+show trace;
+set trace off;
+select /*+ ORDERED USE_NL(b, c) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t_probe p, t_build b, t_build c where cast(greatest(p.id - 400, 1) as bigint) = b.ka_bigint and cast(mod(p.ca * 3, 1000) as bigint) = c.ka_bigint;
+
+
+drop table t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period, t_long, t_day, t_few;
