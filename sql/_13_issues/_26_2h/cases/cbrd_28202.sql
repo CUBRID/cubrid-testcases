@@ -9,9 +9,11 @@ autocommit off;
  *  server and flushed only its own target class, so its foreign key checks missed those rows:
  *  an UPDATE that points a child at the new parent failed, and a DELETE of a parent that a new
  *  child refers to passed its check and left the child to fail when it was flushed.
- *  The fix flushes the workspace before a trigger condition or action runs, except while a
- *  client UPDATE of more than one row changes a unique key and so keeps its rows until the
- *  unique check at its end (Case 7, Case 8, Case 12 and Case 13).
+ *  The fix flushes the workspace before a trigger action runs, and before a condition only when
+ *  the condition calls a routine or reads a view. It does not flush while a client UPDATE of more
+ *  than one row or of more than one class changes a unique key, because the UPDATE keeps its rows
+ *  until the unique check at its end (Case 7, Case 12, Case 13, Case 16 and Case 17).
+ *  Case 8 has a condition only, so it reaches no flush and stays as a regression case.
  *
  *  An action that fails is reported as error -528 (error evaluating action), whatever its cause,
  *  so the cases that expect a failure show what the action left with a SELECT after it.
@@ -27,13 +29,18 @@ autocommit off;
  *    Case 8:  the same with a trigger with a condition only
  *    Case 9:  a BEFORE INSERT action inserts a child of the row not inserted yet - error -528, nothing changed
  *    Case 10: a BEFORE UPDATE action inserts a child of the row being updated
- *    Case 11: an UPDATE of two rows that changes no unique key an action DELETEs the parent that the rows left
+ *    Case 11: an UPDATE of two rows that changes no unique key; an action DELETEs the parent that the rows left
  *    Case 12: the same with the primary key changed too - the rows wait for the end of the statement, error -528, nothing changed
  *    Case 13: UPDATE k = k + 1 of a subclass whose unique key is defined on its superclass, with a row trigger with an action
+ *    Case 14: a DELETE of a child fires an action that DELETEs the parent that the child referred to
+ *    Case 15: an UPDATE of two tables, one row each; an action DELETEs the parent that the child left
+ *    Case 16: UPDATE k = k + 1 of a class list whose second class only has the unique key, with a row trigger with an action on each class
+ *    Case 17: UPDATE k = k + 1 of a class whose unique key is defined on its second superclass, with a row trigger with an action
  */
 
 
-drop table if exists t28202_ch, t28202_p, t28202_t, t28202_log, t28202_sub, t28202_s;
+drop table if exists t28202_ch, t28202_p, t28202_t, t28202_log, t28202_sub, t28202_s, t28202_o;
+drop table if exists t28202_c1, t28202_c2, t28202_m, t28202_s1, t28202_s2;
 commit;
 
 
@@ -217,6 +224,80 @@ select id, k from t28202_log order by id;
 commit;
 drop trigger trg28202_sub;
 drop table t28202_sub, t28202_s, t28202_log;
+commit;
+
+
+evaluate 'Case 14: a DELETE of a child fires an action DELETE of the parent that the child referred to; result = child 1 and parent 1 are deleted';
+create table t28202_p (id int primary key);
+create table t28202_ch (cid int primary key, pid int, foreign key (pid) references t28202_p (id));
+insert into t28202_p values (1), (2);
+insert into t28202_ch values (1, 1), (2, 2);
+create trigger trg28202_ch after delete on t28202_ch execute delete from t28202_p where id = 1;
+commit;
+delete from t28202_ch where cid = 1;
+select id from t28202_p order by id;
+select cid, pid from t28202_ch order by cid;
+commit;
+drop trigger trg28202_ch;
+drop table t28202_ch, t28202_p;
+commit;
+
+
+evaluate 'Case 15: an UPDATE of two tables, one row each; an action DELETE of the parent the child left; result = parent 1 is deleted, both tables updated';
+create table t28202_p (id int primary key);
+create table t28202_ch (cid int primary key, pid int, foreign key (pid) references t28202_p (id));
+create table t28202_o (id int primary key, v int);
+insert into t28202_p values (1), (2);
+insert into t28202_ch values (1, 1);
+insert into t28202_o values (1, 0);
+create trigger trg28202_ch after update on t28202_ch execute delete from t28202_p where id = 1;
+commit;
+update t28202_ch c, t28202_o o set c.pid = 2, o.v = 1 where c.cid = o.id;
+select id from t28202_p order by id;
+select cid, pid from t28202_ch order by cid;
+select id, v from t28202_o order by id;
+commit;
+drop trigger trg28202_ch;
+drop table t28202_ch, t28202_p, t28202_o;
+commit;
+
+
+-- Case 16 and Case 17: like Case 7, the unique check must wait for the end of the statement, and the unique key
+-- is on a class other than the first one that the UPDATE reaches; in Case 16 both classes have a trigger, so an
+-- action runs while the rows of the second class hold a duplicate key, whichever class the UPDATE handles first
+evaluate 'Case 16: UPDATE k = k + 1 of a class list whose second class only has the unique key; result = keys 2 and 3 in both classes, four log rows';
+create table t28202_c1 (id int primary key, k int);
+create table t28202_c2 (id int primary key, k int unique);
+create table t28202_log (id int, k int);
+insert into t28202_c1 values (1, 1), (2, 2);
+insert into t28202_c2 values (1, 1), (2, 2);
+create trigger trg28202_c1 after update on t28202_c1 execute insert into t28202_log values (obj.id, obj.k);
+create trigger trg28202_c2 after update on t28202_c2 execute insert into t28202_log values (obj.id + 10, obj.k);
+commit;
+update (t28202_c1, t28202_c2) set k = k + 1;
+select id, k from t28202_c1 order by id;
+select id, k from t28202_c2 order by id;
+select id, k from t28202_log order by id;
+commit;
+drop trigger trg28202_c1, trg28202_c2;
+drop table t28202_c1, t28202_c2, t28202_log;
+commit;
+
+
+evaluate 'Case 17: UPDATE k = k + 1 of a class whose unique key is defined on its second superclass; result = keys 2 and 3, two log rows';
+create table t28202_s1 (id int primary key);
+create table t28202_s2 (k int unique);
+create table t28202_m under t28202_s1, t28202_s2 (x int);
+create table t28202_log (id int, k int);
+insert into t28202_m (id, k, x) values (1, 1, 0), (2, 2, 0);
+create trigger trg28202_m after update on t28202_m execute insert into t28202_log values (obj.id, obj.k);
+commit;
+update t28202_m set k = k + 1;
+select id, k from t28202_m order by id;
+select id, k from t28202_log order by id;
+commit;
+drop trigger trg28202_m;
+drop table t28202_m, t28202_s1, t28202_s2, t28202_log;
 commit;
 
 autocommit on;
