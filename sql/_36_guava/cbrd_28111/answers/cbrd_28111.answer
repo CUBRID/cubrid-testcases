@@ -1472,15 +1472,15 @@ ca    cb    cc
 2     5     5002     
 
 Query plan:
-temp(order by)
-    subplan: iscan
-                 class: os_s node[?]
-                 index: idx_os_s_cb term[?] (bitmap heap scan)
-                 cost:  ? card ?
+iscan
+    class: os_s node[?]
+    index: idx_os_s_ca_cb_cc (covers)
+    filtr: term[?]
     sort:  ? asc, ? asc
     cost:  ? card ?
 Query stmt:
 select /*+ INDEX_SS */ os_s.ca, os_s.cb, os_s.cc from os_s os_s where os_s.cb= ?:?  order by ?, ? for orderby_num()<= ?:? 
+/* ---> skip ORDER BY */
 ===================================================
 ca    count(distinct cb)    
 0     1     

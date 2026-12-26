@@ -239,8 +239,7 @@ id    a    b    c    id    a    b    c
 1     1     1     1     1     1     1     1     
 
 Query plan:
-nl-join (left outer join)
-    edge:  term[?]
+idx-join (left outer join)
     outer: iscan
                class: t? node[?]
                index: i_ac term[?] (index skip scan)
@@ -249,10 +248,10 @@ nl-join (left outer join)
     inner: iscan
                class: x? node[?]
                index: i_ac term[?] (index skip scan)
-               sargs: term[?] AND term[?]
+               filtr: term[?]
+               sargs: term[?]
                cost:  ? card ?
-    during:term[?]
-    sargs: term[?]
+    sargs: term[?] AND term[?]
     cost:  ? card ?
 Query stmt:
 select /*+ INDEX_SS(t?, x?) */ t?.id, t?.a, t?.b, t?.c, x?.id, x?.a, x?.b, x?.c from t? t? left outer join t? x? on (t?.c< ?:? ) and (x?.c< ?:? ) and t?.c=x?.c where (t?.c< ?:? ) and (inst_num()<= ?:? )

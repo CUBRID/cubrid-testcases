@@ -4171,7 +4171,8 @@ i    j    k    l
 Query plan:
 iscan
     class: t node[?]
-    index: idx term[?] (covers) (index skip scan)
+    index: idx (covers)
+    filtr: term[?]
     sort:  ? asc, ? desc, ? desc, ? asc
     cost:  ? card ?
 Query stmt:
@@ -4351,8 +4352,8 @@ i    j    k    l
 Query plan:
 iscan
     class: t node[?]
-    index: idx term[?] (covers) (index skip scan)
-    filtr: term[?]
+    index: idx (covers)
+    filtr: term[?] AND term[?]
     sort:  ? asc, ? desc, ? desc, ? asc
     cost:  ? card ?
 Query stmt:
