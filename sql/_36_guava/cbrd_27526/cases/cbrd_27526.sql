@@ -316,8 +316,8 @@ create or replace package body uw27526 as
 end;
 select s from u1_27526.v_vt;
 select s from u1_27526.v_po;
--- a package uw27526 of the view owner is read for uw27526.vs, for the owner and for u2_27526, which has
--- no EXECUTE on it
+-- a package uw27526 that the view owner creates after the view does not change it: the view keeps the function vs
+-- of the user uw27526, which it was created with, for the owner and for u2_27526
 call login('u1_27526', '') on class db_user;
 create or replace package uw27526 as function vs return varchar; end;
 create or replace package body uw27526 as
