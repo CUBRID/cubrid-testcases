@@ -1,0 +1,95 @@
+===================================================
+0
+===================================================
+0
+===================================================
+100000
+===================================================
+0
+===================================================
+100000
+===================================================
+0
+===================================================
+100000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Q1. a wide key range of an index whose heap is in key order: index scan     
+
+===================================================
+count(pad)    min(b)    max(b)    
+60000     1     60000     
+
+Query plan:
+iscan
+    class: t_clu node[?]
+    index: i_clu_a term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(t_clu.pad), min(t_clu.b), max(t_clu.b) from t_clu t_clu where (t_clu.a>= ?:?  and t_clu.a<= ?:? )
+===================================================
+    
+Q2. the same range of an index whose heap order is unrelated: sequential scan, as before     
+
+===================================================
+count(pad)    min(b)    max(b)    
+60000     1     60000     
+
+Query plan:
+sscan
+    class: t_scat node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_scat.pad), min(t_scat.b), max(t_scat.b) from t_scat t_scat where (t_scat.a>= ?:?  and t_scat.a<= ?:? )
+===================================================
+    
+Q3. a narrow range of either index: index scan, as before     
+
+===================================================
+count(pad)    min(b)    max(b)    
+500     1     500     
+
+Query plan:
+iscan
+    class: t_clu node[?]
+    index: i_clu_a term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(t_clu.pad), min(t_clu.b), max(t_clu.b) from t_clu t_clu where (t_clu.a>= ?:?  and t_clu.a<= ?:? )
+===================================================
+count(pad)    min(b)    max(b)    
+500     1     500     
+
+Query plan:
+iscan
+    class: t_scat node[?]
+    index: i_scat_a term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(t_scat.pad), min(t_scat.b), max(t_scat.b) from t_scat t_scat where (t_scat.a>= ?:?  and t_scat.a<= ?:? )
+===================================================
+    
+Q4. a partitioned table whose partitions are in key order: index scan     
+
+===================================================
+count(pad)    min(b)    max(b)    
+60000     1     60000     
+
+Query plan:
+iscan
+    class: t_part node[?]
+    index: i_part_a term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(t_part.pad), min(t_part.b), max(t_part.b) from t_part t_part where (t_part.a>= ?:?  and t_part.a<= ?:? )
+===================================================
+0
