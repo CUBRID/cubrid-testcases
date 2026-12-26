@@ -471,11 +471,11 @@ Query Plan:
   SORT (distinct)
     TABLE SCAN (b)
 
-  rewritten query: (select distinct b.id from [dba.tb] b where b.colb= ?:? )
+  rewritten query: (select /*+ NO_UNNEST */ distinct b.id from [dba.tb] b where b.colb= ?:? )
 
   TABLE SCAN (a)
 
-  rewritten query: select count(*) from [dba.ta] a where a.id not in (select distinct b.id from [dba.tb] b where b.colb= ?:? )
+  rewritten query: select count(*) from [dba.ta] a where a.id not in (select /*+ NO_UNNEST */ distinct b.id from [dba.tb] b where b.colb= ?:? )
 
 
 Trace Statistics:
@@ -499,11 +499,11 @@ Query Plan:
   SORT (distinct)
     TABLE SCAN (b)
 
-  rewritten query: (select distinct b.id from [dba.tb] b where b.colb= ?:? )
+  rewritten query: (select /*+ NO_UNNEST */ distinct b.id from [dba.tb] b where b.colb= ?:? )
 
   TABLE SCAN (a)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.ta] a where a.id not in (select distinct b.id from [dba.tb] b where b.colb= ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.ta] a where a.id not in (select /*+ NO_UNNEST */ distinct b.id from [dba.tb] b where b.colb= ?:? )
 
 
 Trace Statistics:
