@@ -92,6 +92,7 @@
  *    Case 41: the same query with the parameter off - SORT-LIMIT as before the fix
  *    Case 42: IN list on the leading key column, join on the second one - the input is re-sorted
  *    Case 43: partitioned table as the outer input - its index scan is re-sorted
+ *    Case 44: VARCHAR join columns of different lengths - both index scans are re-sorted
  *
  *    Cases 23 to 33 (merge output order, tables tf, tg and th): the merge returns
  *    its rows in outer order and the outer is sorted by the merge columns, by an
@@ -120,10 +121,12 @@
  *    sorted after the scan, and the same scan runs in parallel.
  *
  *    Case 39 (tw, ty and tz): the merge reads an input in index order only when
- *    both sides of the join term have the same domain or are both numeric. A
- *    VARCHAR = INT term is rewritten with a cast and never reaches this check,
- *    so the case joins CHAR(3) to VARCHAR(10). The two types sort the same
- *    keys in the same order, so only the plan shows the refusal.
+ *    the two join columns are in one equivalence class. Since CBRD-29294 a CHAR
+ *    and a VARCHAR column are not, so no index scan is generated to feed the
+ *    merge, and both inputs are heap scans that are sorted, in spite of the
+ *    index pin. A VARCHAR = INT term is rewritten with a cast and is no join of
+ *    two columns, so the case joins CHAR(3) to VARCHAR(10). The two types sort
+ *    the same keys in the same order, so only the plan shows the refusal.
  *
  *    Cases 40 and 41 (tpk and tfk, a PK-FK pair as in cbrd_26599): with the
  *    parameter on, the planner still builds a SORT-LIMIT plan over the index
@@ -143,11 +146,17 @@
  *    A merge that read either input as sorted would skip the sort and lose rows,
  *    so the plan shows no sorted mark on that input and the merge row equals its
  *    nl row.
+ *
+ *    Case 44 (tw of Case 39 and tl): VARCHAR(10) and VARCHAR(20) are in one
+ *    equivalence class, so the index scans are generated, unlike in the first
+ *    join of Case 39. The merge still sorts both inputs, because it reads an
+ *    input in index order only when the two join columns have the same domain or
+ *    are both numeric, and columns of different lengths have different domains.
  */
 
 set system parameters 'optimizer_enable_merge_join=yes';
 
-drop table if exists ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz, tfk, tpk, tq;
+drop table if exists ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz, tfk, tpk, tq, tl;
 
 create table ta (a int, b int, p char(100));
 insert into ta
@@ -468,6 +477,7 @@ from (select a, b, c, rownum rn
 
 set system parameters 'optimizer_enable_merge_join=yes';
 
+evaluate 'Case 23: both inputs heap, ORDER BY the outer join column - final sort skipped; result = trace shows MERGE JOIN over two table scans and no SORT (order by) on top, merge row equals nl row';
 -- Cases 23 to 33 check the merge output order. tf and tg are small heap copies of ta and tb
 -- (no index), both with NULL keys. th is tf with an index on the non-join column b.
 create table tf (a int, b int);
@@ -482,7 +492,6 @@ create index i_th_b on th(b);
 
 update statistics on tf, tg, th;
 
-evaluate 'Case 23: both inputs heap, ORDER BY the outer join column - final sort skipped; result = trace shows MERGE JOIN over two table scans and no SORT (order by) on top, merge row equals nl row';
 set trace on;
 select /*+ ORDERED USE_MERGE */ tf.a, tg.a from tf, tg where tf.a = tg.a order by tf.a limit 1;
 show trace;
@@ -870,7 +879,7 @@ insert into tz select lpad(cast(mod(rownum, 20) as varchar), 3, '0'), rownum fro
 create index i_tz_s on tz(s);
 update statistics on tw, ty, tz;
 
--- CHAR(3) = VARCHAR(10): the domains differ
+-- CHAR(3) = VARCHAR(10): the types differ
 --@queryplan
 select /*+ USE_MERGE */ 'merge' q, count(*) cnt, sum(v) sv, sum(w) sw from tw, ty where tw.s = ty.s
 using index i_tw_s(+), i_ty_s(+);
@@ -923,6 +932,18 @@ from tq, tg where tq.a = tg.a and tq.a >= 0 using index i_tq_a(+);
 select /*+ USE_NL */ 'nl' q, count(*) cnt, sum(tq.a) sa, sum(tq.b) sb, sum(tg.c) sc
 from tq, tg where tq.a = tg.a and tq.a >= 0 using index none;
 
+evaluate 'Case 44: VARCHAR join columns of different lengths - both index scans are re-sorted; result = plan shows an iscan and no sorted mark on both inputs, merge row equals nl row';
+-- tw is the VARCHAR(10) table of Case 39
+create table tl (s varchar(20), w int);
+insert into tl select lpad(cast(mod(rownum, 20) as varchar), 3, '0'), rownum from db_class x1, db_class x2 limit 100;
+create index i_tl_s on tl(s);
+update statistics on tl;
+--@queryplan
+select /*+ USE_MERGE */ 'merge' q, count(*) cnt, sum(v) sv, sum(w) sw from tw, tl where tw.s = tl.s
+using index i_tw_s(+), i_tl_s(+);
+select /*+ USE_NL */ 'nl' q, count(*) cnt, sum(v) sv, sum(w) sw from tw, tl where tw.s = tl.s
+using index none;
+
 set system parameters 'optimizer_enable_merge_join=default';
 
-drop table ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz, tfk, tpk, tq;
+drop table ta, tb, tc, td, te, tf, tg, th, tr, tn, tp, tx, tu, tv, tk, tw, ty, tz, tfk, tpk, tq, tl;
