@@ -38,9 +38,11 @@
  *             CAST is taken off
  *    Case 20: two CAST keys, the filter of the first drops one row of five and is taken off - that of the second,
  *             which drops nine rows of ten, is taken off as well
+ *    Case 21: the filter of a CAST to DATE is judged after that of the second key, which has been kept, and is taken off
+ *             - the kept one is taken off as well
  */
 
-drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period;
+drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period, t_long, t_day;
 
 -- 100 build rows, ka holds 1..100
 create table t_build (ka int, ka_bigint bigint, group_id int, v int, stamp datetime);
@@ -313,4 +315,20 @@ set trace off;
 select /*+ ORDERED USE_NL(b, c) */ count(*), sum(p.v), sum(b.v), sum(c.v) from t_probe p, t_build b, t_build c where cast(mod(p.ca, 125) as bigint) = b.ka_bigint and cast(mod(p.ca * 3, 1000) as bigint) = c.ka_bigint;
 
 
-drop table t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period;
+evaluate 'Case 21: the batch keeps the filter of the second key before the filter of the CAST to DATE is judged and taken off, the kept one is then taken off as well; result = nested loop join';
+-- the batch does not read a DATETIME, so the first key is tested row by row on the rows the second filter leaves, one of
+-- five. 24,000 rows leave it 4,800, more than the 4,096 after which it is judged
+create table t_long (id int, stamp datetime);
+insert into t_long select (n.group_id * 6000) + p.id, adddate(datetime'2026-01-01 00:00:00', mod(p.id, 10)) from t_probe p, t_group n where n.group_id < 4;
+create table t_day (d date);
+insert into t_day select adddate(date'2026-01-01', ka) from t_build where ka <= 3;
+update statistics on t_long, t_day with fullscan;
+set trace on;
+select /*+ recompile ORDERED USE_HASH(d, b) PARALLEL(0) */ count(*), sum(t.id), sum(b.v) from t_long t, t_day d, t_build b where cast(t.stamp as date) = d.d and cast(mod(t.id * 201, 500) as bigint) = b.ka_bigint;
+show trace;
+set trace off;
+select /*+ ORDERED USE_HASH(d, b) PARALLEL(4) */ count(*), sum(t.id), sum(b.v) from t_long t, t_day d, t_build b where cast(t.stamp as date) = d.d and cast(mod(t.id * 201, 500) as bigint) = b.ka_bigint;
+select /*+ ORDERED USE_NL(d, b) */ count(*), sum(t.id), sum(b.v) from t_long t, t_day d, t_build b where cast(t.stamp as date) = d.d and cast(mod(t.id * 201, 500) as bigint) = b.ka_bigint;
+
+
+drop table t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period, t_long, t_day;

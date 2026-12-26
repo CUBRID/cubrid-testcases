@@ -1230,4 +1230,61 @@ count(*)    sum(p.v)    sum(b.v)    sum(c.v)
 504     1437684     24684     23052     
 
 ===================================================
+    
+Case 21: the batch keeps the filter of the second key before the filter of the CAST to DATE is judged and taken off, the kept one is then taken off as well; result = nested loop join     
+
+===================================================
+0
+===================================================
+24000
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+1440     17371680     67680     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      TABLE SCAN (t)
+      TABLE SCAN (d)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(d, b) PARALLEL(?) */ count(*), sum(t.id), sum(b.v) from [dba.t_long] t, [dba.t_day] d, [dba.t_build] b where d.d= cast(t.stamp as date) and b.ka_bigint= cast( mod(t.id*?, ?) as bigint)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_long), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+            SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_day), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+1440     17371680     67680     
+
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+1440     17371680     67680     
+
+===================================================
 0
