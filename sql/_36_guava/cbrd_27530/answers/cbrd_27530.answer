@@ -899,6 +899,10 @@ nl     7345     546680     5510180     12245640     2682894665
 ===================================================
 0
 ===================================================
+    
+Case 23: both inputs heap, ORDER BY the outer join column - final sort skipped; result = trace shows MERGE JOIN over two table scans and no SORT (order by) on top, merge row equals nl row     
+
+===================================================
 0
 ===================================================
 600
@@ -914,10 +918,6 @@ nl     7345     546680     5510180     12245640     2682894665
 0
 ===================================================
 0
-===================================================
-    
-Case 23: both inputs heap, ORDER BY the outer join column - final sort skipped; result = trace shows MERGE JOIN over two table scans and no SORT (order by) on top, merge row equals nl row     
-
 ===================================================
 0
 ===================================================
@@ -2189,17 +2189,15 @@ temp
     subplan: m-join (inner join)
                  edge:  term[?]
                  outer: temp
-                            order: s[?]
-                            subplan: iscan
+                            order: phony (term[?])
+                            subplan: sscan
                                          class: tw node[?]
-                                         index: i_tw_s 
                                          cost:  ? card ?
                             cost:  ? card ?
                  inner: temp
-                            order: s[?]
-                            subplan: iscan
+                            order: phony (term[?])
+                            subplan: sscan
                                          class: ty node[?]
-                                         index: i_ty_s 
                                          cost:  ? card ?
                             cost:  ? card ?
                  cost:  ? card ?
@@ -2401,6 +2399,49 @@ select /*+ ORDERED USE_MERGE */ 'merge', count(*), sum(tq.a), sum(tq.b), sum(tg.
 ===================================================
 q    cnt    sa    sb    sc    
 nl     1256     88238     371738     807594     
+
+===================================================
+    
+Case 44: VARCHAR join columns of different lengths - both index scans are re-sorted; result = plan shows an iscan and no sorted mark on both inputs, merge row equals nl row     
+
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+0
+===================================================
+q    cnt    sv    sw    
+merge     1000     100500     50500     
+
+Query plan:
+temp
+    order: UNORDERED
+    subplan: m-join (inner join)
+                 edge:  term[?]
+                 outer: temp
+                            order: s[?]
+                            subplan: iscan
+                                         class: tw node[?]
+                                         index: i_tw_s 
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: temp
+                            order: s[?]
+                            subplan: iscan
+                                         class: tl node[?]
+                                         index: i_tl_s 
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ 'merge', count(*), sum(tw.v), sum(tl.w) from tw tw, tl tl where tw.s=tl.s using index tl.i_tl_s(+), tw.i_tw_s(+)
+===================================================
+q    cnt    sv    sw    
+nl     1000     100500     50500     
 
 ===================================================
 0
