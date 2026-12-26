@@ -5,9 +5,10 @@
  *  A fixed NUMERIC now keeps the digits of its value in its header. ALTER from a fixed NUMERIC to a float one, and
  *  ALTER to a larger precision with the same scale, change only the schema, and the rows inserted before the ALTER
  *  stay as they were and are read in the current column type. Before the change both ALTERs rewrote every row.
- *  Each altered table has a twin created with the final column type and the same rows, and the two must print the
- *  same. ALTER of NUMERIC to NUMERIC with a scale change or a smaller precision is checked by the TCs of
- *  _22_type_numeric, and the indexes of an altered column by a later issue, so neither is repeated here.
+ *  The altered tables of Case 1, 2, 3 and 7 have a twin created with the final column type and the same rows, and
+ *  the two must print the same; Case 6, 8 and 9 check fixed results. ALTER of NUMERIC to NUMERIC with a scale change
+ *  or a smaller precision is checked by the TCs of _22_type_numeric, and the indexes of an altered column by a later
+ *  issue, so neither is repeated here.
  *  Case 4 and Case 5 check defects of NUMERIC conversion fixed with this issue.
  *
  *  Coverage:
@@ -17,9 +18,12 @@
  *    Case 4: a constant folded to NUMERIC and assigned by UPDATE is converted to the column type, also on a cached plan
  *    Case 5: a DOUBLE near 1e-252 converts to NUMERIC within the scale limit of 252
  *    Case 6: rows kept by two schema-only ALTERs, and kept rows rewritten by a later ALTER
+ *    Case 7: kept rows of numeric(10,2) to numeric(12,2) take the same disk size as the rows inserted after the ALTER
+ *    Case 8: kept rows sent to a narrower fixed NUMERIC fit when the value fits, and overflow when it does not
+ *    Case 9: kept rows of a negative scale and of a scale equal to the precision read the same after each ALTER
  */
 
-drop table if exists t_alt, t_alt_twin, t_flt, t_flt_twin, t_asg_num, t_asg_oth, t_asg_col, t_tiny, t_seq, t_rw;
+drop table if exists t_alt, t_alt_twin, t_flt, t_flt_twin, t_asg_num, t_asg_oth, t_asg_col, t_tiny, t_seq, t_rw, t_dsz, t_dsz_twin, t_dsz_w, t_rng, t_rng_n, t_neg;
 
 evaluate 'Case 1: rows kept by numeric(10,2) to numeric(12,2) give the same results as the twin';
 create table t_alt (id int primary key, a numeric(10,2), b numeric(10,2));
@@ -145,4 +149,64 @@ select id, a, typeof(a) from t_rw order by id;
 alter table t_rw modify a numeric(10,2);
 select id, a, typeof(a) from t_rw order by id;
 
-drop table t_alt, t_alt_twin, t_flt, t_flt_twin, t_asg_num, t_asg_oth, t_asg_col, t_tiny, t_seq, t_rw;
+evaluate 'Case 7: kept rows of numeric(10,2) to numeric(12,2) take the same disk size as the rows inserted after the ALTER';
+-- the disk size of a fixed NUMERIC now comes from the digits of its value, as a float one's does: 1 or 2 digits take
+-- 4 bytes and 3 to 12 digits 8, so 1.00 and 2.55 (3 digits in 1 byte) take 8 bytes as 2.56 does, where develop gave 4
+create table t_dsz (id int primary key, a numeric(10,2));
+insert into t_dsz values (1, 0), (2, 0.99), (3, 1.00), (4, 2.55), (5, 2.56), (6, 99999999.99), (7, null);
+alter table t_dsz modify a numeric(12,2);
+insert into t_dsz values (11, 0), (12, 0.99), (13, 1.00), (14, 2.55), (15, 2.56), (16, 99999999.99), (17, null);
+create table t_dsz_twin (id int primary key, a numeric(12,2));
+insert into t_dsz_twin values (1, 0), (2, 0.99), (3, 1.00), (4, 2.55), (5, 2.56), (6, 99999999.99), (7, null);
+select id, a, disk_size(a) from t_dsz order by id;
+select id, a, disk_size(a) from t_dsz_twin order by id;
+-- the digit boundaries of 13, 22 and 32 digits, where the size by the digits passes the size by the coefficient bytes
+create table t_dsz_w (id int primary key, a numeric(36,2));
+insert into t_dsz_w values (1, 9999999999.99), (2, 10000000000.00), (3, 10995116277.75), (4, 10995116277.76),
+  (5, 9999999999999999999.99), (6, 10000000000000000000.00), (7, 47223664828696452136.95),
+  (8, 47223664828696452136.96), (9, 99999999999999999999999999999.99), (10, 100000000000000000000000000000.00),
+  (11, 202824096036516704239472512860.15), (12, 202824096036516704239472512860.16);
+alter table t_dsz_w modify a numeric(38,2);
+select id, a, disk_size(a) from t_dsz_w order by id;
+
+evaluate 'Case 8: kept rows sent to a narrower fixed NUMERIC fit when the value fits, and overflow when it does not';
+create table t_rng (id int primary key, a numeric(10,2));
+insert into t_rng values (1, 1.25), (2, 0), (3, -9.99), (4, null), (5, 12345678.91);
+alter table t_rng modify a numeric(20,2);
+create table t_rng_n (id int, a numeric(3,2));
+insert into t_rng_n select id, a from t_rng where id < 5;
+select id, a from t_rng_n order by id, a;
+-- the next INSERT fails on purpose: 12345678.91 does not fit numeric(3,2)
+insert into t_rng_n select id, a from t_rng where id = 5;
+select id, cast(a as numeric(3,2)) from t_rng where id < 5 order by id;
+-- the next SELECT fails on purpose: 12345678.91 does not fit numeric(9,2)
+select id, cast(a as numeric(9,2)) from t_rng where id = 5;
+select id, cast(a as numeric(10,2)), cast(a as numeric(12,4)), cast(a as int), cast(a as bigint) from t_rng order by id;
+-- the kept rows of numeric(20,2) to a smaller scale: the digits are counted again only when the rounding carries
+select id, cast(a as numeric(2,1)) from t_rng where id in (1, 2) order by id;
+select id, cast(a as numeric(3,1)) from t_rng where id = 3;
+select id, cast(a as numeric(9,1)) from t_rng where id = 5;
+-- the next SELECT fails on purpose: -9.99 rounds to -10.0, which does not fit numeric(2,1)
+select id, cast(a as numeric(2,1)) from t_rng where id = 3;
+alter table t_rng modify a numeric;
+insert into t_rng_n select id, a from t_rng where id = 3;
+-- the next INSERT fails on purpose, also after the ALTER to float NUMERIC
+insert into t_rng_n select id, a from t_rng where id = 5;
+select id, a from t_rng_n order by id, a;
+
+evaluate 'Case 9: kept rows of a negative scale and of a scale equal to the precision read the same after each ALTER';
+create table t_neg (id int primary key, a numeric(5,-3), b numeric(2,2));
+insert into t_neg values (1, 12345000, 0.99), (2, -1000, -0.01), (3, 0, 0), (4, null, null);
+alter table t_neg modify a numeric(8,-3);
+alter table t_neg modify b numeric(5,2);
+insert into t_neg values (5, 12345678000, 999.99);
+select id, a, b, typeof(a), typeof(b) from t_neg order by id;
+select id, a + 1, b * 100 from t_neg order by id;
+select a, count(*) from t_neg group by a order by a;
+alter table t_neg modify a numeric;
+alter table t_neg modify b numeric;
+select id, a, b, typeof(a), typeof(b) from t_neg order by id;
+select id, a * b from t_neg order by id;
+select a, count(*) from t_neg group by a order by a;
+
+drop table t_alt, t_alt_twin, t_flt, t_flt_twin, t_asg_num, t_asg_oth, t_asg_col, t_tiny, t_seq, t_rw, t_dsz, t_dsz_twin, t_dsz_w, t_rng, t_rng_n, t_neg;
