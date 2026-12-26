@@ -1,0 +1,482 @@
+===================================================
+0
+===================================================
+0
+===================================================
+40000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: the common value first; result = table scan, index scan, table scan, index scan     
+
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+720004000     36000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select sum([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].[status]= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+sum(amt)    count(*)    
+759     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_status) (key range: [dba.t_skew].[status]= ?:? )
+
+  rewritten query: select sum([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].[status]= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_skew.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+720004000     36000     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+sum(amt)    count(*)    
+769     1     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_skew.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 2: a rare value first; result = index scan, table scan, index scan, table scan     
+
+===================================================
+0
+===================================================
+max(amt)    count(*)    
+759     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_status) (key range: [dba.t_skew].[status]= ?:? )
+
+  rewritten query: select max([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].[status]= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_skew.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+max(amt)    count(*)    
+40000     36000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select max([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].[status]= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+max(amt)    count(*)    
+779     1     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_skew.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+max(amt)    count(*)    
+40000     36000     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+0
+===================================================
+    
+Case 3: an IN list and a range; result = index scan, table scan, index scan, table scan     
+
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+1528     2     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_status) (key range: (([dba.t_skew].[status]= ?:? ) or ([dba.t_skew].[status]= ?:? )))
+
+  rewritten query: select sum([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where (([dba.t_skew].[status]= ?:? ) or ([dba.t_skew].[status]= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_skew.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+720004769     36001     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select sum([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where (([dba.t_skew].[status]= ?:? ) or ([dba.t_skew].[status]= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+439439     11     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_status) (key range: ([dba.t_skew].[status]> ?:? ))
+
+  rewritten query: select sum([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where ([dba.t_skew].[status]> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_skew.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+800020000     40000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select sum([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where ([dba.t_skew].[status]> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+0
+===================================================
+    
+Case 4: an ORDER BY that the primary key gives     
+
+===================================================
+0
+===================================================
+id    status    
+759     77     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    INDEX SCAN (dba.t_skew.i_status) (key range: [dba.t_skew].[status]= ?:? )
+
+  rewritten query: select [dba.t_skew].id, [dba.t_skew].[status] from [dba.t_skew] [dba.t_skew] where [dba.t_skew].[status]= ?:?  order by ? for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_skew.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, topnsort: true)
+     
+
+===================================================
+id    status    
+1     1     
+2     1     
+3     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.pk_t_skew_id) ()
+  skip order by: true
+
+  rewritten query: select [dba.t_skew].id, [dba.t_skew].[status] from [dba.t_skew] [dba.t_skew] where [dba.t_skew].[status]= ?:?  order by ? for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_skew.pk_t_skew_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 5: UPDATE and DELETE; result = index scan, table scan, index scan, table scan     
+
+===================================================
+0
+===================================================
+1
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_status) (key range: [dba.t_skew].[status]= ?:? )
+
+  rewritten query: select [dba.t_skew],class [dba.t_skew],[dba.t_skew].amt+? as [t_skew.amt] from [dba.t_skew] [dba.t_skew] where [dba.t_skew].[status]= ?:? 
+
+Trace Statistics:
+  UPDATE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_skew.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+36000
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select [dba.t_skew],class [dba.t_skew],[dba.t_skew].amt+? as [t_skew.amt] from [dba.t_skew] [dba.t_skew] where [dba.t_skew].[status]= ?:? 
+
+Trace Statistics:
+  UPDATE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+status    count(*)    min(amt)    max(amt)    
+1     36000     100001     140000     
+77     1     100759     100759     
+78     1     769     769     
+
+===================================================
+0
+===================================================
+0
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_status) (key range: [dba.t_skew].[status]= ?:? )
+
+  rewritten query: select [dba.t_skew],class [dba.t_skew] from [dba.t_skew] [dba.t_skew] where ([dba.t_skew].amt> ?:? ) and [dba.t_skew].[status]= ?:? 
+
+Trace Statistics:
+  DELETE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_skew.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+4500
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select [dba.t_skew],class [dba.t_skew] from [dba.t_skew] [dba.t_skew] where ([dba.t_skew].amt> ?:? ) and [dba.t_skew].[status]= ?:? 
+
+Trace Statistics:
+  DELETE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+status    count(*)    min(amt)    max(amt)    
+1     31500     100001     135000     
+77     1     100759     100759     
+78     1     769     769     
+
+===================================================
+    
+Case 6: controls that keep one plan; result = index scan for the first two, table scan for the third     
+
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+2106090     18     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.i_even) (key range: [dba.t_skew].even_v= ?:? )
+
+  rewritten query: select sum([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].even_v= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_skew.i_even), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+2106108     18     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_skew.i_even), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+100005     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_skew.pk_t_skew_id) (key range: [dba.t_skew].id= ?:? )
+
+  rewritten query: select sum([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].id= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_skew.pk_t_skew_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+100006     1     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_skew.pk_t_skew_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+Error:-458
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_skew)
+
+  rewritten query: select sum([dba.t_skew].amt), count(*) from [dba.t_skew] [dba.t_skew] where [dba.t_skew].no_index= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+sum(amt)    count(*)    
+80116000     4000     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_skew), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
