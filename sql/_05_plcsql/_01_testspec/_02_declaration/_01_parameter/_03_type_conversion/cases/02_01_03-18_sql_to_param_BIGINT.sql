@@ -182,20 +182,20 @@ call t_ENUM_BIGINT('ENUM', 'BIGINT', 'yellow' ) ;
 drop procedure t_ENUM_BIGINT ;
 
 
-call print_message('t_BLOB_BIGINT. This scenario is a failure.');
-create or replace procedure t_BLOB_BIGINT(sql_type string, procedure_type string, param BIGINT ) as begin
+call print_message('t_BFILE_BIGINT. This scenario is a failure.');
+create or replace procedure t_BFILE_BIGINT(sql_type string, procedure_type string, param BIGINT ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_BIGINT('BLOB', 'BIGINT', BIT_TO_BLOB(X'000010') ) ;
-drop procedure t_BLOB_BIGINT ;
+call t_BFILE_BIGINT('BFILE', 'BIGINT', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_BIGINT ;
 
 
-call print_message('t_CLOB_BIGINT. This scenario is a failure.');
-create or replace procedure t_CLOB_BIGINT(sql_type string, procedure_type string, param BIGINT ) as begin
+call print_message('t_CFILE_BIGINT. This scenario is a failure.');
+create or replace procedure t_CFILE_BIGINT(sql_type string, procedure_type string, param BIGINT ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_BIGINT('CLOB', 'BIGINT', CHAR_TO_CLOB('This is a Dog') ) ;
-drop procedure t_CLOB_BIGINT ;
+call t_CFILE_BIGINT('CFILE', 'BIGINT', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_BIGINT ;
 
 
 call print_message('t_JSON_BIGINT. This scenario is a failure.');
