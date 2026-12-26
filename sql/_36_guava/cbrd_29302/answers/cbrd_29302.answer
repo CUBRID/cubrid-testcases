@@ -1231,7 +1231,7 @@ count(*)    sum(p.v)    sum(b.v)    sum(c.v)
 
 ===================================================
     
-Case 21: the batch keeps the filter of the second key before the filter of the CAST to DATE is judged and taken off, the kept one is then taken off as well; result = nested loop join     
+Case 21: an integer key leaves the batch and its filter is taken off after that of the second key has been kept, the kept one is taken off as well; result = nested loop join     
 
 ===================================================
 0
@@ -1240,14 +1240,63 @@ Case 21: the batch keeps the filter of the second key before the filter of the C
 ===================================================
 0
 ===================================================
-3
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    sum(c.v)    
+2400     28789200     121200     121200     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      TABLE SCAN (t)
+      TABLE SCAN (b)
+    TABLE SCAN (c)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b, c) PARALLEL(?) */ count(*), sum(t.id), sum(b.v), sum(c.v) from [dba.t_long] t, [dba.t_build] b, [dba.t_build] c where (t.flag< ?:? ) and b.ka= mod(t.n*?, ?) and c.ka_bigint= cast( mod(t.id*?, ?) as bigint)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_long), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?, last: integer overflow))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+            SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    sum(c.v)    
+2400     28789200     121200     121200     
+
+===================================================
+count(*)    sum(t.id)    sum(b.v)    sum(c.v)    
+2400     28789200     121200     121200     
+
+===================================================
+    
+Case 22: the first key, a CAST of a DATETIME, is tested outside the batch and its filter stays, the second key is computed only for the rows it leaves; result = nested loop join     
+
+===================================================
+0
+===================================================
+1
 ===================================================
 0
 ===================================================
 0
 ===================================================
 count(*)    sum(t.id)    sum(b.v)    
-1440     17371680     67680     
+1200     14335200     55200     
 
 ===================================================
 trace    
@@ -1263,16 +1312,16 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_long), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    SCAN (table: dba.t_long), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
       SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
         SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
         SUBQUERY (uncorrelated)
           HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
-            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
             SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
-          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
           SCAN (table: dba.t_day), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
@@ -1280,11 +1329,58 @@ Trace Statistics:
 0
 ===================================================
 count(*)    sum(t.id)    sum(b.v)    
-1440     17371680     67680     
+1200     14335200     55200     
 
 ===================================================
 count(*)    sum(t.id)    sum(b.v)    
-1440     17371680     67680     
+1200     14335200     55200     
+
+===================================================
+    
+Case 23: the first key, a substring of a compressed VARCHAR, leaves the batch at its first row and its filter stays, the second key is computed only for the rows it leaves; result = nested loop join     
+
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+20     19500     1500     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    HASH JOIN (inner join)
+      TABLE SCAN (t)
+      TABLE SCAN (w)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(w, b) PARALLEL(?) */ count(*), sum(t.id), sum(b.v) from [dba.t_wide] t, [dba.t_wide_build] w, [dba.t_build] b where w.k= substr(t.s, ?, ?) and b.ka_bigint= cast( mod(t.id, ?) as bigint)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_wide), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?, last: undecodable runtime filter key))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+            SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_wide_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+20     19500     1500     
+
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+20     19500     1500     
 
 ===================================================
 0
