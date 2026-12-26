@@ -158,4 +158,24 @@ a    b    c
 4     6     174     
 
 ===================================================
+    
+Case 8: the hint still reverses a scan that no sort relies on; result = 4 6 with the hint, 0 0 without it     
+
+===================================================
+a    b    
+4     6     
+
+Query plan:
+iscan
+    class: t_asc node[?]
+    index: i_asc_ab term[?] (covers) (desc_index forced)
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_DESC_IDX */ t_asc.a, t_asc.b from t_asc t_asc where (t_asc.a>= ?:? ) and (inst_num()<= ?:? ) using index t_asc.i_asc_ab(+)
+===================================================
+a    b    
+0     0     
+
+===================================================
 0
