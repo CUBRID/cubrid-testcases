@@ -233,17 +233,121 @@ select z.a from t_item z where (z.a> ?:? ) order by ? for orderby_num()<= ?:?
 /* ---> skip ORDER BY */
 ===================================================
     
-Case 14: GROUP BY alias groups by a constant and by a function     
+Case 14: GROUP BY alias groups by a constant and by a function, and the ORDER BY of a constant key adds no sort     
 
 ===================================================
 k    count(*)    
 x     5     
 
+Query plan:
+temp(group by)
+    subplan: iscan
+                 class: t_item node[?]
+                 index: i_item_a term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select 'x', count(*) from t_item t_item where (t_item.a> ?:? ) group by 'x'
 ===================================================
 k    count(*)    
 {"a":3}     1     
 {"a":4}     1     
 {"a":5}     1     
 
+===================================================
+    
+Case 15: GROUP BY a set constructor sorts the groups only when the ORDER BY lacks a key (sort: in the GROUPBY line)     
+
+===================================================
+0
+===================================================
+k    count(*)    
+1,     3     
+0,     2     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      INDEX SCAN (dba.t_item.i_item_a) (key range: ([dba.t_item].a> ?:? ), covered: true)
+
+  rewritten query: select { mod([dba.t_item].a, ?)}, count(*) from [dba.t_item] [dba.t_item] where ([dba.t_item].a> ?:? ) group by { mod([dba.t_item].a, ?)} order by ? desc  for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_item.i_item_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    GROUPBY (time: ?, hash: false, sort: false, hash merge partitions: ? (levels: ?, sorted parts: ?), readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+{ mod(a, 2)}    count(*)    
+1,     3     
+0,     2     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      INDEX SCAN (dba.t_item.i_item_a) (key range: ([dba.t_item].a> ?:? ), covered: true)
+
+  rewritten query: select { mod([dba.t_item].a, ?)}, count(*) from [dba.t_item] [dba.t_item] where ([dba.t_item].a> ?:? ) group by { mod([dba.t_item].a, ?)} order by ? desc  for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_item.i_item_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    GROUPBY (time: ?, hash: false, sort: false, hash merge partitions: ? (levels: ?, sorted parts: ?), readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+k    count(*)    
+1,     1     
+1,     1     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    SORT (group by)
+      INDEX SCAN (dba.t_item.i_item_a) (key range: ([dba.t_item].a> ?:? ), covered: true)
+
+  rewritten query: select { mod([dba.t_item].a, ?)}, count(*) from [dba.t_item] [dba.t_item] where ([dba.t_item].a> ?:? ) group by { mod([dba.t_item].a, ?)}, [dba.t_item].b order by ? desc  for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_item.i_item_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    GROUPBY (time: ?, hash: false, sort: true, page: ?, ioread: ?, hash merge partitions: ? (levels: ?, sorted parts: ?), readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 16: ORDER BY sorts a set constructor that holds a random number     
+
+===================================================
+{ random()}    count(*)    
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: iscan
+                              class: t_item node[?]
+                              index: i_item_a term[?] (covers)
+                              cost:  ? card ?
+                 sort:  
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select { random()}, count(*) from t_item t_item where (t_item.a> ?:? ) group by { random()} order by ?
 ===================================================
 0

@@ -22,7 +22,9 @@ Case 10: ORDER BY sorts an expression of a nested inline view when the outer ite
 Case 11: MIN reads another view column that has the alias of the index column
 Case 12: MAX reads another view column that has the alias of the index column
 Case 13: the plan sorts the expression and skips the ORDER BY of the index column itself
-Case 14: GROUP BY alias groups by a constant and by a function
+Case 14: GROUP BY alias groups by a constant and by a function, and the ORDER BY of a constant key adds no sort
+Case 15: GROUP BY a set constructor sorts the groups only when the ORDER BY lacks a key (sort: in the GROUPBY line)
+Case 16: ORDER BY sorts a set constructor that holds a random number
 */
 
 drop table if exists t_item, t_owner;
@@ -63,6 +65,7 @@ evaluate 'Case 7: ORDER BY sorts the expression over a CTE';
 with z as (select a as k from t_item where a > 0) select -z.k as k from z order by 1 limit 2;
 with z as (select /*+ no_merge */ a as k from t_item where a > 0) select -z.k as k from z order by 1 limit 2;
 
+-- ordered use_nl, unlike the other cases: the join must read the view first, or it does not use the index order
 evaluate 'Case 8: ORDER BY sorts a column of the joined table that has the alias of the index column';
 select /*+ ordered use_nl */ o.d as k from (select a as k from t_item where a > 0) z inner join t_owner o on o.a = z.k order by 1 limit 2;
 select /*+ ordered use_nl */ o.d as k from (select /*+ no_merge */ a as k from t_item where a > 0) z inner join t_owner o on o.a = z.k order by 1 limit 2;
@@ -90,8 +93,27 @@ select /*+ recompile */ 20 - z.k as k from (select a as k from t_item where a > 
 --@queryplan
 select /*+ recompile */ z.k as k from (select a as k from t_item where a > 0) z order by 1 limit 2;
 
-evaluate 'Case 14: GROUP BY alias groups by a constant and by a function';
-select 'x' as k, count(*) from t_item where a > 0 group by k order by 1;
+-- recompile from here on for the reason of Case 13
+evaluate 'Case 14: GROUP BY alias groups by a constant and by a function, and the ORDER BY of a constant key adds no sort';
+--@queryplan
+select /*+ recompile */ 'x' as k, count(*) from t_item where a > 0 group by k order by 1;
 select json_object('a', a) as k, count(*) from t_item where a > 2 group by k order by 1;
+
+-- the last query is the control: its ORDER BY does not have the key b
+evaluate 'Case 15: GROUP BY a set constructor sorts the groups only when the ORDER BY lacks a key (sort: in the GROUPBY line)';
+set trace on;
+select /*+ recompile */ {mod(a, 2)} as k, count(*) from t_item where a > 0 group by k order by 1 desc limit 2;
+show trace;
+select /*+ recompile */ {mod(a, 2)}, count(*) from t_item where a > 0 group by {mod(a, 2)} order by 1 desc limit 2;
+show trace;
+select /*+ recompile */ {mod(a, 2)} as k, count(*) from t_item where a > 0 group by k, b order by 1 desc limit 2;
+show trace;
+set trace off;
+
+-- the condition on a leaves no row, because random () gives other numbers on each run, and the plan is what the case
+-- checks: the output evaluates random () again after the groups are made, so the order of the groups is not enough
+evaluate 'Case 16: ORDER BY sorts a set constructor that holds a random number';
+--@queryplan
+select /*+ recompile */ {random()}, count(*) from t_item where a > 100 group by {random()} order by 1;
 
 drop table t_item, t_owner;
