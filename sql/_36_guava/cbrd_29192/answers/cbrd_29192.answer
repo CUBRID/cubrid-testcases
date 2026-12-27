@@ -13,6 +13,8 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
 2000
 ===================================================
 0
@@ -1148,6 +1150,105 @@ Trace Statistics:
 'twin'    group_concat( concat(id, ':', rn))    
 twin     1597:1,297:2,1207:3,997:4,1907:5,607:6,1697:7,397:8,1307:9,7:10,1097:11,707:12,1797:13,497:14,1407:15,107:16,1197:17,807:18,1897:19,597:20,1507:21,207:22,1297:23,907:24,1997:25,697:26,1607:27,307:28,1397:29,1007:30,797:31,1707:32,407:33,1497:34,197:35,1107:36,897:37,1807:38,507:39,97:40     
 
+===================================================
+    
+Case 17: INDEX_LS next to a skip scan hint is kept by the plan cache key and by a view definition     
+
+===================================================
+0
+===================================================
+a    
+10     
+11     
+12     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    INDEX SCAN (dba.tss.ix_tss_abi) (key range: ([dba.tss].a>= ?:? ), covered: true, loose: true)
+
+  rewritten query: select /*+ INDEX_SS(tss) INDEX_LS(tss) */ distinct [dba.tss].a from [dba.tss] [dba.tss] where ([dba.tss].a>= ?:? ) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, loose: true)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+a    
+10     
+11     
+12     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    INDEX SCAN (dba.tss.ix_tss_abi) (key range: ([dba.tss].a>= ?:? ), covered: true)
+
+  rewritten query: select /*+ INDEX_SS(tss) */ distinct [dba.tss].a from [dba.tss] [dba.tss] where ([dba.tss].a>= ?:? ) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+VIEW    CREATE VIEW    
+dba.vls     select /*+ INDEX_SS_DESC([tss]) INDEX_LS([tss]) */ distinct [dba.tss].[a] from [dba.tss] [dba.tss] where [dba.tss].[a]>=10     
+
+===================================================
+0
+===================================================
+a    
+10     
+11     
+12     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    INDEX SCAN (dba.vls.ix_tss_abi) (key range: ([dba.vls].a>= ?:? ), covered: true, loose: true)
+
+  rewritten query: (select /*+ INDEX_SS_DESC(tss) INDEX_LS(tss) */ distinct [dba.vls].a from [dba.tss] [dba.vls] where ([dba.vls].a>= ?:? ))
+
+  SORT (order by)
+    TABLE SCAN (dba.vls)
+
+  rewritten query: select [dba.vls].a from (select /*+ INDEX_SS_DESC(tss) INDEX_LS(tss) */ distinct [dba.vls].a from [dba.tss] [dba.vls] where ([dba.vls].a>= ?:? )) [dba.vls] (a) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.tss.ix_tss_abi), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, loose: true)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+a    
+10     
+11     
+12     
+
+===================================================
+0
 ===================================================
 0
 ===================================================

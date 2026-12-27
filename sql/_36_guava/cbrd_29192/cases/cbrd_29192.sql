@@ -16,9 +16,10 @@
  *  a NO_MERGE derived table, which keeps the order the rows came in, next to a twin without
  *  the skip scan hints that sorts with ORDER BY, and the two values must match. A hinted query
  *  whose plan or trace the TC prints carries recompile, so that its trace prints the plan. Case
- *  12 leaves it out on purpose, because it checks which cached plan a statement gets, and a
- *  twin, the NO_MERGE ones and the NO_PARALLEL_SCAN one of Case 13 included, needs no plan and
- *  does not have it. CTP masks the digits of a trace, so the TC checks its lines and tokens.
+ *  12 and the first two queries of Case 17 leave it out on purpose, because they check which
+ *  cached plan a statement gets, and a twin, the NO_MERGE ones and the NO_PARALLEL_SCAN one of
+ *  Case 13 included, needs no plan and does not have it. CTP masks the digits of a trace, so
+ *  the TC checks its lines and tokens.
  *
  *  CTP runs with test_mode=yes (parallel_scan_page_threshold 32). Table gss has 6000 rows of
  *  about 140 bytes, over 32 pages, so its heap scan runs in parallel in Case 13.
@@ -54,8 +55,12 @@
  *             as its sorted outer input and not a descending one, both match the twin
  *    Case 16: an analytic function ordered by a desc, b desc, id desc skips its sort over
  *             INDEX_SS_DESC and matches the twin
+ *    Case 17: INDEX_LS next to a skip scan hint: the plan cache keeps INDEX_SS with INDEX_LS, a
+ *             loose scan, apart from INDEX_SS alone, a view definition keeps both hints and the
+ *             view uses a loose scan, the rows match the twin
  */
 drop view if exists vss;
+drop view if exists vls;
 drop table if exists tss;
 drop table if exists uss;
 drop table if exists gss;
@@ -271,6 +276,22 @@ select 'desc', group_concat(concat(id, ':', rn)) from (select /*+ recompile NO_M
 show trace;
 set trace off;
 select 'twin', group_concat(concat(id, ':', rn)) from (select /*+ NO_MERGE */ id, row_number() over (order by a desc, b desc, id desc) rn from tss where b in (7, 97) order by rn) x;
+
+evaluate 'Case 17: INDEX_LS next to a skip scan hint is kept by the plan cache key and by a view definition';
+set trace on;
+select /*+ INDEX_SS(tss) INDEX_LS(tss) */ distinct a from tss where a >= 10 order by a;
+show trace;
+select /*+ INDEX_SS(tss) */ distinct a from tss where a >= 10 order by a;
+show trace;
+set trace off;
+create view vls as select /*+ INDEX_SS_DESC(tss) INDEX_LS(tss) */ distinct a from tss where a >= 10;
+show create view vls;
+set trace on;
+select /*+ recompile */ a from vls order by a;
+show trace;
+set trace off;
+select distinct a from tss where a >= 10 order by a;
+drop view vls;
 
 drop table gss;
 drop table uss;
