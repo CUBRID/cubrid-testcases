@@ -28,16 +28,21 @@
  *    Case 18: a derived table that numbers its rows with ROWNUM or a serial keeps its ORDER BY
  *    Case 19: RANDOM with a fixed seed in the outer query keeps the order of the view
  *    Case 20: a serial in the arguments of TABLE or JSON_TABLE keeps the order of the view
+ *    Case 21: SUM over a SEQUENCE concatenates the elements in the order of the view, and a numeric SUM over the same view does not sort it
+ *    Case 22: HAVING that reads a column outside the GROUP BY keeps the order of the view
  */
 drop view if exists v_ord;
 drop view if exists v_noord;
 drop view if exists v_asc;
+drop view if exists v_seq_desc;
+drop view if exists v_seq_asc;
 drop table if exists t_left;
 drop table if exists t_right;
 drop table if exists t_key;
 drop table if exists t_log;
 drop table if exists t_dup;
 drop table if exists t_val;
+drop table if exists t_seq;
 drop serial if exists s_ord;
 
 create table t_left (id int primary key, g int, nm varchar(20));
@@ -223,7 +228,43 @@ select /*+ recompile */ v.id, x.sn from v_ord v, json_table(concat('[', s_ord.ne
 show trace;
 drop serial s_ord;
 
+-- the rows of each group are stored in neither the order of v_seq_desc nor that of v_seq_asc
+evaluate 'Case 21: SUM over a SEQUENCE concatenates the elements in the order of the view, and a numeric SUM over the same view does not sort it';
+create table t_seq (id int primary key, g int, sq sequence(int));
+insert into t_seq values (2, 1, {20}), (4, 2, {40}), (1, 1, {10}), (3, 2, {30}), (6, 1, {60}), (5, 2, {50});
+create view v_seq_desc (id, g, sq) as select id, g, sq from t_seq where g = 1 union all select id, g, sq from t_seq where g = 2 order by id desc;
+create view v_seq_asc (id, g, sq) as select id, g, sq from t_seq where g = 1 union all select id, g, sq from t_seq where g = 2 order by id;
+select /*+ recompile */ sum(sq) from v_seq_desc;
+show trace;
+select /*+ recompile */ sum(sq) from v_seq_asc;
+show trace;
+select /*+ recompile */ g, sum(sq) from v_seq_desc group by g order by g;
+show trace;
+select /*+ recompile */ g, sum(sq) from v_seq_asc group by g order by g;
+show trace;
+prepare q_seq from 'select /*+ recompile */ sum(sq + ?) from v_seq_desc';
+execute q_seq using {7};
+show trace;
+deallocate prepare q_seq;
+prepare q_seq from 'select /*+ recompile */ sum(sq + ?) from v_seq_asc';
+execute q_seq using {7};
+show trace;
+deallocate prepare q_seq;
+select /*+ recompile */ sum(id) from v_seq_desc;
+show trace;
+select /*+ recompile */ g, sum(id) from v_seq_desc group by g order by g;
+show trace;
+
+evaluate 'Case 22: HAVING that reads a column outside the GROUP BY keeps the order of the view';
+select /*+ recompile */ g from v_ord group by g having id > 2 order by g;
+show trace;
+select /*+ recompile */ g from v_asc group by g having id > 2 order by g;
+show trace;
+
 set trace off;
+drop view v_seq_desc;
+drop view v_seq_asc;
+drop table t_seq;
 drop table t_val;
 drop table t_dup;
 drop table t_log;

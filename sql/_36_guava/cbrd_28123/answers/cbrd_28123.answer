@@ -25,6 +25,12 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
 5
 ===================================================
 4
@@ -1735,6 +1741,384 @@ Trace Statistics:
       ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
+===================================================
+0
+===================================================
+    
+Case 21: SUM over a SEQUENCE concatenates the elements in the order of the view, and a numeric SUM over the same view does not sort it     
+
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+0
+===================================================
+sum(sq)    
+60,50,40,30,20,10,     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select [dba.v_seq_desc].sq, [dba.v_seq_desc].id, [dba.v_seq_desc].g from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select [dba.v_seq_desc].sq, [dba.v_seq_desc].id, [dba.v_seq_desc].g from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select sum([dba.v_seq_desc].sq) from ((select [dba.v_seq_desc].sq, [dba.v_seq_desc].id, [dba.v_seq_desc].g from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? ) union all select [dba.v_seq_desc].sq, [dba.v_seq_desc].id, [dba.v_seq_desc].g from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )) order by ? desc ) [dba.v_seq_desc] (sq, id, g)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+sum(sq)    
+10,20,30,40,50,60,     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v_seq_asc)
+
+  rewritten query: select [dba.v_seq_asc].sq, [dba.v_seq_asc].id, [dba.v_seq_asc].g from [dba.t_seq] [dba.v_seq_asc] where ([dba.v_seq_asc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_asc)
+
+  rewritten query: select [dba.v_seq_asc].sq, [dba.v_seq_asc].id, [dba.v_seq_asc].g from [dba.t_seq] [dba.v_seq_asc] where ([dba.v_seq_asc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_asc)
+
+  rewritten query: select sum([dba.v_seq_asc].sq) from ((select [dba.v_seq_asc].sq, [dba.v_seq_asc].id, [dba.v_seq_asc].g from [dba.t_seq] [dba.v_seq_asc] where ([dba.v_seq_asc].g= ?:? ) union all select [dba.v_seq_asc].sq, [dba.v_seq_asc].id, [dba.v_seq_asc].g from [dba.t_seq] [dba.v_seq_asc] where ([dba.v_seq_asc].g= ?:? )) order by ?) [dba.v_seq_asc] (sq, id, g)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+g    sum(sq)    
+1     60,20,10,     
+2     50,40,30,     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select [dba.v_seq_desc].g, [dba.v_seq_desc].sq, [dba.v_seq_desc].id from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select [dba.v_seq_desc].g, [dba.v_seq_desc].sq, [dba.v_seq_desc].id from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )
+
+  SORT (group by)
+    TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select [dba.v_seq_desc].g, sum([dba.v_seq_desc].sq) from ((select [dba.v_seq_desc].g, [dba.v_seq_desc].sq, [dba.v_seq_desc].id from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? ) union all select [dba.v_seq_desc].g, [dba.v_seq_desc].sq, [dba.v_seq_desc].id from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )) order by ? desc ) [dba.v_seq_desc] (g, sq, id) group by [dba.v_seq_desc].g
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: false, sort: true, page: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+g    sum(sq)    
+1     10,20,60,     
+2     30,40,50,     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v_seq_asc)
+
+  rewritten query: select [dba.v_seq_asc].g, [dba.v_seq_asc].sq, [dba.v_seq_asc].id from [dba.t_seq] [dba.v_seq_asc] where ([dba.v_seq_asc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_asc)
+
+  rewritten query: select [dba.v_seq_asc].g, [dba.v_seq_asc].sq, [dba.v_seq_asc].id from [dba.t_seq] [dba.v_seq_asc] where ([dba.v_seq_asc].g= ?:? )
+
+  SORT (group by)
+    TABLE SCAN (dba.v_seq_asc)
+
+  rewritten query: select [dba.v_seq_asc].g, sum([dba.v_seq_asc].sq) from ((select [dba.v_seq_asc].g, [dba.v_seq_asc].sq, [dba.v_seq_asc].id from [dba.t_seq] [dba.v_seq_asc] where ([dba.v_seq_asc].g= ?:? ) union all select [dba.v_seq_asc].g, [dba.v_seq_asc].sq, [dba.v_seq_asc].id from [dba.t_seq] [dba.v_seq_asc] where ([dba.v_seq_asc].g= ?:? )) order by ?) [dba.v_seq_asc] (g, sq, id) group by [dba.v_seq_asc].g
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: false, sort: true, page: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+sum(sq+ ?:0 )    
+60,7,50,7,40,7,30,7,20,7,10,7,     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select [dba.v_seq_desc].sq, [dba.v_seq_desc].id, [dba.v_seq_desc].g from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select [dba.v_seq_desc].sq, [dba.v_seq_desc].id, [dba.v_seq_desc].g from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select sum([dba.v_seq_desc].sq+ ?:? ) from ((select [dba.v_seq_desc].sq, [dba.v_seq_desc].id, [dba.v_seq_desc].g from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? ) union all select [dba.v_seq_desc].sq, [dba.v_seq_desc].id, [dba.v_seq_desc].g from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )) order by ? desc ) [dba.v_seq_desc] (sq, id, g)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+sum(sq+ ?:0 )    
+10,7,20,7,30,7,40,7,50,7,60,7,     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v_seq_asc)
+
+  rewritten query: select [dba.v_seq_asc].sq, [dba.v_seq_asc].id, [dba.v_seq_asc].g from [dba.t_seq] [dba.v_seq_asc] where ([dba.v_seq_asc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_asc)
+
+  rewritten query: select [dba.v_seq_asc].sq, [dba.v_seq_asc].id, [dba.v_seq_asc].g from [dba.t_seq] [dba.v_seq_asc] where ([dba.v_seq_asc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_asc)
+
+  rewritten query: select sum([dba.v_seq_asc].sq+ ?:? ) from ((select [dba.v_seq_asc].sq, [dba.v_seq_asc].id, [dba.v_seq_asc].g from [dba.t_seq] [dba.v_seq_asc] where ([dba.v_seq_asc].g= ?:? ) union all select [dba.v_seq_asc].sq, [dba.v_seq_asc].id, [dba.v_seq_asc].g from [dba.t_seq] [dba.v_seq_asc] where ([dba.v_seq_asc].g= ?:? )) order by ?) [dba.v_seq_asc] (sq, id, g)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+sum(id)    
+21     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select [dba.v_seq_desc].id, [dba.v_seq_desc].g, [dba.v_seq_desc].sq from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select [dba.v_seq_desc].id, [dba.v_seq_desc].g, [dba.v_seq_desc].sq from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select sum([dba.v_seq_desc].id) from (select [dba.v_seq_desc].id, [dba.v_seq_desc].g, [dba.v_seq_desc].sq from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? ) union all select [dba.v_seq_desc].id, [dba.v_seq_desc].g, [dba.v_seq_desc].sq from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )) [dba.v_seq_desc] (id, g, sq)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+g    sum(id)    
+1     9     
+2     12     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select [dba.v_seq_desc].g, [dba.v_seq_desc].id, [dba.v_seq_desc].sq from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )
+
+  TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select [dba.v_seq_desc].g, [dba.v_seq_desc].id, [dba.v_seq_desc].sq from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )
+
+  SORT (group by)
+    TABLE SCAN (dba.v_seq_desc)
+
+  rewritten query: select [dba.v_seq_desc].g, sum([dba.v_seq_desc].id) from (select [dba.v_seq_desc].g, [dba.v_seq_desc].id, [dba.v_seq_desc].sq from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? ) union all select [dba.v_seq_desc].g, [dba.v_seq_desc].id, [dba.v_seq_desc].sq from [dba.t_seq] [dba.v_seq_desc] where ([dba.v_seq_desc].g= ?:? )) [dba.v_seq_desc] (g, id, sq) group by [dba.v_seq_desc].g
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_seq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+    
+Case 22: HAVING that reads a column outside the GROUP BY keeps the order of the view     
+
+===================================================
+g    
+1     
+2     
+3     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v_ord)
+
+  rewritten query: select [dba.v_ord].g, [dba.v_ord].id, [dba.v_ord].nm from [dba.t_left] [dba.v_ord]
+
+  TABLE SCAN (dba.v_ord)
+
+  rewritten query: select [dba.v_ord].g, [dba.v_ord].id, [dba.v_ord].nm from [dba.t_right] [dba.v_ord]
+
+  SORT (order by)
+    SORT (group by)
+      TABLE SCAN (dba.v_ord)
+
+  rewritten query: select [dba.v_ord].g from ((select [dba.v_ord].g, [dba.v_ord].id, [dba.v_ord].nm from [dba.t_left] [dba.v_ord] union all select [dba.v_ord].g, [dba.v_ord].id, [dba.v_ord].nm from [dba.t_right] [dba.v_ord]) order by ? desc ) [dba.v_ord] (g, id, nm) group by [dba.v_ord].g having ([dba.v_ord].id> ?:? ) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (the groups fold little), readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_left), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_right), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+g    
+2     
+3     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.v_asc)
+
+  rewritten query: select [dba.v_asc].g, [dba.v_asc].id, [dba.v_asc].nm from [dba.t_left] [dba.v_asc]
+
+  TABLE SCAN (dba.v_asc)
+
+  rewritten query: select [dba.v_asc].g, [dba.v_asc].id, [dba.v_asc].nm from [dba.t_right] [dba.v_asc]
+
+  SORT (order by)
+    SORT (group by)
+      TABLE SCAN (dba.v_asc)
+
+  rewritten query: select [dba.v_asc].g from ((select [dba.v_asc].g, [dba.v_asc].id, [dba.v_asc].nm from [dba.t_left] [dba.v_asc] union all select [dba.v_asc].g, [dba.v_asc].id, [dba.v_asc].nm from [dba.t_right] [dba.v_asc]) order by ?) [dba.v_asc] (g, id, nm) group by [dba.v_asc].g having ([dba.v_asc].id> ?:? ) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (the groups fold little), readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_left), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_right), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
