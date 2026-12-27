@@ -49,8 +49,8 @@
  *             it, and a DEFAULT that a standalone routine refuses is refused. A DEFAULT that PL/CSQL
  *             accepts but SQL cannot parse (sql%rowcount) is refused with its text, not with a
  *             position in the statement the server makes to parse it.
- *             fqsys gets its string DEFAULT SYS_DATETIME as the keyword SYS_DATETIME when it is called in
- *             SQL, as a standalone routine does (CBRD-26651, to be fixed in CBRD-26787)
+ *             fqsys gets its string DEFAULT 'SYS_DATETIME' as the string, as a standalone routine does
+ *             (CBRD-26787)
  *    Case 25: the body of a package calls a routine of the package in SQL. CREATE OR REPLACE of the
  *             spec, ALTER PACKAGE ... COMPILE and OWNER TO compile the body after the rows of the
  *             package are made from the spec, so the call is found (before: "Semantic" error). A
@@ -60,8 +60,6 @@
  *             which a standalone routine cannot parse in its parameter list, and 1 - -1, whose tokens joined
  *             without spaces would put two minus signs side by side and start a comment. A CREATE OR REPLACE
  *             refused for its DEFAULT keeps the package as it was
- *
- *    Case 24: known wrong result, CBRD-26787 (open)
  */
 
 --+ holdcas on;
@@ -417,7 +415,7 @@ call login('public', '') on class db_user;
 call dbms_output.put_line ('called by public');
 
 
-evaluate 'Case 24: the DEFAULTs of a package routine are those of a standalone routine; result = -1, hello, [], +12345, 3 / NOTNULL, EXPR, U1_27526 / -1,hello, +12345,3, and three refused';
+evaluate 'Case 24: the DEFAULTs of a package routine are those of a standalone routine; result = -1, hello, [], +12345, 3 / NOTNULL, LITERAL, U1_27526 / -1,hello, +12345,3, and three refused';
 call login('u1_27526', '') on class db_user;
 create or replace package pd27526 as
   function fnull (a int := null) return int;

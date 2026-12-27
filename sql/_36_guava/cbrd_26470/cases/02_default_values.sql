@@ -4,19 +4,15 @@
  *
  *  Each callee returns its argument as is, except that f02_null returns NVL(a, -1) and f02_two
  *  returns a * 100 + b, and a wrapper calls it without the defaulted arguments. Case 1 also calls a
- *  package function with its default omitted. Defaults that are built-in expressions (SYS_DATETIME, CURRENT_USER), even when
- *  written as quoted strings for a VARCHAR parameter, are evaluated as expressions; a plain
- *  string literal stays a string.
+ *  package function with its default omitted. A quoted string default of a VARCHAR parameter stays a string,
+ *  even when it reads as a built-in expression such as SYS_DATETIME or CURRENT_USER (CBRD-26787).
  *
  *  Coverage:
  *    Case 1: literal defaults: integer, string, negative, NULL, two parameters with none or one
  *            given, and of a package function, each omitted argument gets the default of its parameter
  *    Case 2: a function expression default TO_CHAR(12345, S999999) gives the value of the expression
  *    Case 3: a SYS_DATETIME default of a DATETIME parameter is not NULL
- *    Case 4: quoted SYS_DATETIME and CURRENT_USER defaults of a VARCHAR parameter are expressions,
- *            a quoted HELLO_WORLD default is a literal
- *
- *    Case 4: known wrong result, CBRD-26787 (open)
+ *    Case 4: quoted SYS_DATETIME, CURRENT_USER and HELLO_WORLD defaults of a VARCHAR parameter are literals
  */
 
 --+ server-message on
@@ -55,7 +51,7 @@ create or replace function w02_dt return datetime as begin return f02_dt(); end;
 select case when w02_dt() is not null then 'NOTNULL' else 'NULL' end as k5_sysdatetime from dual;
 
 
-evaluate 'Case 4: quoted SYS_DATETIME / CURRENT_USER defaults are expressions, HELLO_WORLD is a literal; result = EXPR / DBA / HELLO_WORLD';
+evaluate 'Case 4: quoted SYS_DATETIME / CURRENT_USER / HELLO_WORLD defaults are literals; result = LITERAL / CURRENT_USER / HELLO_WORLD';
 create or replace function f02_vsd(a varchar := 'SYS_DATETIME') return varchar as begin return a; end;
 create or replace function w02_vsd return varchar as begin return f02_vsd(); end;
 create or replace function f02_vcu(a varchar := 'CURRENT_USER') return varchar as begin return a; end;
