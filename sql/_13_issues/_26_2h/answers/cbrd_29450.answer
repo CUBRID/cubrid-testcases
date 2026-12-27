@@ -330,4 +330,133 @@ grp    seq    val
 0     4     40     
 
 ===================================================
+    
+Case 11: one range under a merge join written as RIGHT JOIN returns the highest keys; result = 30, 29, 28     
+
+===================================================
+id    val    
+30     null     
+29     null     
+28     null     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: id[?]
+                 subplan: m-join (right outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: id[?]
+                                         subplan: sscan
+                                                      class: i node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: id[?]
+                                         subplan: temp(sort limit)
+                                                      subplan: iscan
+                                                                   class: o node[?]
+                                                                   index: i_outer_id term[?] (covers) (desc_index)
+                                                                   cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ o.id, i.val from t_inner i right outer join t_outer o on o.id=i.id where (o.id>= ?:?  and o.id<= ?:? ) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+id    val    
+30     null     
+29     null     
+28     null     
+
+===================================================
+    
+Case 12: an IN list under a merge join written as RIGHT JOIN returns the highest keys; result = 25, 11, 7     
+
+===================================================
+id    val    
+25     null     
+11     110     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: id[?]
+                 subplan: m-join (right outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: id[?]
+                                         subplan: sscan
+                                                      class: i node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: id[?]
+                                         subplan: temp(sort limit)
+                                                      subplan: iscan
+                                                                   class: o node[?]
+                                                                   index: i_outer_id term[?] (covers) (desc_index)
+                                                                   cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ o.id, i.val from t_inner i right outer join t_outer o on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+id    val    
+25     null     
+11     110     
+7     70     
+
+===================================================
+    
+Case 13: an ascending ORDER BY under a merge join written as RIGHT JOIN returns the lowest keys; result = 3, 7, 11     
+
+===================================================
+id    val    
+3     30     
+7     70     
+11     110     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: id[?]
+                 subplan: m-join (right outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: id[?]
+                                         subplan: sscan
+                                                      class: i node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: id[?]
+                                         subplan: temp(sort limit)
+                                                      subplan: iscan
+                                                                   class: o node[?]
+                                                                   index: i_outer_id term[?] (covers)
+                                                                   cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ o.id, i.val from t_inner i right outer join t_outer o on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? for orderby_num()<= ?:? 
+===================================================
+id    val    
+3     30     
+7     70     
+11     110     
+
+===================================================
 0

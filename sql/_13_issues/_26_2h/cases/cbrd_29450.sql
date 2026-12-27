@@ -5,6 +5,8 @@
  *  A SORT-LIMIT block that skips its sort reads n keys of the index and stops. It read the keys of each range
  *  in ORDER BY order but took the ranges themselves in ascending order, so it returned rows of the lowest ranges.
  *  The fix takes the ranges in ORDER BY order too, and keeps the sort when an index skip scan has several ranges.
+ *  Under a merge join written as RIGHT JOIN the scan also read each range in ascending order. The fix sets its
+ *  direction from the ORDER BY.
  *
  *  Each case except Case 7 prints the plan of its query, and the same query with NO_SORT_LIMIT follows it as a twin.
  *  Case 7 runs one prepared statement with two sets of values. The recompile hint keeps the other queries off the
@@ -21,6 +23,9 @@
  *    Case 8:  an ascending ORDER BY returns the lowest keys
  *    Case 9:  an IN list under an index skip scan returns the first rows for a descending second ORDER BY column
  *    Case 10: an IN list under an index skip scan returns the first rows for an ascending second ORDER BY column
+ *    Case 11: one range under a merge join written as RIGHT JOIN returns the highest keys
+ *    Case 12: an IN list under a merge join written as RIGHT JOIN returns the highest keys
+ *    Case 13: an ascending ORDER BY under a merge join written as RIGHT JOIN returns the lowest keys
  */
 drop table if exists t_outer, t_inner;
 
@@ -86,5 +91,21 @@ evaluate 'Case 10: an IN list under an index skip scan returns the first rows fo
 --@queryplan
 select /*+ recompile index_ss(o) */ o.grp, o.seq, i.val from t_outer o left join t_inner i on o.id = i.id where o.seq in (4, 8, 17, 21) using index o.i_outer_grp_desc_seq(+) order by o.grp desc, o.seq limit 3;
 select /*+ recompile no_sort_limit no_index_ss */ o.grp, o.seq, i.val from t_outer o left join t_inner i on o.id = i.id where o.seq in (4, 8, 17, 21) order by o.grp desc, o.seq limit 3;
+
+-- Cases 11 to 13: USE_MERGE is needed because the optimizer picks no merge join by default.
+evaluate 'Case 11: one range under a merge join written as RIGHT JOIN returns the highest keys; result = 30, 29, 28';
+--@queryplan
+select /*+ recompile use_merge */ o.id, i.val from t_inner i right join t_outer o on o.id = i.id where o.id between 5 and 30 order by o.id desc limit 3;
+select /*+ recompile use_merge no_sort_limit */ o.id, i.val from t_inner i right join t_outer o on o.id = i.id where o.id between 5 and 30 order by o.id desc limit 3;
+
+evaluate 'Case 12: an IN list under a merge join written as RIGHT JOIN returns the highest keys; result = 25, 11, 7';
+--@queryplan
+select /*+ recompile use_merge */ o.id, i.val from t_inner i right join t_outer o on o.id = i.id where o.id in (3, 25, 7, 11) order by o.id desc limit 3;
+select /*+ recompile use_merge no_sort_limit */ o.id, i.val from t_inner i right join t_outer o on o.id = i.id where o.id in (3, 25, 7, 11) order by o.id desc limit 3;
+
+evaluate 'Case 13: an ascending ORDER BY under a merge join written as RIGHT JOIN returns the lowest keys; result = 3, 7, 11';
+--@queryplan
+select /*+ recompile use_merge */ o.id, i.val from t_inner i right join t_outer o on o.id = i.id where o.id in (3, 25, 7, 11) order by o.id limit 3;
+select /*+ recompile use_merge no_sort_limit */ o.id, i.val from t_inner i right join t_outer o on o.id = i.id where o.id in (3, 25, 7, 11) order by o.id limit 3;
 
 drop table if exists t_outer, t_inner;
