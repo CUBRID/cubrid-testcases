@@ -14,9 +14,11 @@
  *  over the values of a. Column a holds 13 values and a NULL. Each case that reads an order
  *  from a skip scan, without ORDER BY or with one that the scan skips, prints group_concat over
  *  a NO_MERGE derived table, which keeps the order the rows came in, next to a twin without
- *  the skip scan hints that sorts with ORDER BY, and the two values must match. Every hinted
- *  query carries recompile so that its trace prints the plan. CTP masks the digits of a trace,
- *  so the TC checks its lines and tokens.
+ *  the skip scan hints that sorts with ORDER BY, and the two values must match. A hinted query
+ *  whose plan or trace the TC prints carries recompile, so that its trace prints the plan. Case
+ *  12 leaves it out on purpose, because it checks which cached plan a statement gets, and a
+ *  twin, the NO_MERGE ones and the NO_PARALLEL_SCAN one of Case 13 included, needs no plan and
+ *  does not have it. CTP masks the digits of a trace, so the TC checks its lines and tokens.
  *
  *  CTP runs with test_mode=yes (parallel_scan_page_threshold 32). Table gss has 6000 rows of
  *  about 140 bytes, over 32 pages, so its heap scan runs in parallel in Case 13.
