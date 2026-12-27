@@ -1379,6 +1379,104 @@ count(b)    count(distinct n)    min(n)    max(n)    sum( cast(a as bigint))
 20000     20000     1     20000     1000005049     
 
 ===================================================
+    
+Case 27: ORDER SIBLINGS BY in a block with an analytic function OVER () keeps the order of the hierarchy, and the analytic sort is serial     
+
+===================================================
+0
+===================================================
+count(b)    sum( cast(rn as bigint)*id)    sum(n)    
+20000     2000357918592     400000000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].b, count(*) over (), [dba.px_ord].a from [dba.px_ord] [dba.px_ord] start with ([dba.px_ord].id<= ?:? ) connect by  prior [dba.px_ord].id=[dba.px_ord].id-? order siblings by ?, ?)
+
+  TABLE SCAN (h)
+
+  rewritten query: (select /*+ NO_MERGE */ rownum, h.id, h.b, h.n from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].b, count(*) over () as [n], [dba.px_ord].a from [dba.px_ord] [dba.px_ord] start with ([dba.px_ord].id<= ?:? ) connect by  prior [dba.px_ord].id=[dba.px_ord].id-? order siblings by ?, ?) h (id, b, n, ha_?))
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(y.b), sum( cast(y.rn as bigint)* cast(y.id as bigint)), sum(y.n) from (select /*+ NO_MERGE */ rownum as [rn], h.id, h.b, h.n from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].b, count(*) over () as [n], [dba.px_ord].a from [dba.px_ord] [dba.px_ord] start with ([dba.px_ord].id<= ?:? ) connect by  prior [dba.px_ord].id=[dba.px_ord].id-? order siblings by ?, ?) h (id, b, n, ha_?)) y (rn, id, b, n)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                      (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+            ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(b)    sum( cast(rn as bigint)*id)    sum(n)    
+20000     2000357918592     400000000     
+
+===================================================
+0
+===================================================
+count(b)    sum( cast(rn as bigint)*id)    sum(n)    
+20000     2000142091408     200010000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].b, row_number() over (), [dba.px_ord].a from [dba.px_ord] [dba.px_ord] start with ([dba.px_ord].id<= ?:? ) connect by  prior [dba.px_ord].id=[dba.px_ord].id-? order siblings by ? desc , ?)
+
+  TABLE SCAN (h)
+
+  rewritten query: (select /*+ NO_MERGE */ rownum, h.id, h.b, h.n from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].b, row_number() over () as [n], [dba.px_ord].a from [dba.px_ord] [dba.px_ord] start with ([dba.px_ord].id<= ?:? ) connect by  prior [dba.px_ord].id=[dba.px_ord].id-? order siblings by ? desc , ?) h (id, b, n, ha_?))
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(y.b), sum( cast(y.rn as bigint)* cast(y.id as bigint)), sum(y.n) from (select /*+ NO_MERGE */ rownum as [rn], h.id, h.b, h.n from (select /*+ NO_MERGE */ [dba.px_ord].id, [dba.px_ord].b, row_number() over () as [n], [dba.px_ord].a from [dba.px_ord] [dba.px_ord] start with ([dba.px_ord].id<= ?:? ) connect by  prior [dba.px_ord].id=[dba.px_ord].id-? order siblings by ? desc , ?) h (id, b, n, ha_?)) y (rn, id, b, n)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                      (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+            ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(b)    sum( cast(rn as bigint)*id)    sum(n)    
+20000     2000142091408     200010000     
+
+===================================================
 0
 ===================================================
 0

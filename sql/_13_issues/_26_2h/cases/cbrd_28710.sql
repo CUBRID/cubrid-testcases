@@ -8,11 +8,12 @@
  *  A block with neither of them, such as an INSERT SELECT, COUNT and SUM, or a view that only forwards the rows, scans
  *  the list in parallel, and its row order is not fixed.
  *  An analytic function OVER () has no sort key, and a parallel sort of its rows loses their order. It sorts serially
- *  only in a block with ROWNUM or LIMIT, which number the rows after that sort.
+ *  only in a block with ROWNUM or LIMIT, which number the rows after that sort, or with CONNECT BY, whose rows come
+ *  back in the order of the hierarchy.
  *
- *  Cases 1 to 9, 24 and 25 print the row count and an order-sensitive value, the sum of ROWNUM times a or the sum of
- *  the ids that ROWNUM or LIMIT takes. Column a and id make the sort order unique. The same value from a PARALLEL(1)
- *  twin follows.
+ *  Cases 1 to 9, 24, 25 and 27 print the row count and an order-sensitive value, the sum of ROWNUM times a or id, or
+ *  the sum of the ids that ROWNUM or LIMIT takes. Column a and id make the sort order unique. The same value from a
+ *  PARALLEL(1) twin follows.
  *  The hash tables of the joins stay in memory, because a join that spills reorders its rows in a serial run as well.
  *  The other cases print values that no row order changes, and traces that show which scans run in parallel.
  *
@@ -43,6 +44,7 @@
  *    Case 24: ROWNUM in a block with an analytic function OVER () follows the sort order of the view, and the analytic sort is serial
  *    Case 25: LIMIT with no ORDER BY and WHERE ROWNUM <= N in a block with an analytic function OVER () take the first rows of the sort order, and the analytic sort is serial
  *    Case 26: ROW_NUMBER() OVER () in a block with no ROWNUM and no LIMIT keeps its parallel sort and numbers each row once
+ *    Case 27: ORDER SIBLINGS BY in a block with an analytic function OVER () keeps the order of the hierarchy, and the analytic sort is serial
  */
 
 drop table if exists px_ord, px_res, px_key, px_drv, px_dkey;
@@ -301,6 +303,19 @@ select /*+ recompile */ count(b), count(distinct n), min(n), max(n), sum(cast(a 
 show trace;
 set trace off;
 select count(b), count(distinct n), min(n), max(n), sum(cast(a as bigint)) from (select /*+ NO_MERGE PARALLEL(1) */ x.a, x.b, row_number() over () n from (select /*+ NO_MERGE */ a, id, b from px_ord order by a, id) x) y;
+
+-- each of the 10000 roots has one child, so the order of the siblings decides the order of all the rows
+evaluate 'Case 27: ORDER SIBLINGS BY in a block with an analytic function OVER () keeps the order of the hierarchy, and the analytic sort is serial';
+set trace on;
+select /*+ recompile */ count(b), sum(cast(rn as bigint) * id), sum(n) from (select /*+ NO_MERGE */ rownum rn, h.id, h.b, h.n from (select /*+ NO_MERGE */ id, b, count(*) over () n from px_ord start with id <= 10000 connect by prior id = id - 10000 order siblings by a, id) h) y;
+show trace;
+set trace off;
+select count(b), sum(cast(rn as bigint) * id), sum(n) from (select /*+ NO_MERGE PARALLEL(1) */ rownum rn, h.id, h.b, h.n from (select /*+ NO_MERGE PARALLEL(1) */ id, b, count(*) over () n from px_ord start with id <= 10000 connect by prior id = id - 10000 order siblings by a, id) h) y;
+set trace on;
+select /*+ recompile */ count(b), sum(cast(rn as bigint) * id), sum(n) from (select /*+ NO_MERGE */ rownum rn, h.id, h.b, h.n from (select /*+ NO_MERGE */ id, b, row_number() over () n from px_ord start with id <= 10000 connect by prior id = id - 10000 order siblings by a desc, id) h) y;
+show trace;
+set trace off;
+select count(b), sum(cast(rn as bigint) * id), sum(n) from (select /*+ NO_MERGE PARALLEL(1) */ rownum rn, h.id, h.b, h.n from (select /*+ NO_MERGE PARALLEL(1) */ id, b, row_number() over () n from px_ord start with id <= 10000 connect by prior id = id - 10000 order siblings by a desc, id) h) y;
 
 drop variable @s, @n;
 drop table px_res, px_key, px_ord;
