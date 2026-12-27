@@ -1590,4 +1590,39 @@ count(*)    sum(t.id)    sum(b.v)    sum(c.v)
 1005     1458000     51000     51000     
 
 ===================================================
+    
+Case 29: a key that writes and reads a CFILE gets no filter; result = nested loop join     
+
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+100     5050     5050     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (t)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH(b) PARALLEL(?) */ count(*), sum(t.id), sum(b.v) from [dba.t_few] t, [dba.t_build] b where (t.id<= ?:? ) and  cfile_to_char( char_to_cfile( cast(t.id as varchar(?))))= cast(b.ka as varchar(?))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_few), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          SCAN (table: dba.t_build), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(t.id)    sum(b.v)    
+100     5050     5050     
+
+===================================================
 0

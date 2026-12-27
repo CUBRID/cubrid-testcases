@@ -52,6 +52,7 @@
  *             off, then that of the first, which has no filter on behind it any more
  *    Case 28: a scan of 3,000 rows, a CAST key and an integer key behind it, whose filters drop half of the rows - that
  *             of the CAST is taken off, that of the integer key does not delay it and stays
+ *    Case 29: a key that writes and reads a CFILE gets no filter
  */
 
 drop table if exists t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period, t_long, t_day, t_few;
@@ -411,6 +412,14 @@ select /*+ recompile ORDERED USE_HASH(b, c) PARALLEL(0) */ count(*), sum(t.id), 
 show trace;
 set trace off;
 select /*+ ORDERED USE_NL(b, c) */ count(*), sum(t.id), sum(b.v), sum(c.v) from t_few t, t_build b, t_build c where cast(mod(t.id, 200) as bigint) = b.ka_bigint and mod(t.id * 3, 200) = c.ka;
+
+
+evaluate 'Case 29: a key that writes and reads a CFILE gets no filter; result = nested loop join';
+set trace on;
+select /*+ recompile ORDERED USE_HASH(b) PARALLEL(0) */ count(*), sum(t.id), sum(b.v) from t_few t, t_build b where t.id <= 300 and cfile_to_char(char_to_cfile(cast(t.id as varchar(20)))) = cast(b.ka as varchar(20));
+show trace;
+set trace off;
+select /*+ ORDERED USE_NL(b) */ count(*), sum(t.id), sum(b.v) from t_few t, t_build b where t.id <= 300 and cfile_to_char(char_to_cfile(cast(t.id as varchar(20)))) = cast(b.ka as varchar(20));
 
 
 drop table t_build, t_probe, t_group, t_limit, t_limit_build, t_string, t_string_build, t_wide, t_wide_build, t_unknown, t_period, t_long, t_day, t_few;
