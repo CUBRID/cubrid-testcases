@@ -225,11 +225,59 @@ id    val
 25     null     
 11     110     
 
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_id term[?] (covers) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.id, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? desc  for orderby_num()<= ?:? 
 ===================================================
 id    val    
 40     null     
 9     90     
 
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_id term[?] (covers) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.id, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+0
+===================================================
+id    val    
+25     null     
+11     110     
+
+===================================================
+id    val    
+40     null     
+9     90     
+
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -331,7 +379,98 @@ grp    seq    val
 
 ===================================================
     
-Case 11: one range under a merge join written as RIGHT JOIN returns the highest keys; result = 30, 29, 28     
+Case 11: OR ranges under an index skip scan return the first rows for a descending second ORDER BY column; result = (0, 20), (0, 8), (0, 4)     
+
+===================================================
+grp    seq    val    
+0     20     200     
+0     8     80     
+0     4     40     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_grp_desc_seq term[?] (index skip scan) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? asc, ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_SS(o) */ o.grp, o.seq, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.seq>= ?:?  and o.seq<= ?:? ) or (o.seq>= ?:?  and o.seq<= ?:? )) using index o.i_outer_grp_desc_seq(+) order by ?, ? desc  for orderby_num()<= ?:? 
+===================================================
+grp    seq    val    
+0     20     200     
+0     8     80     
+0     4     40     
+
+===================================================
+    
+Case 12: an index skip scan skips the sort when both ORDER BY columns are descending; result = (1, 21), (1, 17), (0, 8)     
+
+===================================================
+0
+===================================================
+grp    seq    val    
+1     21     null     
+1     17     170     
+0     8     80     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_grp_seq term[?] (index skip scan) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc, ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_SS(o) */ o.grp, o.seq, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? )) using index o.i_outer_grp_seq(+) order by ? desc , ? desc  for orderby_num()<= ?:? 
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    SORT (limit)
+      INDEX SCAN (o.i_outer_grp_seq) (key range: ((o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? )), desc_index: true)
+    TABLE SCAN (i)
+
+  rewritten query: select /*+ INDEX_SS(o) */ o.grp, o.seq, i.val from [dba.t_outer] o left outer join [dba.t_inner] i on o.id=i.id where ((o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? )) using index o.i_outer_grp_seq(+) order by ? desc , ? desc  for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (table: dba.t_inner), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_outer.i_outer_grp_seq), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        ORDERBY (time: ?, skipsort: true)
+     
+
+===================================================
+0
+===================================================
+grp    seq    val    
+1     21     null     
+1     17     170     
+0     8     80     
+
+===================================================
+    
+Case 13: one range under a merge join written as RIGHT JOIN returns the highest keys; result = 30, 29, 28     
 
 ===================================================
 id    val    
@@ -374,7 +513,7 @@ id    val
 
 ===================================================
     
-Case 12: an IN list under a merge join written as RIGHT JOIN returns the highest keys; result = 25, 11, 7     
+Case 14: an IN list under a merge join written as RIGHT JOIN returns the highest keys; result = 25, 11, 7     
 
 ===================================================
 id    val    
@@ -417,7 +556,7 @@ id    val
 
 ===================================================
     
-Case 13: an ascending ORDER BY under a merge join written as RIGHT JOIN returns the lowest keys; result = 3, 7, 11     
+Case 15: an ascending ORDER BY under a merge join written as RIGHT JOIN returns the lowest keys; result = 3, 7, 11     
 
 ===================================================
 id    val    
@@ -457,6 +596,40 @@ id    val
 3     30     
 7     70     
 11     110     
+
+===================================================
+    
+Case 16: an IN list under a hash join returns the highest keys; result = 25, 11, 7     
+
+===================================================
+id    val    
+25     null     
+11     110     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (left outer join)
+                 edge:  term[?]
+                 outer: temp(sort limit)
+                            subplan: iscan
+                                         class: o node[?]
+                                         index: i_outer_id term[?] (covers) (desc_index)
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: i node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ o.id, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+id    val    
+25     null     
+11     110     
+7     70     
 
 ===================================================
 0
