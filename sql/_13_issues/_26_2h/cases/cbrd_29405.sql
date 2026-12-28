@@ -17,6 +17,7 @@
  *    Case 6: COUNT(*), alone and with SUM, without GROUP BY, with a LIMIT - same result with and without the hint
  *    Case 7: SUM and COUNT over a constant - same result with and without the hint, and MIN over a constant
  *    Case 8: an assignment to a session variable in MAX, with a LIMIT - the variable counts every row with and without the hint
+ *    Case 9: the assignment only in ORDER BY, HAVING, WHERE or GROUP BY - same result with and without the hint
  */
 
 drop table if exists t_loose, t_name;
@@ -66,6 +67,24 @@ set @x = 0;
 select /*+ INDEX_LS */ max (@x := @x + 1 + 0 * a) from t_loose where a in (1, 2) limit 1;
 set @x = 0;
 select max (@x := @x + 1 + 0 * a) from t_loose where a in (1, 2) limit 1;
+
+evaluate 'Case 9: the assignment only in ORDER BY, HAVING, WHERE or GROUP BY - same result with and without the hint';
+set @x = 0;
+select /*+ INDEX_LS */ a from t_loose where a in (1, 2) group by a order by max ((@x := @x + 1 + 0 * a) + case a when 1 then 100 else 0 end) limit 1;
+set @x = 0;
+select a from t_loose where a in (1, 2) group by a order by max ((@x := @x + 1 + 0 * a) + case a when 1 then 100 else 0 end) limit 1;
+set @x = 0;
+select /*+ INDEX_LS */ a from t_loose where a in (1, 2) group by a having max (@x := @x + 1 + 0 * a) > 500 order by a;
+set @x = 0;
+select a from t_loose where a in (1, 2) group by a having max (@x := @x + 1 + 0 * a) > 500 order by a;
+set @x = 0;
+select /*+ INDEX_LS */ a, max (b) from t_loose where a >= 0 and (@x := @x + 1) > 1000 group by a order by a;
+set @x = 0;
+select a, max (b) from t_loose where a >= 0 and (@x := @x + 1) > 1000 group by a order by a;
+set @x = 0;
+select /*+ INDEX_LS */ max (a) from t_loose where a >= 0 group by (@x := @x + 1 + 0 * a) order by 1 limit 2;
+set @x = 0;
+select max (a) from t_loose where a >= 0 group by (@x := @x + 1 + 0 * a) order by 1 limit 2;
 drop variable @x;
 
 drop table if exists t_loose, t_name;
