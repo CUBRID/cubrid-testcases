@@ -200,8 +200,8 @@ call login('dba', '') on class db_user;
 --+ holdcas off;
 
 -- _db_class holds a row for every class, so its index cardinality is not fixed.
--- dba._db_class is not a class, so a _db_class qualified with the current
--- schema would give NULL as dba._db_class does
+-- dba._db_class is not a class: it is the name that a _db_class qualified with
+-- the current schema would look up, so the third column is the control
 --+ holdcas on;
 evaluate 'Case 25: INDEX_CARDINALITY uses a system class name as it is, for the DBA and for u_est; result = 1 1 null, then 1 1';
 select index_cardinality ('_db_class', 'i__db_class_unique_name', 0) > 0, index_cardinality ('_DB_CLASS', 'i__db_class_unique_name', 0) > 0, index_cardinality ('dba._db_class', 'i__db_class_unique_name', 0);
