@@ -311,6 +311,7 @@ drop aaa;
 set optimization cost 'iscan' :default_iscan;
 get optimization cost 'iscan' into :xxx;
 select :xxx;
+drop variable default_iscan, l, c, xxx;
 set system parameters 'dont_reuse_heap_file=no';
 commit;
 autocommit on;
