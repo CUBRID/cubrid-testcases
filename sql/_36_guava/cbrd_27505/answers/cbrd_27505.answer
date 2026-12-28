@@ -1008,4 +1008,64 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+    
+Case 33: cast(double as varchar(2)) = prior varchar, and 1 = cast(bigint as int), no START WITH row; 0 rows each     
+
+===================================================
+n    lv    pth    
+
+===================================================
+n    lv    pth    
+
+===================================================
+n    lv    pth    
+
+===================================================
+n    lv    pth    
+
+===================================================
+0
+===================================================
+n    lv    
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.hs_cg)
+
+  rewritten query: select [dba.hs_cg].n, level from [dba.hs_cg] [dba.hs_cg] start with [dba.hs_cg].n= ?:?  connect by  prior [dba.hs_cg].s= cast([dba.hs_cg].d as varchar(?)) order siblings by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.hs_cg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.hs_cg), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+n    lv    
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.hs_kc)
+
+  rewritten query: select [dba.hs_kc].n, level from [dba.hs_kc] [dba.hs_kc] start with [dba.hs_kc].n= ?:?  connect by  prior [dba.hs_kc].id=[dba.hs_kc].pid and ?= cast([dba.hs_kc].k as integer) order siblings by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.hs_kc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    CONNECTBY (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (table: dba.hs_kc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
 0

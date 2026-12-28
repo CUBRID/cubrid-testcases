@@ -23,45 +23,48 @@
  *    Case 5:  DOUBLE parent key, BIGINT child keys
  *    Case 6:  NUMERIC(12,4) parent key, NUMERIC(10,2) child key
  *    Case 7:  NUMERIC(10,2) parent key, NUMERIC(12,4) child key, 1.0001 must not match 1
- *    Case 8:  NUMERIC expression on the child side, prior k = pk + 0
- *    Case 9:  NUMERIC expression on the parent side, prior k + 0 = pk
+ *    Case 8:  NUMERIC expression on the child side, prior id = pid + 0
+ *    Case 9:  NUMERIC expression on the parent side, prior id + 0 = pid
  *    Case 10: INT parent key, NUMERIC(10,2) child key
  *    Case 11: NUMERIC(10,2) parent key, INT child key
  *    Case 12: DOUBLE parent key, NUMERIC(20,2) child key
  *    Case 13: FLOAT parent key, DOUBLE child key
  *    Case 14: two keys, INT = BIGINT and SMALLINT = INT
- *    Case 15: INT parent key, VARCHAR child key holding abc, no START WITH row: no error, 0 rows.
+ *    Case 15: INT parent key, VARCHAR child key holding abc, no START WITH row: no error.
  *             The child key is cast to DOUBLE, which the hash list scan would evaluate on every row,
  *             so this query keeps the single table plan.
- *    Case 16: as Case 15 with a NULL root key: 1 row, no error
- *    Case 17: prior NUMERIC(3,0) = CAST(k AS NUMERIC(2,0)) with k holding 100, no START WITH row: no error, 0 rows.
+ *    Case 16: as Case 15 with a NULL root key: no error
+ *    Case 17: prior NUMERIC(3,0) = CAST(k AS NUMERIC(2,0)) with k holding 100, no START WITH row: no error.
  *             A cast written on the build side keeps the single table plan, since the hash list scan would
  *             evaluate it on every row.
- *    Case 18: prior VARCHAR = CAST(DOUBLE 1000.5 AS VARCHAR(2)), no START WITH row: no error, 0 rows
- *    Case 19: prior INT = CAST(DOUBLE AS INT) with START WITH rows: 4 rows
+ *    Case 18: prior VARCHAR = CAST(DOUBLE 1000.5 AS VARCHAR(2)), no START WITH row: no error
+ *    Case 19: prior INT = CAST(DOUBLE AS INT) with START WITH rows
  *    Case 20: trace: Cases 1, 6 and 4 run as a hash list scan (SCAN (hash temp(m), ...)), Cases 15 and 17
  *             keep the single table plan (SCAN (table: ...) under CONNECTBY), Cases 8 and 9 run as a hash list scan
- *    Case 21: prior NUMERIC(14,0) = NUMERIC(18,4) with 14 digit keys: 4 rows. Two NUMERICs hash by value, so this
+ *    Case 21: prior NUMERIC(14,0) = NUMERIC(18,4) with 14 digit keys. Two NUMERICs hash by value, so this
  *             query runs as a hash list scan.
- *    Case 22: prior NUMERIC(38,0) = NUMERIC(38,-5): 4 rows, as a hash list scan for a negative scale too.
+ *    Case 22: prior NUMERIC(38,0) = NUMERIC(38,-5): a hash list scan for a negative scale too.
  *    Case 23: trace: Cases 21 and 22 run as a hash list scan
- *    Case 24: prior INT = INT and CAST(BIGINT 3000000000 AS INT) = 1, no START WITH row: no error, 0 rows. A side
+ *    Case 24: prior INT = INT and CAST(BIGINT 3000000000 AS INT) = 1, no START WITH row: no error. A side
  *             with a column paired with a constant is a build key too, so a cast there keeps the single table plan.
- *    Case 25: as Case 24 with the cast conjunct written first and START WITH rows: 2 rows
- *    Case 26: prior INT = INT and BIGINT = 1 without a cast: 2 rows
+ *    Case 25: as Case 24 with the cast conjunct written first and START WITH rows
+ *    Case 26: prior INT = INT and BIGINT = 1 without a cast
  *    Case 27: trace: Cases 24 and 25 keep the single table plan, Case 26 runs as a hash list scan
- *    Case 28: prior DATE = ENUM with the ENUM label a, no START WITH row: no error, 0 rows. The compiler casts the
+ *    Case 28: prior DATE = ENUM with the ENUM label a, no START WITH row: no error. The compiler casts the
  *             ENUM by its label to DATE, which can fail as a string cast does, so this query keeps the single table
  *             plan.
- *    Case 29: prior INT = ENUM with START WITH rows: 4 rows. An ENUM compared with a number takes its index, which
+ *    Case 29: prior INT = ENUM with START WITH rows. An ENUM compared with a number takes its index, which
  *             does not fail, so this query runs as a hash list scan.
  *    Case 30: trace: Case 28 keeps the single table plan, Case 29 runs as a hash list scan
  *    Case 31: CONNECT BY over a join with db_root, prior ns + 0 = ns and prior nl + 0 = nl on NUMERIC(10,2)
- *             and NUMERIC(12,4) columns: 9 rows with the level 2 rows, the same as NO_HASH_LIST_SCAN.
+ *             and NUMERIC(12,4) columns: the level 2 rows are there, the same as NO_HASH_LIST_SCAN.
  *             The trace shows SCAN (hash temp(m), ...) for the query and none for its twin.
  *    Case 32: host variables in the keys: prior SMALLINT = INT + a bind, and prior SMALLINT + a bind = INT + a bind
- *             with an INT and a DOUBLE value: 3 rows each, the same as NO_HASH_LIST_SCAN. The trace shows
+ *             with an INT and a DOUBLE value: the same rows as NO_HASH_LIST_SCAN. The trace shows
  *             SCAN (hash temp(m), ...) for each query and none for its twin.
+ *    Case 33: the operand order of Cases 18 and 24 reversed, CAST(DOUBLE AS VARCHAR(2)) = prior VARCHAR and
+ *             1 = CAST(BIGINT AS INT), no START WITH row: no error. The cast is on the build side in this order
+ *             too, so the trace shows SCAN (table: ...) under CONNECTBY for both queries.
  */
 
 drop table if exists hs_si, hs_is, hs_cv, hs_bd, hs_db, hs_na, hs_nb, hs_in, hs_ni, hs_dn, hs_fd, hs_mk, hs_iv, hs_ivn, hs_cg, hs_cp, hs_nl, hs_nq, hs_kc, hs_ke, hs_nj;
@@ -321,6 +324,19 @@ execute st_both_twin using 0, 0e0;
 show trace;
 deallocate prepare st_both;
 deallocate prepare st_both_twin;
+set trace off;
+
+
+evaluate 'Case 33: cast(double as varchar(2)) = prior varchar, and 1 = cast(bigint as int), no START WITH row; 0 rows each';
+select n, level lv, sys_connect_by_path(n, '/') pth from hs_cg start with n = 99 connect by cast(d as varchar(2)) = prior s order siblings by n;
+select /*+ NO_HASH_LIST_SCAN */ n, level lv, sys_connect_by_path(n, '/') pth from hs_cg start with n = 99 connect by cast(d as varchar(2)) = prior s order siblings by n;
+select n, level lv, sys_connect_by_path(n, '/') pth from hs_kc start with n = 99 connect by prior id = pid and 1 = cast(k as int) order siblings by n;
+select /*+ NO_HASH_LIST_SCAN */ n, level lv, sys_connect_by_path(n, '/') pth from hs_kc start with n = 99 connect by prior id = pid and 1 = cast(k as int) order siblings by n;
+set trace on;
+select n, level lv from hs_cg start with n = 99 connect by cast(d as varchar(2)) = prior s order siblings by n;
+show trace;
+select n, level lv from hs_kc start with n = 99 connect by prior id = pid and 1 = cast(k as int) order siblings by n;
+show trace;
 set trace off;
 
 
