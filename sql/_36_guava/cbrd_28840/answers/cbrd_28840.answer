@@ -213,7 +213,7 @@ sscan
     class: t_src node[?]
     cost:  ? card ?
 Query stmt:
-select t_src.id, t_src.grp from t_src t_src
+select t_src.id from t_src t_src
 Query plan:
 nl-join (inner join)
     edge:  term[?]
@@ -226,6 +226,6 @@ nl-join (inner join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-with recursive cte_lim(id, grp) as (select t_src.id, t_src.grp from t_src t_src order by ? for orderby_num()<= ?:? ), cte_all(id, grp) as (select t_src.id, t_src.grp from t_src t_src)select count(*), sum(cte_all.id), sum(cte_lim.grp) from cte_all cte_all, cte_lim cte_lim where cte_lim.id=cte_all.id
+with recursive cte_lim(id, grp) as (select t_src.id, t_src.grp from t_src t_src order by ? for orderby_num()<= ?:? ), cte_all(id) as (select t_src.id from t_src t_src)select count(*), sum(cte_all.id), sum(cte_lim.grp) from cte_all cte_all, cte_lim cte_lim where cte_lim.id=cte_all.id
 ===================================================
 0
