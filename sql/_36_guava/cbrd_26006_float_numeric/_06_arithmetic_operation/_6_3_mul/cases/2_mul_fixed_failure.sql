@@ -5,7 +5,7 @@
  *
  *  Coverage:
  *    Case 1:  MUL Fixed NUMERIC(38,0): overflow (MAX*2, MIN*2, MAX*10, MIN*10) (error)
- *    Case 2:  MUL Fixed NUMERIC(38,-84): overflow (MAX*2, MAX*2e37) (error)
+ *    Case 2:  MUL Fixed NUMERIC(38,-84): overflow (MAX*2, MAX*2e121) (error)
  *    Case 3:  MUL Fixed NUMERIC(38,127): overflow (MAX_FRAC*2, MIN_FRAC*2) (error)
  */
 
@@ -48,7 +48,7 @@ AS NUMERIC(38,0));
 -- Section 2: NUMERIC(38,-84)
 -- ===========================================================================
 
-evaluate 'Case 2: MUL Fixed NUMERIC(38,-84): overflow (MAX*2, MAX*2e37) (error)';
+evaluate 'Case 2: MUL Fixed NUMERIC(38,-84): overflow (MAX*2, MAX*2e121) (error)';
 
 -- MAX * 2 -> overflow
 -- Cast to NUMERIC(38,0) since NUMERIC(38,-84) would round 2 down to 0

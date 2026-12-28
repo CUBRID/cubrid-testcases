@@ -14,6 +14,10 @@
  *    Case 3:  SQL-level PREPARE and EXECUTE inside EXECUTE IMMEDIATE are refused with the message
  *    Case 4:  a target procedure changed from IN to OUT is refused at the next EXECUTE of the same name
  *    Case 5:  EXECUTE with USING at an IN parameter, and of an INSERT, still runs
+ *    Case 6:  a csql host variable at the OUT parameter of a prepared CALL still gets the value, beside
+ *             a USING value at the IN parameter (control)
+ *    Case 7:  EXECUTE without USING still returns the value into a csql host variable at an OUT parameter
+ *             (control)
  */
 
 drop table if exists t28189_log;
@@ -75,6 +79,26 @@ select tag, v from t28189_log order by seq;
 deallocate prepare s28189_5a;
 deallocate prepare s28189_5b;
 
+evaluate 'Case 6: a csql host variable at the OUT parameter of a prepared CALL still gets the value, beside a USING value at the IN parameter';
+delete from t28189_log;
+create or replace procedure t28189_yq (a OUT int, b IN int) as begin insert into t28189_log (tag, v) values ('yq_ran', b); a := b * 10; end;
+select 0 into :h28189 from db_root;
+prepare s28189_6 from 'call t28189_yq(:h28189, ?)';
+execute s28189_6 using 5;
+select :h28189 from db_root;
+select tag, v from t28189_log order by seq;
+deallocate prepare s28189_6;
+
+evaluate 'Case 7: EXECUTE without USING still returns the value into a csql host variable at an OUT parameter';
+delete from t28189_log;
+select -1 into :h28189 from db_root;
+prepare s28189_7 from 'call t28189_out(:h28189)';
+execute s28189_7;
+select :h28189 from db_root;
+select tag, v from t28189_log order by seq;
+deallocate prepare s28189_7;
+
+drop procedure t28189_yq;
 drop procedure t28189_p3;
 drop procedure t28189_tgt;
 drop procedure t28189_out;

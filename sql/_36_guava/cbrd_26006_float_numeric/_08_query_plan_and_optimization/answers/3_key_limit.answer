@@ -289,7 +289,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum= ?:? ) order by ?
 /* ---> skip ORDER BY */
 ===================================================
     
-Case 15: -HUGE < rownum AND rownum < 5 (case1: left=INARITH fetch succeeds -> 4 rows)     
+Case 15: -HUGE < rownum AND rownum < 5 -> 4 rows, and rownum BETWEEN -HUGE AND a SHORT 5 -> 5 rows (case1: left=INARITH fetch succeeds)     
 
 ===================================================
 id    a    
@@ -350,7 +350,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and (rownum>= ?:?  and rownum<= ?:?
 /* ---> skip ORDER BY */
 ===================================================
     
-Case 17: (BIGINT or -HUGE) < rownum AND rownum < HUGE (case3: two-sided overflow, positive sign -> 0 rows)     
+Case 17: BIGINT < rownum AND rownum < HUGE -> 0 rows, and -HUGE < rownum AND rownum < HUGE -> 10 rows (case3: two-sided overflow)     
 
 ===================================================
 id    a    
@@ -390,7 +390,7 @@ select t.id, t.a from t t where (t.id> ?:? ) and -?<rownum and (rownum< ?:? ) or
 /* ---> skip ORDER BY */
 ===================================================
     
-Case 18: rownum BETWEEN (BIGINT or -HUGE) AND HUGE (case4: lower overflow -> 0, upper overflow -> -1 -> return all rows)     
+Case 18: rownum BETWEEN BIGINT AND HUGE -> 0 rows, and BETWEEN -HUGE AND HUGE -> all 10 rows (case4: lower overflow -> 0, upper overflow -> -1)     
 
 ===================================================
 id    a    

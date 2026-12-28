@@ -46,14 +46,20 @@ select attr_name,default_value from db_attribute where class_name='t1';
 
 drop t1;
 
--- Not allowed(CBRD-21272)
+-- Allowed: the DEFAULT keeps the language argument of TO_CHAR (CBRD-21272 refused it)
 drop table if exists t1;
 
 create table t1(s1 varchar default to_char(sysdatetime,'HH:MI:SS.FF AM MM/DD/YYYY','ko_KR'),s2 varchar);
 
+drop table if exists t1;
+
 create table t1(s1 varchar default to_char('04:03:58.121 ohu 05/10/2017','HH:MI:SS.FF AM MM/DD/YYYY','ko_KR'),s2 varchar); 
 
+drop table if exists t1;
+
 create table t1(s1 varchar default to_char(1.234567,'99.999','ko_KR'));
+
+drop table if exists t1;
 
 -- (6). datetime with time zone
 drop table if exists t3;
