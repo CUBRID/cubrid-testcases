@@ -231,12 +231,13 @@ create table t_self (a int primary key, v int, ts datetime on update current_dat
 create view v_self as select * from t_self;
 create table t_self_log (id int auto_increment, a int, v int, ts datetime, tran_id int);
 create trigger tr_self_log before update on t_self execute insert into t_self_log (a, v, ts, tran_id) values (new.a, new.v, new.ts, new.tran_id);
+-- sleep () gives 1 when the timer of the SQL log of the CAS interrupts it: the condition accepts both
 -- the action does not name the clock
 truncate table t_self_log;
 alter table t_self_log auto_increment = 1;
 delete from t_self;
 insert into t_self (a, v) values (1, 0), (2, 0), (3, 0);
-create trigger tr_self after update on t_self if obj.a = 1 and obj.v < 3 and sleep (0.1) = 0 execute insert into t_self (a, v) values (1, 0), (2, 0), (3, 0) on duplicate key update v = v + 1;
+create trigger tr_self after update on t_self if obj.a = 1 and obj.v < 3 and sleep (0.1) >= 0 execute insert into t_self (a, v) values (1, 0), (2, 0), (3, 0) on duplicate key update v = v + 1;
 update t_self set v = 1 where a = 1;
 select case when id = 1 then 'statement' when id in (2, 6, 7) then 'firing 1' else 'firing 2' end as run, count (*) as cnt, count (ts) as cnt_ts, count (distinct ts) as times, count (tran_id) as cnt_tran from t_self_log group by run order by 1;
 drop trigger tr_self;
@@ -245,7 +246,7 @@ truncate table t_self_log;
 alter table t_self_log auto_increment = 1;
 delete from t_self;
 insert into t_self (a, v) values (1, 0), (2, 0), (3, 0);
-create trigger tr_self after update on t_self if obj.a = 1 and obj.v < 3 and sleep (0.1) = 0 execute insert into v_self (a, v) values (1, 0), (2, 0), (3, 0) on duplicate key update v = v + 1;
+create trigger tr_self after update on t_self if obj.a = 1 and obj.v < 3 and sleep (0.1) >= 0 execute insert into v_self (a, v) values (1, 0), (2, 0), (3, 0) on duplicate key update v = v + 1;
 update t_self set v = 1 where a = 1;
 select case when id = 1 then 'statement' when id in (2, 6, 7) then 'firing 1' else 'firing 2' end as run, count (*) as cnt, count (ts) as cnt_ts, count (distinct ts) as times, count (tran_id) as cnt_tran from t_self_log group by run order by 1;
 drop trigger tr_self;
@@ -254,7 +255,7 @@ truncate table t_self_log;
 alter table t_self_log auto_increment = 1;
 delete from t_self;
 insert into t_self (a, v) values (1, 0), (2, 0), (3, 0);
-create trigger tr_self after update on t_self if obj.a = 1 and obj.v < 3 and sleep (0.1) = 0 execute insert into t_self (a, v) values (1, 0), (2, 0), (3, 0) on duplicate key update v = v + 1, ts = sys_datetime, tran_id = local_transaction_id;
+create trigger tr_self after update on t_self if obj.a = 1 and obj.v < 3 and sleep (0.1) >= 0 execute insert into t_self (a, v) values (1, 0), (2, 0), (3, 0) on duplicate key update v = v + 1, ts = sys_datetime, tran_id = local_transaction_id;
 update t_self set v = 1 where a = 1;
 select case when id = 1 then 'statement' when id in (2, 6, 7) then 'firing 1' else 'firing 2' end as run, count (*) as cnt, count (ts) as cnt_ts, count (distinct ts) as times, count (tran_id) as cnt_tran from t_self_log group by run order by 1;
 drop trigger tr_self;
