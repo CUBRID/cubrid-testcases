@@ -37,8 +37,11 @@ select if (unix_timestamp(col2) between @t0 and unix_timestamp(), 'ok', 'nok') f
 
 
 --TEST: order by and limit
-update u02 set col3=default(col3) + 1, col4=default where id < 4 order by id desc limit 1;
-select if (unix_timestamp(col3) between @t0 + 1 and unix_timestamp() + 1, 'ok', 'nok') from u02 where id=3;
+--default(col5) * -1: the clock never gives a negative value, so the sign shows that the expression was evaluated
+alter table u02 add column col5 int default UNIX_TIMESTAMP();
+update u02 set col3=default, col4=default, col5=default(col5) * -1 where id < 4 order by id desc limit 1;
+select if (unix_timestamp(col3) between @t0 and unix_timestamp(), 'ok', 'nok') from u02 where id=3;
+select if (col5 * -1 between @t0 and unix_timestamp(), 'ok', 'nok') from u02 where id=3;
 select if (col3='11/11/2000 11:11:11', 'ok', 'nok') from u02 where id=2;
 update u02 set col3=default order by id desc limit 2;
 select if (unix_timestamp(col3) between @t0 and unix_timestamp(), 'ok', 'nok') from u02 where id>3;
