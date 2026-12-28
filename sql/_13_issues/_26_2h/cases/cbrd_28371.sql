@@ -10,7 +10,7 @@
  *  has had its range derived when a range derived from a LIKE on the same column is already among the terms.
  *
  *  The plan of each query lists the WHERE of each member, so it shows how many ranges the member carries.
- *  Cases 1 to 4, 6 to 10 and 12 fail without the fix. Cases 5 and 11 are controls, the same with and without the fix.
+ *  Cases 1 to 4, 6 to 10, 12 and 13 fail without the fix. Cases 5 and 11 are controls, the same with and without the fix.
  *
  *  Coverage:
  *    Case 1:  LIKE on a session variable, members that read the column without a cast carry one range
@@ -25,6 +25,8 @@
  *    Case 10: UPDATE and DELETE of a table without a view carry one range and change only the matching rows
  *    Case 11: a table without a view carries one range, and a constant pattern that starts with % gets no range
  *    Case 12: a member with a constant LIKE of its own on the same column keeps it next to the pushed LIKE and range
+ *    Case 13: LIKEs on two columns of a view whose first member casts one of them, one range for each LIKE in every
+ *             member, also in the first member, where only the range on the other column is pushed with the LIKEs
  */
 drop view if exists kc_v180;
 drop view if exists kc_v;
@@ -56,6 +58,7 @@ set @p = '%nm17%';
 set @w = 'nm17';
 set @x = 'nm17%';
 set @y = '%7';
+set @z = '%id1%';
 
 -- CTP masks the digits of a plan, so kc_v180 and kc_g150 print with a mark after kc_v and kc_g
 evaluate 'Case 1: LIKE on a session variable, members that read the column without a cast carry one range';
@@ -162,7 +165,16 @@ select count(*) from kc_v_own where user_nm like @p;
 select (select count(*) from kc_g where mber_nm like '%7' and mber_nm like '%nm17%')
      + (select count(*) from kc_e where cmpny_nm like '%nm17%') as cnt_own;
 
-drop variable @p, @w, @x, @y;
+evaluate 'Case 13: LIKEs on two columns of a view whose first member casts one of them, one range for each LIKE in every member';
+-- this case reads kc_u after the DELETE of Case 10
+--@queryplan
+select count(*) from kc_v where user_nm like @p and user_id like @z;
+-- the same rows read from the tables with constant patterns
+select (select count(*) from kc_g150 where mber_nm like '%nm17%' and mber_id like '%id1%')
+     + (select count(*) from kc_e where cmpny_nm like '%nm17%' and entrprs_mber_id like '%id1%')
+     + (select count(*) from kc_u where user_nm like '%nm17%' and emplyr_id like '%id1%') as cnt_cols;
+
+drop variable @p, @w, @x, @y, @z;
 drop view kc_v_diff, kc_v_inter, kc_v_own;
 drop view kc_v180;
 drop view kc_v;

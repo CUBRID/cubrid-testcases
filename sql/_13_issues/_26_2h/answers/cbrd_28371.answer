@@ -37,6 +37,8 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
     
 Case 1: LIKE on a session variable, members that read the column without a cast carry one range     
 
@@ -498,6 +500,45 @@ select count(*) from (select kc_v_own.mber_nm, kc_v_own.mber_id from kc_g kc_v_o
 ===================================================
 cnt_own    
 520     
+
+===================================================
+    
+Case 13: LIKEs on two columns of a view whose first member casts one of them, one range for each LIKE in every member     
+
+===================================================
+count(*)    
+506     
+
+Query plan:
+sscan
+    class: kc_v node[?]
+    sargs: term[?] AND term[?] AND term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+select ( cast( cast(kc_v.mber_nm as varchar(?)) as varchar(?))), kc_v.mber_id, kc_v.esntl_id, ( cast('GNR' as varchar(?))) from kc_g? kc_v where ( cast( cast(kc_v.mber_nm as varchar(?)) as varchar(?))) like  cast(@p as varchar) and (( cast( cast(kc_v.mber_nm as varchar(?)) as varchar(?)))>= like_match_lower_bound( cast(@p as varchar)) and ( cast( cast(kc_v.mber_nm as varchar(?)) as varchar(?)))< like_match_upper_bound( cast(@p as varchar))) and kc_v.mber_id like  cast(@z as varchar) and (kc_v.mber_id>= like_match_lower_bound( cast(@z as varchar)) and kc_v.mber_id< like_match_upper_bound( cast(@z as varchar)))
+Query plan:
+sscan
+    class: kc_v node[?]
+    sargs: term[?] AND term[?] AND term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+select kc_v.cmpny_nm, kc_v.entrprs_mber_id, kc_v.esntl_id, ( cast('ENT' as varchar(?))) from kc_e kc_v where kc_v.cmpny_nm like  cast(@p as varchar) and (kc_v.cmpny_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v.cmpny_nm< like_match_upper_bound( cast(@p as varchar))) and kc_v.entrprs_mber_id like  cast(@z as varchar) and (kc_v.entrprs_mber_id>= like_match_lower_bound( cast(@z as varchar)) and kc_v.entrprs_mber_id< like_match_upper_bound( cast(@z as varchar)))
+Query plan:
+sscan
+    class: kc_v node[?]
+    sargs: term[?] AND term[?] AND term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+select kc_v.user_nm, kc_v.emplyr_id, kc_v.esntl_id, ( cast('USR' as varchar(?))) from kc_u kc_v where kc_v.user_nm like  cast(@p as varchar) and (kc_v.user_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v.user_nm< like_match_upper_bound( cast(@p as varchar))) and kc_v.emplyr_id like  cast(@z as varchar) and (kc_v.emplyr_id>= like_match_lower_bound( cast(@z as varchar)) and kc_v.emplyr_id< like_match_upper_bound( cast(@z as varchar)))
+Query plan:
+sscan
+    class: kc_v node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ((select ( cast( cast(kc_v.mber_nm as varchar(?)) as varchar(?))), kc_v.mber_id, kc_v.esntl_id, ( cast('GNR' as varchar(?))) from kc_g? kc_v where ( cast( cast(kc_v.mber_nm as varchar(?)) as varchar(?))) like  cast(@p as varchar) and (( cast( cast(kc_v.mber_nm as varchar(?)) as varchar(?)))>= like_match_lower_bound( cast(@p as varchar)) and ( cast( cast(kc_v.mber_nm as varchar(?)) as varchar(?)))< like_match_upper_bound( cast(@p as varchar))) and kc_v.mber_id like  cast(@z as varchar) and (kc_v.mber_id>= like_match_lower_bound( cast(@z as varchar)) and kc_v.mber_id< like_match_upper_bound( cast(@z as varchar))) union all select kc_v.cmpny_nm, kc_v.entrprs_mber_id, kc_v.esntl_id, ( cast('ENT' as varchar(?))) from kc_e kc_v where kc_v.cmpny_nm like  cast(@p as varchar) and (kc_v.cmpny_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v.cmpny_nm< like_match_upper_bound( cast(@p as varchar))) and kc_v.entrprs_mber_id like  cast(@z as varchar) and (kc_v.entrprs_mber_id>= like_match_lower_bound( cast(@z as varchar)) and kc_v.entrprs_mber_id< like_match_upper_bound( cast(@z as varchar)))) union all select kc_v.user_nm, kc_v.emplyr_id, kc_v.esntl_id, ( cast('USR' as varchar(?))) from kc_u kc_v where kc_v.user_nm like  cast(@p as varchar) and (kc_v.user_nm>= like_match_lower_bound( cast(@p as varchar)) and kc_v.user_nm< like_match_upper_bound( cast(@p as varchar))) and kc_v.emplyr_id like  cast(@z as varchar) and (kc_v.emplyr_id>= like_match_lower_bound( cast(@z as varchar)) and kc_v.emplyr_id< like_match_upper_bound( cast(@z as varchar)))) kc_v (user_nm, user_id, esntl_id, user_se)
+===================================================
+cnt_cols    
+506     
 
 ===================================================
 0
