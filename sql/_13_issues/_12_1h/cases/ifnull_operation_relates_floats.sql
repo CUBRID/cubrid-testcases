@@ -55,9 +55,9 @@ create table varchar_table(a char(10), dummy int);
 insert into varchar_table values('1', 1);
 insert into varchar_table(dummy) values(2);
 
-create table clob_table(a clob, dummy int);
-insert into clob_table values('1', 1);
-insert into clob_table(dummy) values(2);
+create table cfile_table(a cfile, dummy int);
+insert into cfile_table values('1', 1);
+insert into cfile_table(dummy) values(2);
 
 create table set_table(a set of int, dummy int);
 insert into set_table values({1}, 1);
@@ -78,7 +78,7 @@ select TA.a, ifnull(TA.a, TB.a) from bit_table TA, bit_table TB where TB.a is no
 select TA.a, ifnull(TA.a, TB.a) from bit_table TA, varbit_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from bit_table TA, char_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from bit_table TA, varchar_table TB where TB.a is not null;
-select TA.a, ifnull(TA.a, TB.a) from bit_table TA, clob_table TB where TB.a is not null;
+select TA.a, ifnull(TA.a, TB.a) from bit_table TA, cfile_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from bit_table TA, set_table TB where TB.a is not null;
 
 --short
@@ -96,7 +96,7 @@ select TA.a, ifnull(TA.a, TB.a) from short_table TA, bit_table TB where TB.a is 
 select TA.a, ifnull(TA.a, TB.a) from short_table TA, varbit_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from short_table TA, char_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from short_table TA, varchar_table TB where TB.a is not null;
-select TA.a, ifnull(TA.a, TB.a) from short_table TA, clob_table TB where TB.a is not null;
+select TA.a, ifnull(TA.a, TB.a) from short_table TA, cfile_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from short_table TA, set_table TB where TB.a is not null;
 
 --select TA.a, ifnull(TA.a, TB.a) from float_table TA, int_table TB where TB.a is not null;
@@ -113,7 +113,7 @@ select TA.a, ifnull(TA.a, TB.a) from float_table TA, bit_table TB where TB.a is 
 select TA.a, ifnull(TA.a, TB.a) from float_table TA, varbit_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from float_table TA, char_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from float_table TA, varchar_table TB where TB.a is not null;
-select TA.a, ifnull(TA.a, TB.a) from float_table TA, clob_table TB where TB.a is not null;
+select TA.a, ifnull(TA.a, TB.a) from float_table TA, cfile_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from float_table TA, set_table TB where TB.a is not null;
 
 -- double
@@ -131,7 +131,7 @@ select TA.a, ifnull(TA.a, TB.a) from double_table TA, bit_table TB where TB.a is
 select TA.a, ifnull(TA.a, TB.a) from double_table TA, varbit_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from double_table TA, char_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from double_table TA, varchar_table TB where TB.a is not null;
-select TA.a, ifnull(TA.a, TB.a) from double_table TA, clob_table TB where TB.a is not null;
+select TA.a, ifnull(TA.a, TB.a) from double_table TA, cfile_table TB where TB.a is not null;
 select TA.a, ifnull(TA.a, TB.a) from double_table TA, set_table TB where TB.a is not null;
 
 
@@ -145,7 +145,7 @@ drop table bit_table;
 drop table varbit_table;
 drop table char_table;
 drop table varchar_table;
-drop table clob_table;
+drop table cfile_table;
 drop table set_table;
 drop table int_table;
 drop table short_table;

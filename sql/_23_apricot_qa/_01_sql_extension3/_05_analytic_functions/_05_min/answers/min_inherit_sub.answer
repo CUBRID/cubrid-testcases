@@ -66,7 +66,7 @@ f00000     bcd0     12345
 f00000     cde0     12345     
 
 ===================================================
-col2    blob_to_bit(col3)    minimum    
+col2    bfile_to_bit(col3)    minimum    
 abc0     00     300000     
 abc0     10     300000     
 abc0     12     300000     
@@ -89,7 +89,7 @@ cde0     17     300000
 cde0     80     300000     
 
 ===================================================
-blob_to_bit(col3)    clob_to_char(col4)    minimum    
+bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 00     cubrid     00     
 10     cubrid     00     
 13     mysql     00     
@@ -104,7 +104,7 @@ blob_to_bit(col3)    clob_to_char(col4)    minimum
 40     cubrid     00     
 
 ===================================================
-clob_to_char(col4)    col1    minimum    
+cfile_to_char(col4)    col1    minimum    
 cubrid     300000     abc0     
 cubrid     900000     abc0     
 cubrid     900000     abc0     
@@ -154,7 +154,7 @@ Error:-493
 ===================================================
 Error:-493
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 300000     abc0     10     mysql     34567     
 300000     abc0     90     cubrid     34567     
 300000     cde0     11     mysql     34567     
@@ -177,7 +177,7 @@ f00000     bcd0     14     mysql     23456
 f00000     cde0     17     mysql     23456     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 300000     abc0     10     mysql     cubrid     
 300000     abc0     90     cubrid     cubrid     
 900000     abc0     60     cubrid     cubrid     
@@ -200,7 +200,7 @@ f00000     bcd0     14     mysql     cubrid
 f00000     cde0     17     mysql     cubrid     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 b00000     abc0     00     cubrid     00     
 300000     abc0     10     mysql     10     
 b00000     bcd0     10     cubrid     10     
@@ -223,7 +223,7 @@ b00000     abc0     40     cubrid     40
 300000     abc0     90     cubrid     90     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 300000     abc0     90     cubrid     abc0     
 900000     abc0     60     cubrid     abc0     
 900000     abc0     70     cubrid     abc0     
@@ -269,7 +269,7 @@ f00000     300000
 f00000     300000     
 
 ===================================================
-col2    blob_to_bit(col3)    minimum    
+col2    bfile_to_bit(col3)    minimum    
 abc0     00     abc0     
 abc0     10     abc0     
 abc0     12     abc0     
@@ -292,7 +292,7 @@ cde0     17     abc0
 cde0     80     abc0     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 300000     cde0     11     mysql     67891     
 300000     abc0     10     mysql     45678     
 300000     abc0     90     cubrid     34567     
@@ -315,7 +315,7 @@ f00000     abc0     18     mysql     12345
 f00000     abc0     19     mysql     12345     
 
 ===================================================
-blob_to_bit(col3)    minimum    
+bfile_to_bit(col3)    minimum    
 00     cubrid     
 10     cubrid     
 10     mysql     
@@ -338,7 +338,7 @@ blob_to_bit(col3)    minimum
 90     cubrid     
 
 ===================================================
-clob_to_char(col4)    minimum    
+cfile_to_char(col4)    minimum    
 cubrid     12345     
 cubrid     12345     
 cubrid     12345     
@@ -363,7 +363,7 @@ mysql     12345
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 b00000     abc0     00     cubrid     12345     
 300000     abc0     10     mysql     12345     
 b00000     bcd0     10     cubrid     12345     
@@ -388,7 +388,7 @@ b00000     abc0     40     cubrid     12345
 ===================================================
 Error:-494
 ===================================================
-col1    minimum    col2    clob_to_char(col4)    
+col1    minimum    col2    cfile_to_char(col4)    
 b00000     12345     abc0     cubrid     
 b00000     12345     abc0     cubrid     
 b00000     12345     abc0     cubrid     
@@ -415,7 +415,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    minimum    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    minimum    
 300000     cde0     11     mysql     67891     
 300000     abc0     10     mysql     45678     
 300000     abc0     90     cubrid     34567     
@@ -438,7 +438,7 @@ f00000     abc0     18     mysql     12345
 f00000     abc0     19     mysql     12345     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    min(col1) over (partition by col1 order by 1, 2,  blob_to_bit(col3))    
+col1    col2    bfile_to_bit(col3)    min(col1) over (partition by col1 order by 1, 2,  bfile_to_bit(col3))    
 300000     abc0     10     300000     
 300000     abc0     90     300000     
 300000     cde0     11     300000     
@@ -461,7 +461,7 @@ f00000     bcd0     14     f00000
 f00000     cde0     17     f00000     
 
 ===================================================
-col2    clob_to_char(col4)    col1    min(col2) over (partition by col2 order by col2,  clob_to_char(col4), col1 desc )    
+col2    cfile_to_char(col4)    col1    min(col2) over (partition by col2 order by col2,  cfile_to_char(col4), col1 desc )    
 abc0     cubrid     b00000     abc0     
 abc0     cubrid     b00000     abc0     
 abc0     cubrid     b00000     abc0     
@@ -486,7 +486,7 @@ cde0     mysql     300000     cde0
 ===================================================
 Error:-493
 ===================================================
-clob_to_char(col4)    col1    minimum    
+cfile_to_char(col4)    col1    minimum    
 cubrid     b00000     00     
 cubrid     b00000     00     
 cubrid     b00000     00     

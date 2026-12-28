@@ -1,6 +1,6 @@
 CREATE TABLE "doc"( 
 "doc_id" character(20), 
-"content" clob 
+"content" cfile 
 ); 
 
 drop table "doc";

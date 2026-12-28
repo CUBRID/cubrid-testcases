@@ -11,7 +11,8 @@
 -- compare function calls equal lie in OID order in both.
 --
 -- Rows: 60000. Each key ends in w, a CHAR(200), so a sort record takes about 230 bytes and 8M sorts the rows in two
--- runs. The heap stays under the page threshold of a parallel build. Rows inserted in id order need not reach the
+-- runs. PARALLEL 1 keeps the builds of 4M and more on one worker (CBRD-28919): the workers of a parallel build sort in
+-- slices of the buffer, whose runs stay under 4MB here and are never split. Rows inserted in id order need not reach the
 -- build in id order (before CBRD-27311 the heap filled some of its new pages out of chain order), so up numbers the
 -- rows in the order a heap scan reads them (a serial in an UPDATE) and the keys that arrive nearly in order are made
 -- from it. The keys of few values are taken from krand, as keys repeating in id order can look to the sorter as if
@@ -82,29 +83,29 @@ insert into d select 'near1024', r, id from (select rownum as r, id from t where
 -- the same indexes built again with 8M
 set system parameters 'index_build_buffer_size=8M';
 drop index i_rand on t;
-create index i_rand on t (krand, w);
+create index i_rand on t (krand, w) parallel 1;
 drop index i_randd on t;
-create index i_randd on t (krand desc, w);
+create index i_randd on t (krand desc, w) parallel 1;
 drop index i_few4 on t;
-create index i_few4 on t (few4, w);
+create index i_few4 on t (few4, w) parallel 1;
 drop index i_few7 on t;
-create index i_few7 on t (few7, w);
+create index i_few7 on t (few7, w) parallel 1;
 drop index i_few50 on t;
-create index i_few50 on t (few50, w);
+create index i_few50 on t (few50, w) parallel 1;
 drop index i_one99 on t;
-create index i_one99 on t (one99, w);
+create index i_one99 on t (one99, w) parallel 1;
 drop index i_nz on t;
-create index i_nz on t (z, nz, w);
+create index i_nz on t (z, nz, w) parallel 1;
 drop index i_per64 on t;
-create index i_per64 on t (per64, w);
+create index i_per64 on t (per64, w) parallel 1;
 drop index i_up on t;
-create index i_up on t (up, w);
+create index i_up on t (up, w) parallel 1;
 drop index i_down on t;
-create index i_down on t (down, w);
+create index i_down on t (down, w) parallel 1;
 drop index i_near32 on t;
-create index i_near32 on t (near32, w);
+create index i_near32 on t (near32, w) parallel 1;
 drop index i_near1024 on t;
-create index i_near1024 on t (near1024, w);
+create index i_near1024 on t (near1024, w) parallel 1;
 
 -- positions and ids of the 64K build that the 8M build does not have: 0 each
 select 'rand', count(*) from ((select r, id from d where tag = 'rand')
@@ -150,14 +151,14 @@ select count(*) from t where near1024 >= 0 using index i_near1024;
 -- the buffers around the smallest split, against the 64K build of i_rand
 set system parameters 'index_build_buffer_size=4M';
 drop index i_rand on t;
-create index i_rand on t (krand, w);
+create index i_rand on t (krand, w) parallel 1;
 select 'rand 4M', count(*) from ((select r, id from d where tag = 'rand')
   difference (select rownum, id from t where krand >= 0 using index i_rand)) x;
 select count(*) from t where krand >= 0 using index i_rand;
 
 set system parameters 'index_build_buffer_size=5M';
 drop index i_rand on t;
-create index i_rand on t (krand, w);
+create index i_rand on t (krand, w) parallel 1;
 select 'rand 5M', count(*) from ((select r, id from d where tag = 'rand')
   difference (select rownum, id from t where krand >= 0 using index i_rand)) x;
 select count(*) from t where krand >= 0 using index i_rand;

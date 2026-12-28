@@ -30,7 +30,7 @@
  *    Case 8:  a path of the null-padded side over a class hierarchy keeps the null-padded rows
  *    Case 9:  a WHERE filter that reads only the path keeps the null-padded rows under each join method
  *    Case 10:  EXISTS and NOT EXISTS subqueries that read the path keep the null-padded rows
- *    Case 11:  IN and scalar subqueries over the path keep the null-padded rows, and USE_MERGE raises no error and gets a left outer nested loop
+ *    Case 11:  IN and scalar subqueries over the path keep the null-padded rows, and pw.r.a IN a subquery rejects them so USE_HASH and USE_MERGE get an inner join and raise no error
  *    Case 12:  an inline view merged into the outer query keeps the null-padded rows
  *    Case 13:  LEFT OUTER JOIN mirrors of the same queries return the same rows as before
  *    Case 14:  a path of the preserved side and inner and comma joins return the same rows as before
@@ -222,7 +222,7 @@ select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx p
 select pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on pw.a = py.a where not exists (select 1 from td where td.b = coalesce(pw.r.a, 0) + 1) order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on pw.a = py.a where not exists (select 1 from td where td.b = coalesce(pw.ra, 0) + 1) order by 1, 2, 3, 4;
 
-evaluate 'Case 11: IN and scalar subqueries over the path keep the null-padded rows, and USE_MERGE raises no error and gets a left outer nested loop';
+evaluate 'Case 11: IN and scalar subqueries over the path keep the null-padded rows, and pw.r.a IN a subquery rejects them so USE_HASH and USE_MERGE get an inner join and raise no error';
 select /*+ use_hash */ pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on pw.a = py.a where py.b in (select td.a from td where td.b = coalesce(pw.r.a, 0) + 1) order by 1, 2, 3, 4;
 select pw.a pw_a, pw.ra pw_ra, py.a py_a, py.b py_b from pwx pw right join pyx py on pw.a = py.a where py.b in (select td.a from td where td.b = coalesce(pw.ra, 0) + 1) order by 1, 2, 3, 4;
 select /*+ use_hash */ pw.a pw_a, pw.r.a pw_ra, py.a py_a, py.b py_b from pw pw right join py py on py.a <> 0 where coalesce(pw.r.a, 0) + 2 in (select td.a from td) order by 1, 2, 3, 4;

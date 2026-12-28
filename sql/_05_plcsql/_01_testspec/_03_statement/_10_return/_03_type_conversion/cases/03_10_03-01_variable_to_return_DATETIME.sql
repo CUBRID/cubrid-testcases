@@ -335,33 +335,33 @@ drop function t_ENUM_DATETIME ;
 
 
 
-call print_message('t_BLOB_DATETIME. This scenario is a failure.');
-create or replace function t_BLOB_DATETIME(variables_type string, return_type string, param_value BLOB ) RETURN DATETIME IS 
-   VAR BLOB  ;
+call print_message('t_BFILE_DATETIME. This scenario is a failure.');
+create or replace function t_BFILE_DATETIME(variables_type string, return_type string, param_value BFILE ) RETURN DATETIME IS 
+   VAR BFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_BLOB_DATETIME('BLOB', 'DATETIME', BIT_TO_BLOB(X'000010') ), 
- typeof( t_BLOB_DATETIME('BLOB', 'DATETIME', BIT_TO_BLOB(X'000010') ) ) ;
-drop function t_BLOB_DATETIME ;
+select  t_BFILE_DATETIME('BFILE', 'DATETIME', BIT_TO_BFILE(X'000010') ), 
+ typeof( t_BFILE_DATETIME('BFILE', 'DATETIME', BIT_TO_BFILE(X'000010') ) ) ;
+drop function t_BFILE_DATETIME ;
 
 
 
-call print_message('t_CLOB_DATETIME. This scenario is a failure.');
-create or replace function t_CLOB_DATETIME(variables_type string, return_type string, param_value CLOB ) RETURN DATETIME IS 
-   VAR CLOB  ;
+call print_message('t_CFILE_DATETIME. This scenario is a failure.');
+create or replace function t_CFILE_DATETIME(variables_type string, return_type string, param_value CFILE ) RETURN DATETIME IS 
+   VAR CFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_CLOB_DATETIME('CLOB', 'DATETIME', CHAR_TO_CLOB('This is a Dog') ), 
- typeof( t_CLOB_DATETIME('CLOB', 'DATETIME', CHAR_TO_CLOB('This is a Dog') ) ) ;
-drop function t_CLOB_DATETIME ;
+select  t_CFILE_DATETIME('CFILE', 'DATETIME', CHAR_TO_CFILE('This is a Dog') ), 
+ typeof( t_CFILE_DATETIME('CFILE', 'DATETIME', CHAR_TO_CFILE('This is a Dog') ) ) ;
+drop function t_CFILE_DATETIME ;
 
 
 

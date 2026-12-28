@@ -10,7 +10,7 @@ create table target(
         col2 smallint,
         col3 char(30) default 'abc',
         col4 date default SYSDATE,
-        col5 clob
+        col5 cfile
 );
 
 
@@ -38,7 +38,7 @@ create table source(
         col2 smallint,
         col3 char(30) default 'abc',
         col4 date default SYSDATE,
-        col5 clob
+        col5 cfile
 );
 
 
@@ -71,7 +71,7 @@ when not matched then
 insert(t.col2, t.col3, t.col4, t.col5)
 values(s.col2, s.col3, s.col4, s.col5);
 --TEST: check merge result
-select col1, col2, col3, col4, clob_to_char(col5) from target order by 1;
+select col1, col2, col3, col4, cfile_to_char(col5) from target order by 1;
 select count(*), if(count(*) = 29, 'ok', 'nok') from target;
 rollback;
 
@@ -85,7 +85,7 @@ insert(t.col2, t.col3, t.col4, t.col5)
 values(s.col2, s.col3, s.col4, s.col5)
 where s.col3 = 'cubrid';
 --TEST: check merge result
-select col1, col2, col3, col4, clob_to_char(col5) from target order by 1;
+select col1, col2, col3, col4, cfile_to_char(col5) from target order by 1;
 select count(*), if(count(*) = 23, 'ok', 'nok') from target;
 rollback;
 
@@ -99,7 +99,7 @@ insert(t.col2, t.col3, t.col4, t.col5)
 values(s.col2, s.col3, s.col4, s.col5)
 where s.col3 = 'cubrid';
 --TEST: check merge result
-select col1, col2, col3, col4, clob_to_char(col5) from target order by 1;
+select col1, col2, col3, col4, cfile_to_char(col5) from target order by 1;
 select count(*), if(count(*) = 14, 'ok', 'nok') from target;
 rollback;
 
@@ -116,7 +116,7 @@ when not matched then
 insert(t.col2, t.col3, t.col4, t.col5)
 values(s.col2, s.col3, s.col4, s.col5);
 --TEST: check merge result
-select col1, col2, col3, col4, clob_to_char(col5) from target order by 1;
+select col1, col2, col3, col4, cfile_to_char(col5) from target order by 1;
 select count(*), if(count(*) = 29, 'ok', 'nok') from target;
 rollback;
 

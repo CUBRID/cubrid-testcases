@@ -24,8 +24,8 @@ create table sequence_conversion(
 	col19 multiset,
 	col20 list,
 	col21 sequence,
-	col22 blob,
-	col23 clob
+	col22 bfile,
+	col23 cfile
 );
 
 
@@ -75,9 +75,9 @@ select col20 from sequence_conversion order by 1;
 --[nr]sequence
 insert into sequence_conversion(col21) values (cast({1, 2, 3, 4, 5} as sequence));
 select col21 from sequence_conversion order by 1;
---[er]blob
+--[er]bfile
 insert into sequence_conversion(col22) values (cast({1, 2, 3, 4, 5} as sequence));
---[er]clob
+--[er]cfile
 insert into sequence_conversion(col23) values (cast({1, 2, 3, 4, 5} as sequence));
 
 

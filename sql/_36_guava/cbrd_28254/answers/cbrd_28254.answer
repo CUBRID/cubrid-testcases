@@ -1,0 +1,230 @@
+===================================================
+0
+===================================================
+    
+Case 1: composite index, DELETE of a row written before the DROP removes it from the heap and from the index     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+id    has_oos    
+1     1     
+2     1     
+
+===================================================
+0
+===================================================
+1
+===================================================
+1
+===================================================
+id    octet_length(c)    md5(c)    
+2     5000     545b3cac02e8a519a90d6c0eb8bcb3d9     
+3     5000     e2899c8a3463dfaf9875724972be54d0     
+
+===================================================
+id    md5(c)    
+
+Query plan:
+iscan
+    class: t_key_del node[?]
+    index: i_key_del term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key_del.id,  md?( cast(t_key_del.c as varchar)) from t_key_del t_key_del where t_key_del.c= cast( repeat('a?', ?) as bit varying) using index t_key_del.i_key_del(+) order by ?
+/* ---> skip ORDER BY */
+===================================================
+id    md5(c)    
+2     545b3cac02e8a519a90d6c0eb8bcb3d9     
+
+Query plan:
+iscan
+    class: t_key_del node[?]
+    index: i_key_del term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key_del.id,  md?( cast(t_key_del.c as varchar)) from t_key_del t_key_del where t_key_del.c= cast( repeat('b?', ?) as bit varying) using index t_key_del.i_key_del(+) order by ?
+/* ---> skip ORDER BY */
+===================================================
+id    md5(c)    
+3     e2899c8a3463dfaf9875724972be54d0     
+
+Query plan:
+iscan
+    class: t_key_del node[?]
+    index: i_key_del term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key_del.id,  md?( cast(t_key_del.c as varchar)) from t_key_del t_key_del where t_key_del.c= cast( repeat('c?', ?) as bit varying) using index t_key_del.i_key_del(+) order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 2: composite index, UPDATE of the other key column of a row written before the DROP moves its index entry     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+id    has_oos    
+1     1     
+2     1     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    octet_length(c)    md5(c)    
+2     5000     545b3cac02e8a519a90d6c0eb8bcb3d9     
+11     5000     03aeb7ff569596387f82b403603e297f     
+
+===================================================
+id    md5(c)    
+11     03aeb7ff569596387f82b403603e297f     
+
+Query plan:
+iscan
+    class: t_key_upd node[?]
+    index: i_key_upd term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key_upd.id,  md?( cast(t_key_upd.c as varchar)) from t_key_upd t_key_upd where t_key_upd.c= cast( repeat('a?', ?) as bit varying) using index t_key_upd.i_key_upd(+) order by ?
+/* ---> skip ORDER BY */
+===================================================
+id    md5(c)    
+2     545b3cac02e8a519a90d6c0eb8bcb3d9     
+
+Query plan:
+iscan
+    class: t_key_upd node[?]
+    index: i_key_upd term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key_upd.id,  md?( cast(t_key_upd.c as varchar)) from t_key_upd t_key_upd where t_key_upd.c= cast( repeat('b?', ?) as bit varying) using index t_key_upd.i_key_upd(+) order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 3: unique composite index, DELETE of a row written before the DROP, and an INSERT of the same key succeeds again     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+id    has_oos    
+1     1     
+2     1     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    md5(c)    
+
+Query plan:
+iscan
+    class: t_key_uniq node[?]
+    index: u_key_uniq term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key_uniq.id,  md?( cast(t_key_uniq.c as varchar)) from t_key_uniq t_key_uniq where t_key_uniq.c= cast( repeat('a?', ?) as bit varying) using index t_key_uniq.u_key_uniq(+) order by ?
+/* ---> skip ORDER BY */
+===================================================
+1
+===================================================
+id    octet_length(c)    md5(c)    
+1     5000     03aeb7ff569596387f82b403603e297f     
+2     5000     545b3cac02e8a519a90d6c0eb8bcb3d9     
+
+===================================================
+id    md5(c)    
+1     03aeb7ff569596387f82b403603e297f     
+
+Query plan:
+iscan
+    class: t_key_uniq node[?]
+    index: u_key_uniq term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key_uniq.id,  md?( cast(t_key_uniq.c as varchar)) from t_key_uniq t_key_uniq where t_key_uniq.c= cast( repeat('a?', ?) as bit varying) using index t_key_uniq.u_key_uniq(+) order by ?
+/* ---> skip ORDER BY */
+===================================================
+id    md5(c)    
+2     545b3cac02e8a519a90d6c0eb8bcb3d9     
+
+Query plan:
+iscan
+    class: t_key_uniq node[?]
+    index: u_key_uniq term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key_uniq.id,  md?( cast(t_key_uniq.c as varchar)) from t_key_uniq t_key_uniq where t_key_uniq.c= cast( repeat('b?', ?) as bit varying) using index t_key_uniq.u_key_uniq(+) order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 4: values of 15000 and 5000 bytes out of row, the key holds the larger one, DELETE of a row written before the DROP     
+
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+id    has_oos    
+1     1     
+2     1     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    octet_length(c)    md5(c)    octet_length(b)    md5(b)    
+2     15000     6e8196190ac7f5b6fae99d2002b1915d     5000     c971a6ef0970c7161c08b7288c557c7f     
+
+===================================================
+id    md5(c)    
+
+Query plan:
+iscan
+    class: t_key_two node[?]
+    index: i_key_two term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key_two.id,  md?( cast(t_key_two.c as varchar)) from t_key_two t_key_two where t_key_two.c= cast( repeat('d?', ?) as bit varying) using index t_key_two.i_key_two(+) order by ?
+/* ---> skip ORDER BY */
+===================================================
+id    md5(c)    
+2     6e8196190ac7f5b6fae99d2002b1915d     
+
+Query plan:
+iscan
+    class: t_key_two node[?]
+    index: i_key_two term[?] (covers)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_key_two.id,  md?( cast(t_key_two.c as varchar)) from t_key_two t_key_two where t_key_two.c= cast( repeat('f?', ?) as bit varying) using index t_key_two.i_key_two(+) order by ?
+/* ---> skip ORDER BY */
+===================================================
+0

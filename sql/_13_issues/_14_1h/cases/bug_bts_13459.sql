@@ -21,8 +21,8 @@ create class foo(
         col15 set,
         col16 multiset,
         col17 sequence,
-        col18 blob,
-        col19 clob,
+        col18 bfile,
+        col19 cfile,
  	col20 datetime,
         col21 string,
         col22 bigint

@@ -37,19 +37,19 @@ INSERT INTO emp (EMPNO,ENAME,JOB,MGR,TEST_DATE,SAL,COMM,DEPTNO,sal2) VALUES (793
 
 SELECT empno, deptno, sal, 
   AVG(sal) OVER (PARTITION BY deptno ORDER BY sal) AS avg_dept_sal_sofar
-FROM   emp ORDER BY deptno,sal;
+FROM   emp ORDER BY deptno,sal,empno;
 
 SELECT empno, deptno, sal, 
   AVG(sal) OVER (PARTITION BY deptno ) AS avg_dept_sal_sofar
-FROM   emp ORDER BY deptno,sal;
+FROM   emp ORDER BY deptno,sal,empno;
 
 SELECT empno, deptno, sal, 
   MAX(sal) OVER (PARTITION BY deptno ORDER BY sal) AS max_dept_sal_sofar
-FROM   emp ORDER BY deptno,sal;
+FROM   emp ORDER BY deptno,sal,empno;
 
 SELECT empno, deptno, sal, 
   MAX(sal) OVER (PARTITION BY deptno) AS max_dept_sal_sofar
-FROM   emp ORDER BY deptno,sal;
+FROM   emp ORDER BY deptno,sal,empno;
 
 drop table emp; 
 
@@ -75,18 +75,18 @@ INSERT INTO emp (EMPNO,ENAME,JOB,MGR,TEST_DATE,SAL,COMM,DEPTNO,sal2) VALUES (793
 
 SELECT empno, deptno, sal, 
   AVG(sal) OVER (PARTITION BY deptno ORDER BY sal) AS avg_dept_sal_sofar
-FROM   emp ORDER BY deptno,sal;
+FROM   emp ORDER BY deptno,sal,empno;
 
 SELECT empno, deptno, sal, 
   AVG(sal) OVER (PARTITION BY deptno ) AS avg_dept_sal_sofar
-FROM   emp ORDER BY deptno,sal;
+FROM   emp ORDER BY deptno,sal,empno;
 
 SELECT empno, deptno, sal, 
   MAX(sal) OVER (PARTITION BY deptno ORDER BY sal) AS max_dept_sal_sofar
-FROM   emp ORDER BY deptno,sal;
+FROM   emp ORDER BY deptno,sal,empno;
 
 SELECT empno, deptno, sal, 
   MAX(sal) OVER (PARTITION BY deptno) AS max_dept_sal_sofar
-FROM   emp ORDER BY deptno,sal;
+FROM   emp ORDER BY deptno,sal,empno;
 
 drop table emp; 

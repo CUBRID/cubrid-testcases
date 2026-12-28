@@ -17,7 +17,7 @@ insert into hash_test values (6,13,'fff','fff','2000-02-03 09:00:00');
 insert into hash_test values (7,21,'ggg','ggg','2000-03-01 09:00:00');
 insert into hash_test values (8,22,'hhh','hhh','2000-03-02 09:00:00');
 insert into hash_test values (9,23,'iii','iii','2000-03-03 09:00:00');
-insert into hash_test values (10,31,'jjj','jjj','2000-04-01 09:00:00');
+insert into hash_test values (10,31,'nnn','nnn','2000-04-01 09:00:00');
 
 select class_name, owner_name, partition_name, partition_class_name, partition_type, partition_expr, partition_values, class_partition_type, comment from db_partition order by 3,4;
 select * from hash_test__p__p0 order by 1,2;

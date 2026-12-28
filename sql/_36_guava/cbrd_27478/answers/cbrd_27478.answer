@@ -142,7 +142,7 @@ Query Plan:
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_?_g), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
       SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
@@ -163,7 +163,7 @@ trace
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_?_g), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
       SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
@@ -723,8 +723,8 @@ Case 18: the hints of a trigger action UPDATE / DELETE are kept apart from the h
 0
 ===================================================
 name    action_definition    
-t_27478_thd     delete /*+ NO_LOGGING ROW_SNAPSHOT  */ [dba.t_27478_x] from [dba.t_27478_x] [dba.t_27478_x] where [dba.t_27478_x].[id]=0     
-t_27478_thu     update /*+ BIND_SENSITIVE NO_ROW_SNAPSHOT  */ [dba.t_27478_x] [dba.t_27478_x] set [dba.t_27478_x].[name]=[dba.t_27478_x].[name] where [dba.t_27478_x].[id]=0     
+t_27478_thd     delete /*+ no_logging row_snapshot */ from [dba.t_27478_x] where id = 0     
+t_27478_thu     update /*+ bind_sensitive no_row_snapshot */ [dba.t_27478_x] set name = name where id = 0     
 
 ===================================================
 1

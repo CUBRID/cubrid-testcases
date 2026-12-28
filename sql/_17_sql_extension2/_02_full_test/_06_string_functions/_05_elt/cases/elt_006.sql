@@ -7,20 +7,20 @@ create table soo(
 	col3 set,
 	col4 multiset,
 	col5 list,
-	col6 blob,
-	col7 clob,
+	col6 bfile,
+	col7 cfile,
 	col8 bit(20),
 	col9 bit varying(30),
 	col10 set,
 	col11 multiset,
 	col12 list,
-	col13 blob,
-	col14 clob
+	col13 bfile,
+	col14 cfile
 );
 
 
-insert into soo values(b'10101001', x'abcdabc', {1, 2, 3}, {1, 2, 3, 1, 2, 3}, {3, 2, 1, 3}, bit_to_blob(b'1001001'), char_to_clob('123123'),
-		       b'10101111', x'abcdeff', {2, 3, 4}, {2, 3, 4, 2, 3, 4}, {2, 4, 3, 2}, bit_to_blob(X'abccccc'), char_to_clob('abcabc'));
+insert into soo values(b'10101001', x'abcdabc', {1, 2, 3}, {1, 2, 3, 1, 2, 3}, {3, 2, 1, 3}, bit_to_bfile(b'1001001'), char_to_cfile('123123'),
+		       b'10101111', x'abcdeff', {2, 3, 4}, {2, 3, 4, 2, 3, 4}, {2, 4, 3, 2}, bit_to_bfile(X'abccccc'), char_to_cfile('abcabc'));
 
 --error
 select elt(1, col1, col8) from soo; 
