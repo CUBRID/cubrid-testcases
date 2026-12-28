@@ -1,25 +1,28 @@
 /**
- *  CBRD-27948: a CASE or DECODE chain with a constant-false branch followed by THEN NULL crashed the client
- *  during constant folding
+ *  This test case verifies CBRD-27948: CASE/DECODE crashes the client or returns a too short result precision
  *
  *  A CASE with several branches is a chain of CASE nodes. When the result type of the chain is a type with
  *  a precision (NUMERIC, VARCHAR), the outer CASE cast the THEN value of each inner CASE node to that type
  *  and gave the node the type, but gave it the precision of the cast value only when the node already had
  *  one. Constant folding replaces a node whose condition is constant false with the rest of the chain,
- *  casting it to the type of the node, and read the missing precision. Now the node always gets it.
+ *  casting it to the type of the node, and read the missing precision. A THEN NULL branch after the
+ *  constant-false branch made the client crash, and a VARCHAR(n) branch before a JSON branch got a result
+ *  of n characters that a longer JSON value overflowed. Now the node always gets the precision.
  *
- *  t1 (k, ...) = one row with k = 'a', so every k = 'q' branch is false and the result comes from ELSE
+ *  t1 has one row whose k is a, so every branch that compares k with q is false and the result comes from ELSE,
+ *  except in the last query of Case 4, where the branch that compares k with a matches, and in the last query
+ *  of Case 7, where the THEN NULL branch matches.
  *
  *  Coverage:
- *  1    the reported simple CASE: NUMERIC result, constant-false WHEN, then THEN NULL
- *  2    searched CASE, simple CASE and DECODE with NUMERIC and SMALLINT, INTEGER, BIGINT branches
- *  3    VARCHAR result from CHAR, VARCHAR, BIT and ENUM with JSON branches
- *  4    THEN NULL before the constant-false branch, two constant-false branches, ELSE NULL, a column ELSE
- *  5    the result type and value are the same as when the condition is false only at run time
- *  6    forms that did not crash: no THEN NULL, no constant-false branch, INTEGER result
- *  7    more forms of the crash (from CBRD-27932): a NUMERIC result from an integer literal out of the BIGINT
- *       range, the expression in WHERE, ORDER BY and INSERT ... SELECT, a nested CASE, and a simple CASE whose
- *       constant-false branch compares two integers
+ *    Case 1:  the reported simple CASE - NUMERIC result, constant-false WHEN, then THEN NULL
+ *    Case 2:  searched CASE, simple CASE and DECODE with NUMERIC and SMALLINT, INTEGER, BIGINT branches
+ *    Case 3:  VARCHAR result from CHAR, VARCHAR, BIT and ENUM with JSON branches, with no Data overflow
+ *    Case 4:  THEN NULL before the constant-false branch, two constant-false branches, ELSE NULL, a column ELSE
+ *    Case 5:  the result type and value are the same as when the condition is false only at run time
+ *    Case 6:  forms that did not crash - no THEN NULL, no constant-false branch, INTEGER result
+ *    Case 7:  more forms of the crash (from CBRD-27932) - a NUMERIC result from an integer literal out of the
+ *             BIGINT range, the expression in WHERE, ORDER BY and INSERT ... SELECT, a nested CASE, and a
+ *             simple CASE whose constant-false branch compares two integers
  */
 
 drop table if exists t1, t_fold, t_nofold, t_ins;
