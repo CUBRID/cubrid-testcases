@@ -5,7 +5,8 @@
  *  aggregate that needs every row. A correlated subquery or an analytic function in the select list moves the aggregates into a
  *  derived table, and so does a LIMIT without GROUP BY. Before the fix the derived table lost that mark, so it was scanned loosely.
  *  Each query is followed by its twin without the hint, so the two results must match. The plan of Case 5 shows that the hint
- *  still takes effect when the aggregates allow a loose scan.
+ *  still takes effect when the aggregates allow a loose scan. An aggregate over a constant did not set the mark, and an assignment
+ *  to a session variable set it after the LIMIT had made the derived table.
  *
  *  Coverage:
  *    Case 1: COUNT(*) and SUM with a correlated scalar subquery - same result with and without the hint
@@ -13,7 +14,9 @@
  *    Case 3: COUNT(*) with a correlated aggregate subquery over the same table - same result with and without the hint
  *    Case 4: COUNT(*) in HAVING with a correlated scalar subquery - same result with and without the hint
  *    Case 5: MIN, MAX and COUNT(DISTINCT) with a correlated scalar subquery - the plan keeps the loose index scan
- *    Case 6: COUNT(*) and SUM without GROUP BY, with a LIMIT - same result with and without the hint
+ *    Case 6: COUNT(*), alone and with SUM, without GROUP BY, with a LIMIT - same result with and without the hint
+ *    Case 7: SUM and COUNT over a constant - same result with and without the hint, and MIN over a constant
+ *    Case 8: an assignment to a session variable in MAX, with a LIMIT - the variable counts every row with and without the hint
  */
 
 drop table if exists t_loose, t_name;
@@ -46,8 +49,23 @@ evaluate 'Case 5: MIN, MAX and COUNT(DISTINCT) with a correlated scalar subquery
 select /*+ INDEX_LS */ a, (select w from t_name where v = t_loose.a) m, min (b), max (b), count (distinct b) from t_loose where a in (1, 2) group by a order by a;
 select a, (select w from t_name where v = t_loose.a) m, min (b), max (b), count (distinct b) from t_loose where a in (1, 2) group by a order by a;
 
-evaluate 'Case 6: COUNT(*) and SUM without GROUP BY, with a LIMIT - same result with and without the hint';
+evaluate 'Case 6: COUNT(*), alone and with SUM, without GROUP BY, with a LIMIT - same result with and without the hint';
+select /*+ INDEX_LS */ count (*) from t_loose where a in (1, 2) limit 1;
+select count (*) from t_loose where a in (1, 2) limit 1;
 select /*+ INDEX_LS */ count (*), sum (b) from t_loose where a in (1, 2) limit 1;
 select count (*), sum (b) from t_loose where a in (1, 2) limit 1;
+
+evaluate 'Case 7: SUM and COUNT over a constant - same result with and without the hint, and MIN over a constant';
+select /*+ INDEX_LS */ a, sum (1), count (1), min (1) from t_loose where a in (1, 2) group by a order by a;
+select a, sum (1), count (1), min (1) from t_loose where a in (1, 2) group by a order by a;
+select /*+ INDEX_LS */ sum (2) from t_loose where a in (1, 2) limit 1;
+select sum (2) from t_loose where a in (1, 2) limit 1;
+
+evaluate 'Case 8: an assignment to a session variable in MAX, with a LIMIT - the variable counts every row with and without the hint; result = 2000 twice';
+set @x = 0;
+select /*+ INDEX_LS */ max (@x := @x + 1 + 0 * a) from t_loose where a in (1, 2) limit 1;
+set @x = 0;
+select max (@x := @x + 1 + 0 * a) from t_loose where a in (1, 2) limit 1;
+drop variable @x;
 
 drop table if exists t_loose, t_name;
