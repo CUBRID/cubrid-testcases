@@ -30,9 +30,11 @@
  *             swapped
  *    Case 15: assignment to a column that cannot be inverted (id + n, ROWNUM): refused with -494
  *    Case 16: Case 13 prepared with host variables
+ *    Case 17: multi-column assignment from a subquery: DELETE WHERE on an assigned column is refused with the same
+ *             error as for a table, not compared with the old value; DELETE WHERE on a source column runs
  */
 
-drop view if exists v_29347_e, v_29347_ve, v_29347_h, v_29347_a, v_29347_s;
+drop view if exists v_29347_w, v_29347_e, v_29347_ve, v_29347_h, v_29347_a, v_29347_s;
 drop view if exists v_29347_vl, v_29347_l, v_29347_r, v_29347_m, v_29347_cl, v_29347_cr, v_29347_p;
 drop table if exists t_29347, s_29347, s2_29347;
 create table t_29347 (id int, n int) dont_reuse_oid;
@@ -221,8 +223,22 @@ select id, n from t_29347 order by id, n;
 rollback;
 deallocate prepare st;
 
+evaluate 'Case 17: (k, m) = (subquery) with DELETE WHERE m = 100, refused for the LIMIT view and the table alike, rows unchanged. With DELETE WHERE s.n = 0: id 1 becomes (11, 100)';
+create view v_29347_w as select id as k, n as m from t_29347 limit 1;
+commit;
+merge into v_29347_w d using s_29347 s on (d.k = s.id)
+  when matched then update set (d.k, d.m) = (select s.id + 10, s.n from db_root) delete where d.m = 100;
+merge into t_29347 d using s_29347 s on (d.id = s.id)
+  when matched then update set (d.id, d.n) = (select s.id + 10, s.n from db_root) delete where d.n = 100;
+select id, n from t_29347 order by id, n;
+rollback;
+merge into v_29347_w d using s_29347 s on (d.k = s.id)
+  when matched then update set (d.k, d.m) = (select s.id + 10, s.n from db_root) delete where s.n = 0;
+select id, n from t_29347 order by id, n;
+rollback;
+
 autocommit on;
 
-drop view v_29347_e, v_29347_ve, v_29347_h, v_29347_a, v_29347_s;
+drop view v_29347_w, v_29347_e, v_29347_ve, v_29347_h, v_29347_a, v_29347_s;
 drop view v_29347_vl, v_29347_l, v_29347_r, v_29347_m, v_29347_cl, v_29347_cr, v_29347_p;
 drop table t_29347, s_29347, s2_29347;
