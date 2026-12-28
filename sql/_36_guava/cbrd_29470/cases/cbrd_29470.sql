@@ -7,7 +7,8 @@
  *  with "n + 1 as amount", "set amount = 100" assigns 99 to n.
  *
  *  The base table t_29470 holds (1, 10, 5), (2, 20, 6), (3, 30, 7) and the views show id 1 only unless a case says
- *  otherwise. Each case prints the rows of the updated table after the statement and then restores them.
+ *  otherwise. The views without ORDER BY read id < 2, so that the row LIMIT or ROWNUM takes does not depend on the scan
+ *  order. Each case prints the rows of the updated table after the statement and then restores them.
  *
  *  Coverage:
  *    Case 1:  LIMIT view, no join and no WHERE clause (it worked before the fix)
@@ -41,10 +42,10 @@ insert into s_29470 values (1, 100), (2, 200);
 insert into p_29470 values (1, 10), (2, 20);
 
 create view v_29470_l as
-  select id, n + 1 as amount, n as rn, id + m as two, rownum as r, (select max(id) from s_29470) as sq from t_29470 limit 1;
+  select id, n + 1 as amount, n as rn, id + m as two, rownum as r, (select max(id) from s_29470) as sq from t_29470 where id < 2 limit 1;
 create view v_29470_o as select id, n + 1 as amount, m from t_29470 order by id limit 1;
 create view v_29470_h as select n + 1 as amount from t_29470 order by id desc limit 1;
-create view v_29470_r as select id, n + 1 as amount from t_29470 where rownum <= 1;
+create view v_29470_r as select id, n + 1 as amount from t_29470 where id < 2 and rownum <= 1;
 create view v_29470_v as select id, amount * 2 as dbl, m from v_29470_o;
 create view v_29470_vv as select id, dbl - 3 as z from v_29470_v where id < 10;
 create view v_29470_m as select id, n + 1 as amount, -m as neg from t_29470 order by id limit 2;
@@ -116,7 +117,7 @@ update v_29470_o a, v_29470_m b set a.amount = 100, b.neg = -50 where a.id + 1 =
 select * from t_29470 order by id;
 rollback;
 
-evaluate 'Case 9: LIMIT view of a join; id 1 of the first table gets n = 99, id 1 of the second table gets n = 7, a.n + b.n is not invertible';
+evaluate 'Case 9: LIMIT view of a join; id 1 of the first table gets n = 99, id 1 of the second table gets n = 7, a.n + b.n is not invertible: rows of both tables unchanged';
 update v_29470_j set an = 100 where id = 1;
 select * from t_29470 order by id;
 rollback;
@@ -124,6 +125,8 @@ update v_29470_j set bn = 14 where id = 1;
 select * from s_29470 order by id;
 rollback;
 update v_29470_j set ab = 1 where id = 1;
+select * from t_29470 order by id;
+select * from s_29470 order by id;
 rollback;
 
 evaluate 'Case 10: outer join of two views; the match (id 1) gets n = 75 in t and both rows of s get n = 49';
