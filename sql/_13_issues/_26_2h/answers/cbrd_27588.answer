@@ -15,6 +15,10 @@
 ===================================================
 0
 ===================================================
+3
+===================================================
+0
+===================================================
 0
 ===================================================
 0
@@ -61,6 +65,27 @@ serial_current_value(s_seq)
 ===================================================
 count(*)    min(c)    
 90000     10001     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)
+
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), min([dba.t_big].c) from [dba.t_big] [dba.t_big] where ([dba.t_big].c>(select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and (rownum<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term runs a subquery)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
 
 ===================================================
 serial_current_value(s_seq)    
@@ -117,6 +142,29 @@ g    count(*)    min(c)
 0     45000     10001     
 1     27000     10005     
 2     18000     10008     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)
+
+  SORT (group by)
+    TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_big].g, count(*), min([dba.t_big].c) from [dba.t_big] [dba.t_big] where ([dba.t_big].c>(select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and (rownum<= ?:? ) group by [dba.t_big].g
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term runs a subquery)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
 
 ===================================================
 serial_current_value(s_seq)    
@@ -185,6 +233,29 @@ c
 80000     
 90000     
 100000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)
+
+  SORT (order by)
+    TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_big].c from [dba.t_big] [dba.t_big] where ([dba.t_big].c>(select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and  mod([dba.t_big].c, ?)=? and (rownum>= ?:? ) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term runs a subquery)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
 
 ===================================================
 serial_current_value(s_seq)    
@@ -256,6 +327,30 @@ f_id(c)
 100000     
 
 ===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)
+
+  SORT (order by)
+    TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.f_id]([dba.t_big].c) from [dba.t_big] [dba.t_big] where ([dba.t_big].c>(select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and  mod([dba.t_big].c, ?)=? order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term runs a subquery or takes a lock)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
 serial_current_value(s_seq)    
 1     
 
@@ -269,6 +364,31 @@ Case 5: INSERT SELECT stores the aggregate; result = no_parallel_scan
 
 ===================================================
 1
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: (select serial_next_value([dba.s_seq], ?) from db_root db_root)
+
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select count(*), min([dba.t_big].c) from [dba.t_big] [dba.t_big] where ([dba.t_big].c>(select serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and (rownum<= ?:? )
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
 ===================================================
 cnt    mn    
 90000     10001     
@@ -285,6 +405,30 @@ serial_current_value(s_seq)
 0
 ===================================================
 1
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)
+
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), min([dba.t_big].c) from [dba.t_big] [dba.t_big] where ([dba.t_big].c>(select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and (rownum<= ?:? )
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term runs a subquery)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
 ===================================================
 cnt    mn    
 90000     10001     
@@ -340,6 +484,27 @@ count(*)
 50000     
 
 ===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)
+
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.t_big] [dba.t_big] where ([dba.t_big].v>=(select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and (rownum<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term runs a subquery)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
 serial_current_value(s_seq)    
 1     
 
@@ -388,15 +553,227 @@ serial_current_value(s_seq)
 ===================================================
 0
 ===================================================
+count(*)    min(c)    
+90000     10001     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)
+
+  TABLE SCAN (dba.t_part)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), min([dba.t_part].c) from [dba.t_part] [dba.t_part] where ([dba.t_part].c>(select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and (rownum<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_part), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_part__p__p_lo), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term runs a subquery)
+           PARTITION (table: dba.t_part__p__p_hi), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term runs a subquery)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+serial_current_value(s_seq)    
+1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 8: the same statement run a second time filters with the next serial value; result = no_parallel_scan     
+
+===================================================
+count(*)    min(c)    
+90000     10001     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: (select serial_next_value([dba.s_seq], ?) from db_root db_root)
+
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select count(*), min([dba.t_big].c) from [dba.t_big] [dba.t_big] where ([dba.t_big].c>(select serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and (rownum<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+count(*)    min(c)    
+80000     20001     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+serial_current_value(s_seq)    
+2     
+
+===================================================
+0
+===================================================
 0
 ===================================================
 count(*)    min(c)    
 90000     10001     
 
 ===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)
+
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), min([dba.t_big].c) from [dba.t_big] [dba.t_big] where ([dba.t_big].c>(select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and (rownum<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term runs a subquery)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+count(*)    min(c)    
+80000     20001     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term runs a subquery)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+serial_current_value(s_seq)    
+2     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 9: nested loop join with the parallel scan as the outer table, GROUP BY with ROWNUM; result = no_parallel_scan     
+
+===================================================
+name    count(*)    min(b.c)    
+one     27000     10005     
+two     18000     10008     
+zero     45000     10001     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: (select serial_next_value([dba.s_seq], ?) from db_root db_root)
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (b)
+      TABLE SCAN (s)
+
+  rewritten query: select /*+ ORDERED USE_NL */ s.[name], count(*), min(b.c) from [dba.t_big] b, [dba.t_small] s where b.g=s.g and (b.c>(select serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and (rownum<= ?:? ) group by s.[name]
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: row by row)
+      SCAN (table: dba.t_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
 serial_current_value(s_seq)    
 1     
 
+===================================================
+0
+===================================================
+0
+===================================================
+name    count(*)    min(b.c)    
+one     27000     10005     
+two     18000     10008     
+zero     45000     10001     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (db_root)
+
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (b)
+      TABLE SCAN (s)
+
+  rewritten query: select /*+ ORDERED USE_NL NO_PARALLEL_SCAN */ s.[name], count(*), min(b.c) from [dba.t_big] b, [dba.t_small] s where b.g=s.g and (b.c>(select /*+ NO_PARALLEL_SCAN */ serial_next_value([dba.s_seq], ?) from db_root db_root)* cast(? as numeric)) and (rownum<= ?:? ) group by s.[name]
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term runs a subquery or takes a lock)
+      SCAN (table: dba.t_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: db_root), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+serial_current_value(s_seq)    
+1     
+
+===================================================
+0
 ===================================================
 0
 ===================================================
