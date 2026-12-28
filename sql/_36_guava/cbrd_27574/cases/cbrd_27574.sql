@@ -1,14 +1,26 @@
-/*
- * CBRD-27574: x NOT IN (subquery) and x <> ALL (subquery) are TRUE when the
- * subquery returns no row, even when x is NULL. Three compile-time shortcuts
- * dropped such rows:
- *   1. 'a IS NULL AND a NOT IN (subquery)' was folded to FALSE (and
- *      'a IS NOT NULL AND a NOT IN (subquery)' dropped the IS NOT NULL).
- *   2. 'NULL NOT IN (subquery)' was folded to NULL at compile time, which also
- *      hit NULL constant columns of derived tables, views and CTEs.
- *   3. A path expression whose reference is NULL was turned into an inner path
- *      join because of 2.
- * Non-empty subqueries and literal lists keep the UNKNOWN semantics.
+/**
+ *  This test case verifies CBRD-27574: NOT IN drops NULL rows when the subquery is empty
+ *
+ *  x NOT IN (subquery) and x op ALL (subquery) are TRUE when the subquery returns no row, even when x is NULL,
+ *  and x IN (subquery) and x op SOME (subquery) are FALSE. Three compile-time shortcuts dropped such rows.
+ *    1. A term a IS NULL next to a NOT IN or ALL term on the same column was folded to FALSE, and a term
+ *       a IS NOT NULL next to it was folded to TRUE and dropped.
+ *    2. NULL op (subquery) was folded to NULL at compile time, also for a NULL constant column of a derived
+ *       table, a view or a CTE.
+ *    3. Because of 2, a path expression whose reference is NULL was made an inner path join.
+ *  The fix leaves these predicates to run time, where the executor decides an empty subquery.
+ *  Non-empty subqueries and literal lists keep the UNKNOWN result of a NULL operand.
+ *
+ *  Coverage:
+ *    Case 1:  IS NULL or IS NOT NULL with NOT IN or ALL over an empty subquery, also with NO_UNNEST, a correlated
+ *             subquery, NOT and UPDATE
+ *    Case 2:  the same on a column that a LEFT JOIN filled with NULL
+ *    Case 3:  a NULL constant left of NOT IN, ALL, IN and SOME over an empty subquery, and NULL constant columns
+ *             of a derived table, a view and a CTE
+ *    Case 4:  a path expression whose reference is NULL keeps its row
+ *    Case 5:  forms that were right before the fix stay right
+ *    Case 6:  non-empty subqueries and literal lists keep the UNKNOWN result of a NULL operand, and IN over
+ *             an empty subquery stays FALSE
  */
 
 drop table if exists t_27574_p, t_27574_a, t_27574_e, t_27574_n, t_27574_x;
@@ -28,7 +40,7 @@ insert into t_27574_p (a, r) select 2, x from t_27574_a x where x.a = 1;
 insert into t_27574_p (a, r) select 3, x from t_27574_a x where x.a = 2;
 create view v_27574 as select a, cast (null as int) as c from t_27574_a;
 
--- 1. IS NULL / IS NOT NULL combined with NOT IN or <> ALL on an empty subquery
+evaluate 'Case 1: IS NULL or IS NOT NULL with NOT IN or ALL over an empty subquery';
 select a from t_27574_a where b is null and b not in (select b from t_27574_e) order by 1;
 select a from t_27574_a where b is null and b <> all (select b from t_27574_e) order by 1;
 select a from t_27574_a where b is null and b not in (select /*+ NO_UNNEST */ b from t_27574_e) order by 1;
@@ -37,11 +49,12 @@ select a from t_27574_a where b is not null and b not in (select b from t_27574_
 select a from t_27574_a where b is null and b not in (select b from t_27574_e) and b < 100 order by 1;
 select a from t_27574_a where not (b is null and b not in (select b from t_27574_e)) order by 1;
 update t_27574_a set a = a where b is null and b not in (select b from t_27574_e);
+evaluate 'Case 2: the same on a column that a LEFT JOIN filled with NULL';
 -- the same on a column an outer join filled with NULL
 select t_27574_a.a from t_27574_a left join t_27574_x x on x.a = t_27574_a.a where x.b is null and x.b not in (select b from t_27574_e) order by 1;
 select t_27574_a.a from t_27574_a left join t_27574_x x on x.a = t_27574_a.a where x.b is not null and x.b not in (select b from t_27574_e) order by 1;
 
--- 2. NULL constant on the left of NOT IN, <> ALL, NOT (IN), IN, = SOME, = ALL
+evaluate 'Case 3: a NULL constant left of NOT IN, ALL, IN and SOME, and NULL constant columns';
 select count (*) from db_root where null not in (select b from t_27574_e);
 select a from t_27574_a where null not in (select b from t_27574_e) order by 1;
 select count (*) from db_root where null <> all (select b from t_27574_e);
@@ -55,11 +68,12 @@ select a from (select a, cast (null as int) as c from t_27574_a) v where v.c not
 select a from v_27574 where c not in (select b from t_27574_e) order by 1;
 with w as (select a, cast (null as int) as c from t_27574_a) select a from w where c not in (select b from t_27574_e) order by 1;
 
--- 3. path expression whose reference is NULL
+evaluate 'Case 4: a path expression whose reference is NULL keeps its row';
 select a from t_27574_p where r.a not in (select b from t_27574_e) order by 1;
 select a from t_27574_p where r.a not in (select b from t_27574_e e where e.a = t_27574_p.a) order by 1;
 select a from t_27574_p where r.b not in (select b from t_27574_e) order by 1;
 
+evaluate 'Case 5: forms that were right before the fix stay right';
 -- cases that were already right and must stay so
 select a from t_27574_a where b not in (select b from t_27574_e) order by 1;
 select a from t_27574_a where b is null and b not in (select b from t_27574_e where 1 = 0) order by 1;
@@ -68,6 +82,7 @@ select t_27574_a.a from t_27574_a left join t_27574_x x on x.a = t_27574_a.a whe
 select t_27574_a.a from t_27574_a left join t_27574_x x on x.a = t_27574_a.a where x.b <> all (select b from t_27574_e) order by 1;
 select a from t_27574_a where b is null or b not in (select b from t_27574_e) order by 1;
 
+evaluate 'Case 6: non-empty subqueries and literal lists keep UNKNOWN, and IN over an empty subquery stays FALSE';
 -- non-empty subqueries and literal lists: NULL on the left stays UNKNOWN
 select a from t_27574_a where b is null and b not in (select b from t_27574_n) order by 1;
 select a from t_27574_a where b not in (select b from t_27574_n) order by 1;
