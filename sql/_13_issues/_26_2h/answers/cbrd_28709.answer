@@ -7,7 +7,11 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
 3
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -384,11 +388,11 @@ b     0     2
 trace    
 
 Query Plan:
-  INDEX SCAN (dba.t_cnt.pk_t_cnt_id) (key range: [dba.t_cnt].id= ?:? )
+  INDEX SCAN (dba.t_cnt.i_t_cnt) (key range: [dba.t_cnt].id= ?:? )
 
   rewritten query: select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x from [dba.t_cnt] [dba.t_cnt] where [dba.t_cnt].id= ?:? 
 
-  INDEX SCAN (dba.t_cnt.pk_t_cnt_id) (key range: [dba.t_cnt].id= ?:? )
+  INDEX SCAN (dba.t_cnt.i_t_cnt) (key range: [dba.t_cnt].id= ?:? )
 
   rewritten query: select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x from [dba.t_cnt] [dba.t_cnt] where [dba.t_cnt].id= ?:? 
 
@@ -397,9 +401,9 @@ Trace Statistics:
   UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-      SCAN (index: dba.t_cnt.pk_t_cnt_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      SCAN (index: dba.t_cnt.i_t_cnt), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
     SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-      SCAN (index: dba.t_cnt.pk_t_cnt_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      SCAN (index: dba.t_cnt.i_t_cnt), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
      
 
 ===================================================
@@ -411,11 +415,11 @@ b     0     2
 trace    
 
 Query Plan:
-  INDEX SCAN (dba.t_cnt.pk_t_cnt_id) (key range: [dba.t_cnt].id= ?:? )
+  INDEX SCAN (dba.t_cnt.i_t_cnt) (key range: [dba.t_cnt].id= ?:? )
 
   rewritten query: select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x from [dba.t_cnt] [dba.t_cnt] where [dba.t_cnt].id= ?:? 
 
-  INDEX SCAN (dba.t_cnt.pk_t_cnt_id) (key range: [dba.t_cnt].id= ?:? )
+  INDEX SCAN (dba.t_cnt.i_t_cnt) (key range: [dba.t_cnt].id= ?:? )
 
   rewritten query: select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x,  decr([dba.t_cnt].cnt) from [dba.t_cnt] [dba.t_cnt] where [dba.t_cnt].id= ?:? 
 
@@ -427,12 +431,12 @@ Query Plan:
 Trace Statistics:
   UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-      SCAN (index: dba.t_cnt.pk_t_cnt_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      SCAN (index: dba.t_cnt.i_t_cnt), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
     SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
       SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SUBQUERY (uncorrelated)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (index: dba.t_cnt.pk_t_cnt_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SCAN (index: dba.t_cnt.i_t_cnt), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
      
 
 ===================================================
@@ -514,6 +518,8 @@ id    cnt
 ===================================================
 0
 ===================================================
+0
+===================================================
 2
 ===================================================
     
@@ -534,6 +540,8 @@ id    cnt
 1     1     
 2     1     
 
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -599,7 +607,7 @@ Query Plan:
 
   NESTED LOOPS (inner join)
     TABLE SCAN (av?)
-    INDEX SCAN (dba.t_cnt.pk_t_cnt_id) (key range: [dba.t_cnt].id= ?:? )
+    INDEX SCAN (dba.t_cnt.i_t_cnt) (key range: [dba.t_cnt].id= ?:? )
 
   rewritten query: select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x from [dba.t_cnt] [dba.t_cnt], (select ? from db_root db_root union select ? from db_root db_root) av? (av_?) where [dba.t_cnt].x=av?.av_? and [dba.t_cnt].id= ?:? 
 
@@ -607,7 +615,7 @@ Query Plan:
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      SCAN (index: dba.t_cnt.pk_t_cnt_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      SCAN (index: dba.t_cnt.i_t_cnt), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
       UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -634,7 +642,7 @@ Query Plan:
 
   NESTED LOOPS (inner join)
     TABLE SCAN (av?)
-    INDEX SCAN (dba.t_cnt.pk_t_cnt_id) (key range: [dba.t_cnt].id= ?:? )
+    INDEX SCAN (dba.t_cnt.i_t_cnt) (key range: [dba.t_cnt].id= ?:? )
 
   rewritten query: select [dba.t_cnt].nm, [dba.t_cnt].cnt, [dba.t_cnt].x,  incr([dba.t_cnt].cnt) from [dba.t_cnt] [dba.t_cnt], (select ? from db_root db_root union select ? from db_root db_root) av? (av_?) where [dba.t_cnt].x=av?.av_? and [dba.t_cnt].id= ?:? 
 
@@ -642,7 +650,7 @@ Query Plan:
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      SCAN (index: dba.t_cnt.pk_t_cnt_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      SCAN (index: dba.t_cnt.i_t_cnt), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
       UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
