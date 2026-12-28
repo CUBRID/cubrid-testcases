@@ -23,6 +23,8 @@ select if (unix_timestamp(col2) between @t0 and unix_timestamp(), 'ok', 'nok') f
 --TEST: where clause
 update u02 set col1=default where id=1;
 select if (unix_timestamp(col1) between @t0 and unix_timestamp(), 'ok', 'nok') from u02 where id=1;
+--col2 already has the current time: put an old value back, so that the next two updates of col2 have to change it
+update u02 set col2='12/12/2000 12:12:12';
 update u02 set col3=default, col4=default, col2=default where id=1;
 select if (unix_timestamp(col3) between @t0 and unix_timestamp(), 'ok', 'nok') from u02 where id=1;
 select if (unix_timestamp(col4) between @t0 and unix_timestamp(), 'ok', 'nok') from u02 where id=1;
