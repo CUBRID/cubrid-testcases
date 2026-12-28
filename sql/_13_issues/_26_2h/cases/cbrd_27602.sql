@@ -4,8 +4,8 @@
  *
  *  CTP prints only the error code, and every semantic error is -494, so queries that run with
  *  an outer column in place of the inner column show that the inner reference is what gets
- *  rejected. Cases 1 to 11 use SEMI JOIN for these queries, and Case 12 runs them with an
- *  ANTI JOIN, which returns the rows that pass it.
+ *  rejected. Those queries with an outer column use SEMI JOIN in Cases 2, 3, 5, 7, 8 and 9,
+ *  and Case 12 runs them with an ANTI JOIN, which returns the rows that pass it.
  */
 
 drop table if exists t1, t2;
