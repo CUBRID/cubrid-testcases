@@ -457,8 +457,1100 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+7
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+7
+===================================================
+0
+===================================================
+100000
+===================================================
+0
+===================================================
+100000
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+500
+===================================================
+0
+===================================================
+20000
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+5000
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+1000
+===================================================
+10
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+200
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
     
-Case 15: results with memoize enabled and disabled - the same results     
+Case 15: a class hierarchy follows the inner, unique key - left to run time, MEMOIZE on t_inner     
+
+===================================================
+count(*)    sum(i.v)    
+1000     250500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      INDEX SCAN (i.i_inner_k) (key range: i.k=o.u?)
+    TABLE SCAN (h)
+
+  rewritten query: select /*+ ORDERED USE_NL(i, h) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o, [dba.t_inner] i,  all [dba.t_hsup] h where i.k=o.u? and h.k=i.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (table: dba.t_hsub), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (table: dba.t_hsup), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 16: a partitioned inner read block by block follows the inner, unique key - MEMOIZE on t_inner and t_part_inner     
+
+===================================================
+count(*)    sum(i.v+p.v)    
+1000     501000     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (o)
+        INDEX SCAN (i.i_inner_k) (key range: i.k=o.u?)
+      INDEX SCAN (p.pk_t_part_inner_k) (key range: i.k=p.k)
+    TABLE SCAN (h)
+
+  rewritten query: select /*+ ORDERED USE_NL(i, p, h) PARALLEL(?) */ count(*), sum(i.v+p.v) from [dba.t_outer] o, [dba.t_inner] i, [dba.t_part_inner] p,  all [dba.t_hsup] h where i.k=o.u? and p.k=o.u? and h.k=o.u?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.t_part_inner.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+               PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+               PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+               PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+               PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+          SCAN (table: dba.t_hsub), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (table: dba.t_hsup), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 17: fact joined to a dimension through its primary key, near-unique key - MEMOIZE on t_dim only     
+
+===================================================
+count(*)    sum(d.attr+i.v)    
+2970     157440     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      INDEX SCAN (d.pk_t_dim_pk) (key range: d.pk=o.d_id)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(d, i) PARALLEL(?) */ count(*), sum(d.attr+i.v) from [dba.t_outer] o, [dba.t_dim] d, [dba.t_inner] i where d.pk=o.d_id and i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_dim.pk_t_dim_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 18: a join that only removes rows of the outer table, near-unique key - no MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+90     4500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.i_sel_k) (key range: s.k=o.id, covered: true)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(s, i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o, [dba.t_sel] s, [dba.t_inner] i where s.k=o.id and i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_sel.i_sel_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 19: partitioned outer, near-unique key - no MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+2970     4326900     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL(i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_part_nu] o, [dba.t_inner] i where i.k=o.nu
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_part_nu), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_part_nu__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_part_nu__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_part_nu__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_part_nu__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 20: partitioned inner, near-unique key - no MEMOIZE     
+
+===================================================
+count(*)    sum(p.v)    
+2970     148500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (p.pk_t_part_inner_k) (key range: p.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(p) PARALLEL(?) */ count(*), sum(p.v) from [dba.t_outer] o, [dba.t_part_inner] p where p.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_part_inner.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+             PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+             PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+             PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+             PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 21: a partitioned inner walked per outer row follows the inner, near-unique key - MEMOIZE on t_part_inner only     
+
+===================================================
+count(*)    sum(i.v+p.v)    
+2970     297000     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+    INDEX SCAN (p.pk_t_part_inner_k) (key range: p.k=i.k)
+
+  rewritten query: select /*+ ORDERED USE_NL(i, p) PARALLEL(?) */ count(*), sum(i.v+p.v) from [dba.t_outer] o, [dba.t_inner] i, [dba.t_part_inner] p where i.k=o.near_uniq and p.k=i.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.t_part_inner.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+               PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+               PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+               PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+               PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 22: partitioned LEFT OUTER JOIN inner, near-unique key - no MEMOIZE     
+
+===================================================
+count(*)    count(p.v)    sum(p.v)    
+100000     2970     148500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (o)
+    INDEX SCAN (p.pk_t_part_inner_k) (key range: p.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(p) PARALLEL(?) */ count(*), count(p.v), sum(p.v) from [dba.t_outer] o left outer join [dba.t_part_inner] p on p.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_part_inner.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+             PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+             PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+             PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+             PARTITION (index: dba.t_part_inner__p__p?.pk_t_part_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 23: an outer join inside the outer - left to run time, MEMOIZE on t_dim, t_z and t_inner     
+
+===================================================
+count(*)    count(z.w)    sum(i.v)    
+2970     2970     148500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (left outer join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (o)
+        INDEX SCAN (d.pk_t_dim_pk) (key range: d.pk=o.d_id)
+      INDEX SCAN (z.pk_t_z_a) (key range: z.a=d.attr)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(d, z, i) PARALLEL(?) */ count(*), count(z.w), sum(i.v) from [dba.t_outer] o inner join [dba.t_dim] d on d.pk=o.d_id left outer join [dba.t_z] z on z.a=d.attr inner join [dba.t_inner] i on i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_dim.pk_t_dim_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.t_z.pk_t_z_a), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+          SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 24: the key table has a non-equi join term - left to run time, MEMOIZE on t_inner     
+
+===================================================
+count(*)    sum(i.v)    
+81     4050     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.i_sel_k) (key range: s.k=o.id, key filter: s.k<>o.low_ndv, covered: true)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(s, i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o, [dba.t_sel] s, [dba.t_inner] i where s.k=o.id and s.k<>o.low_ndv and i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_sel.i_sel_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 25: a non-equi term on a dimension joined through its primary key - MEMOIZE on t_dim only     
+
+===================================================
+count(*)    sum(i.v)    
+2947     148445     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      INDEX SCAN (d.pk_t_dim_pk) (key range: d.pk=o.d_id)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(d, i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o, [dba.t_dim] d, [dba.t_inner] i where d.pk=o.d_id and (d.attr<=o.low_ndv) and i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_dim.pk_t_dim_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 26: key with NDV of 93% of the rows - MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+6930     346500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.nu_low)
+
+  rewritten query: select /*+ ORDERED USE_NL(i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_ndv_low] o, [dba.t_inner] i where i.k=o.nu_low
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_ndv_low), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 27: two key columns, near_uniq bounds the key NDV - no MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+98677     14890600     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.low_ndv)
+
+  rewritten query: select /*+ ORDERED USE_NL(i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o, [dba.t_inner] i where i.k=o.low_ndv and i.v<>o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 28: two key columns, neither near-unique - MEMOIZE     
+
+===================================================
+count(*)    sum(m.v)    
+600000     900300000     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (m.i_pair_inner_ab) (key range: m.b=o.bkey range: m.a=o.a)
+
+  rewritten query: select /*+ ORDERED USE_NL(m) PARALLEL(?) */ count(*), sum(m.v) from [dba.t_pair] o, [dba.t_pair_inner] m where m.a=o.a and m.b=o.b
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_pair), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_pair_inner.i_pair_inner_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 29: an outer of 500 rows with a near-unique key - no MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+500     125100     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL(i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_small] o, [dba.t_inner] i where i.k=o.nu
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_small), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 30: unique key repeated for 5% of the outer rows by a join - no MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+3150     4728000     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      INDEX SCAN (f.i_dup_few_oid) (key range: f.oid=o.id, covered: true)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.u?)
+
+  rewritten query: select /*+ ORDERED USE_NL(f, i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o, [dba.t_dup_few] f, [dba.t_inner] i where f.oid=o.id and i.k=o.u?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_dup_few.i_dup_few_oid), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 31: unique key repeated for 25% of the outer rows by a join - MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+3750     5628000     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      INDEX SCAN (f.i_dup_many_oid) (key range: f.oid=o.id, covered: true)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.u?)
+
+  rewritten query: select /*+ ORDERED USE_NL(f, i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o, [dba.t_dup_many] f, [dba.t_inner] i where f.oid=o.id and i.k=o.u?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_dup_many.i_dup_many_oid), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 32: key column that only leads a composite unique index - MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+19934     2980200     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.k)
+
+  rewritten query: select /*+ ORDERED USE_NL(i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_kc] o, [dba.t_inner] i where i.k=o.k
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_kc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 33: a class hierarchy with a primary key joined in the outer - left to run time, MEMOIZE on t_inner     
+
+===================================================
+count(*)    sum(i.v)    
+570     28500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      TABLE SCAN (h)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(h, i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o,  all [dba.t_hpk] h, [dba.t_inner] i where h.id=o.d_id and i.k=o.near_uniq and  mod(o.id, ?)=?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+      SCAN (table: dba.t_hpk_sub), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           (table: dba.t_hpk), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 34: a chain of two dimensions joined through primary keys, near-unique key - MEMOIZE on t_dim and t_grp only     
+
+===================================================
+count(*)    sum(i.v+gr.w)    
+2970     160410     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (o)
+        INDEX SCAN (d.pk_t_dim_pk) (key range: d.pk=o.d_id)
+      INDEX SCAN (gr.pk_t_grp_pk) (key range: gr.pk=d.attr)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(d, gr, i) PARALLEL(?) */ count(*), sum(i.v+gr.w) from [dba.t_outer] o, [dba.t_dim] d, [dba.t_grp] gr, [dba.t_inner] i where d.pk=o.d_id and gr.pk=d.attr and i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_dim.pk_t_dim_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.t_grp.pk_t_grp_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+          SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 35: a dimension joined through a NOT NULL unique column, near-unique key - MEMOIZE on t_dim_u only     
+
+===================================================
+count(*)    sum(i.v+d.attr)    
+2970     157440     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      INDEX SCAN (d.u_t_dim_u_u) (key range: d.u=o.d_id)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(d, i) PARALLEL(?) */ count(*), sum(i.v+d.attr) from [dba.t_outer] o, [dba.t_dim_u] d, [dba.t_inner] i where d.u=o.d_id and i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_dim_u.u_t_dim_u_u), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 36: a dimension unique key repeated by the fact - MEMOIZE on t_inner     
+
+===================================================
+count(*)    sum(o.low_ndv+i.v)    
+100000     65340100     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (d)
+      INDEX SCAN (o.fk_t_outer_d_id) (key range: o.d_id=d.pk)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=d.u)
+
+  rewritten query: select /*+ ORDERED USE_NL(o, i) PARALLEL(?) */ count(*), sum(o.low_ndv+i.v) from [dba.t_dim_u] d, [dba.t_outer] o, [dba.t_inner] i where o.d_id=d.pk and i.k=d.u
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_dim_u), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_outer.fk_t_outer_d_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 37: self join through the primary key, near-unique key - no MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+2970     148500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      INDEX SCAN (os.pk_t_outer_id) (key range: os.id=o.id, covered: true)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(os, i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o, [dba.t_outer] os, [dba.t_inner] i where os.id=o.id and i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_outer.pk_t_outer_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 38: a hash join above the NL join, near-unique key - no MEMOIZE     
+
+===================================================
+count(*)    sum(i.v+d.attr)    
+2970     157440     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (o)
+      INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+    TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_NL(i) USE_HASH(d) PARALLEL(?) */ count(*), sum(i.v+d.attr) from [dba.t_outer] o, [dba.t_inner] i, [dba.t_dim] d where i.k=o.near_uniq and d.pk=o.d_id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+            RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+            SCAN (table: dba.t_dim), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+    
+Case 39: EXISTS as an NL semi join, near-unique key - no MEMOIZE     
+
+===================================================
+count(*)    sum(o.low_ndv)    
+2970     445500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (semi join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq, covered: true)
+
+  rewritten query: select /*+ NO_USE_HASH PARALLEL(?) */ count(*), sum(o.low_ndv) from [dba.t_outer] o semi join [dba.t_inner] i on i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 40: EXISTS as an NL semi join, low NDV key - MEMOIZE     
+
+===================================================
+count(*)    sum(o.low_ndv)    
+99667     14940100     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (semi join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.low_ndv, covered: true)
+
+  rewritten query: select /*+ NO_USE_HASH PARALLEL(?) */ count(*), sum(o.low_ndv) from [dba.t_outer] o semi join [dba.t_inner] i on i.k=o.low_ndv
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 41: NOT EXISTS as an NL anti join, near-unique key - no MEMOIZE     
+
+===================================================
+count(*)    sum(o.low_ndv)    
+97030     14494600     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (anti join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq, covered: true)
+
+  rewritten query: select /*+ NO_USE_HASH PARALLEL(?) */ count(*), sum(o.low_ndv) from [dba.t_outer] o anti join [dba.t_inner] i on i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 42: NOT EXISTS as an NL anti join, low NDV key - MEMOIZE     
+
+===================================================
+count(*)    sum(o.low_ndv)    
+333     0     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (anti join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.low_ndv, covered: true)
+
+  rewritten query: select /*+ NO_USE_HASH PARALLEL(?) */ count(*), sum(o.low_ndv) from [dba.t_outer] o anti join [dba.t_inner] i on i.k=o.low_ndv
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 43: an NL join in a correlated subquery, low NDV key - MEMOIZE     
+
+===================================================
+n    c    
+1     16327     
+2     12987     
+3     9657     
+4     6327     
+5     2997     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.low_ndv)
+
+  rewritten query: (select /*+ ORDERED USE_NL(i) */ count(*) from [dba.t_outer] o, [dba.t_inner] i where i.k=o.low_ndv and (i.v>x.n*?) and  mod(o.id, ?)=?)
+
+  SORT (order by)
+    TABLE SCAN (x)
+
+  rewritten query: select /*+ PARALLEL(?) */ x.n, (select /*+ ORDERED USE_NL(i) */ count(*) from [dba.t_outer] o, [dba.t_inner] i where i.k=o.low_ndv and (i.v>x.n*?) and  mod(o.id, ?)=?) from [dba.t_x] x order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_x), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+          SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 44: an NL join in a correlated subquery, near-unique key - no MEMOIZE     
+
+===================================================
+n    c    
+1     540     
+2     510     
+3     480     
+4     450     
+5     420     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: (select /*+ ORDERED USE_NL(i) */ count(*) from [dba.t_outer] o, [dba.t_inner] i where i.k=o.near_uniq and (i.v>x.n*?) and  mod(o.id, ?)=?)
+
+  SORT (order by)
+    TABLE SCAN (x)
+
+  rewritten query: select /*+ PARALLEL(?) */ x.n, (select /*+ ORDERED USE_NL(i) */ count(*) from [dba.t_outer] o, [dba.t_inner] i where i.k=o.near_uniq and (i.v>x.n*?) and  mod(o.id, ?)=?) from [dba.t_x] x order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_x), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+          SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 45: low NDV key, parallel - MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+99667     14940100     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.low_ndv)
+
+  rewritten query: select /*+ ORDERED USE_NL(i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o, [dba.t_inner] i where i.k=o.low_ndv
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 46: near-unique key without statistics, parallel - left to run time, MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+2970     148500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer_nostat] o, [dba.t_inner] i where i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer_nostat), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 47: the table joined to the key table has no statistics - left to run time, MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+90     4500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (s)
+      INDEX SCAN (o.pk_t_outer_id) (key range: o.id=s.k)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL(o, i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_sel_ns] s, [dba.t_outer] o, [dba.t_inner] i where o.id=s.k and i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_sel_ns), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_outer.pk_t_outer_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 48: inner without an index, near-unique key - no MEMOIZE     
+
+===================================================
+count(*)    sum(n.v)    
+570     28500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    TABLE SCAN (n)
+
+  rewritten query: select /*+ ORDERED USE_NL(n) PARALLEL(?) */ count(*), sum(n.v) from [dba.t_outer] o, [dba.t_noidx] n where n.k=o.near_uniq and  mod(o.id, ?)=?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+      SCAN (table: dba.t_noidx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 49: near-unique key inside an expression of the join term - no MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+3000     151500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq+?)
+
+  rewritten query: select /*+ ORDERED USE_NL(i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o, [dba.t_inner] i where i.k=o.near_uniq+?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 50: results with memoize enabled and disabled - the same results     
 
 ===================================================
 count(*)    sum(i.v)    
@@ -503,6 +1595,154 @@ count(*)    sum(i.v)
 ===================================================
 count(*)    sum(i.v)    
 1000     250500     
+
+===================================================
+count(*)    sum(i.v)    
+1000     250500     
+
+===================================================
+count(*)    sum(i.v+p.v)    
+1000     501000     
+
+===================================================
+count(*)    sum(d.attr+i.v)    
+2970     157440     
+
+===================================================
+count(*)    sum(i.v)    
+90     4500     
+
+===================================================
+count(*)    sum(i.v)    
+2970     4326900     
+
+===================================================
+count(*)    sum(p.v)    
+2970     148500     
+
+===================================================
+count(*)    sum(i.v+p.v)    
+2970     297000     
+
+===================================================
+count(*)    count(p.v)    sum(p.v)    
+100000     2970     148500     
+
+===================================================
+count(*)    count(z.w)    sum(i.v)    
+2970     2970     148500     
+
+===================================================
+count(*)    sum(i.v)    
+81     4050     
+
+===================================================
+count(*)    sum(i.v)    
+2947     148445     
+
+===================================================
+count(*)    sum(i.v)    
+6930     346500     
+
+===================================================
+count(*)    sum(i.v)    
+98677     14890600     
+
+===================================================
+count(*)    sum(m.v)    
+600000     900300000     
+
+===================================================
+count(*)    sum(i.v)    
+500     125100     
+
+===================================================
+count(*)    sum(i.v)    
+3150     4728000     
+
+===================================================
+count(*)    sum(i.v)    
+3750     5628000     
+
+===================================================
+count(*)    sum(i.v)    
+19934     2980200     
+
+===================================================
+count(*)    sum(i.v)    
+570     28500     
+
+===================================================
+count(*)    sum(i.v+gr.w)    
+2970     160410     
+
+===================================================
+count(*)    sum(i.v+d.attr)    
+2970     157440     
+
+===================================================
+count(*)    sum(o.low_ndv+i.v)    
+100000     65340100     
+
+===================================================
+count(*)    sum(i.v)    
+2970     148500     
+
+===================================================
+count(*)    sum(i.v+d.attr)    
+2970     157440     
+
+===================================================
+count(*)    sum(o.low_ndv)    
+2970     445500     
+
+===================================================
+count(*)    sum(o.low_ndv)    
+99667     14940100     
+
+===================================================
+count(*)    sum(o.low_ndv)    
+97030     14494600     
+
+===================================================
+count(*)    sum(o.low_ndv)    
+333     0     
+
+===================================================
+n    c    
+1     16327     
+2     12987     
+3     9657     
+4     6327     
+5     2997     
+
+===================================================
+n    c    
+1     540     
+2     510     
+3     480     
+4     450     
+5     420     
+
+===================================================
+count(*)    sum(i.v)    
+99667     14940100     
+
+===================================================
+count(*)    sum(i.v)    
+2970     148500     
+
+===================================================
+count(*)    sum(i.v)    
+90     4500     
+
+===================================================
+count(*)    sum(n.v)    
+570     28500     
+
+===================================================
+count(*)    sum(i.v)    
+3000     151500     
 
 ===================================================
 0
@@ -550,6 +1790,210 @@ count(*)    sum(i.v)
 count(*)    sum(i.v)    
 1000     250500     
 
+===================================================
+count(*)    sum(i.v)    
+1000     250500     
+
+===================================================
+count(*)    sum(i.v+p.v)    
+1000     501000     
+
+===================================================
+count(*)    sum(d.attr+i.v)    
+2970     157440     
+
+===================================================
+count(*)    sum(i.v)    
+90     4500     
+
+===================================================
+count(*)    sum(i.v)    
+2970     4326900     
+
+===================================================
+count(*)    sum(p.v)    
+2970     148500     
+
+===================================================
+count(*)    sum(i.v+p.v)    
+2970     297000     
+
+===================================================
+count(*)    count(p.v)    sum(p.v)    
+100000     2970     148500     
+
+===================================================
+count(*)    count(z.w)    sum(i.v)    
+2970     2970     148500     
+
+===================================================
+count(*)    sum(i.v)    
+81     4050     
+
+===================================================
+count(*)    sum(i.v)    
+2947     148445     
+
+===================================================
+count(*)    sum(i.v)    
+6930     346500     
+
+===================================================
+count(*)    sum(i.v)    
+98677     14890600     
+
+===================================================
+count(*)    sum(m.v)    
+600000     900300000     
+
+===================================================
+count(*)    sum(i.v)    
+500     125100     
+
+===================================================
+count(*)    sum(i.v)    
+3150     4728000     
+
+===================================================
+count(*)    sum(i.v)    
+3750     5628000     
+
+===================================================
+count(*)    sum(i.v)    
+19934     2980200     
+
+===================================================
+count(*)    sum(i.v)    
+570     28500     
+
+===================================================
+count(*)    sum(i.v+gr.w)    
+2970     160410     
+
+===================================================
+count(*)    sum(i.v+d.attr)    
+2970     157440     
+
+===================================================
+count(*)    sum(o.low_ndv+i.v)    
+100000     65340100     
+
+===================================================
+count(*)    sum(i.v)    
+2970     148500     
+
+===================================================
+count(*)    sum(i.v+d.attr)    
+2970     157440     
+
+===================================================
+count(*)    sum(o.low_ndv)    
+2970     445500     
+
+===================================================
+count(*)    sum(o.low_ndv)    
+99667     14940100     
+
+===================================================
+count(*)    sum(o.low_ndv)    
+97030     14494600     
+
+===================================================
+count(*)    sum(o.low_ndv)    
+333     0     
+
+===================================================
+n    c    
+1     16327     
+2     12987     
+3     9657     
+4     6327     
+5     2997     
+
+===================================================
+n    c    
+1     540     
+2     510     
+3     480     
+4     450     
+5     420     
+
+===================================================
+count(*)    sum(i.v)    
+99667     14940100     
+
+===================================================
+count(*)    sum(i.v)    
+2970     148500     
+
+===================================================
+count(*)    sum(i.v)    
+90     4500     
+
+===================================================
+count(*)    sum(n.v)    
+570     28500     
+
+===================================================
+count(*)    sum(i.v)    
+3000     151500     
+
+===================================================
+0
+===================================================
+count(*)    sum(i.v)    
+99667     14940100     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (o)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.low_ndv)
+
+  rewritten query: select /*+ ORDERED USE_NL(i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o, [dba.t_inner] i where i.k=o.low_ndv
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
