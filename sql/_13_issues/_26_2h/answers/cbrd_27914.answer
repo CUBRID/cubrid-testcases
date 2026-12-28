@@ -20,13 +20,13 @@
 0
 ===================================================
     
-Case 1: a view column of undetermined length shows the maximum VARCHAR or BIT VARYING length     
+Case 1: a view column of undetermined length shows the maximum VARCHAR or BIT VARYING length, and character_maximum_length is a BIGINT     
 
 ===================================================
-column_name    character_maximum_length    character_octet_length>0    column_type    
-c_concat     1073741823     1     VARCHAR(1073741823)     
-c_null     1073741823     1     VARCHAR(1073741823)     
-c_nvl_bit     1073741823     null     BIT VARYING(1073741823)     
+column_name    typeof(character_maximum_length)    character_maximum_length    character_octet_length    column_type    
+c_concat     bigint     1073741823     4294967292     VARCHAR(1073741823)     
+c_null     bigint     1073741823     4294967292     VARCHAR(1073741823)     
+c_nvl_bit     bigint     1073741823     null     BIT VARYING(1073741823)     
 
 ===================================================
 0
@@ -90,9 +90,9 @@ pk_t_ca_a     a     1     NO
 Case 6: target_catalog is NULL for a remote synonym and the database name for a local one     
 
 ===================================================
-synonym_name    target_catalog is null    target_catalog= database()    target_name    
-s_local     0     1     t_ca     
-s_remote     1     null     dba.t_remote@srv_27914     
+synonym_name    target_catalog    target_name    
+s_local     database ()     t_ca     
+s_remote     null     dba.t_remote@srv_27914     
 
 ===================================================
 0
@@ -222,11 +222,11 @@ numeric (38, 0)     2
 0
 ===================================================
     
-Case 16: data_length and data_free of a partitioned table are at least the sums of estimated_data_length and estimated_data_free over its partitions     
+Case 16: data_length and data_free of a partitioned table are the sums of estimated_data_length and estimated_data_free over its partitions plus one page, the empty heap of the partitioned table itself     
 
 ===================================================
-data_length>= estimated_data_length('t_rows_part__p__p0')+ estimated_data_length('t_rows_part__p__p1')    data_free>= estimated_data_free('t_rows_part__p__p0')+ estimated_data_free('t_rows_part__p__p1')    
-1     1     
+data_length    part_data_length    data_free    part_data_free    
+49032     32688     25032     8688     
 
 ===================================================
 0
@@ -249,6 +249,18 @@ Case 18: avg_row_length of a partitioned table is the average over all its rows,
 ===================================================
 avg_row_length    estimated_avg_row_length('t_avg_part__p__p_short')    estimated_avg_row_length('t_avg_part__p__p_long')    
 53     32     96     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 19: action_statement of a trigger that executes an SQL statement is that statement     
+
+===================================================
+trigger_name    action_statement    
+tr27914_stmt     update [dba.t_trig_stmt] set a = 0 where a < 0     
 
 ===================================================
 0
