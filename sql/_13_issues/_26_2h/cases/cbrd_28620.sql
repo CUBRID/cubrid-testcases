@@ -5,9 +5,8 @@
  *  failed to compile. The fix carries the source columns that the clause reads to the
  *  update, runs the subqueries of the clause again for each duplicate row, and checks
  *  NOT NULL on the new value of a column instead of on the old value of the row.
- *  A PL/CSQL procedure whose statement orders the source by a PL/CSQL variable
- *  keeps the statement as it was before view translation, so the carried columns
- *  are not stored as columns of the select list.
+ *  A PL/CSQL procedure stores its statement as made from the original text, so the
+ *  carried columns do not become columns of the select list it stores.
  *
  *  t_dst starts with a = 1, 2, 4, 5 before each case. t_src inserts k = 1, 2, 3, 4, 6,
  *  so a = 1, 2, 4 are duplicates and a = 3, 6 are new rows. t_ref holds two rows for
@@ -143,8 +142,8 @@ insert into t_nn values (1, 1), (2, 2), (5, 5);
 insert into t_nn select k, v from t_src where k in (1, 2) on duplicate key update c = null;
 select * from t_nn order by a;
 
--- Case 16 and Case 17 order the source by a parameter, so the procedure can not keep the text as written
--- with the parameter replaced, and it stores the statement it printed when it was created
+-- Case 16 and Case 17 run the statement in a PL/CSQL procedure, which stores it as made from its original
+-- text and compiles it again when it is called
 evaluate 'Case 16: the first call sets b = v + 1 for a = 1, 2, 4 and inserts a = 3, 6, the second sets b = v + 1 for a = 1, 2, 3, 4, 6';
 delete from t_dst;
 insert into t_dst values (1, 1, 1), (2, 2, 2), (4, 4, 4), (5, 5, 5);
