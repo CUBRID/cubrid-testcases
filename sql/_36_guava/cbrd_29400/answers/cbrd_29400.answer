@@ -438,4 +438,100 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+    
+Case 6: an anti join that leaves most of the rows     
+
+===================================================
+0
+===================================================
+10
+===================================================
+0
+===================================================
+0
+===================================================
+60000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+cnt    ids    
+45000     787522500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    HASH JOIN (inner join)
+      NESTED LOOPS (inner join)
+        HASH JOIN (inner join)
+          HASH JOIN (inner join)
+            NESTED LOOPS (inner join)
+              NESTED LOOPS (inner join)
+                HASH JOIN (inner join)
+                  NESTED LOOPS (inner join)
+                    HASH JOIN (anti join)
+                      NESTED LOOPS (inner join)
+                        NESTED LOOPS (inner join)
+                          TABLE SCAN (dba.da)
+                          INDEX SCAN (dba.fa.i_fa_d) (key range: [dba.da].id=[dba.fa].did)
+                        INDEX SCAN (dba.t.pk_t_id) (key range: [dba.fa].tid=[dba.t].id, covered: true)
+                      TABLE SCAN (dba.bl)
+                    INDEX SCAN (dba.fc.i_fc_t) (key range: [dba.fc].tid=[dba.t].id)
+                  TABLE SCAN (dba.dc)
+                INDEX SCAN (dba.fb.i_fb_t) (key range: [dba.fb].tid=[dba.t].id)
+              INDEX SCAN (dba.mk.i_mk_t) (key range: [dba.mk].tid=[dba.t].id)
+            TABLE SCAN (dba.db)
+          TABLE SCAN (dba.k)
+        INDEX SCAN (dba.fd.i_fd_t) (key range: [dba.fd].tid=[dba.t].id)
+      TABLE SCAN (dba.dd)
+    INDEX SCAN (dba.b?.i_b?_t) (key range: [dba.b?].tid=[dba.t].id, covered: true)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t].id) from [dba.b?] [dba.b?], [dba.t] [dba.t] anti join [dba.bl] [dba.bl] on [dba.bl].tid=[dba.t].id, [dba.fd] [dba.fd], [dba.dc] [dba.dc], [dba.fc] [dba.fc], [dba.da] [dba.da], [dba.fb] [dba.fb], [dba.mk] [dba.mk], [dba.db] [dba.db], [dba.dd] [dba.dd], [dba.k] [dba.k], [dba.fa] [dba.fa] where [dba.k].id=[dba.mk].kid and [dba.mk].tid=[dba.t].id and [dba.fa].tid=[dba.t].id and [dba.fb].tid=[dba.t].id and [dba.fc].tid=[dba.t].id and [dba.fd].tid=[dba.t].id and [dba.b?].tid=[dba.t].id and [dba.da].id=[dba.fa].did and [dba.db].id=[dba.fb].did and [dba.dc].id=[dba.fc].did and [dba.dd].id=[dba.fd].did and ([dba.fa].id> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.da), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.fa.i_fa_d), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.t.pk_t_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+            SCAN (index: dba.fc.i_fc_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+              SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                SCAN (index: dba.fb.i_fb_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                  SCAN (index: dba.mk.i_mk_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                    SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                        SCAN (index: dba.fd.i_fd_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                          SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+                            SCAN (index: dba.b?.i_b?_t), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+                          SUBQUERY (uncorrelated)
+                            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                              RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+                              SCAN (table: dba.dd), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                      SUBQUERY (uncorrelated)
+                        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+                          SCAN (table: dba.k), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                    SUBQUERY (uncorrelated)
+                      HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                        RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+                        SCAN (table: dba.db), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+              SUBQUERY (uncorrelated)
+                HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+                  RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
+                  SCAN (table: dba.dc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+          SUBQUERY (uncorrelated)
+            HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+              SCAN (table: dba.bl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
 0

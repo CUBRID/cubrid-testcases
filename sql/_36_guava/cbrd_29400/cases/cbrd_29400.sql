@@ -12,9 +12,10 @@
  *    Case 3: the joins of Cases 1 and 2 with the tables written in another order, and in a fixed order
  *    Case 4: outer joins, EXISTS and NOT EXISTS over nine tables or more
  *    Case 5: join hints, and the join methods that the plans take from them
+ *    Case 6: an anti join that leaves most of the rows, for which the tables joined after it are priced
  */
 
-drop table if exists k, mk, t, fa, fb, fc, fd, da, db, dc, dd;
+drop table if exists k, mk, t, fa, fb, fc, fd, da, db, dc, dd, bl, b1;
 create table t (id int primary key, pad varchar(60));
 insert into t select rownum, rpad ('t', 50, 't') from db_class a, db_class b, db_class c limit 20000;
 create table k (id int primary key, nm varchar(20));
@@ -97,4 +98,20 @@ show trace;
 set trace off;
 
 
-drop table if exists k, mk, t, fa, fb, fc, fd, da, db, dc, dd;
+evaluate 'Case 6: an anti join that leaves most of the rows';
+-- bl has 10 rows, so that 4,998 of the 5,000 rows of the join are left
+create table bl (id int primary key, tid int);
+insert into bl select id, id * 100 from t where id <= 10;
+create index i_bl_t on bl (tid);
+create table b1 (id int primary key, tid int, pad varchar(400));
+insert into b1 select id, tid, pad from fd;
+create index i_b1_t on b1 (tid);
+update statistics on bl with fullscan;
+update statistics on b1 with fullscan;
+set trace on;
+select /*+ recompile parallel(0) */ count(*) as cnt, sum (t.id) as ids from b1, t, fd, dc, fc, da, fb, mk, db, dd, k, fa where k.id = mk.kid and mk.tid = t.id and fa.tid = t.id and fb.tid = t.id and fc.tid = t.id and fd.tid = t.id and b1.tid = t.id and da.id = fa.did and db.id = fb.did and dc.id = fc.did and dd.id = fd.did and not exists (select 1 from bl where bl.tid = t.id) and fa.id > 15000;
+show trace;
+set trace off;
+
+
+drop table if exists k, mk, t, fa, fb, fc, fd, da, db, dc, dd, bl, b1;
