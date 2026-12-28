@@ -31,11 +31,13 @@
  *    Case 18: LIMIT view joined with a table, a column that is only renamed (it worked before the fix)
  *    Case 19: LIMIT view of a join used twice in one statement: the values go to the same rows when only the SET
  *             order is changed, so the second statement does not reuse the plan of the first
+ *    Case 20: LIMIT view joined with a UNION ALL view: a computed column over a column the UNION ALL view shows as it is
+ *             in each SELECT is inverted; one computed in a SELECT of the UNION ALL view is refused
  */
 
 drop view if exists v_29470_vv, v_29470_v, v_29470_l, v_29470_o, v_29470_h, v_29470_r, v_29470_m, v_29470_j, v_29470_c;
-drop view if exists v_29470_a, v_29470_b, v_29470_p, v_29470_k;
-drop table if exists t_29470, s_29470, p_29470;
+drop view if exists v_29470_a, v_29470_b, v_29470_p, v_29470_k, v_29470_uj, v_29470_uj2, v_29470_u, v_29470_u2;
+drop table if exists t_29470, s_29470, p_29470, u1_29470, u2_29470;
 create table t_29470 (id int, n int, m int) dont_reuse_oid;
 create table s_29470 (id int, n int) dont_reuse_oid;
 create table p_29470 (id int, n int) dont_reuse_oid
@@ -43,6 +45,10 @@ create table p_29470 (id int, n int) dont_reuse_oid
 insert into t_29470 values (1, 10, 5), (2, 20, 6), (3, 30, 7);
 insert into s_29470 values (1, 100), (2, 200);
 insert into p_29470 values (1, 10), (2, 20);
+create table u1_29470 (id int, n int) dont_reuse_oid;
+create table u2_29470 (id int, n int) dont_reuse_oid;
+insert into u1_29470 values (1, 10);
+insert into u2_29470 values (2, 20);
 
 create view v_29470_l as
   select id, n + 1 as amount, n as rn, id + m as two, rownum as r, (select max(id) from s_29470) as sq from t_29470 where id < 2 limit 1;
@@ -59,6 +65,12 @@ create view v_29470_k as
 create view v_29470_c as select id, n + 1 as amount from t_29470 where n < 500 order by id limit 1 with check option;
 create view v_29470_a as select id, n * 2 as dbl from t_29470;
 create view v_29470_b as select id, n + 1 as amount from s_29470;
+create view v_29470_u as select id, n from u1_29470 union all select id, n from u2_29470;
+create view v_29470_u2 as select id, n + 1 as n from u1_29470 union all select id, n from u2_29470;
+create view v_29470_uj as
+  select u.id, u.n + 1 as amount from s_29470 x, v_29470_u u where x.id = u.id order by u.id limit 5;
+create view v_29470_uj2 as
+  select u.id, u.n + 1 as amount from s_29470 x, v_29470_u2 u where x.id = u.id order by u.id limit 5;
 create view v_29470_p as select id + 1 as next_id, n + 1 as amount from p_29470 order by id limit 1;
 
 autocommit off;
@@ -199,8 +211,18 @@ update v_29470_k a, v_29470_k b set b.amount = 201, a.amount = 101 where a.id = 
 select * from t_29470 order by id;
 rollback;
 
+evaluate 'Case 20: LIMIT view joined with a UNION ALL view; id 1 of u1 gets n = 99, id 2 of u2 gets n = 41 from amount * 2, a column computed in a SELECT of the UNION ALL view is refused: rows unchanged';
+update v_29470_uj set amount = 100 where id = 1;
+update v_29470_uj set amount = amount * 2 where id = 2;
+select * from u1_29470 union all select * from u2_29470 order by 1;
+rollback;
+update v_29470_uj2 set amount = 100 where id = 1;
+select * from u1_29470 union all select * from u2_29470 order by 1;
+rollback;
+
 autocommit on;
 
+drop view v_29470_uj, v_29470_uj2, v_29470_u, v_29470_u2;
 drop view v_29470_vv, v_29470_v, v_29470_l, v_29470_o, v_29470_h, v_29470_r, v_29470_m, v_29470_j, v_29470_c;
 drop view v_29470_a, v_29470_b, v_29470_p, v_29470_k;
-drop table t_29470, s_29470, p_29470;
+drop table t_29470, s_29470, p_29470, u1_29470, u2_29470;
