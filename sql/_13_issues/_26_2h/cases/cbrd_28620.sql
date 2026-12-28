@@ -33,9 +33,13 @@
  *    Case 15: a constant NULL for a NOT NULL column fails before the statement runs
  *    Case 16: a PL/CSQL procedure orders the source by its parameter and reads a source column, called twice
  *    Case 17: a PL/CSQL procedure orders the source by its parameter and runs a subquery on the source row
+ *    Case 18: an INSERT into a view that can not be updated, from a view whose column an assignment reads,
+ *             fails with the error of the view
  */
 
-drop table if exists t_dst, t_src, t_ref, t_nn;
+drop view if exists v_ro;
+drop view if exists v_src;
+drop table if exists t_dst, t_src, t_ref, t_nn, t_ro;
 
 create table t_src (k int, v int);
 insert into t_src values (1, 10), (2, 20), (3, 30), (4, 40), (6, 60);
@@ -166,6 +170,17 @@ end;
 call p_28620_subq (7);
 select * from t_dst order by a;
 
+-- t_ro takes REUSE_OID, so v_ro can not be updated
+evaluate 'Case 18: the statement fails because v_ro can not be updated and t_ro keeps its row';
+create table t_ro (a int primary key, b int) reuse_oid;
+insert into t_ro values (1, 1);
+create view v_ro as select a, b from t_ro;
+create view v_src as select k, v from t_src;
+insert into v_ro (a, b) select v_src.k, v_src.v from v_src on duplicate key update b = v_src.v;
+select * from t_ro order by a;
+
 drop procedure p_28620_col;
 drop procedure p_28620_subq;
-drop table t_dst, t_src, t_ref, t_nn;
+drop view v_ro;
+drop view v_src;
+drop table t_dst, t_src, t_ref, t_nn, t_ro;
