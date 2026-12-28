@@ -1,0 +1,213 @@
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: the owner gets the same four estimates from t_est and u_est.t_est     
+
+===================================================
+estimated_table_rows('t_est')    estimated_avg_row_length('t_est')    estimated_data_length('t_est')    estimated_data_free('t_est')    
+3     36     16344     16236     
+
+===================================================
+estimated_table_rows('u_est.t_est')    estimated_avg_row_length('u_est.t_est')    estimated_data_length('u_est.t_est')    estimated_data_free('u_est.t_est')    
+3     36     16344     16236     
+
+===================================================
+    
+Case 2: the owner gets the same INDEX_CARDINALITY from t_est and u_est.t_est     
+
+===================================================
+index_cardinality('t_est', 'i_est_v', 0)    index_cardinality('u_est.t_est', 'i_est_v', 0)    
+2     2     
+
+===================================================
+    
+Case 3: a bound t_est is not qualified and gives NULL, a bound u_est.t_est gives the estimates     
+
+===================================================
+0
+===================================================
+estimated_table_rows( ?:0 )    index_cardinality( ?:1 , 'i_est_v', 0)    
+null     null     
+
+===================================================
+estimated_table_rows( ?:0 )    index_cardinality( ?:1 , 'i_est_v', 0)    
+3     2     
+
+===================================================
+0
+===================================================
+    
+Case 4: a NULL argument gives NULL from each estimate function     
+
+===================================================
+estimated_table_rows(null)    estimated_avg_row_length(null)    estimated_data_length(null)    estimated_data_free(null)    
+null     null     null     null     
+
+===================================================
+    
+Case 5: a table that does not exist gives NULL from each estimate function     
+
+===================================================
+estimated_table_rows('t_none')    estimated_avg_row_length('t_none')    estimated_data_length('t_none')    estimated_data_free('t_none')    
+null     null     null     null     
+
+===================================================
+    
+Case 6: a view gives NULL from each estimate function     
+
+===================================================
+estimated_table_rows('v_est')    estimated_avg_row_length('v_est')    estimated_data_length('v_est')    estimated_data_free('v_est')    
+null     null     null     null     
+
+===================================================
+    
+Case 7: information_schema.tables shows estimates for a table and NULL for a view     
+
+===================================================
+table_name    table_type    table_rows    avg_row_length    data_length    data_free    
+t_est     BASE TABLE     3     36     16344     16236     
+v_est     VIEW     null     null     null     null     
+
+===================================================
+    
+Case 8: a system class name is used as it is by each estimate function; result = 1 1 1 1     
+
+===================================================
+estimated_table_rows('_db_class')>0    estimated_avg_row_length('_db_class')>0    estimated_data_length('_db_class')>0    estimated_data_free('_db_class')>=0    
+1     1     1     1     
+
+===================================================
+    
+Case 9: an empty name gives NULL from each estimate function     
+
+===================================================
+estimated_table_rows('')    estimated_avg_row_length('')    estimated_data_length('')    estimated_data_free('')    
+null     null     null     null     
+
+===================================================
+    
+Case 10: names in upper case resolve as in lower case     
+
+===================================================
+estimated_table_rows('T_EST')    estimated_table_rows('U_EST.T_EST')    index_cardinality('T_EST', 'i_est_v', 0)    estimated_data_length('_DB_CLASS')>0    
+3     3     2     1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 11: a synonym gives NULL from each estimate function     
+
+===================================================
+estimated_table_rows('s_est')    estimated_avg_row_length('s_est')    estimated_data_length('s_est')    estimated_data_free('s_est')    
+null     null     null     null     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 12: an empty table has 0 rows, an average length of 0 and as much free space as its length     
+
+===================================================
+estimated_table_rows('t_est_empty')    estimated_avg_row_length('t_est_empty')    estimated_data_length('t_est_empty')    estimated_data_free('t_est_empty')    
+0     0     16344     16344     
+
+===================================================
+    
+Case 13: a call with no argument or two arguments is refused     
+
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+1
+===================================================
+    
+Case 14: the estimates are evaluated on each run, so a new row shows     
+
+===================================================
+estimated_table_rows('t_est')    estimated_avg_row_length('t_est')    estimated_data_length('t_est')    estimated_data_free('t_est')    
+4     36     16344     16200     
+
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+    
+null     
+
+===================================================
+0
+===================================================
+    
+Case 15: the DBA gets NULL for t_est, which is not in the dba schema, and the estimates for u_est.t_est     
+
+===================================================
+estimated_table_rows('t_est')    index_cardinality('t_est', 'i_est_v', 0)    
+null     null     
+
+===================================================
+estimated_table_rows('u_est.t_est')    index_cardinality('u_est.t_est', 'i_est_v', 0)    
+4     2     
+
+===================================================
+    
+Case 16: information_schema.partitions shows the estimates of each partition     
+
+===================================================
+partition_name    table_rows    avg_row_length    data_length    data_free    
+p_one     1     24     16344     16320     
+p_two     2     24     16344     16296     
+
+===================================================
+    
+Case 17: the four estimate functions return BIGINT     
+
+===================================================
+0
+===================================================
+0
+===================================================
+attr_name    data_type    
+avg_est     BIGINT     
+free_est     BIGINT     
+length_est     BIGINT     
+rows_est     BIGINT     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0

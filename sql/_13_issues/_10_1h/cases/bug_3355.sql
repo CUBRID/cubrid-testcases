@@ -1,3 +1,3 @@
-select * from _db_data_type where type_name='BLOB';
-select * from _db_data_type where type_name='CLOB';
+select * from _db_data_type where type_name='BFILE';
+select * from _db_data_type where type_name='CFILE';
 

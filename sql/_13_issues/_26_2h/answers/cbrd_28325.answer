@@ -1,0 +1,624 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+5
+===================================================
+3
+===================================================
+4
+===================================================
+2
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+3
+===================================================
+4
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: issue Q1, a false ON keeps no left row     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 outer: sscan
+                            class: d node[?]
+                            cost:  ? card ?
+                 inner: temp
+                            order: UNORDERED
+                            subplan: nl-join (anti join)
+                                         edge:  term[?]
+                                         outer: sscan
+                                                    class: a node[?]
+                                                    sargs: term[?]
+                                                    cost:  ? card ?
+                                         inner: sscan
+                                                    class: c node[?]
+                                                    sargs: term[?]
+                                                    cost:  ? card ?
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select a.id, d.id from t?_a a anti join t?_c c on c.v=a.v right outer join t?_d d on ?=? order by ?, ?
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+    
+Case 2: issue Q2, an ON that folds to false keeps no left row     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+    
+Case 3: an ON of 1 = 0 alone gives no cross product     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+    
+Case 4: a false term from constant propagation on the left table     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+    
+Case 5: a false term from constant propagation on the right table     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+    
+Case 6: two ANTI JOINs before the false RIGHT JOIN     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+    
+Case 7: INNER JOIN and ANTI JOIN before the false RIGHT JOIN     
+
+===================================================
+aid    bid    did    
+null     null     1000     
+null     null     2000     
+null     null     3000     
+null     null     7000     
+
+===================================================
+aid    bid    did    
+null     null     1000     
+null     null     2000     
+null     null     3000     
+null     null     7000     
+
+===================================================
+    
+Case 8: RIGHT JOIN and ANTI JOIN before the false RIGHT JOIN     
+
+===================================================
+bid    aid    did    
+null     null     1000     
+null     null     2000     
+null     null     3000     
+null     null     7000     
+
+===================================================
+bid    aid    did    
+null     null     1000     
+null     null     2000     
+null     null     3000     
+null     null     7000     
+
+===================================================
+    
+Case 9: a LEFT JOIN follows the false RIGHT JOIN     
+
+===================================================
+aid    did    eid    
+null     1000     10     
+null     2000     20     
+null     3000     null     
+null     7000     60     
+
+===================================================
+aid    did    eid    
+null     1000     10     
+null     2000     20     
+null     3000     null     
+null     7000     60     
+
+===================================================
+    
+Case 10: a RIGHT JOIN follows the false RIGHT JOIN     
+
+===================================================
+aid    did    eid    
+null     1000     10     
+null     2000     20     
+null     7000     60     
+null     null     70     
+null     null     80     
+
+===================================================
+aid    did    eid    
+null     1000     10     
+null     2000     20     
+null     7000     60     
+null     null     70     
+null     null     80     
+
+===================================================
+    
+Case 11: indexed tables     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 outer: sscan
+                            class: d node[?]
+                            cost:  ? card ?
+                 inner: temp
+                            order: UNORDERED
+                            subplan: idx-join (anti join)
+                                         outer: sscan
+                                                    class: a node[?]
+                                                    sargs: term[?]
+                                                    cost:  ? card ?
+                                         inner: iscan
+                                                    class: c node[?]
+                                                    index: i_t?_ic_v term[?] (covers)
+                                                    cost:  ? card ?
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select a.id, d.id from t?_ia a anti join t?_ic c on c.v=a.v right outer join t?_id d on ?=? order by ?, ?
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+    
+Case 12: a term that skips an ANTI JOIN inner lands on the node of the previous RIGHT JOIN     
+
+===================================================
+aid    did    fid    
+null     null     10     
+null     null     20     
+null     null     60     
+null     null     70     
+null     null     80     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 outer: sscan
+                            class: f node[?]
+                            cost:  ? card ?
+                 inner: temp
+                            order: UNORDERED
+                            subplan: nl-join (anti join)
+                                         edge:  term[?]
+                                         outer: nl-join (left outer join)
+                                                    outer: sscan
+                                                               class: d node[?]
+                                                               cost:  ? card ?
+                                                    inner: temp
+                                                               order: UNORDERED
+                                                               subplan: nl-join (anti join)
+                                                                            edge:  term[?]
+                                                                            outer: sscan
+                                                                                       class: a node[?]
+                                                                                       sargs: term[?]
+                                                                                       cost:  ? card ?
+                                                                            inner: sscan
+                                                                                       class: c node[?]
+                                                                                       sargs: term[?]
+                                                                                       cost:  ? card ?
+                                                                            cost:  ? card ?
+                                                               cost:  ? card ?
+                                                    cost:  ? card ?
+                                         inner: sscan
+                                                    class: e node[?]
+                                                    sargs: term[?]
+                                                    cost:  ? card ?
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 during:term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select a.id, d.id, f.id from t?_a a anti join t?_c c on c.v=a.v right outer join t?_d d on ?=? anti join t?_c e on e.v=d.v right outer join t?_b f on ?=? order by ?, ?, ?
+===================================================
+aid    did    fid    
+null     null     10     
+null     null     20     
+null     null     60     
+null     null     70     
+null     null     80     
+
+===================================================
+    
+Case 13: INNER JOIN ON 1 = 1 before the ANTI JOIN     
+
+===================================================
+aid    bid    did    
+null     null     1000     
+null     null     2000     
+null     null     3000     
+null     null     7000     
+
+===================================================
+aid    bid    did    
+null     null     1000     
+null     null     2000     
+null     null     3000     
+null     null     7000     
+
+===================================================
+    
+Case 14: a view with the false RIGHT JOIN after an ANTI JOIN, under a LEFT JOIN     
+
+===================================================
+xid    aid    did    
+1     null     1000     
+2     null     7000     
+
+===================================================
+xid    aid    did    
+1     null     1000     
+2     null     7000     
+
+===================================================
+    
+Case 15: control, a true ON term     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+6     7000     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+6     7000     
+
+===================================================
+    
+Case 16: control, SEMI JOIN before the false RIGHT JOIN     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+    
+Case 17: control, INNER JOIN before the false RIGHT JOIN     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+null     7000     
+
+===================================================
+    
+Case 18: control, LEFT JOIN ON 1 = 0 after the ANTI JOIN     
+
+===================================================
+aid    did    
+4     null     
+6     null     
+
+===================================================
+aid    did    
+4     null     
+6     null     
+
+===================================================
+    
+Case 19: control, a predicate on the left table in the ON     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+6     7000     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+6     7000     
+
+===================================================
+    
+Case 20: control, a false ON of the ANTI JOIN keeps every left row     
+
+===================================================
+aid    av    
+1     1     
+2     2     
+3     3     
+4     null     
+5     2     
+6     7     
+
+===================================================
+aid    av    
+1     1     
+2     2     
+3     3     
+4     null     
+5     2     
+6     7     
+
+===================================================
+    
+Case 21: control, ANTI JOIN after the false RIGHT JOIN     
+
+===================================================
+aid    did    
+null     7000     
+
+===================================================
+aid    did    
+null     7000     
+
+===================================================
+    
+Case 22: control, RIGHT JOIN before the false RIGHT JOIN     
+
+===================================================
+bid    aid    did    
+null     null     1000     
+null     null     2000     
+null     null     3000     
+null     null     7000     
+
+===================================================
+bid    aid    did    
+null     null     1000     
+null     null     2000     
+null     null     3000     
+null     null     7000     
+
+===================================================
+    
+Case 23: DELETE with the false RIGHT JOIN after an ANTI JOIN deletes no row     
+
+===================================================
+0
+===================================================
+id    v    
+1     1     
+2     2     
+3     3     
+4     null     
+5     2     
+6     7     
+
+===================================================
+0
+===================================================
+    
+Case 24: UPDATE of the left table with the false RIGHT JOIN after an ANTI JOIN changes no row     
+
+===================================================
+0
+===================================================
+id    v    
+1     1     
+2     2     
+3     3     
+4     null     
+5     2     
+6     7     
+
+===================================================
+0
+===================================================
+    
+Case 25: UPDATE of the right table sets each row from a NULL left row     
+
+===================================================
+4
+===================================================
+id    v    
+0     1     
+0     2     
+0     3     
+0     7     
+
+===================================================
+0
+===================================================
+    
+Case 26: control, a true constant term in the ON stays true     
+
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+6     7000     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: d node[?]
+                            cost:  ? card ?
+                 inner: temp
+                            order: UNORDERED
+                            subplan: nl-join (anti join)
+                                         edge:  term[?] AND term[?]
+                                         outer: sscan
+                                                    class: a node[?]
+                                                    sargs: term[?] AND term[?]
+                                                    cost:  ? card ?
+                                         inner: sscan
+                                                    class: c node[?]
+                                                    sargs: term[?] AND term[?]
+                                                    cost:  ? card ?
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 during:term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select a.id, d.id from t?_a a anti join t?_c c on c.v=a.v and c.v=a.v right outer join t?_d d on d.v=a.v and a.v= ?:?  and d.v= ?:?  and ?>? order by ?, ?
+===================================================
+aid    did    
+null     1000     
+null     2000     
+null     3000     
+6     7000     
+
+===================================================
+0
+===================================================
+0

@@ -35,7 +35,7 @@ MC: wait until C1 ready;
 
 /* test case */
 /* before update null is in p0; after update null is in p1 */
-C1: update t1 set id=1 where id is null;
+C1: update t1 set id=2 where id is null;
 C1: select * from t1 partition(p0) order by 1,2;
 C1: select * from t1 partition(p1) order by 1,2;
 MC: wait until C1 ready;

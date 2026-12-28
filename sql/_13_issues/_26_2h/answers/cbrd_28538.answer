@@ -1,0 +1,299 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+1
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+30
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: controls without a cast; result = the order of each estimate     
+
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_y_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_x x, t_y y where x.k=y.k and x.nm like  ?:?  and y.g= ?:? 
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: y node[?]
+               index: i_y_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: x node[?]
+               index: i_x_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_x x, t_y y where x.k=y.k and x.nm= ?:?  and y.g= ?:? 
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_y_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_x x, t_y y where x.k=y.k and (x.nm>= ?:? ) and y.g= ?:? 
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: y node[?]
+               index: i_y_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: x node[?]
+               index: i_x_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_x x, t_y y where x.k=y.k and x.v= ?:?  and y.g= ?:? 
+===================================================
+    
+Case 2: the same predicates with a widening cast on the column; result = the orders of Case 1     
+
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_y_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_x x, t_y y where x.k=y.k and  cast(x.nm as varchar(?)) like '%zzzu%' and y.g= ?:? 
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: y node[?]
+               index: i_y_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: x node[?]
+               index: i_x_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_x x, t_y y where x.k=y.k and  cast(x.nm as varchar(?))='kimcommon' and y.g= ?:? 
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_y_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_x x, t_y y where x.k=y.k and  cast(x.nm as varchar(?))>= cast('zzz' as varchar) and y.g= ?:? 
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: y node[?]
+               index: i_y_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: x node[?]
+               index: i_x_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_x x, t_y y where x.k=y.k and  cast(x.v as bigint)=? and y.g= ?:? 
+===================================================
+    
+Case 3: a cast on the value side; result = t_y outer     
+
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: y node[?]
+               index: i_y_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: x node[?]
+               index: i_x_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_x x, t_y y where x.k=y.k and x.v= cast(? as bigint) and y.g= ?:? 
+===================================================
+    
+Case 4: a UNION ALL view, the t_x member cast to VARCHAR (180); result = t_x outer in that member     
+
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: v_x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_y_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select ( cast( cast(v_x.nm as varchar(?)) as varchar(?))), v_x.k from t_x v_x, t_y y where (v_x.k=y.k) and y.g= ?:?  and ( cast( cast(v_x.nm as varchar(?)) as varchar(?))) like '%zzzu%'
+Query plan:
+sscan
+    class: v_x node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select v_x.nm, v_x.k from t_x? v_x where v_x.nm like  ?:? 
+Query plan:
+sscan
+    class: v_x node[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from (select ( cast( cast(v_x.nm as varchar(?)) as varchar(?))), v_x.k from t_x v_x, t_y y where (v_x.k=y.k) and y.g= ?:?  and ( cast( cast(v_x.nm as varchar(?)) as varchar(?))) like '%zzzu%' union all select v_x.nm, v_x.k from t_x? v_x where v_x.nm like  ?:? ) v_x (nm, k)
+===================================================
+    
+Case 5: casts that change the value or the comparison keep the default; result = t_x outer, then t_y outer     
+
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_y_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_x x, t_y y where x.k=y.k and  cast(x.v as varchar(?))='?' and y.g= ?:? 
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: y node[?]
+               index: i_y_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: x node[?]
+               index: i_x_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_x x, t_y y where x.k=y.k and  cast(x.nm as varchar(?)) like '%zzzu%' and y.g= ?:? 
+===================================================
+count(*)    
+0     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: y node[?]
+               index: i_y_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: x node[?]
+               index: i_x_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_x x, t_y y where x.k=y.k and  cast(x.nm as char(?)) like '%zzzu%' and y.g= ?:? 
+===================================================
+0
+===================================================
+0

@@ -1,0 +1,108 @@
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+    
+Case 1: RIGHT OUTER JOIN with the derived table on the NULL-padded side     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+a    b    
+
+===================================================
+    
+Case 2: LEFT OUTER JOIN with a derived table that is not merged     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 3: other terms TRUE on the padded row     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+count(*)    
+2     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 4: terms that reject the padded row     
+
+===================================================
+count(*)    
+2     
+
+===================================================
+count(*)    
+4     
+
+===================================================
+    
+Case 5: the plans over a derived table that is not merged     
+
+===================================================
+count(*)    
+2     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: t_? node[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct t_?.b from t_? t_? where t_?.b= ?:? )
+Query plan:
+nl-join (cross join)
+    outer: sscan
+               class: y node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: x node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_? y, (select distinct t_?.b from t_? t_? where t_?.b= ?:? ) x (b)
+===================================================
+count(*)    
+0     
+
+Query plan:
+temp(distinct)
+    subplan: sscan
+                 class: t_? node[?]
+                 cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select distinct t_?.b from t_? t_?)
+Query plan:
+nl-join (left outer join)
+    outer: sscan
+               class: y node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    after: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_? y left outer join (select distinct t_?.b from t_? t_?) x (b) on ? <> ? where (x.b is not null ) is false
+===================================================
+0

@@ -46,7 +46,7 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -68,7 +68,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -81,17 +81,11 @@ Trace Statistics:
 trace    
 
 Query Plan:
-  SORT (distinct)
+  NESTED LOOPS (semi join)
+    TABLE SCAN (dba.tb)
     TABLE SCAN (cte)
 
-  rewritten query: (select distinct cte.ca from [dba.ta] cte)
-
-  NESTED LOOPS (inner join)
-    TABLE SCAN (dba.tb)
-    TABLE SCAN (av?)
-
-  rewritten query: select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct cte.ca from [dba.ta] cte) av? (av_?) where [dba.tb].ca=av?.av_?
-
+  rewritten query: select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb] semi join [dba.ta] cte on [dba.tb].ca=cte.ca
 
 Trace Statistics:
   UPDATE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -99,12 +93,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-        SUBQUERY (uncorrelated)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -126,7 +116,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -139,17 +129,11 @@ Trace Statistics:
 trace    
 
 Query Plan:
-  SORT (distinct)
+  NESTED LOOPS (semi join)
+    TABLE SCAN (dba.tb)
     TABLE SCAN (cte)
 
-  rewritten query: (select distinct cte.ca from [dba.ta] cte)
-
-  NESTED LOOPS (inner join)
-    TABLE SCAN (dba.tb)
-    TABLE SCAN (av?)
-
-  rewritten query: select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct cte.ca from [dba.ta] cte) av? (av_?) where [dba.tb].ca=av?.av_?
-
+  rewritten query: select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb] semi join [dba.ta] cte on [dba.tb].ca=cte.ca
 
 Trace Statistics:
   DELETE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -157,12 +141,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-        SUBQUERY (uncorrelated)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -199,7 +179,7 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -221,7 +201,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -234,17 +214,11 @@ Trace Statistics:
 trace    
 
 Query Plan:
-  SORT (distinct)
+  NESTED LOOPS (semi join)
+    TABLE SCAN (dba.tb)
     TABLE SCAN (cte)
 
-  rewritten query: (select /*+ INLINE */ distinct cte.ca from [dba.ta] cte)
-
-  NESTED LOOPS (inner join)
-    TABLE SCAN (dba.tb)
-    TABLE SCAN (av?)
-
-  rewritten query: select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select /*+ INLINE */ distinct cte.ca from [dba.ta] cte) av? (av_?) where [dba.tb].ca=av?.av_?
-
+  rewritten query: select /*+ INLINE */ [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb] semi join [dba.ta] cte on [dba.tb].ca=cte.ca
 
 Trace Statistics:
   UPDATE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -252,12 +226,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-        SUBQUERY (uncorrelated)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -279,7 +249,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -292,17 +262,11 @@ Trace Statistics:
 trace    
 
 Query Plan:
-  SORT (distinct)
+  NESTED LOOPS (semi join)
+    TABLE SCAN (dba.tb)
     TABLE SCAN (cte)
 
-  rewritten query: (select /*+ INLINE */ distinct cte.ca from [dba.ta] cte)
-
-  NESTED LOOPS (inner join)
-    TABLE SCAN (dba.tb)
-    TABLE SCAN (av?)
-
-  rewritten query: select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select /*+ INLINE */ distinct cte.ca from [dba.ta] cte) av? (av_?) where [dba.tb].ca=av?.av_?
-
+  rewritten query: select /*+ INLINE */ [dba.tb],class [dba.tb] from [dba.tb] [dba.tb] semi join [dba.ta] cte on [dba.tb].ca=cte.ca
 
 Trace Statistics:
   DELETE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -310,12 +274,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-        SUBQUERY (uncorrelated)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -361,7 +321,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       CTE (non_recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -392,7 +352,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -407,7 +367,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.ta)
 
-  rewritten query: (select /*+ MATERIALIZE */ [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta])
+  rewritten query: (select /*+ MATERIALIZE */ [dba.ta].ca from [dba.ta] [dba.ta])
 
   SORT (distinct)
     TABLE SCAN (dba.cte)
@@ -418,7 +378,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte(ca, cb) as ((select /*+ MATERIALIZE */ [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte(ca) as ((select /*+ MATERIALIZE */ [dba.ta].ca from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -432,7 +392,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -466,7 +426,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -481,7 +441,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.ta)
 
-  rewritten query: (select /*+ MATERIALIZE */ [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta])
+  rewritten query: (select /*+ MATERIALIZE */ [dba.ta].ca from [dba.ta] [dba.ta])
 
   SORT (distinct)
     TABLE SCAN (dba.cte)
@@ -492,7 +452,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte(ca, cb) as ((select /*+ MATERIALIZE */ [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte(ca) as ((select /*+ MATERIALIZE */ [dba.ta].ca from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -506,7 +466,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -566,7 +526,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       CTE (non_recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
       CTE (recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
           SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -604,7 +564,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -651,7 +611,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -692,7 +652,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -739,7 +699,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -802,7 +762,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       CTE (non_recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
       CTE (recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
           SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -840,7 +800,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -887,7 +847,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -928,7 +888,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -975,7 +935,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -1020,7 +980,7 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -1042,7 +1002,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -1055,17 +1015,11 @@ Trace Statistics:
 trace    
 
 Query Plan:
-  SORT (distinct)
+  NESTED LOOPS (semi join)
+    TABLE SCAN (dba.tb)
     TABLE SCAN (cte_b)
 
-  rewritten query: (select distinct cte_b.ca from [dba.ta] cte_b)
-
-  NESTED LOOPS (inner join)
-    TABLE SCAN (dba.tb)
-    TABLE SCAN (av?)
-
-  rewritten query: select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct cte_b.ca from [dba.ta] cte_b) av? (av_?) where [dba.tb].ca=av?.av_?
-
+  rewritten query: select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb] semi join [dba.ta] cte_b on [dba.tb].ca=cte_b.ca
 
 Trace Statistics:
   UPDATE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -1073,12 +1027,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-        SUBQUERY (uncorrelated)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -1100,7 +1050,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -1113,17 +1063,11 @@ Trace Statistics:
 trace    
 
 Query Plan:
-  SORT (distinct)
+  NESTED LOOPS (semi join)
+    TABLE SCAN (dba.tb)
     TABLE SCAN (cte_b)
 
-  rewritten query: (select distinct cte_b.ca from [dba.ta] cte_b)
-
-  NESTED LOOPS (inner join)
-    TABLE SCAN (dba.tb)
-    TABLE SCAN (av?)
-
-  rewritten query: select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct cte_b.ca from [dba.ta] cte_b) av? (av_?) where [dba.tb].ca=av?.av_?
-
+  rewritten query: select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb] semi join [dba.ta] cte_b on [dba.tb].ca=cte_b.ca
 
 Trace Statistics:
   DELETE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -1131,12 +1075,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-        SUBQUERY (uncorrelated)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -1188,7 +1128,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       CTE (non_recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
@@ -1225,7 +1165,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
@@ -1271,7 +1211,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -1312,7 +1252,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
@@ -1358,7 +1298,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -1412,7 +1352,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       CTE (non_recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -1443,7 +1383,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -1458,7 +1398,7 @@ trace
 Query Plan:
   TABLE SCAN (cte)
 
-  rewritten query: (select /*+ MATERIALIZE */ cte.ca, cte.cb from [dba.ta] cte)
+  rewritten query: (select /*+ MATERIALIZE */ cte.ca from [dba.ta] cte)
 
   SORT (distinct)
     TABLE SCAN (dba.cte_b)
@@ -1469,7 +1409,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte_b(ca, cb) as ((select /*+ MATERIALIZE */ cte.ca, cte.cb from [dba.ta] cte))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct [dba.cte_b].ca from [dba.cte_b] [dba.cte_b]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte_b(ca) as ((select /*+ MATERIALIZE */ cte.ca from [dba.ta] cte))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select distinct [dba.cte_b].ca from [dba.cte_b] [dba.cte_b]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -1483,7 +1423,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -1517,7 +1457,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -1532,7 +1472,7 @@ trace
 Query Plan:
   TABLE SCAN (cte)
 
-  rewritten query: (select /*+ MATERIALIZE */ cte.ca, cte.cb from [dba.ta] cte)
+  rewritten query: (select /*+ MATERIALIZE */ cte.ca from [dba.ta] cte)
 
   SORT (distinct)
     TABLE SCAN (dba.cte_b)
@@ -1543,7 +1483,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte_b(ca, cb) as ((select /*+ MATERIALIZE */ cte.ca, cte.cb from [dba.ta] cte))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct [dba.cte_b].ca from [dba.cte_b] [dba.cte_b]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte_b(ca) as ((select /*+ MATERIALIZE */ cte.ca from [dba.ta] cte))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select distinct [dba.cte_b].ca from [dba.cte_b] [dba.cte_b]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -1557,7 +1497,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -1614,7 +1554,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       CTE (non_recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
@@ -1651,7 +1591,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
@@ -1697,7 +1637,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -1738,7 +1678,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
@@ -1784,7 +1724,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -1839,9 +1779,10 @@ Query Plan:
 
 Trace Statistics:
   UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     CTE (non_recursive_part)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
     SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
       SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -1877,7 +1818,7 @@ Trace Statistics:
       UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         CTE (non_recursive_part)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
           SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -1896,7 +1837,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.ta)
 
-  rewritten query: (select [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta])
+  rewritten query: (select [dba.ta].ca from [dba.ta] [dba.ta])
 
   TABLE SCAN (dba.cte)
 
@@ -1910,7 +1851,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte(ca, cb) as ((select [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select [dba.cte].ca from [dba.cte] [dba.cte] union select [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte(ca) as ((select [dba.ta].ca from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select [dba.cte].ca from [dba.cte] [dba.cte] union select [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -1924,7 +1865,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -1961,7 +1902,7 @@ Trace Statistics:
       UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         CTE (non_recursive_part)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
           SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -1980,7 +1921,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.ta)
 
-  rewritten query: (select [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta])
+  rewritten query: (select [dba.ta].ca from [dba.ta] [dba.ta])
 
   TABLE SCAN (dba.cte)
 
@@ -1994,7 +1935,7 @@ Query Plan:
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: with cte(ca, cb) as ((select [dba.ta].ca, [dba.ta].cb from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select [dba.cte].ca from [dba.cte] [dba.cte] union select [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: with cte(ca) as ((select [dba.ta].ca from [dba.ta] [dba.ta]))select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select [dba.cte].ca from [dba.cte] [dba.cte] union select [dba.cte].ca from [dba.cte] [dba.cte]) av? (av_?) where [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -2008,7 +1949,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -2060,9 +2001,9 @@ Trace Statistics:
   UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-      SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
     SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-      SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -2089,9 +2030,9 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -2129,9 +2070,9 @@ Trace Statistics:
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -2158,9 +2099,9 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -2198,9 +2139,9 @@ Trace Statistics:
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -2259,8 +2200,9 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       CTE (non_recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
       UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
           SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -2303,7 +2245,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -2356,7 +2298,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -2403,7 +2345,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -2456,7 +2398,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -2521,7 +2463,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       CTE (non_recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
       CTE (recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
           SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -2559,7 +2501,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -2606,7 +2548,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -2647,7 +2589,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -2694,7 +2636,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -2757,7 +2699,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       CTE (non_recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
       CTE (recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
           SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -2795,7 +2737,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -2842,7 +2784,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -2883,7 +2825,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -2930,7 +2872,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           CTE (recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
@@ -3008,17 +2950,11 @@ Trace Statistics:
 trace    
 
 Query Plan:
-  SORT (distinct)
+  NESTED LOOPS (semi join)
+    TABLE SCAN (dba.tb)
     TABLE SCAN (cte)
 
-  rewritten query: (select /*+ INLINE */ distinct cte.ca from [dba.ta] cte)
-
-  NESTED LOOPS (inner join)
-    TABLE SCAN (dba.tb)
-    TABLE SCAN (av?)
-
-  rewritten query: select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select /*+ INLINE */ distinct cte.ca from [dba.ta] cte) av? (av_?) where [dba.tb].ca=av?.av_?
-
+  rewritten query: select /*+ INLINE */ [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb] semi join [dba.ta] cte on [dba.tb].ca=cte.ca
 
 Trace Statistics:
   UPDATE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -3026,12 +2962,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-        SUBQUERY (uncorrelated)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -3066,17 +2998,11 @@ Trace Statistics:
 trace    
 
 Query Plan:
-  SORT (distinct)
+  NESTED LOOPS (semi join)
+    TABLE SCAN (dba.tb)
     TABLE SCAN (cte)
 
-  rewritten query: (select /*+ INLINE */ distinct cte.ca from [dba.ta] cte)
-
-  NESTED LOOPS (inner join)
-    TABLE SCAN (dba.tb)
-    TABLE SCAN (av?)
-
-  rewritten query: select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select /*+ INLINE */ distinct cte.ca from [dba.ta] cte) av? (av_?) where [dba.tb].ca=av?.av_?
-
+  rewritten query: select /*+ INLINE */ [dba.tb],class [dba.tb] from [dba.tb] [dba.tb] semi join [dba.ta] cte on [dba.tb].ca=cte.ca
 
 Trace Statistics:
   DELETE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -3084,12 +3010,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-        SUBQUERY (uncorrelated)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -3135,7 +3057,7 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       CTE (non_recursive_part)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -3166,7 +3088,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -3206,7 +3128,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -3240,7 +3162,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -3280,7 +3202,7 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           CTE (non_recursive_part)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -3336,9 +3258,9 @@ Trace Statistics:
       UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -3372,9 +3294,9 @@ Trace Statistics:
         SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
           UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
             SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+              SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -3421,9 +3343,9 @@ Trace Statistics:
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
               UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
                 SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                  SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                  SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
                 SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                  SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                  SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -3459,9 +3381,9 @@ Trace Statistics:
           CTE (non_recursive_part)
             UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
               SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================
@@ -3506,9 +3428,9 @@ Trace Statistics:
           CTE (non_recursive_part)
             UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
               SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
               SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
             SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
@@ -3692,17 +3614,11 @@ Trace Statistics:
 trace    
 
 Query Plan:
-  SORT (distinct)
-    INDEX SCAN (cte.ix_ca) (key range: (cte.ca<= ?:? ), covered: true)
-
-  rewritten query: (select /*+ INLINE */ distinct cte.ca from [dba.tx] cte where (cte.ca<= ?:? ))
-
-  NESTED LOOPS (inner join)
+  NESTED LOOPS (semi join)
     TABLE SCAN (dba.tb)
-    TABLE SCAN (av?)
+    INDEX SCAN (cte.ix_ca) (key range: [dba.tb].ca=cte.ca, key filter: (cte.ca<= ?:? ), covered: true)
 
-  rewritten query: select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select /*+ INLINE */ distinct cte.ca from [dba.tx] cte where (cte.ca<= ?:? )) av? (av_?) where [dba.tb].ca=av?.av_?
-
+  rewritten query: select /*+ INLINE */ [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb] semi join [dba.tx] cte on (cte.ca<= ?:? ) and [dba.tb].ca=cte.ca
 
 Trace Statistics:
   UPDATE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -3710,12 +3626,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (index: dba.tx.ix_ca), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-        SUBQUERY (uncorrelated)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (index: dba.tx.ix_ca), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
-            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -3750,17 +3662,11 @@ Trace Statistics:
 trace    
 
 Query Plan:
-  SORT (distinct)
-    INDEX SCAN (cte.ix_ca) (key range: (cte.ca<= ?:? ), covered: true)
-
-  rewritten query: (select /*+ INLINE */ distinct cte.ca from [dba.tx] cte where (cte.ca<= ?:? ))
-
-  NESTED LOOPS (inner join)
+  NESTED LOOPS (semi join)
     TABLE SCAN (dba.tb)
-    TABLE SCAN (av?)
+    INDEX SCAN (cte.ix_ca) (key range: [dba.tb].ca=cte.ca, key filter: (cte.ca<= ?:? ), covered: true)
 
-  rewritten query: select [dba.tb],class [dba.tb] from [dba.tb] [dba.tb], (select /*+ INLINE */ distinct cte.ca from [dba.tx] cte where (cte.ca<= ?:? )) av? (av_?) where [dba.tb].ca=av?.av_?
-
+  rewritten query: select /*+ INLINE */ [dba.tb],class [dba.tb] from [dba.tb] [dba.tb] semi join [dba.tx] cte on (cte.ca<= ?:? ) and [dba.tb].ca=cte.ca
 
 Trace Statistics:
   DELETE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -3768,12 +3674,8 @@ Trace Statistics:
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-          SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (index: dba.tx.ix_ca), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
           MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
-        SUBQUERY (uncorrelated)
-          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (index: dba.tx.ix_ca), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
-            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -3813,7 +3715,7 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
       SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
@@ -3827,18 +3729,17 @@ Trace Statistics:
 trace    
 
 Query Plan:
-  SORT (distinct)
-    NESTED LOOPS (inner join)
-      TABLE SCAN (cte)
-      TABLE SCAN (t?)
-
-  rewritten query: (select /*+ INLINE */ distinct cte.ca from [dba.ta] cte, [dba.ta] t? where (cte.ca> ?:? ) and cte.ca=t?.ca)
-
   NESTED LOOPS (inner join)
+    TABLE SCAN (cte)
+    TABLE SCAN (t?)
+
+  rewritten query: (select /*+ INLINE */ cte.ca from [dba.ta] cte, [dba.ta] t? where (cte.ca> ?:? ) and cte.ca=t?.ca)
+
+  NESTED LOOPS (semi join)
     TABLE SCAN (dba.tb)
     TABLE SCAN (av?)
 
-  rewritten query: select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb], (select /*+ INLINE */ distinct cte.ca from [dba.ta] cte, [dba.ta] t? where (cte.ca> ?:? ) and cte.ca=t?.ca) av? (av_?) where [dba.tb].ca=av?.av_?
+  rewritten query: select [dba.tb],class [dba.tb],[dba.tb].ca+? as [tb.ca] from [dba.tb] [dba.tb] semi join (select /*+ INLINE */ cte.ca from [dba.ta] cte, [dba.ta] t? where (cte.ca> ?:? ) and cte.ca=t?.ca) av? (av_?) on [dba.tb].ca=av?.av_?
 
 
 Trace Statistics:
@@ -3850,9 +3751,8 @@ Trace Statistics:
           SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
         SUBQUERY (uncorrelated)
           SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
               SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
 ===================================================
@@ -3898,8 +3798,8 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, rows: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -3942,8 +3842,8 @@ Trace Statistics:
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
             SUBQUERY (uncorrelated)
               SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, rows: ?)
+                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+                GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -3989,7 +3889,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
         ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
@@ -4033,7 +3933,7 @@ Trace Statistics:
             ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
             SUBQUERY (uncorrelated)
               SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
                 ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
@@ -4067,7 +3967,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
         ORDERBY (time: ?, topnsort: true)
      
 

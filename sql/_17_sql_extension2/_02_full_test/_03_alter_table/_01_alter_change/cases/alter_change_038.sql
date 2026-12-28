@@ -54,7 +54,7 @@ select col11, col12 from coo order by 1;
 alter table coo change col13 mmm time, change col14 nnn timestamp not null;
 select mmm, nnn from coo order by 1;
 
-alter table coo change col15 ooo set, change col16 ppp multiset, change col17 qqq sequence, change col18 rrr blob, change col19 sss clob;
+alter table coo change col15 ooo set, change col16 ppp multiset, change col17 qqq sequence, change col18 rrr bfile, change col19 sss cfile;
 select col15, col16, col17, col18, col19 from coo order by 1;
 
 --change the same column twice in one statement

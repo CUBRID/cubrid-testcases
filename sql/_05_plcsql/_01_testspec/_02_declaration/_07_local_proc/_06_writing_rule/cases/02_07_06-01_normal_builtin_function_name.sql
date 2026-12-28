@@ -4,7 +4,7 @@
 
 create or replace procedure t(cnt int) 
 as 
-    PROCEDURE CLOB_TO_CHAR(n INT)
+    PROCEDURE CFILE_TO_CHAR(n INT)
     AS
     BEGIN
         IF n <= 0 THEN
@@ -14,7 +14,7 @@ as
         END IF;
     END;
 begin    
-    CLOB_TO_CHAR(cnt);
+    CFILE_TO_CHAR(cnt);
 end;
 call t(3);
 

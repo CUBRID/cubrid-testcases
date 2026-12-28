@@ -17,7 +17,7 @@ create table rank_constraints under rank_super(
 
 --create sub class
 create table rank_sub1 under rank_constraints(col8 char(100), col9 set(int));
-create table rank_sub2 under rank_constraints(col10 bit, col11 clob);
+create table rank_sub2 under rank_constraints(col10 bit, col11 cfile);
 
 
 insert into rank_constraints values(10000, 100, 10000000, 12345.06789, 111.11, 11111.130, 1000);

@@ -1,0 +1,224 @@
+===================================================
+0
+===================================================
+0
+===================================================
+6000
+===================================================
+20
+===================================================
+20
+===================================================
+3960
+===================================================
+0
+===================================================
+0
+===================================================
+6000
+===================================================
+4000
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+c    char_length(c)    count(*)    
+abcd     4     6000     
+abcd      5     20     
+abcd         8     20     
+
+===================================================
+c    char_length(c)    count(*)    
+abcd         8     6000     
+
+===================================================
+    
+Case 1: VARCHAR equality with abcd and one trailing space matches 20 rows; result = iscan i_vcs_c     
+
+===================================================
+count(pad)    
+20     
+
+Query plan:
+iscan
+    class: t_vcs node[?]
+    index: i_vcs_c term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_vcs.pad) from t_vcs t_vcs where t_vcs.c= ?:? 
+===================================================
+    
+Case 2: VARCHAR equality with abcd and four trailing spaces matches 20 rows; result = iscan i_vcs_c     
+
+===================================================
+count(pad)    
+20     
+
+Query plan:
+iscan
+    class: t_vcs node[?]
+    index: i_vcs_c term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_vcs.pad) from t_vcs t_vcs where t_vcs.c= ?:? 
+===================================================
+    
+Case 3: controls, equality with abcd matches 6000 rows - sscan, with a filler 1 row - iscan i_vcs_c     
+
+===================================================
+count(pad)    
+6000     
+
+Query plan:
+sscan
+    class: t_vcs node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_vcs.pad) from t_vcs t_vcs where t_vcs.c= ?:? 
+===================================================
+count(pad)    
+1     
+
+Query plan:
+iscan
+    class: t_vcs node[?]
+    index: i_vcs_c term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_vcs.pad) from t_vcs t_vcs where t_vcs.c= ?:? 
+===================================================
+    
+Case 4: CHAR LIKE with abcd, a space and a percent sign matches the padded 6000 rows; result = t_ref outer     
+
+===================================================
+count(*)    sum(h.k)    
+600     1797600     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: r node[?]
+               index: i_ref_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: h node[?]
+               index: i_chs_k term[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(h.k) from t_chs h, t_ref r where h.k=r.k and h.c like  ?:?  and (h.c>= ?:?  and h.c< ?:? ) and r.g= ?:? 
+===================================================
+    
+Case 5: CHAR LIKE with abcd and four spaces, no wildcard, matches the padded 6000 rows; result = t_ref outer     
+
+===================================================
+count(*)    sum(h.k)    
+600     1797600     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: r node[?]
+               index: i_ref_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: h node[?]
+               index: i_chs_k term[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(h.k) from t_chs h, t_ref r where h.k=r.k and h.c like  ?:?  and (h.c>= ?:?  and h.c< ?:? ) and r.g= ?:? 
+===================================================
+    
+Case 6: CHAR REGEXP that needs spaces after abcd matches the padded 6000 rows; result = t_ref outer     
+
+===================================================
+count(*)    sum(h.k)    
+600     1797600     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: r node[?]
+               index: i_ref_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: h node[?]
+               index: i_chs_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(h.k) from t_chs h, t_ref r where h.k=r.k and h.c regexp '^abcd +$' and r.g= ?:? 
+===================================================
+    
+Case 7: controls, CHAR equality and LIKE with abcd and a percent sign - t_ref outer, a filler - t_chs outer     
+
+===================================================
+count(*)    sum(h.k)    
+600     1797600     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: r node[?]
+               index: i_ref_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: h node[?]
+               index: i_chs_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(h.k) from t_chs h, t_ref r where h.k=r.k and h.c= ?:?  and r.g= ?:? 
+===================================================
+count(*)    sum(h.k)    
+600     1797600     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: r node[?]
+               index: i_ref_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: h node[?]
+               index: i_chs_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(h.k) from t_chs h, t_ref r where h.k=r.k and (h.c>= ?:?  and h.c< ?:? ) and r.g= ?:? 
+===================================================
+count(*)    sum(h.k)    
+1     6001     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: h node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: r node[?]
+               index: i_ref_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(h.k) from t_chs h, t_ref r where h.k=r.k and h.c= ?:?  and r.g= ?:? 
+===================================================
+0

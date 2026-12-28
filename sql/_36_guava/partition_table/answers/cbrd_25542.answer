@@ -89,8 +89,8 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-           PARTITION (table: dba.ta__p__pa), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+           PARTITION (table: dba.ta__p__pa), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================
@@ -111,10 +111,10 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-           PARTITION (table: dba.ta__p__pa), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-           PARTITION (table: dba.ta__p__pb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-           PARTITION (table: dba.ta__p__pc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.ta), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+           PARTITION (table: dba.ta__p__pa), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+           PARTITION (table: dba.ta__p__pb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+           PARTITION (table: dba.ta__p__pc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================
@@ -174,9 +174,9 @@ count(*)
 trace    
 
 Query Plan:
-  INDEX SCAN (dba.ta.idx) (key range: (([dba.ta].cola= ?:? ) or ([dba.ta].cola= ?:? ))key range: ([dba.ta].colb> ?:? ), key filter: ([dba.ta].cola= ?:? ) or ([dba.ta].colb> ?:? ), key filter: ([dba.ta].colb> ?:? ) or ([dba.ta].cola= ?:? ), covered: true)
+  INDEX SCAN (dba.ta.idx) (key range: (([dba.ta].cola= ?:? ) or ([dba.ta].cola= ?:? ))key range: ([dba.ta].colb> ?:? ), key filter: (([dba.ta].cola= ?:?  and [dba.ta].colb> ?:? ) or ([dba.ta].cola= ?:?  and [dba.ta].colb> ?:? )), covered: true)
 
-  rewritten query: select count(*) from [dba.ta] [dba.ta] where (([dba.ta].cola= ?:? ) or ([dba.ta].cola= ?:? )) and (([dba.ta].cola= ?:? ) or ([dba.ta].colb> ?:? )) and (([dba.ta].colb> ?:? ) or ([dba.ta].cola= ?:? )) and ([dba.ta].colb> ?:? ) using index [dba.ta].idx
+  rewritten query: select count(*) from [dba.ta] [dba.ta] where (([dba.ta].cola= ?:?  and [dba.ta].colb> ?:? ) or ([dba.ta].cola= ?:?  and [dba.ta].colb> ?:? )) and (([dba.ta].cola= ?:? ) or ([dba.ta].cola= ?:? )) and ([dba.ta].colb> ?:? ) using index [dba.ta].idx
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -305,8 +305,8 @@ Query Plan:
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.tb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-           PARTITION (table: dba.tb__p__pc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-           PARTITION (table: dba.tb__p__pd), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.tb__p__pc), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+           PARTITION (table: dba.tb__p__pd), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
      
 
 ===================================================

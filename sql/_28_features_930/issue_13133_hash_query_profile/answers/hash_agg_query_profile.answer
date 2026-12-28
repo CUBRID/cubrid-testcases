@@ -62,8 +62,9 @@ Query Plan:
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
-    GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
 
 ===================================================
@@ -105,16 +106,29 @@ trace
           "time": "?..?",
           "readrows": "?..?",
           "rows": "?..?",
-          "gather": "mergeable list"
+          "gather": "mergeable list",
+          "batch_pages": "?..?",
+          "batch_pages_rowpath": "?..?"
         }
       },
       "GROUPBY": {
         "time": ?,
-        "hash": "partial",
+        "hash": true,
         "sort": true,
         "page": ?,
         "ioread": ?,
-        "rows": ?
+        "hash_merge_skipped": "no leftovers",
+        "rows": ?,
+        "readrows": ?
+      },
+      "PARALLEL GROUPBY": {
+        "parallel workers": ?,
+        "min time": ?,
+        "max time": ?,
+        "min pages": ?,
+        "max pages": ?,
+        "min ioreads": ?,
+        "max ioreads": ?
       }
     }
   }
@@ -149,16 +163,29 @@ trace
           "time": "?..?",
           "readrows": "?..?",
           "rows": "?..?",
-          "gather": "mergeable list"
+          "gather": "mergeable list",
+          "batch_pages": "?..?",
+          "batch_pages_rowpath": "?..?"
         }
       },
       "GROUPBY": {
         "time": ?,
-        "hash": "partial",
+        "hash": true,
         "sort": true,
         "page": ?,
         "ioread": ?,
-        "rows": ?
+        "hash_merge_skipped": "no leftovers",
+        "rows": ?,
+        "readrows": ?
+      },
+      "PARALLEL GROUPBY": {
+        "parallel workers": ?,
+        "min time": ?,
+        "max time": ?,
+        "min pages": ?,
+        "max pages": ?,
+        "min ioreads": ?,
+        "max ioreads": ?
       }
     }
   }
@@ -201,16 +228,29 @@ trace
           "time": "?..?",
           "readrows": "?..?",
           "rows": "?..?",
-          "gather": "mergeable list"
+          "gather": "mergeable list",
+          "batch_pages": "?..?",
+          "batch_pages_rowpath": "?..?"
         }
       },
       "GROUPBY": {
         "time": ?,
-        "hash": "partial",
+        "hash": true,
         "sort": true,
         "page": ?,
         "ioread": ?,
-        "rows": ?
+        "hash_merge_skipped": "no leftovers",
+        "rows": ?,
+        "readrows": ?
+      },
+      "PARALLEL GROUPBY": {
+        "parallel workers": ?,
+        "min time": ?,
+        "max time": ?,
+        "min pages": ?,
+        "max pages": ?,
+        "min ioreads": ?,
+        "max ioreads": ?
       }
     }
   }
@@ -253,16 +293,29 @@ trace
           "time": "?..?",
           "readrows": "?..?",
           "rows": "?..?",
-          "gather": "mergeable list"
+          "gather": "mergeable list",
+          "batch_pages": "?..?",
+          "batch_pages_rowpath": "?..?"
         }
       },
       "GROUPBY": {
         "time": ?,
-        "hash": "partial",
+        "hash": true,
         "sort": true,
         "page": ?,
         "ioread": ?,
-        "rows": ?
+        "hash_merge_skipped": "no leftovers",
+        "rows": ?,
+        "readrows": ?
+      },
+      "PARALLEL GROUPBY": {
+        "parallel workers": ?,
+        "min time": ?,
+        "max time": ?,
+        "min pages": ?,
+        "max pages": ?,
+        "min ioreads": ?,
+        "max ioreads": ?
       }
     }
   }
@@ -306,7 +359,8 @@ trace
           "readrows": "?..?",
           "rows": "?..?",
           "gather": "mergeable list",
-          "topnsort": true
+          "topnsort": true,
+          "batch_why_not": "no vectorizable filter term"
         }
       },
       "ORDERBY": {

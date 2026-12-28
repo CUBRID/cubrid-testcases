@@ -11,7 +11,7 @@ create table count_collection(
 
 --create subclasses
 create table count_sub1 under count_collection(col5 int, col6 char(10));
-create table count_sub2 under count_collection(col5 bigint, col8 float, col10 blob);
+create table count_sub2 under count_collection(col5 bigint, col8 float, col10 bfile);
 create table count_sub3 under count_collection(col5 double, col6 varchar, col7 list(timestamp));
 
 

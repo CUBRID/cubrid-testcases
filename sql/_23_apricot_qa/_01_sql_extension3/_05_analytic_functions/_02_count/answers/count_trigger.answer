@@ -70,7 +70,7 @@ f00000     bcd0     20
 f00000     cde0     20     
 
 ===================================================
-col2    blob_to_bit(col3)    cnt    
+col2    bfile_to_bit(col3)    cnt    
 abc0     00     20     
 abc0     10     20     
 abc0     12     20     
@@ -93,7 +93,7 @@ cde0     17     20
 cde0     80     20     
 
 ===================================================
-blob_to_bit(col3)    clob_to_char(col4)    cnt    
+bfile_to_bit(col3)    cfile_to_char(col4)    cnt    
 00     cubrid     12     
 10     cubrid     12     
 13     mysql     12     
@@ -108,7 +108,7 @@ blob_to_bit(col3)    clob_to_char(col4)    cnt
 40     cubrid     12     
 
 ===================================================
-clob_to_char(col4)    col1    cnt    
+cfile_to_char(col4)    col1    cnt    
 cubrid     300000     20     
 cubrid     900000     20     
 cubrid     900000     20     
@@ -158,7 +158,7 @@ id    str    cnt
 20     INSERTED                 20     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    cnt    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    cnt    
 300000     abc0     10     mysql     3     
 300000     abc0     90     cubrid     3     
 300000     cde0     11     mysql     3     
@@ -181,7 +181,7 @@ f00000     bcd0     14     mysql     7
 f00000     cde0     17     mysql     7     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    cnt    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    cnt    
 300000     abc0     10     mysql     13     
 300000     abc0     90     cubrid     13     
 900000     abc0     60     cubrid     13     
@@ -204,7 +204,7 @@ f00000     bcd0     14     mysql     4
 f00000     cde0     17     mysql     3     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    cnt    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    cnt    
 b00000     abc0     00     cubrid     1     
 300000     abc0     10     mysql     2     
 b00000     bcd0     10     cubrid     2     
@@ -227,7 +227,7 @@ b00000     abc0     40     cubrid     1
 300000     abc0     90     cubrid     1     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    cnt    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    cnt    
 300000     abc0     90     cubrid     10     
 900000     abc0     60     cubrid     10     
 900000     abc0     70     cubrid     10     
@@ -319,7 +319,7 @@ f00000     20
 f00000     20     
 
 ===================================================
-col2    blob_to_bit(col3)    cnt    
+col2    bfile_to_bit(col3)    cnt    
 abc0     00     1     
 abc0     10     2     
 abc0     12     3     
@@ -342,7 +342,7 @@ cde0     17     19
 cde0     80     20     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    cnt    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    cnt    
 300000     cde0     11     mysql     1     
 300000     abc0     10     mysql     2     
 300000     abc0     90     cubrid     3     
@@ -365,7 +365,7 @@ f00000     abc0     18     mysql     19
 f00000     abc0     19     mysql     20     
 
 ===================================================
-blob_to_bit(col3)    cnt    
+bfile_to_bit(col3)    cnt    
 00     3     
 10     1     
 10     3     
@@ -388,7 +388,7 @@ blob_to_bit(col3)    cnt
 90     3     
 
 ===================================================
-clob_to_char(col4)    cnt    
+cfile_to_char(col4)    cnt    
 cubrid     10     
 cubrid     10     
 cubrid     10     
@@ -413,7 +413,7 @@ mysql     20
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    cnt    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    cnt    
 b00000     abc0     00     cubrid     1     
 300000     abc0     10     mysql     2     
 b00000     bcd0     10     cubrid     3     
@@ -438,7 +438,7 @@ b00000     abc0     40     cubrid     15
 ===================================================
 Error:-494
 ===================================================
-col1    cnt    col2    clob_to_char(col4)    
+col1    cnt    col2    cfile_to_char(col4)    
 b00000     3     abc0     cubrid     
 b00000     3     abc0     cubrid     
 b00000     3     abc0     cubrid     
@@ -465,7 +465,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    cnt    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    cnt    
 300000     cde0     11     mysql     1     
 300000     abc0     10     mysql     2     
 300000     abc0     90     cubrid     3     
@@ -511,7 +511,7 @@ id    str    cnt
 20     INSERTED                 20     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    count(distinct col4) over (partition by col1 order by 1, 2,  blob_to_bit(col3))    
+col1    col2    bfile_to_bit(col3)    count(distinct col4) over (partition by col1 order by 1, 2,  bfile_to_bit(col3))    
 300000     abc0     10     1     
 300000     abc0     90     2     
 300000     cde0     11     3     
@@ -534,7 +534,7 @@ f00000     bcd0     14     6
 f00000     cde0     17     7     
 
 ===================================================
-col2    clob_to_char(col4)    col1    count(col2) over (partition by col2 order by col2,  clob_to_char(col4), col1 desc )    
+col2    cfile_to_char(col4)    col1    count(col2) over (partition by col2 order by col2,  cfile_to_char(col4), col1 desc )    
 abc0     cubrid     b00000     3     
 abc0     cubrid     b00000     3     
 abc0     cubrid     b00000     3     
@@ -557,7 +557,7 @@ cde0     mysql     f00000     2
 cde0     mysql     300000     3     
 
 ===================================================
-blob_to_bit(col3)    cnt    col2    
+bfile_to_bit(col3)    cnt    col2    
 00     1     abc0     
 10     1     bcd0     
 10     2     abc0     
@@ -580,7 +580,7 @@ blob_to_bit(col3)    cnt    col2
 90     1     abc0     
 
 ===================================================
-clob_to_char(col4)    col1    cnt    
+cfile_to_char(col4)    col1    cnt    
 cubrid     b00000     5     
 cubrid     b00000     5     
 cubrid     b00000     5     

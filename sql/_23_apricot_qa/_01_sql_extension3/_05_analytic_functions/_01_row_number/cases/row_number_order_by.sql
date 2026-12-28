@@ -76,7 +76,7 @@ select col3, col4, col5, row_number() over(partition by col4 order by col3, col2
 
 --TEST: over(partition by.. order by ..) clause + group by ... having ... + order by
 --select col1, col2, row_number() over(partition by col1 order by col2) from rn_orderby group by col1 having col1 > 500 order by col2 desc, col1;
---select col5, col2, col4, row_number() over(partition by col4 order by col4, col2, col5) from rn_orderby group by col4 having right(clob_to_char(col3), 4) =  'brid' order by 4, 3 desc, 2 asc, 1;
+--select col5, col2, col4, row_number() over(partition by col4 order by col4, col2, col5) from rn_orderby group by col4 having right(cfile_to_char(col3), 4) =  'brid' order by 4, 3 desc, 2 asc, 1;
 --select col1, col2, col3, col4, col5, row_number() over(partition by col3 order by col2 desc, col4, col5) from rn_orderby group by col1, col2, col3, col4 having col3 in ('cubrid', 'mysql') order by col3 desc, col2 asc, 6, 1;
  
 
