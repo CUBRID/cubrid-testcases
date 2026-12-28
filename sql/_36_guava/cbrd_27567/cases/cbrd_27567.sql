@@ -16,15 +16,14 @@
  *  which the plan attaches to the innermost scan, kept a result that was not
  *  computed for that row.
  *
- *  The fix (engine PR #8114) keys a correlated subquery by its correlated
- *  references, the outer columns it reads (the same rule the subquery result
- *  cache uses), including those in aggregate arguments, HAVING, rownum and
- *  orderby_num predicates, never by a value the subquery computes. Since
- *  CBRD-27993 the key comes from the parse tree of the subquery, so a
- *  subquery with GROUP BY, analytic functions or CONNECT BY is memoized too. A
- *  replayed row resets the inner's correlated subqueries as the scan does, so
- *  a select-list subquery runs again for it, while a subquery only the inner
- *  predicate reads does not run on replay.
+ *  The fix (engine PR #8114) keyed a correlated subquery by the outer columns
+ *  it reads, never by a value the subquery computes. Since CBRD-27993 the key
+ *  is the set of outer columns that the terms of the inner and its derived
+ *  tables read, taken from their parse tree when the query is compiled, so a
+ *  subquery with GROUP BY, analytic functions, HAVING subqueries or CONNECT BY
+ *  is memoized too, and a select-list subquery adds no key column. A replayed
+ *  row resets the correlated subqueries of the inner as the scan does, so a
+ *  select-list subquery runs again for it.
  *
  *  An outer row that survives an NL anti join (an unnested NOT EXISTS) goes
  *  on without a row of the anti inner, from the scan or from a memoized "no
@@ -50,10 +49,10 @@
  *  values given in its evaluate line.
  *
  *  rownum and orderby_num cannot share an expression with a column, so Cases
- *  12 and 13 put the outer column in the condition of CASE. GROUP BY and
- *  analytic subqueries are not covered: in an NL-join inner, a correlated
- *  subquery of those shapes stops the optdebug server on develop, memoize or
- *  not (CBRD-27572), and a HAVING subquery exists only with GROUP BY.
+ *  12 and 13 put the outer column in the condition of CASE. The key of an
+ *  inner whose predicate holds a GROUP BY or analytic subquery is checked by
+ *  the test case of CBRD-27993, and the result lists of such subqueries with
+ *  memoize off by the test case of CBRD-27572.
  *
  *  Coverage:
  *    Case 1:  the JIRA query, aggregate scalar subquery in the inner predicate
@@ -258,8 +257,8 @@ show trace;
 
 
 evaluate 'Case 16: outer column only in the index key range of the predicate subquery; result = memoize off';
--- cs.pk <= o0.g + 1 is the key range of the subquery's index scan and leaves its key filter and predicate, so the
--- key builder finds o0.g only in the copy of the range the scan keeps for MVCC re-evaluation. The subquery counts
+-- cs.pk <= o0.g + 1 is the key range of the subquery's index scan and leaves its key filter and predicate. The
+-- key comes from the parse tree of the term, which still holds o0.g (CBRD-27993). The subquery counts
 -- 1, 2 and 3 rows for g = 0, 1 and 2, so 9, 8 and 7 inner rows match
 select /*+ recompile use_nl ordered */ o0.g, count(*) from cz z, cy o0, cx o1 where z.nu = o0.nu and o0.nu = o1.nu and o1.nn >= (select /*+ no_subquery_cache */ count(*) from cs where cs.pk <= o0.g + 1) group by o0.g using index o0.i_cy_nu, o1.i_cx_nu order by 1;
 show trace;
