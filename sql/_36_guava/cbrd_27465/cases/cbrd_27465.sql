@@ -15,7 +15,7 @@
  *  a MEMOIZE line under the inner scan of a semi / anti join.
  *
  *  CTP runs SQL tests with test_mode=yes, which masks volatile trace values
- *  (time, readkeys, hit / miss, size) and identifier digits to '?'. The
+ *  (time, readkeys, hit / miss, size) and identifier digits to a question mark. The
  *  assertions are therefore the MEMOIZE line, the plan shape (semi join /
  *  anti join, index scan, rewritten query) and the result parity below.
  *
@@ -33,9 +33,8 @@
  *    Case 5:  inner with a data filter (column not in the index): still
  *             memoized, key limit not applied (the filter could reject the
  *             first key), result = NO_UNNEST
- *    Case 6:  key filter that rejects every key: semi = 0, anti = all rows,
- *             memoized in both (the anti survive path re-enters the inner and
- *             must not record a second "no match" per outer row)
+ *    Case 6:  a range term on col1 that leaves every key range empty: semi = 0,
+ *             anti = all rows, memoized in both
  *    Case 7:  anti join over keys that match and keys that do not, row list,
  *             a cached no-match after a cached match emits the outer row once
  *    Case 8:  NULL correlation value never matches, anti keeps the row
@@ -163,7 +162,7 @@ select /*+ recompile parallel(0) USE_NL */ count(*) from subquery_big a where no
 select /*+ recompile parallel(0) */ count(*) from subquery_big a where not exists (select /*+ NO_UNNEST */ 1 from subquery_small where col2=a.col4 and col6=3);
 
 
-evaluate 'Case 6: key filter that rejects every key: semi = 0, anti = all rows, memoized in both';
+evaluate 'Case 6: a range term on col1 that leaves every key range empty: semi = 0, anti = all rows, memoized in both';
 select /*+ recompile parallel(0) USE_NL */ count(*) from subquery_big a where exists (select 1 from subquery_small where col2=a.col4 and col1 < 0);
 show trace;
 select /*+ recompile parallel(0) USE_NL */ count(*) from subquery_big a where not exists (select 1 from subquery_small where col2=a.col4 and col1 < 0);
