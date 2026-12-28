@@ -23,15 +23,18 @@
  *    Case 10: views without LIMIT on either side of an outer join (CBRD-20079)
  *    Case 11: LIMIT view on the inner side of an outer join: the row without a match is not updated
  *    Case 12: view of a partitioned table: the row moves to another partition
- *    Case 13: columns that cannot be inverted (id + m, ROWNUM, a subquery) are refused, not a System error
+ *    Case 13: columns that cannot be inverted (id + m, ROWNUM, a subquery) are refused and the rows stay
  *    Case 14: two view columns over one table column assigned in one statement are refused
  *    Case 15: WITH CHECK OPTION: the condition is checked with the inverted value
  *    Case 16: NULL assigned
  *    Case 17: prepared with host variables, executed twice
+ *    Case 18: LIMIT view joined with a table, a column that is only renamed (it worked before the fix)
+ *    Case 19: LIMIT view of a join used twice in one statement: the values go to the same rows when only the SET
+ *             order is changed, so the second statement does not reuse the plan of the first
  */
 
 drop view if exists v_29470_vv, v_29470_v, v_29470_l, v_29470_o, v_29470_h, v_29470_r, v_29470_m, v_29470_j, v_29470_c;
-drop view if exists v_29470_a, v_29470_b, v_29470_p;
+drop view if exists v_29470_a, v_29470_b, v_29470_p, v_29470_k;
 drop table if exists t_29470, s_29470, p_29470;
 create table t_29470 (id int, n int, m int) dont_reuse_oid;
 create table s_29470 (id int, n int) dont_reuse_oid;
@@ -51,6 +54,8 @@ create view v_29470_vv as select id, dbl - 3 as z from v_29470_v where id < 10;
 create view v_29470_m as select id, n + 1 as amount, -m as neg from t_29470 order by id limit 2;
 create view v_29470_j as
   select a.id, a.n + 1 as an, b.n * 2 as bn, a.n + b.n as ab from t_29470 a, s_29470 b where a.id = b.id order by a.id limit 1;
+create view v_29470_k as
+  select y.id, y.n + 1 as amount from t_29470 x, t_29470 y where x.id = y.id order by y.id limit 2;
 create view v_29470_c as select id, n + 1 as amount from t_29470 where n < 500 order by id limit 1 with check option;
 create view v_29470_a as select id, n * 2 as dbl from t_29470;
 create view v_29470_b as select id, n + 1 as amount from s_29470;
@@ -117,7 +122,7 @@ update v_29470_o a, v_29470_m b set a.amount = 100, b.neg = -50 where a.id + 1 =
 select * from t_29470 order by id;
 rollback;
 
-evaluate 'Case 9: LIMIT view of a join; id 1 of the first table gets n = 99, id 1 of the second table gets n = 7, a.n + b.n is not invertible: rows of both tables unchanged';
+evaluate 'Case 9: LIMIT view of a join; id 1 of the first table gets n = 99, id 1 of the second table gets n = 7, a.n + b.n is refused: rows of both tables unchanged';
 update v_29470_j set an = 100 where id = 1;
 select * from t_29470 order by id;
 rollback;
@@ -148,7 +153,7 @@ select * from p_29470 order by id;
 select * from p_29470 partition (p1);
 rollback;
 
-evaluate 'Case 13: id + m, ROWNUM and a subquery; not invertible three times, rows unchanged';
+evaluate 'Case 13: id + m, ROWNUM and a subquery; refused three times, rows unchanged';
 update v_29470_l set two = 1 where id = 1;
 update v_29470_l set r = 1 where id = 1;
 update v_29470_l set sq = 1 where id = 1;
@@ -181,8 +186,21 @@ select * from t_29470 order by id;
 deallocate prepare st;
 rollback;
 
+evaluate 'Case 18: LIMIT view joined with a table, renamed column; id 1 gets n = 100';
+update v_29470_l d, s_29470 s set d.rn = s.n where d.id = s.id;
+select * from t_29470 order by id;
+rollback;
+
+evaluate 'Case 19: LIMIT 2 view of a join used twice, then the same with the SET order changed; ids 1 and 2 get n = 100 and 200 both times';
+update v_29470_k a, v_29470_k b set a.amount = 101, b.amount = 201 where a.id = 1 and b.id = 2;
+select * from t_29470 order by id;
+rollback;
+update v_29470_k a, v_29470_k b set b.amount = 201, a.amount = 101 where a.id = 1 and b.id = 2;
+select * from t_29470 order by id;
+rollback;
+
 autocommit on;
 
 drop view v_29470_vv, v_29470_v, v_29470_l, v_29470_o, v_29470_h, v_29470_r, v_29470_m, v_29470_j, v_29470_c;
-drop view v_29470_a, v_29470_b, v_29470_p;
+drop view v_29470_a, v_29470_b, v_29470_p, v_29470_k;
 drop table t_29470, s_29470, p_29470;
