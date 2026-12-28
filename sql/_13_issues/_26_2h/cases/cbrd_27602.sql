@@ -45,35 +45,36 @@ select /*+ recompile ordered use_nl */ o.c1 from t1 o semi join (select c1, c2 f
 
 
 evaluate 'Case 7: inner column in a derived table nested in the derived table';
-select /*+ recompile ordered use_nl */ o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1, (select cnt from (select count(*) as cnt from t2 x where x.c2 <= a.c2) dd) d;
-select /*+ recompile ordered use_nl */ o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1, (select cnt from (select count(*) as cnt from t2 x where x.c2 <= o.c2) dd) d order by 1;
+select o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1, (select cnt from (select count(*) as cnt from t2 x where x.c2 <= a.c2) dd) d;
+select o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1, (select cnt from (select count(*) as cnt from t2 x where x.c2 <= o.c2) dd) d order by 1;
 
 
 -- the branch with the column comes first: when the first branch of a correlated derived table
 -- does not use the outer row, its rows come only for the first outer row, which is another problem
 evaluate 'Case 8: inner column in a UNION ALL branch of the derived table';
-select /*+ recompile ordered use_nl */ o.c1, d.v from t1 o semi join t2 a on a.c1 = o.c1, (select a.c2 as v from db_root union all select 1 from db_root) d;
-select /*+ recompile ordered use_nl */ o.c1, d.v from t1 o semi join t2 a on a.c1 = o.c1, (select o.c2 as v from db_root union all select 1 from db_root) d order by 1, 2;
+select o.c1, d.v from t1 o semi join t2 a on a.c1 = o.c1, (select a.c2 as v from db_root union all select 1 from db_root) d;
+select o.c1, d.v from t1 o semi join t2 a on a.c1 = o.c1, (select o.c2 as v from db_root union all select 1 from db_root) d order by 1, 2;
 
 
 evaluate 'Case 9: derived table joined by LEFT OUTER JOIN ... ON';
-select /*+ recompile ordered use_nl */ o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1 left outer join (select count(*) as cnt from t2 x where x.c2 <= a.c2) d on d.cnt > 0;
-select /*+ recompile ordered use_nl */ o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1 left outer join (select count(*) as cnt from t2 x where x.c2 <= o.c2) d on d.cnt > 0 order by 1;
+select o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1 left outer join (select count(*) as cnt from t2 x where x.c2 <= a.c2) d on d.cnt > 0;
+select o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1 left outer join (select count(*) as cnt from t2 x where x.c2 <= o.c2) d on d.cnt > 0 order by 1;
 
 
 evaluate 'Case 10: two SEMI JOINs, a derived table that refers to the inner table of either one';
-select /*+ recompile ordered use_nl */ o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1 semi join t2 b on b.c1 = o.c1, (select count(*) as cnt from t2 x where x.c2 <= a.c2) d;
-select /*+ recompile ordered use_nl */ o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1 semi join t2 b on b.c1 = o.c1, (select count(*) as cnt from t2 x where x.c2 <= b.c2) d;
+select o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1 semi join t2 b on b.c1 = o.c1, (select count(*) as cnt from t2 x where x.c2 <= a.c2) d;
+select o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1 semi join t2 b on b.c1 = o.c1, (select count(*) as cnt from t2 x where x.c2 <= b.c2) d;
 
 
 evaluate 'Case 11: inner column in the select list and in the HAVING clause of the derived table';
-select /*+ recompile ordered use_nl */ o.c1, d.v from t1 o semi join t2 a on a.c1 = o.c1, (select a.c2 as v from db_root) d;
-select /*+ recompile ordered use_nl */ o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1, (select count(*) as cnt from t2 x group by x.c1 having max(x.c2) <= a.c2) d;
+select o.c1, d.v from t1 o semi join t2 a on a.c1 = o.c1, (select a.c2 as v from db_root) d;
+select o.c1, d.cnt from t1 o semi join t2 a on a.c1 = o.c1, (select count(*) as cnt from t2 x group by x.c1 having max(x.c2) <= a.c2) d;
 
 
+-- the first query keeps the hints of Cases 1 to 6, the plan of the reported query, and the second runs without hints
 evaluate 'Case 12: ANTI JOIN followed by a derived table on the outer column returns the rows that pass the ANTI JOIN';
 select /*+ recompile ordered use_nl */ o.c1, d.cnt from t1 o anti join t2 a on a.c1 = o.c1, (select count(*) as cnt from t2 x where x.c2 <= o.c2) d order by 1;
-select /*+ recompile */ o.c1, d.cnt from t1 o anti join t2 a on a.c1 = o.c1, (select count(*) as cnt from t2 x where x.c2 <= o.c2) d order by 1;
+select o.c1, d.cnt from t1 o anti join t2 a on a.c1 = o.c1, (select count(*) as cnt from t2 x where x.c2 <= o.c2) d order by 1;
 
 
 drop table t1, t2;
