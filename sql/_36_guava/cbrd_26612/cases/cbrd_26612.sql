@@ -42,6 +42,8 @@
  *    Case 24: a user without the SELECT privilege gets the estimates and the
  *             index cardinality of a table that information_schema.tables
  *             hides from the user (the current behavior)
+ *    Case 25: INDEX_CARDINALITY uses a system class name as it is, for the DBA
+ *             and for u_est
  */
 
 create user u_est;
@@ -194,6 +196,17 @@ evaluate 'Case 24: a user without the SELECT privilege gets the estimates and th
 select count (*) from dba.t_est_big;
 select count (*) from information_schema.tables where table_schema = 'DBA' and table_name = 't_est_big';
 select estimated_table_rows ('dba.t_est_big'), estimated_data_length ('dba.t_est_big') > 0, index_cardinality ('dba.t_est_big', 'pk_t_est_big_a', 0) > 0;
+call login('dba', '') on class db_user;
+--+ holdcas off;
+
+-- _db_class holds a row for every class, so its index cardinality is not fixed.
+-- dba._db_class is not a class, so a _db_class qualified with the current
+-- schema would give NULL as dba._db_class does
+--+ holdcas on;
+evaluate 'Case 25: INDEX_CARDINALITY uses a system class name as it is, for the DBA and for u_est; result = 1 1 null, then 1 1';
+select index_cardinality ('_db_class', 'i__db_class_unique_name', 0) > 0, index_cardinality ('_DB_CLASS', 'i__db_class_unique_name', 0) > 0, index_cardinality ('dba._db_class', 'i__db_class_unique_name', 0);
+call login('u_est', '') on class db_user;
+select index_cardinality ('_db_class', 'i__db_class_unique_name', 0) > 0, index_cardinality ('_DB_CLASS', 'i__db_class_unique_name', 0) > 0;
 call login('dba', '') on class db_user;
 --+ holdcas off;
 
