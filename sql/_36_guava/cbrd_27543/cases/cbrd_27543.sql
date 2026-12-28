@@ -8,8 +8,8 @@
  *
  *  near_uniq repeats only in the first 3000 rows (100 values) and is unique after them: NDV is 97100 of
  *  100000 rows. With statistics the optimizer skips memoize and no MEMOIZE line is printed. Without
- *  statistics the run-time check decides: the storage stays far below 60 percent of memoize_memory_limit (64M),
- *  so the run-time check keeps memoize and a MEMOIZE line is printed.
+ *  statistics the run-time check decides: it judges only after the storage limit is full, which the storage of
+ *  these cases stays far below at memoize_memory_limit=64M, so it keeps memoize and a MEMOIZE line is printed.
  *
  *  Coverage:
  *    Case 1:  near-unique key with statistics - no MEMOIZE
@@ -23,7 +23,7 @@
  *    Case 9:  a join that only removes rows of the outer table - no MEMOIZE
  *    Case 10: partitioned outer, unique key - no MEMOIZE
  *    Case 11: partitioned inner, unique key - no MEMOIZE
- *    Case 12: a partitioned table follows the inner, unique key - MEMOIZE on t_inner (run-time decision)
+ *    Case 12: a partitioned inner walked per outer row follows the inner, unique key - no MEMOIZE
  *    Case 13: unique index that allows NULL, key NULL in 90% of the rows - MEMOIZE
  *    Case 14: class hierarchy outer whose classes hold the same keys - MEMOIZE
  *    Case 15: the results with memoize enabled and disabled are the same
@@ -141,7 +141,8 @@ evaluate 'Case 11: partitioned inner, unique key - no MEMOIZE';
 select /*+ recompile parallel(0) ordered use_nl(p) */ count(*), sum(p.v) from t_outer o, t_part_inner p where p.k = o.u2;
 show trace;
 
-evaluate 'Case 12: a partitioned table follows the inner, unique key - MEMOIZE on t_inner (run-time decision)';
+-- a partitioned inner walks its partitions per outer row (CBRD-27866), so it is no scan block for t_inner
+evaluate 'Case 12: a partitioned inner walked per outer row follows the inner, unique key - no MEMOIZE';
 select /*+ recompile parallel(0) ordered use_nl(i, p) */ count(*), sum(i.v + p.v) from t_outer o, t_inner i, t_part_inner p where i.k = o.u2 and p.k = i.k;
 show trace;
 
