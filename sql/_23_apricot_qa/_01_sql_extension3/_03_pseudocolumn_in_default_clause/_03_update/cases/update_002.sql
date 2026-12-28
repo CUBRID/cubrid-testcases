@@ -1,4 +1,5 @@
 --update columns with default value of UNIX_TIMESTAMP()
+--each DEFAULT reads the clock by itself, so check that a new value is between the clock before the updates (@t0) and the clock now
 
 
 
@@ -11,37 +12,40 @@ insert into u02 values(4, timestamp'09/09/2000 09:09:09', '09/09/2000 09:09:09',
 insert into u02 values(5, timestamp'08/08/2000 08:08:08', '08/08/2000 08:08:08', '08/08/2000 08:08:08', '08/08/2000 08:08:08');
 
 
+set @t0 = unix_timestamp();
+
 --TEST: error, unique constraint violance
 update u02 set col1=default;
 
 update u02 set col2=default;
-select if ((SYSTIMESTAMP - col2) <= 1, 'ok', 'nok') from u02;
+select if (unix_timestamp(col2) between @t0 and unix_timestamp(), 'ok', 'nok') from u02;
 
 --TEST: where clause
 update u02 set col1=default where id=1;
-select if ((SYSTIMESTAMP - col1) <= 1, 'ok', 'nok') from u02 where id=1;
+select if (unix_timestamp(col1) between @t0 and unix_timestamp(), 'ok', 'nok') from u02 where id=1;
 update u02 set col3=default, col4=default, col2=default where id=1;
-select if ((SYSTIMESTAMP - col3) <= 1, 'ok', 'nok') from u02 where id=1;
-select if ((SYSTIMESTAMP - col4) <= 1, 'ok', 'nok') from u02 where id=1;
-select if (col2 = col3, 'ok', 'nok') from u02 where id=1;
+select if (unix_timestamp(col3) between @t0 and unix_timestamp(), 'ok', 'nok') from u02 where id=1;
+select if (unix_timestamp(col4) between @t0 and unix_timestamp(), 'ok', 'nok') from u02 where id=1;
+select if (unix_timestamp(col2) between @t0 and unix_timestamp(), 'ok', 'nok') from u02 where id=1;
 
 
 --TEST: order by clause
 update u02 set col2=default where id > 1 order by id desc;
-select if ((SYSTIMESTAMP - col2) <= 1, 'ok', 'nok') from u02 where id>1;
+select if (unix_timestamp(col2) between @t0 and unix_timestamp(), 'ok', 'nok') from u02 where id>1;
 
 
 --TEST: order by and limit
 update u02 set col3=default(col3) + 1, col4=default where id < 4 order by id desc limit 1;
-select if ((SYSTIMESTAMP - col3) <= 0, 'ok', 'nok') from u02 where id=3;
+select if (unix_timestamp(col3) between @t0 + 1 and unix_timestamp() + 1, 'ok', 'nok') from u02 where id=3;
 select if (col3='11/11/2000 11:11:11', 'ok', 'nok') from u02 where id=2;
 update u02 set col3=default order by id desc limit 2;
-select if ((SYSTIMESTAMP - col3) <= 100, 'ok', 'nok') from u02 where id>3;
+select if (unix_timestamp(col3) between @t0 and unix_timestamp(), 'ok', 'nok') from u02 where id>3;
 
 select if (count(*) = 5, 'ok', 'nok') from u02;
 
 
 drop table u02;
+drop variable @t0;
 
 
 
