@@ -75,7 +75,11 @@
  *    Case 47: the table joined to the key table has no statistics - left to run time, MEMOIZE
  *    Case 48: inner without an index, near-unique key - no MEMOIZE
  *    Case 49: near-unique key inside an expression of the join term - no MEMOIZE
- *    Case 50: the results with memoize enabled and disabled are the same
+ *    Case 50: the join term of the key table equates a column to an expression of another table, unique key with
+ *             100 values each repeated 30 times by the join - no MEMOIZE
+ *    Case 51: the results with memoize enabled and disabled are the same
+ *
+ *  Case 50: known wrong result, CBRD-29498 (open)
  */
 
 drop table if exists t_outer;
@@ -220,6 +224,7 @@ drop table if exists t_hpk;
 drop table if exists t_sel_ns;
 drop table if exists t_noidx;
 drop table if exists t_x;
+drop table if exists t_mod;
 
 create table t_grp (pk int primary key, w int);
 insert into t_grp select rownum - 1, rownum from db_class limit 7;
@@ -282,8 +287,11 @@ insert into t_noidx select rownum, rownum from db_class a, db_class b limit 200;
 create table t_x (n int);
 insert into t_x select rownum from db_class limit 5;
 
+create table t_mod (v int);
+insert into t_mod select rownum from db_class a, db_class b, db_class c limit 3000;
+
 update statistics on t_grp, t_dim_u, t_part_nu, t_z, t_ndv_low, t_pair, t_pair_inner, t_small, t_dup_few, t_dup_many, t_kc,
-  t_hpk, t_hpk_sub, t_noidx, t_x with fullscan;
+  t_hpk, t_hpk_sub, t_noidx, t_x, t_mod with fullscan;
 
 -- a class hierarchy is read one class at a time, and t_outer and t_inner run again for each class
 evaluate 'Case 15: a class hierarchy follows the inner, unique key - left to run time, MEMOIZE on t_inner';
@@ -436,10 +444,16 @@ evaluate 'Case 49: near-unique key inside an expression of the join term - no ME
 select /*+ recompile parallel(0) ordered use_nl(i) */ count(*), sum(i.v) from t_outer o, t_inner i where i.k = o.near_uniq + 1;
 show trace;
 
+-- the term reads o.id and m.v only, so the estimate keeps the NDV of m.v (3000) while mod(m.v, 100) + 1 holds 100
+-- values, so the 3000 outer rows hold only 100 rows of t_outer
+evaluate 'Case 50: an expression join term on the key table, unique key with 100 values each repeated 30 times - no MEMOIZE';
+select /*+ recompile parallel(0) ordered use_nl(o, i) */ count(*), sum(i.v) from t_mod m, t_outer o, t_inner i where o.id = mod(m.v, 100) + 1 and i.k = o.u2;
+show trace;
+
 set trace off;
 
 -- the two groups below run the same statements, first with memoize_memory_limit=64M and then with memoize off
-evaluate 'Case 50: results with memoize enabled and disabled - the same results';
+evaluate 'Case 51: results with memoize enabled and disabled - the same results';
 select /*+ recompile parallel(0) ordered use_nl(i) */ count(*), sum(i.v) from t_outer o, t_inner i where i.k = o.near_uniq;
 select /*+ recompile parallel(0) ordered use_nl(f, i) */ count(*), sum(f.v + i.v) from t_outer o, t_fan f, t_inner i where f.oid = o.id and i.k = o.u2;
 select /*+ recompile parallel(0) ordered use_nl(d, i) */ count(*), sum(d.attr + i.v) from t_outer o, t_dim d, t_inner i where d.pk = o.d_id and i.k = o.id;
@@ -486,6 +500,7 @@ select /*+ recompile parallel(4) ordered use_nl(i) */ count(*), sum(i.v) from t_
 select /*+ recompile parallel(0) ordered use_nl(o, i) */ count(*), sum(i.v) from t_sel_ns s, t_outer o, t_inner i where o.id = s.k and i.k = o.near_uniq;
 select /*+ recompile parallel(0) ordered use_nl(n) */ count(*), sum(n.v) from t_outer o, t_noidx n where n.k = o.near_uniq and mod(o.id, 5) = 0;
 select /*+ recompile parallel(0) ordered use_nl(i) */ count(*), sum(i.v) from t_outer o, t_inner i where i.k = o.near_uniq + 1;
+select /*+ recompile parallel(0) ordered use_nl(o, i) */ count(*), sum(i.v) from t_mod m, t_outer o, t_inner i where o.id = mod(m.v, 100) + 1 and i.k = o.u2;
 set system parameters 'memoize_memory_limit=0';
 select /*+ recompile parallel(0) ordered use_nl(i) */ count(*), sum(i.v) from t_outer o, t_inner i where i.k = o.near_uniq;
 select /*+ recompile parallel(0) ordered use_nl(f, i) */ count(*), sum(f.v + i.v) from t_outer o, t_fan f, t_inner i where f.oid = o.id and i.k = o.u2;
@@ -534,6 +549,7 @@ select /*+ recompile parallel(4) ordered use_nl(i) */ count(*), sum(i.v) from t_
 select /*+ recompile parallel(0) ordered use_nl(o, i) */ count(*), sum(i.v) from t_sel_ns s, t_outer o, t_inner i where o.id = s.k and i.k = o.near_uniq;
 select /*+ recompile parallel(0) ordered use_nl(n) */ count(*), sum(n.v) from t_outer o, t_noidx n where n.k = o.near_uniq and mod(o.id, 5) = 0;
 select /*+ recompile parallel(0) ordered use_nl(i) */ count(*), sum(i.v) from t_outer o, t_inner i where i.k = o.near_uniq + 1;
+select /*+ recompile parallel(0) ordered use_nl(o, i) */ count(*), sum(i.v) from t_mod m, t_outer o, t_inner i where o.id = mod(m.v, 100) + 1 and i.k = o.u2;
 
 -- with memoize off, the low NDV key of Case 5 prints no MEMOIZE line
 set trace on;
@@ -571,3 +587,4 @@ drop table t_hpk;
 drop table t_sel_ns;
 drop table t_noidx;
 drop table t_x;
+drop table t_mod;

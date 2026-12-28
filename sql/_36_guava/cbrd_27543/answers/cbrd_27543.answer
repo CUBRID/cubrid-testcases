@@ -489,6 +489,8 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+0
+===================================================
 7
 ===================================================
 0
@@ -562,6 +564,10 @@ Trace Statistics:
 0
 ===================================================
 5
+===================================================
+0
+===================================================
+3000
 ===================================================
 0
 ===================================================
@@ -1547,10 +1553,37 @@ Trace Statistics:
      
 
 ===================================================
+    
+Case 50: an expression join term on the key table, unique key with 100 values each repeated 30 times - no MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+3000     151500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (m)
+      INDEX SCAN (o.pk_t_outer_id) (key range: o.id= mod(m.v, ?)+?)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.u?)
+
+  rewritten query: select /*+ ORDERED USE_NL(o, i) PARALLEL(?) */ count(*), sum(i.v) from [dba.t_mod] m, [dba.t_outer] o, [dba.t_inner] i where o.id= mod(m.v, ?)+? and i.k=o.u?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_mod), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_outer.pk_t_outer_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
 0
 ===================================================
     
-Case 50: results with memoize enabled and disabled - the same results     
+Case 51: results with memoize enabled and disabled - the same results     
 
 ===================================================
 count(*)    sum(i.v)    
@@ -1745,6 +1778,10 @@ count(*)    sum(i.v)
 3000     151500     
 
 ===================================================
+count(*)    sum(i.v)    
+3000     151500     
+
+===================================================
 0
 ===================================================
 count(*)    sum(i.v)    
@@ -1933,6 +1970,10 @@ count(*)    sum(i.v)
 ===================================================
 count(*)    sum(n.v)    
 570     28500     
+
+===================================================
+count(*)    sum(i.v)    
+3000     151500     
 
 ===================================================
 count(*)    sum(i.v)    
@@ -1960,6 +2001,8 @@ Trace Statistics:
       SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
      
 
+===================================================
+0
 ===================================================
 0
 ===================================================
