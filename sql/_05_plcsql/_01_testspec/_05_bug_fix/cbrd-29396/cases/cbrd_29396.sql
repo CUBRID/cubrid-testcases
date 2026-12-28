@@ -1,0 +1,195 @@
+/**
+ *  This test case verifies CBRD-29396: a static SQL that reads a view with GROUP BY ... WITH ROLLUP and LIMIT
+ *
+ *  LIMIT of a query with GROUP BY and without ORDER BY is rewritten to GROUPBY_NUM () terms of HAVING. When the view
+ *  is expanded into a derived table, only the terms were kept. A static SQL printed from its tree then had both
+ *  GROUPBY_NUM () and WITH ROLLUP, and the routine failed at run time (-889, Cannot use GROUPBY_NUM() and WITH ROLLUP
+ *  clause in same query). The terms must be printed as LIMIT.
+ *
+ *  A static SQL is printed from its tree in each routine: the ORDER BY item pv, a parameter that is also selected, is
+ *  replaced with its column position, or the predicate pv IN (SELECT pv FROM DUAL ORDER BY pv) does it (see
+ *  cbrd_28894). Each case compares the result with the expected result in its label, which is the result of the same
+ *  query run directly.
+ *
+ *  Coverage:
+ *    Case 1:   LIMIT n
+ *    Case 2:   HAVING and LIMIT m, n
+ *    Case 3:   a view over the view, read directly first so that its query is cached before the routine is compiled
+ *    Case 4:   a UNION ALL view, one query of which has WITH ROLLUP and LIMIT
+ *    Case 5:   the view joined with a table, and with itself
+ *    Case 6:   a predicate on the view, which must be applied after its LIMIT
+ *    Case 7:   the view in an IN subquery and in a scalar subquery
+ *    Case 8:   the view in INSERT ... SELECT, UPDATE and DELETE
+ *    Case 9:   a view with DISTINCT
+ *    Case 10:  a view with ORDER BY and LIMIT, and a view without WITH ROLLUP (passed before the fix)
+ */
+
+drop view if exists v29396_vv, v29396, v29396_mn, v29396_un, v29396_ds, v29396_ob, v29396_gb;
+drop table if exists g29396, m29396;
+create table g29396 (a int, v int);
+insert into g29396 values (1, 10), (1, 20), (2, 30), (2, 40), (3, 50);
+create table m29396 (a int, s int);
+
+create view v29396 as select a, sum (v) s from g29396 group by a with rollup limit 2;
+create view v29396_mn as select a, sum (v) s from g29396 group by a with rollup having sum (v) > 30 limit 1, 2;
+create view v29396_vv as select a + 0 as a, s from v29396;
+create view v29396_un as
+  (select a, sum (v) s from g29396 group by a with rollup limit 1) union all select a, v from g29396 where a = 3;
+create view v29396_ds as select distinct a, sum (v) s from g29396 group by a with rollup limit 1, 3;
+create view v29396_ob as select a, sum (v) s from g29396 group by a with rollup order by s desc limit 2;
+create view v29396_gb as select a, sum (v) s from g29396 group by a limit 2;
+
+evaluate 'Case 1: LIMIT n; result = 1:30,2:70,';
+select 7 as c, a, s from v29396 order by 1, a;
+create or replace function f_29396 (pv int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, a, s from v29396 order by pv, a) loop
+        res := res || nvl (to_char (r.a), 'null') || ':' || r.s || ',';
+    end loop;
+    return res;
+end;
+select f_29396 (7) from db_root;
+
+evaluate 'Case 2: HAVING and LIMIT m, n; result = 3:50,null:150,';
+select 7 as c, a, s from v29396_mn order by 1, s;
+create or replace function f_29396_mn (pv int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, a, s from v29396_mn order by pv, s) loop
+        res := res || nvl (to_char (r.a), 'null') || ':' || r.s || ',';
+    end loop;
+    return res;
+end;
+select f_29396_mn (7) from db_root;
+
+evaluate 'Case 3: a view over the view; result = 1:30,2:70,';
+select 7 as c, a, s from v29396_vv order by 1, a;
+create or replace function f_29396_vv (pv int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, a, s from v29396_vv order by pv, a) loop
+        res := res || nvl (to_char (r.a), 'null') || ':' || r.s || ',';
+    end loop;
+    return res;
+end;
+select f_29396_vv (7) from db_root;
+
+evaluate 'Case 4: a UNION ALL view; result = 1:30,3:50,';
+select 7 as c, a, s from v29396_un order by 1, a;
+create or replace function f_29396_un (pv int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, a, s from v29396_un order by pv, a) loop
+        res := res || nvl (to_char (r.a), 'null') || ':' || r.s || ',';
+    end loop;
+    return res;
+end;
+select f_29396_un (7) from db_root;
+
+evaluate 'Case 5: the view joined with a table and with itself; result = 1:10,1:20,2:30,2:40, | 1:70,2:70,';
+create or replace function f_29396_jt (pv int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, x.a, g.v from v29396 x, g29396 g where x.a = g.a order by pv, g.v) loop
+        res := res || r.a || ':' || r.v || ',';
+    end loop;
+    return res;
+end;
+create or replace function f_29396_js (pv int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, x.a, max (y.s) s from v29396 x left join v29396 y on x.a <= y.a
+               group by x.a order by pv, x.a) loop
+        res := res || r.a || ':' || r.s || ',';
+    end loop;
+    return res;
+end;
+select f_29396_jt (7), f_29396_js (7) from db_root;
+
+evaluate 'Case 6: a predicate on the view; result = 2:70, | none';
+create or replace function f_29396_wh (pv int, n int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, a, s from v29396 where a >= n order by pv, a) loop
+        res := res || r.a || ':' || r.s || ',';
+    end loop;
+    return nvl (res, 'none');
+end;
+select f_29396_wh (7, 2), decode (f_29396_wh (7, 3), '', 'none', f_29396_wh (7, 3)) from db_root;
+
+evaluate 'Case 7: the view in an IN subquery and in a scalar subquery; result = 10,20,30,40, | 100';
+create or replace function f_29396_in (pv int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, v from g29396 where a in (select a from v29396) order by pv, v) loop
+        res := res || r.v || ',';
+    end loop;
+    return res;
+end;
+create or replace function f_29396_sc (pv int) return int as
+    n int;
+begin
+    select (select sum (s) from v29396) into n from db_root where pv in (select pv from dual order by pv);
+    return n;
+end;
+select f_29396_in (7), f_29396_sc (7) from db_root;
+
+evaluate 'Case 8: INSERT ... SELECT, UPDATE and DELETE; result = (1, 30) (2, 70) | (1, 30) (2, 170) | (3, 50)';
+create or replace procedure p_29396_ins (pv int) as
+begin
+    insert into m29396 select a, s from v29396 where pv in (select pv from dual order by pv);
+end;
+create or replace procedure p_29396_upd (pv int) as
+begin
+    update m29396 m set m.s = m.s + 100
+     where pv in (select pv from dual order by pv) and m.a in (select a from v29396 where s > 30);
+end;
+create or replace procedure p_29396_del (pv int) as
+begin
+    delete from m29396 where pv in (select pv from dual order by pv) and a in (select a from v29396);
+end;
+call p_29396_ins (7);
+select a, s from m29396 order by a;
+call p_29396_upd (7);
+select a, s from m29396 order by a;
+insert into m29396 values (3, 50);
+call p_29396_del (7);
+select a, s from m29396 order by a;
+
+evaluate 'Case 9: a view with DISTINCT; result = 2:70,3:50,null:150,';
+select 7 as c, a, s from v29396_ds order by 1, nvl (a, 9);
+create or replace function f_29396_ds (pv int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, a, s, nvl (a, 9) k from v29396_ds order by pv, k) loop
+        res := res || nvl (to_char (r.a), 'null') || ':' || r.s || ',';
+    end loop;
+    return res;
+end;
+select f_29396_ds (7) from db_root;
+
+evaluate 'Case 10: a view with ORDER BY and LIMIT, and a view without WITH ROLLUP; result = 2:70,null:150, | 1:30,2:70,';
+create or replace function f_29396_ob (pv int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, a, s from v29396_ob order by pv, s) loop
+        res := res || nvl (to_char (r.a), 'null') || ':' || r.s || ',';
+    end loop;
+    return res;
+end;
+create or replace function f_29396_gb (pv int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, a, s from v29396_gb order by pv, a) loop
+        res := res || nvl (to_char (r.a), 'null') || ':' || r.s || ',';
+    end loop;
+    return res;
+end;
+select f_29396_ob (7), f_29396_gb (7) from db_root;
+
+drop function f_29396, f_29396_mn, f_29396_vv, f_29396_un, f_29396_jt, f_29396_js, f_29396_wh, f_29396_in, f_29396_sc;
+drop function f_29396_ds, f_29396_ob, f_29396_gb;
+drop procedure p_29396_ins, p_29396_upd, p_29396_del;
+drop view v29396_vv, v29396, v29396_mn, v29396_un, v29396_ds, v29396_ob, v29396_gb;
+drop table g29396, m29396;
