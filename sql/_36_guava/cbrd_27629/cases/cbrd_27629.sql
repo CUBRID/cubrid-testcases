@@ -3,12 +3,13 @@
  *  names already are.
  *
  *  lang_get_collation_by_name compared names with strcmp, so COLLATE utf8_bin worked but
- *  COLLATE UTF8_BIN failed with Unknown collation 'UTF8_BIN'. The fix (engine PR #8162) compares
+ *  COLLATE UTF8_BIN failed with Unknown collation. The fix compares
  *  them with strcasecmp. The COLLATE modifier, column, table and CAST collations, SET NAMES and the
  *  intl_collation parameter all look names up through this function.
  *
- *  Each case checks that the name is accepted and that the named collation is applied: utf8_en_ci
- *  gives 'a' = 'A' and utf8_en_cs does not. The names are printed from the collation id, so
+ *  Cases 1 to 8 check that the name is accepted, and Cases 2, 3, 5, 6 and 7 also that the named
+ *  collation is applied: utf8_en_ci treats a and A as equal and utf8_en_cs does not. Case 9 checks
+ *  that unknown names and charset mismatches still fail. The names are printed from the collation id, so
  *  collation(), SHOW CREATE TABLE and SHOW CREATE VIEW show the lowercase name. Only built-in
  *  collations are used, since LDML collations need a locale library.
  *
@@ -61,12 +62,14 @@ select cast ('a' as varchar(10) charset utf8 collate UTF8_EN_CI) = 'A';
 
 
 evaluate 'Case 6: COLLATE in a view definition and in ORDER BY';
+-- the view and the ORDER BY read the rows that Case 3 inserted into t1
 create view v1 as select id, c collate UTF8_BIN as c from t1;
 show create view v1;
 select c from v1 where c = 'A';
 select c from t1 order by c collate UTF8_BIN, id;
 
 
+-- Cases 7 and 8 keep one CAS, so that the session parameters they set apply to the next statements
 --+ holdcas on;
 evaluate 'Case 7: the intl_collation parameter';
 set system parameters 'intl_collation=UTF8_EN_CI';
