@@ -11,13 +11,13 @@
  *
  *  The SELECT that an UPDATE or DELETE is run with shares the WITH clause of the statement. When the inline view is
  *  not merged, the translation of that SELECT makes a new SELECT and freed the old one with the WITH clause of the
- *  statement. Case 11 hit that before the fix (an inline view with an aggregate is never merged); the fix also covers
- *  it, since Cases 1-5 and 9 now take that path.
+ *  statement. Cases 11 and 13 hit that before the fix (an inline view with an aggregate is never merged); the fix also
+ *  covers it, since Cases 1-5, 9 and 14 now take that path.
  *
- *  Whether a freed node is reused before it is read decides whether it crashes, so Cases 1-5 and 9 crashed on a debug
- *  build before the fix, but a case may pass by luck on another build. The UPDATE of Case 11 stopped at an assert in
- *  do_prepare_update (), so only a debug build shows it. Cases 6, 7, 8, 10 and 12 are controls: the same before and
- *  after the fix.
+ *  Whether a freed node is reused before it is read decides whether it crashes, so Cases 1-5, 9 and 14 crashed on a
+ *  debug build before the fix, but a case may pass by luck on another build. The UPDATE of Case 11 and Case 13 stopped
+ *  at an assert in do_prepare_update () and do_prepare_delete (), so only a debug build shows them. Cases 6, 7, 8, 10
+ *  and 12 are controls: the same before and after the fix.
  *
  *  Coverage:
  *    Case 1:  the issue: a multi-table UPDATE with a WITH clause and a two-level inline view whose two subqueries read
@@ -41,6 +41,8 @@
  *    Case 12: UPDATE and DELETE of a view with an expression column, with a WITH clause that is kept (a CTE read twice,
  *             a MATERIALIZE hint, a recursive CTE): the view is still merged, so SET x = n becomes v = n - 1
  *             (control: as before the fix)
+ *    Case 13: the UPDATE of Case 11 as a multi-table DELETE (crashed before the fix in the preparation of the DELETE)
+ *    Case 14: Case 9 as a multi-table DELETE (crashed before the fix)
  */
 
 drop view if exists v_29253, x_29253;
@@ -184,6 +186,24 @@ select id, v, w from h_29253 order by id;
 insert into h_29253 values (2, 0, 0);
 update h_29253 set v = 0, w = 0;
 drop view x_29253;
+
+evaluate 'Case 13: multi-table DELETE of an updatable view joined with an aggregate inline view that reads the CTE; id 1 deleted';
+with c as (select k, sum(y) s from u_29253 group by k)
+delete g from v_29253 g, (select 1 i, count(*) a, sum(t.x) b from t_29253 t
+                           where t.k in (select b.k from c b)
+                             and t.x >= (select min(b.s) / 1000 from c b)) d
+ where g.id = d.i and d.a = 100;
+select id, v, w from h_29253 order by id;
+insert into h_29253 values (1, 0, 0);
+
+evaluate 'Case 14: Case 9 as a multi-table DELETE; id 2 deleted';
+with c as (select k, sum(y) s from u_29253 group by k)
+delete g from v_29253 g, (select t.k i, t.x v from t_29253 t
+                           where t.k in (select b.k from c b)
+                             and t.x >= (select min(b.s) / 1000 from c b)
+                             and t.k = 2 and t.x = 3) d
+ where g.id = d.i;
+select id, v, w from h_29253 order by id;
 
 drop view v_29253;
 drop table t_29253, u_29253, g_29253, h_29253;
