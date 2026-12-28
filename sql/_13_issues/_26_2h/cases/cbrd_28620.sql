@@ -19,7 +19,8 @@
  *    Case 2:  the same statement when no source row is a duplicate
  *    Case 3:  the same statement with the insert_execution_mode(0) hint
  *    Case 4:  an assignment that reads a source column without a subquery
- *    Case 5:  a scalar subquery on the source row is run again for each duplicate row
+ *    Case 5:  a scalar subquery on the source row is run again for each duplicate row,
+ *             and reads a source column that the select list leaves out
  *    Case 6:  an EXISTS subquery on the source row
  *    Case 7:  a subquery whose derived table reads the source row
  *    Case 8:  a subquery whose UNION ALL reads the source row
@@ -29,6 +30,7 @@
  *    Case 12: a NULL source column for a NOT NULL column fails and changes no row
  *    Case 13: a subquery that gives NULL for a NOT NULL column fails and changes no row
  *    Case 14: an expression that gives NULL for a NOT NULL column in INSERT ... VALUES fails
+ *             after it changed the first duplicate row, and the change is undone
  *    Case 15: a constant NULL for a NOT NULL column fails before the statement runs
  *    Case 16: a PL/CSQL procedure orders the source by its parameter and reads a source column, called twice
  *    Case 17: a PL/CSQL procedure orders the source by its parameter and runs a subquery on the source row
@@ -68,10 +70,11 @@ insert into t_dst values (1, 1, 1), (2, 2, 2), (4, 4, 4), (5, 5, 5);
 insert into t_dst select k, v, v from t_src on duplicate key update b = t_src.v + 1;
 select * from t_dst order by a;
 
-evaluate 'Case 5: a = 1, 2 get b = 110, 200 and a = 4 gets NULL';
+evaluate 'Case 5: a = 1, 2 get b = 110, 200, a = 4 gets NULL and a = 3, 6 are inserted with b = 0';
 delete from t_dst;
 insert into t_dst values (1, 1, 1), (2, 2, 2), (4, 4, 4), (5, 5, 5);
-insert into t_dst select k, v, v from t_src on duplicate key update b = (select max(x) from t_ref r where r.k = t_src.k);
+-- v / 10 of t_src equals its k, and the select list leaves v out, so only the subquery reads v
+insert into t_dst select k, 0, 0 from t_src on duplicate key update b = (select max(x) from t_ref r where r.k = t_src.v / 10);
 select * from t_dst order by a;
 
 evaluate 'Case 6: a = 1, 2 get b = 0, 1 and a = 4 gets 0';
@@ -131,7 +134,7 @@ select * from t_nn order by a;
 evaluate 'Case 14: the statement fails with the NOT NULL error and t_nn keeps its rows';
 delete from t_nn;
 insert into t_nn values (1, 1), (2, 2), (5, 5);
-insert into t_nn values (1, 0), (2, 0) on duplicate key update c = nullif(c, 2);
+insert into t_nn values (1, 0), (2, 0) on duplicate key update c = nullif(c, 2) + 10;
 select * from t_nn order by a;
 
 evaluate 'Case 15: the statement fails before it runs and t_nn keeps its rows';
