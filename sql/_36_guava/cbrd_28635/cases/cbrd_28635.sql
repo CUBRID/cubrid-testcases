@@ -374,3 +374,4 @@ select ca, cb from ta order by ca for cb is null and orderby_num () > 5;
 select ca from ta t where inst_num () > 5 and exists (select 1 from ta s where s.ca = t.ca) using index pk_ta_ca;
 
 drop table ta, tb;
+drop variable @c, @d_ge, @f_ge, @f_gt;

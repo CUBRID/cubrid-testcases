@@ -110,9 +110,11 @@ select /*+ recompile ordered use_nl no_parallel_scan */ count(*), sum(e.k) from 
 
 
 evaluate 'Case 8: a materialized CTE and the result of a recursive CTE; result = no_parallel_scan';
-with c as (select /*+ materialize */ id, g, v, pad from t_heap) select /*+ recompile */ count(*), sum(v), max(id) from c;
+-- no_merge keeps g and pad, which the outer query does not read, in the CTE result: since CBRD-28842 a
+-- materialized CTE without it holds only the columns that are read
+with c as (select /*+ materialize no_merge */ id, g, v, pad from t_heap) select /*+ recompile */ count(*), sum(v), max(id) from c;
 show trace;
-with c as (select /*+ materialize no_parallel_scan */ id, g, v, pad from t_heap) select /*+ recompile no_parallel_scan */ count(*), sum(v), max(id) from c;
+with c as (select /*+ materialize no_merge no_parallel_scan */ id, g, v, pad from t_heap) select /*+ recompile no_parallel_scan */ count(*), sum(v), max(id) from c;
 with recursive r(n, p) as (select 1, concat(sha2(1, 512), sha2(-1, 512), sha2(1001, 512), sha2(-1001, 512)) from db_root union all select n + 1, concat(sha2(n + 1, 512), sha2(-n - 1, 512), sha2(n + 1001, 512), sha2(-n - 1001, 512)) from r where n < 2000) select /*+ recompile */ count(*), sum(n), max(p) from r;
 show trace;
 with recursive r(n, p) as (select 1, concat(sha2(1, 512), sha2(-1, 512), sha2(1001, 512), sha2(-1001, 512)) from db_root union all select n + 1, concat(sha2(n + 1, 512), sha2(-n - 1, 512), sha2(n + 1001, 512), sha2(-n - 1001, 512)) from r where n < 2000) select /*+ recompile no_parallel_scan */ count(*), sum(n), max(p) from r;
@@ -140,9 +142,10 @@ select /*+ recompile no_parallel_scan */ count(*) from (select /*+ no_merge no_p
 select /*+ recompile */ count(*) from (select /*+ no_merge */ id, v from t_heap) d start with d.id = 1 connect by nocycle prior d.id = d.v;
 show trace;
 select /*+ recompile no_parallel_scan */ count(*) from (select /*+ no_merge no_parallel_scan */ id, v from t_heap) d start with d.id = 1 connect by nocycle prior d.id = d.v;
-with c as (select id, g, v, pad from t_heap where v < 500) select /*+ recompile */ (select count(*) from c) cnt, (select sum(v) from c) total from db_root;
+-- no_merge as in Case 8: with v alone in the CTE result its scans are serial
+with c as (select /*+ no_merge */ id, g, v, pad from t_heap where v < 500) select /*+ recompile */ (select count(*) from c) cnt, (select sum(v) from c) total from db_root;
 show trace;
-with c as (select /*+ no_parallel_scan */ id, g, v, pad from t_heap where v < 500) select /*+ recompile no_parallel_scan */ (select /*+ no_parallel_scan */ count(*) from c) cnt, (select /*+ no_parallel_scan */ sum(v) from c) total from db_root;
+with c as (select /*+ no_merge no_parallel_scan */ id, g, v, pad from t_heap where v < 500) select /*+ recompile no_parallel_scan */ (select /*+ no_parallel_scan */ count(*) from c) cnt, (select /*+ no_parallel_scan */ sum(v) from c) total from db_root;
 
 
 evaluate 'Case 11: the JSON trace names the parallel list scan parallel temp; result = Case 1';

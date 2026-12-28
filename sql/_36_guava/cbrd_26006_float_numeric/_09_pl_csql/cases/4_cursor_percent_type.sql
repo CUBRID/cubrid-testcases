@@ -1,14 +1,8 @@
 /**
  *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
  *
- *  1) (PL/CSQL) Literal Range Validation
- *  2) (PL/CSQL) Internal Arithmetic / Comparison Validation
- *
- *  Goals
- *   - FUNCTION RETURN NUMERIC: verify it returns float numeric (domain numeric)
- *   - PROCEDURE DBMS_OUTPUT.put_line: verify output matches server SELECT output
- *   - Ensure PL/CSQL arithmetic/comparison results match server (SQL) results
- *   - Cover scale boundary (-214 ~ 252), overflow, and literal truncation (254 digits)
+ *  PL/CSQL %TYPE over NUMERIC columns: a parameter and a variable of the type of a Float NUMERIC column and
+ *  of a Fixed NUMERIC(p,s) column, compared with the values of the table
  *
  *  Coverage:
  *    Case 1:  Table-based %TYPE param + equality + literal truncation check
@@ -74,7 +68,7 @@ DROP TABLE IF EXISTS t_pl_t1;
 
 evaluate 'Case 2: %TYPE from a Fixed NUMERIC(p,s) column';
 /* ============================================================
- * 2. %TYPE inherits the Fixed NUMERIC(p,s) type of the column
+ * 2. %TYPE of a Fixed NUMERIC(p,s) column: the column rounds the value, and the return value is Float NUMERIC
  * ============================================================ */
 DROP TABLE IF EXISTS t_pl_fx;
 CREATE TABLE t_pl_fx (c NUMERIC(10,2));

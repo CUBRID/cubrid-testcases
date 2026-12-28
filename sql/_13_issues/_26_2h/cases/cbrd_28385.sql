@@ -7,6 +7,7 @@
  *  followed by its twin, whose operands are empty only at execution (a < -1000), which the folding does not see:
  *  the two give the same column titles and rows.
  *
+ *  Coverage:
  *    Case 1: UNION ALL and UNION whose operands are all empty
  *    Case 2: INTERSECT with one empty operand, EXCEPT with an empty left operand
  *    Case 3: operands empty from a constant-false HAVING
@@ -26,9 +27,19 @@
  *             twin (it returned duplicate rows). A collation a column of the other empty operand gives is not taken:
  *             the empty operand keeps its own, as before. With a COLLATE in the operand with rows as well, which its
  *             twin rejects, the set operation compares in that COLLATE, as before
+ *    Case 13: operands of types the set operation cannot unite (a set and an INT): no error, a result with no row and
+ *             the column title of its first operand (it was Execute OK). Its twin is rejected with a semantic error, so
+ *             no twin follows
+ *    Case 14: INTERSECT and EXCEPT with an empty operand and a VALUES operand: no row, column a, as its twin
+ *    Case 15: PREPARE and EXECUTE of such a set operation: it is prepared, and EXECUTE returns no row, column a, as
+ *             its twin (PREPARE failed)
+ *    Case 16: control: one constant-false operand and an operand with rows of another type (INT and VARCHAR, INT and
+ *             a string constant): the set operation returns the rows of the operand with rows, with no error, before
+ *             and after the fix. Its twin, which takes the common type of the two, fails, so no twin follows
  */
 drop view if exists v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6, v28385_7;
 drop table if exists t28385;
+drop table if exists d28385, c28385_1, c28385_2, c28385_3, c28385_4, ci28385, ci28385_2, ci28385_3, bi28385;
 create table t28385 (a int, s varchar(10));
 insert into t28385 values (1, 'x'), (2, 'y'), (2, 'y');
 
@@ -138,6 +149,29 @@ select c from ci28385_3 except (select c from ci28385_3 where c is null and c is
 select concat (c, '') from ci28385_2 where 1 = 2 union all select c from bi28385 where 1 = 2 union select concat (c, '') from ci28385_2 order by 1;
 select concat (c, '') from ci28385_2 where c is null and c is not null union all select c from bi28385 where c is null and c is not null union select concat (c, '') from ci28385_2 order by 1;
 select c from ci28385_3 where 1 = 2 union all select c collate utf8_bin from ci28385_3 where 1 = 2 union select c collate utf8_en_cs from ci28385_3 order by 1;
+
+evaluate 'Case 13: operands of types the set operation cannot unite; result = no row, the column of the first operand, no error';
+select {a} from t28385 where 1 = 2 union all select a from t28385 where 1 = 2;
+select a from t28385 where 1 = 2 union select {a} from t28385 where 1 = 2;
+select a from t28385 where 1 = 2 except select {a} from t28385;
+
+evaluate 'Case 14: INTERSECT and EXCEPT with an empty operand and a VALUES operand; result = no row, column a, each as its twin';
+select a from t28385 where 1 = 2 intersect values (1);
+select a from t28385 where a < -1000 intersect values (1);
+select a from t28385 where 1 = 2 except values (1);
+select a from t28385 where a < -1000 except values (1);
+
+evaluate 'Case 15: PREPARE and EXECUTE of such a set operation; result = prepared, then no row, column a, as its twin';
+prepare q28385_1 from 'select a from t28385 where 1 = 2 union all select a from t28385 where 1 = 2';
+execute q28385_1;
+prepare q28385_2 from 'select a from t28385 where a < -1000 union all select a from t28385 where a < -1000';
+execute q28385_2;
+deallocate prepare q28385_1;
+deallocate prepare q28385_2;
+
+evaluate 'Case 16: control, one constant-false operand and an operand with rows of another type; result = x, y, y and x, x, x, no error';
+select a from t28385 where 1 = 2 union all select s from t28385 order by 1;
+select a from t28385 where 1 = 2 union all select 'x' from t28385 order by 1;
 
 drop view v28385_1, v28385_2, v28385_3, v28385_4, v28385_5, v28385_6, v28385_7;
 drop table c28385_1, c28385_2, c28385_3, c28385_4, d28385, ci28385, ci28385_2, ci28385_3, bi28385;

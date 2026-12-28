@@ -257,7 +257,7 @@ select tb.cola, tb.colb from tb tb where (tb.cola> ?:? ) order by ?
 0
 ===================================================
     
-Case 9: Index probe does not round the search key to the column scale     
+Case 9: Index probe finds the stored key and does not round the search key to the column scale     
 
 ===================================================
 0
@@ -267,6 +267,28 @@ Case 9: Index probe does not round the search key to the column scale
 0
 ===================================================
 1
+===================================================
+cola    colb    
+1234     1     
+
+Query plan:
+iscan
+    class: tc node[?]
+    index: idx_tc term[?] (covers)
+    cost:  ? card ?
+Query stmt:
+select tc.cola, tc.colb from tc tc where tc.cola= ?:? 
+===================================================
+cola    colb    
+1234     1     
+
+Query plan:
+iscan
+    class: tc node[?]
+    index: idx_tc term[?] (covers)
+    cost:  ? card ?
+Query stmt:
+select tc.cola, tc.colb from tc tc where tc.cola= ?:? 
 ===================================================
 cola    colb    
 

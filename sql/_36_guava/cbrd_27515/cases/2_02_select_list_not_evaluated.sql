@@ -106,3 +106,4 @@ drop table if exists ta, tb, tc, td;
 
 
 set trace off;
+drop variable @n, @v;
