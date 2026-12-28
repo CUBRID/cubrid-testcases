@@ -1,0 +1,143 @@
+===================================================
+0
+===================================================
+0
+===================================================
+65536
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: the workers run the body that c1 created; result = no_parallel_scan     
+
+===================================================
+a    f_pe(a)    
+65533     165533     
+65534     165534     
+65535     165535     
+65536     165536     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.t_big].a, [dba.f_pe]([dba.t_big].a) from [dba.t_big] [dba.t_big] where ([dba.f_pe]([dba.t_big].a)<>[dba.t_big].a+? or ([dba.t_big].a>?)) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch skipped: filter term with side effect)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+a    f_pe(a)    
+65533     165533     
+65534     165534     
+65535     165535     
+65536     165536     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_big].a, [dba.f_pe]([dba.t_big].a) from [dba.t_big] [dba.t_big] where ([dba.f_pe]([dba.t_big].a)<>[dba.t_big].a+? or ([dba.t_big].a>?)) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term with side effect)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 2: the workers run the body that c2 replaced; result = no_parallel_scan     
+
+===================================================
+0
+===================================================
+a    f_pe(a)    
+65533     265533     
+65534     265534     
+65535     265535     
+65536     265536     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.t_big].a, [dba.f_pe]([dba.t_big].a) from [dba.t_big] [dba.t_big] where ([dba.f_pe]([dba.t_big].a)<>[dba.t_big].a+? or ([dba.t_big].a>?)) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch skipped: filter term with side effect)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+a    f_pe(a)    
+65533     265533     
+65534     265534     
+65535     265535     
+65536     265536     
+
+===================================================
+    
+Case 3: the workers run the body that c2 dropped and created again; result = no_parallel_scan     
+
+===================================================
+0
+===================================================
+0
+===================================================
+a    f_pe(a)    
+65533     365533     
+65534     365534     
+65535     365535     
+65536     365536     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ PARALLEL(?) */ [dba.t_big].a, [dba.f_pe]([dba.t_big].a) from [dba.t_big] [dba.t_big] where ([dba.f_pe]([dba.t_big].a)<>[dba.t_big].a+? or ([dba.t_big].a>?)) order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    FUNC (time: ?, fetch: ?, ioread: ?, calls: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch skipped: filter term with side effect)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+a    f_pe(a)    
+65533     365533     
+65534     365534     
+65535     365535     
+65536     365536     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
