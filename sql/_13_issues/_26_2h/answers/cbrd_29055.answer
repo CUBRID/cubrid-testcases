@@ -1,0 +1,58 @@
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+    
+Case 1: two evaluation groups under LIMIT - RANK of the second group gets its values     
+
+===================================================
+rk    rn    g    x    
+101     1     1     10     
+101     2     1     20     
+103     3     2     30     
+
+===================================================
+    
+Case 2: OVER () and one ordered OVER clause form one group - the LIMIT optimization is kept     
+
+===================================================
+0
+===================================================
+rn    rk    g    x    
+1     101     1     10     
+2     101     1     20     
+3     103     2     30     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_win.i_win_gx) (key range: ([dba.t_win].g> ?:? ), covered: true)
+
+  rewritten query: select row_number() over (), rank() over (order by ?)+?, [dba.t_win].g, [dba.t_win].x from [dba.t_win] [dba.t_win] where ([dba.t_win].g> ?:? ) and (inst_num()<= ?:? ) using index [dba.t_win].i_win_gx(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_win.i_win_gx), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?) (stopkey)
+     
+
+===================================================
+0
+===================================================
+    
+Case 3: two evaluation groups under LIMIT with ROWNUM selected - each row keeps its ROWNUM and RANK of the second group gets its values     
+
+===================================================
+r    rk    rn    g    x    
+1     101     1     1     10     
+2     101     2     1     20     
+3     103     3     2     30     
+
+===================================================
+0

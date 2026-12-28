@@ -47,8 +47,8 @@ drop table if exists nums;
 drop table if exists sig;
 
 -- 30000 rows with a pad of 768 characters (6 digests) that no index uses: the heap takes 28 sectors and the
--- long keys 10 more in the OOS file, above the 16 run files of 512K, and the heap stays below the 2048 pages
--- from which a build goes parallel by default
+-- long keys 10 more in the OOS file, above the 16 run files of 512K. Every build of it is serial: a parallel one
+-- takes 2M of the sort buffer for each of 2 workers at least
 create table lk (id int not null, s varchar(20000) collate utf8_bin, p varchar(768));
 insert into lk
   select n, concat (lpad (mod (n * 7919, 30011), 6, '0'), repeat ('a', mod (n, 20))),

@@ -12,8 +12,6 @@
  *    Case 2:  a function with an OUT parameter in an expression fails with the existing error
  */
 
---+ server-message on
-
 create or replace procedure t25140_out (a OUT int) as begin a := 7; end;
 create or replace procedure t25140_inout (a INOUT int) as begin a := nvl (a, -1) + 100; end;
 create or replace procedure t25140_out2 (a IN int, b OUT int) as begin b := a * 2; end;
@@ -32,11 +30,11 @@ call t25140_fout (:h25140) into :r25140;
 select :h25140, :r25140 from db_root;
 
 evaluate 'Case 2: a function with an OUT parameter in an expression fails with the existing error';
+--+ server-message on
 select t25140_fout (:h25140) from db_root;
+--+ server-message off
 
 drop procedure t25140_out;
 drop procedure t25140_inout;
 drop procedure t25140_out2;
 drop function t25140_fout;
-
---+ server-message off
