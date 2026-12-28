@@ -206,6 +206,131 @@ rows_est     BIGINT
 ===================================================
 0
 ===================================================
+2
+===================================================
+0
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+    
+Case 18: the same query text run by u_est and by the DBA reads the t_est_same of each user; result = 1, then 2     
+
+===================================================
+estimated_table_rows('t_est_same')    
+1     
+
+===================================================
+    
+null     
+
+===================================================
+estimated_table_rows('t_est_same')    
+2     
+
+===================================================
+    
+Case 19: a column value is not qualified and gives NULL, a column value with the owner gives the estimates     
+
+===================================================
+owner_name    estimated_table_rows(class_name)    estimated_table_rows( lower(owner_name)||'.'||class_name)    
+DBA     null     2     
+U_EST     null     1     
+
+===================================================
+    
+Case 20: a table of many pages gives its rows and a length of whole pages; result = 20000 1 1 1     
+
+===================================================
+estimated_table_rows('t_est_big')    estimated_data_length('t_est_big')>16344    mod( estimated_data_length('t_est_big'), 16344)=0    estimated_data_free('t_est_big')< estimated_data_length('t_est_big')    
+20000     1     1     1     
+
+===================================================
+    
+Case 21: a system view name gives NULL from each estimate function     
+
+===================================================
+estimated_table_rows('db_class')    estimated_avg_row_length('db_class')    estimated_data_length('db_class')    estimated_data_free('db_class')    
+null     null     null     null     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 22: in a PL/CSQL function a constant name in static SQL is qualified, and a parameter is not qualified; result = 20000 null 20000     
+
+===================================================
+f_est_static()    f_est_param('t_est_big')    f_est_param('dba.t_est_big')    
+20000     null     20000     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 23: in a PL/CSQL function a constant name in a return expression is not qualified and gives NULL; result = null 20000 null 20000     
+
+===================================================
+f_est_return()    f_est_return_owner()    f_ic_return()    estimated_table_rows('t_est_big')    
+null     20000     null     20000     
+
+===================================================
+    
+null     
+
+===================================================
+    
+Case 24: a user without the SELECT privilege gets the estimates and the index cardinality of a table that information_schema.tables hides     
+
+===================================================
+Error:-494
+===================================================
+count(*)    
+0     
+
+===================================================
+estimated_table_rows('dba.t_est_big')    estimated_data_length('dba.t_est_big')>0    index_cardinality('dba.t_est_big', 'pk_t_est_big_a', 0)>0    
+20000     1     1     
+
+===================================================
+    
+null     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
 0
 ===================================================
 0
