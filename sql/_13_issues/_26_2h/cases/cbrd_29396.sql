@@ -23,9 +23,14 @@
  *    Case 9:   a view with DISTINCT
  *    Case 10:  a view with ORDER BY and LIMIT, and a view without WITH ROLLUP (passed before the fix)
  *    Case 11:  a hierarchical view with ORDER SIBLINGS BY, with LIMIT n and with LIMIT m, n
+ *    Case 12:  views ordered by a column they do not show, read with a stored function or ROW_COUNT () in the statement
+ *              and with a host variable (the kept LIMIT is one): the statement is resolved again with the values bound,
+ *              and the hidden ORDER BY column of the view is not counted as a column of the derived table. A view
+ *              without WITH ROLLUP failed before the fix too
  */
 
 drop view if exists v29396_vv, v29396, v29396_mn, v29396_un, v29396_ds, v29396_ob, v29396_gb, v29396_sb, v29396_sm;
+drop view if exists v29396_hs, v29396_ho, v29396_hp;
 drop table if exists g29396, m29396, h29396;
 create table g29396 (a int, v int);
 insert into g29396 values (1, 10), (1, 20), (2, 30), (2, 40), (3, 50);
@@ -218,8 +223,28 @@ begin
 end;
 select f_29396_sb (7), f_29396_sm (7) from db_root;
 
+evaluate 'Case 12: hidden ORDER BY column with a stored function, ROW_COUNT () and a host variable; result = 1:30,2:70 each, the join 4 rows 1-1, 1-2, 2-1, 2-2, the view without ROLLUP 1, 1';
+create view v29396_hs as
+  select a, sum (v) s from h29396 start with pid is null connect by prior id = pid
+  group by a with rollup order siblings by max (id) limit 2;
+create view v29396_ho as select a, sum (v) s from g29396 group by a with rollup order by max (v) limit 2;
+create view v29396_hp as select a, v from h29396 order by id limit 2;
+create or replace function f_29396_one () return int as
+begin
+    return 1;
+end;
+select a, s, f_29396_one () from v29396_hs order by a;
+select x.a, y.a, f_29396_one () from v29396 x, v29396_ho y order by 1, 2;
+select x.a, y.a, row_count () from v29396 x, v29396_ho y order by 1, 2;
+select a, s, f_29396_one () from v29396_ho order by a limit 5;
+select a, v, f_29396_one () from v29396_hp where v > 5 order by v limit 5;
+prepare st from 'select a, s, f_29396_one (), ? from v29396_ho order by a';
+execute st using 5;
+deallocate prepare st;
+
 drop function f_29396, f_29396_mn, f_29396_vv, f_29396_un, f_29396_jt, f_29396_js, f_29396_wh, f_29396_in, f_29396_sc;
-drop function f_29396_ds, f_29396_ob, f_29396_gb, f_29396_sb, f_29396_sm;
+drop function f_29396_ds, f_29396_ob, f_29396_gb, f_29396_sb, f_29396_sm, f_29396_one;
 drop procedure p_29396_ins, p_29396_upd, p_29396_del;
 drop view v29396_vv, v29396, v29396_mn, v29396_un, v29396_ds, v29396_ob, v29396_gb, v29396_sb, v29396_sm;
+drop view v29396_hs, v29396_ho, v29396_hp;
 drop table g29396, m29396, h29396;
