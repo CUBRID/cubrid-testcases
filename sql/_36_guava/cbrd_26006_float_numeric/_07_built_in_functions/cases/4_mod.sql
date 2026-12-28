@@ -12,7 +12,7 @@
  *    Case 6:  near-boundary negative-scale creation
  *    Case 7:  divisor = 0 returns dividend (not an error)
  *    Case 8:  NULL diversity
- *    Case 9:  potential overflow (observation)
+ *    Case 9:  MOD of the largest Float NUMERIC by the tiny DOUBLE 1e-252
  *    Case 10:  Result sign follows the dividend, independent of divisor sign
  */
 
@@ -54,7 +54,7 @@ evaluate 'Case 3: 41 significant digits (rounded to 40)';
 -- (These intentionally start with 41 sig digits, engine rounds to 40 and pushes remainder into scale)
 -- ------------------------------------------------------------
 -- 41-digit integer-like (forces rounding at 41st digit)
-SELECT MOD(10000000000000000000000000000000000000005, 9);      -- 41 sig digits (1 + 40 zeros + 5)
+SELECT MOD(10000000000000000000000000000000000000005, 9);      -- 41 sig digits (1 + 39 zeros + 5)
 SELECT MOD(99999999999999999999999999999999999999995, 9);      -- 41 sig digits (many 9s)
 
 -- 41-digit mantissa + long zeros => negative scale representation
@@ -136,6 +136,8 @@ evaluate 'Case 7: divisor = 0 returns dividend (not an error)';
 SELECT MOD(123456789012345678901234567890, 0);
 SELECT MOD(0.00000000000000000000000000000000000000000000001, 0);
 SELECT MOD(COALESCE(NULL, 12345678901234567890), 0);
+SELECT MOD(1, 0);
+SELECT MOD(0.123, 0);
 
 evaluate 'Case 8: NULL diversity';
 -- ------------------------------------------------------------
@@ -153,7 +155,7 @@ SELECT MOD(123456789012345678901234567890, COALESCE(NULL, 999999));
 SELECT MOD(123456789012345678901234567890, NULLIF(0,0));
 SELECT MOD(123456789012345678901234567890, NULLIF(999999,999999));
 
--- COALESCE + NULLIF to flip between error and safe path
+-- COALESCE + NULLIF that turn a zero or a NULL divisor into 999999
 SELECT MOD(123456789012345678901234567890, COALESCE(NULLIF(0,0), 999999));
 SELECT MOD(123456789012345678901234567890, COALESCE(NULLIF(999999,999999), 999999));
 
@@ -163,11 +165,7 @@ SELECT MOD(COALESCE(NULL, 9999999999999999999999999999999999999999), 999999);
 SELECT MOD(COALESCE(NULL, 1e-252), 999999);
 SELECT MOD(COALESCE(NULL, -1e-252), 999999);
 
-evaluate 'Case 9: potential overflow (observation)';
--- ------------------------------------------------------------
--- potential overflow via extreme tiny divisor-like behavior
--- (MOD itself may or may not throw, keep as observation tests for scale<-214 paths)
--- ------------------------------------------------------------
+evaluate 'Case 9: MOD of the largest Float NUMERIC by the tiny DOUBLE 1e-252';
 -- divisor 1e-252 is a DOUBLE, so the MOD remainder is a tiny DOUBLE
 -- (fmod of the nearest DOUBLEs of the two operands, CBRD-28060)
 SELECT MOD(
@@ -179,10 +177,6 @@ SELECT MOD(
  -99999999999999999999999999999999999999990000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,
   1e-252
 );
-
--- minimal divisor = 0 (returns dividend, not an error)
-SELECT MOD(1, 0);
-SELECT MOD(0.123, 0);
 
 evaluate 'Case 10: Result sign follows the dividend, independent of divisor sign';
 -- CUBRID MOD result takes the sign of the dividend, the divisor sign does not matter

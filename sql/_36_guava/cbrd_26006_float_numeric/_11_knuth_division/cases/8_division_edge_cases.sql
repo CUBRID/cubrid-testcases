@@ -5,11 +5,11 @@
  *
  *  Coverage:
  *    Case 1:  Knuth division: deterministic edge cases (integer vs numeric path, zero, scale boundary)
- *    Case 2:  Division by zero and zero dividend
+ *    Case 2:  Division by zero and zero dividend (error)
  *    Case 3:  Identity and exact division (integer path vs numeric path)
  *    Case 4:  Repeating decimals via numeric path, cut/rounded at 40 significant digits (half-up)
  *    Case 5:  Same value on the integer path vs the numeric path (BIGINT boundary)
- *    Case 6:  Float NUMERIC scale boundary (scale range -214 .. 252, numeric path)
+ *    Case 6:  Float NUMERIC scale boundary (scale range -214 .. 252, numeric path) (error)
  */
 
 evaluate 'Case 1: Knuth division: deterministic edge cases (integer vs numeric path, zero, scale boundary)';
@@ -21,7 +21,7 @@ evaluate 'Case 1: Knuth division: deterministic edge cases (integer vs numeric p
  * operand must exceed the BIGINT range (>= 20 digits) so it is parsed as NUMERIC.
  */
 
-evaluate 'Case 2: Division by zero and zero dividend';
+evaluate 'Case 2: Division by zero and zero dividend (error)';
 -- Expect: division by zero -> Error:-494
 SELECT 1 AS scenario, 12345 / 0;
 -- Expect: 0 (zero dividend, integer path)
@@ -69,8 +69,8 @@ SELECT 18 AS scenario, 1000000000000000000 / 3;
 -- 20-digit dividend exceeds BIGINT -> numeric division (40 sig digits)
 SELECT 19 AS scenario, 10000000000000000000 / 3;
 
-evaluate 'Case 6: Float NUMERIC scale boundary (scale range -214 .. 252, numeric path)';
--- operands exceed BIGINT / are decimals, so all of D takes the numeric division path
+evaluate 'Case 6: Float NUMERIC scale boundary (scale range -214 .. 252, numeric path) (error)';
+-- operands exceed BIGINT or are decimals, so every scenario of this case takes the numeric division path
 -- 10^-250: within the scale limit -> value 10^-250, printed at scale 252 (ends ...0100)
 SELECT 20 AS scenario, 1 / 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000;
 -- 10^-500 = 10^-250 / 10^250: below the smallest representable magnitude (scale > 252)

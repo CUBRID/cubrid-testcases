@@ -35,9 +35,11 @@ DROP TABLE IF EXISTS t4;
 -- Section 1: Seed and increment range check
 -- ===========================================================================
 evaluate 'Case 1: Verify seed and increment values (error)';
--- Expect error when values are out of the supported range (±10^38)
+-- a 39-digit seed or increment, positive or negative, is out of the range of NUMERIC(38,0) and fails in the
+-- range check, in the column form AUTO_INCREMENT(seed, increment) and in the table option AUTO_INCREMENT =;
+-- the table option takes an unsigned integer only, so its negative value fails in the parser. A negative seed of up to 38 digits is
+-- accepted, and a negative increment of any length fails for its sign.
 CREATE TABLE t1 (col1 INT AUTO_INCREMENT) AUTO_INCREMENT = 100000000000000000000000000000000000000;
--- Syntax error: unexpected '-', expecting UNSIGNED_INTEGER
 CREATE TABLE t1 (col1 INT AUTO_INCREMENT) AUTO_INCREMENT = -100000000000000000000000000000000000000;
 CREATE TABLE t1 (col1 INT AUTO_INCREMENT(100000000000000000000000000000000000000, 1));
 CREATE TABLE t1 (col1 INT AUTO_INCREMENT(-100000000000000000000000000000000000000, 1));
@@ -46,7 +48,6 @@ CREATE TABLE t1 (col1 INT AUTO_INCREMENT(1, -10000000000000000000000000000000000
 
 CREATE TABLE t1 (col1 INT AUTO_INCREMENT);
 ALTER TABLE t1 AUTO_INCREMENT = 100000000000000000000000000000000000000;
--- Syntax error: unexpected '-', expecting UNSIGNED_INTEGER
 ALTER TABLE t1 AUTO_INCREMENT = -100000000000000000000000000000000000000;
 
 DROP TABLE IF EXISTS t1;

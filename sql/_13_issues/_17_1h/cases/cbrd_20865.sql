@@ -53,9 +53,11 @@ select * from cte_6I00nizhY order by 1, 2;
 
 show trace;
 
+-- NO_MERGE keeps max(b) in the CTE of the next two queries, which read no column of it: since
+-- CBRD-28842 a materialized CTE without it holds only the columns that are read
 WITH cte_6I00nizhY AS
 (
-select /*+ MATERIALIZE */ d, max(b) from (select * from t1 order by 1,2,3,4) group by d
+select /*+ MATERIALIZE NO_MERGE */ d, max(b) from (select * from t1 order by 1,2,3,4) group by d
 )
 select count(*) from cte_6I00nizhY;
 
@@ -63,7 +65,7 @@ show trace;
 
 WITH cte_6I00nizhY AS
 (
-select /*+ MATERIALIZE */ d, max(b) from (select * from t1 order by 1,2,3,4) group by d
+select /*+ MATERIALIZE NO_MERGE */ d, max(b) from (select * from t1 order by 1,2,3,4) group by d
 )
 , cte_1110 as (select /*+ MATERIALIZE */ count(*) from cte_6I00nizhY) select * from cte_1110;
 

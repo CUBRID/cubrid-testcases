@@ -5,7 +5,7 @@
  *
  *  Contents - 150 scenarios of the form: SELECT n AS scenario, a / b
  *    Operands : mixed-sign integers, 1 to 38 significant digits each.
- *    Notes    : no zero divisors, and one exact remainder-0 pair.
+ *    Notes    : no zero divisors, and 3 exact remainder-0 pairs.
  *    Path     : 39 use integer division (both operands within BIGINT range, truncating), 111 use numeric division to 40 significant digits.
  *    Related deterministic edge cases are in 8_division_edge_cases.sql
  *

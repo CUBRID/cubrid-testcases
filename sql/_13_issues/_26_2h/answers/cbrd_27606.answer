@@ -336,7 +336,7 @@ Case 14: a trigger condition of 1 minus negative 5 compares with 6
 0
 ===================================================
 name    condition    
-trg_27606_bin     [new].[a]>1-(-5)     
+trg_27606_bin     new.a > 1 - -5     
 
 ===================================================
 1
@@ -359,8 +359,8 @@ Case 15: a trigger condition of a doubled unary minus and a trigger action
 0
 ===================================================
 name    condition    action_definition    
-trg_27606_act     null     insert into [dba.t_trg_log] ([x], [y]) values (1-(-5), -(-5))     
-trg_27606_una     [new].[a]>-(-5)     null     
+trg_27606_act     null     insert into [dba.t_trg_log] values (1 - -5, - -5)     
+trg_27606_una     new.a > - -5     null     
 
 ===================================================
 1

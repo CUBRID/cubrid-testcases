@@ -26,7 +26,7 @@
  *    Case 20:  Rounds away from zero at 5 (not equal)
  */
 
--- CUBRID rounds Float NUMERIC at 41 digits when precision exceeds 40.
+-- CUBRID rounds Float NUMERIC to 40 significant digits, by the 41st digit, when precision exceeds 40.
 -- Oracle rounds FLOAT NUMBER at 40 digits (even/odd literal length may shift the position).
 
 -- ===========================================================================
@@ -84,8 +84,8 @@ SELECT COUNT(*) FROM t1 WHERE col1 =
 
 -- prec: 41, scale: 253
 -- At the 254-character display limit the 41st digit is still ROUNDED half-up, not truncated.
--- Pure truncation would drop the 41st digit and make both 2-2 and 2-3 compare equal, but the
--- trailing 5 in 2-3 rounds up, so only 2-3 stops matching the stored value.
+-- Pure truncation would drop the 41st digit and make both Case 7 and Case 8 compare equal, but the
+-- trailing 5 in Case 8 rounds up, so only Case 8 stops matching the stored value.
 evaluate 'Case 7: Rounding does not increment (trailing 4)';
 SELECT COUNT(*) FROM t1 WHERE col1 =
   0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012345678901234567890123456789012345678904;

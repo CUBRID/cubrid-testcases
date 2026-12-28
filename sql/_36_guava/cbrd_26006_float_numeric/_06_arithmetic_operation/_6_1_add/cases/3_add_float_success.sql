@@ -30,7 +30,7 @@
 
 -- Engine: CUBRID (Float NUMERIC)
 -- Policy:
---   - literal OP literal (no CAST, no table)
+--   - literal OP literal, with no table; only Case 22 CASTs its first operand
 --   - focus on prec~40 normalization and scale boundary [-214, 252]
 -- NOTE:
 --   - Use long-tail literals like 0.1000000000000000000000000000000000000000 instead of 0.1 to avoid implicit DOUBLE math

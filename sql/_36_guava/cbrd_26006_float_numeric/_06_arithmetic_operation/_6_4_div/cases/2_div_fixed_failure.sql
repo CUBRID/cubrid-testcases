@@ -6,7 +6,7 @@
  *  Coverage:
  *    Case 1:  DIV Fixed NUMERIC: division by zero (error)
  *    Case 2:  DIV Fixed NUMERIC(38,0): overflow when cast back to fixed domain (error)
- *    Case 3:  DIV Fixed NUMERIC(38,-84) and (38,127): division by zero (error)
+ *    Case 3:  DIV Fixed NUMERIC(38,-84) and (38,127): division by zero, and an operand that overflows its cast (error)
  *    Case 4:  DIV Fixed NUMERIC(38,-84) and (38,127): overflow when cast back to fixed domain (error)
  */
 
@@ -65,7 +65,7 @@ AS NUMERIC(38,0));
 -- Section 3: Division by zero (NUMERIC(38,-84), NUMERIC(38,127))
 -- ===========================================================================
 
-evaluate 'Case 3: DIV Fixed NUMERIC(38,-84) and (38,127): division by zero (error)';
+evaluate 'Case 3: DIV Fixed NUMERIC(38,-84) and (38,127): division by zero, and an operand that overflows its cast (error)';
 
 -- 1 / 0  (38,-84) -> ERROR: Attempt to divide by zero
 SELECT CAST(1 AS NUMERIC(38,-84)) / CAST(0 AS NUMERIC(38,-84));
