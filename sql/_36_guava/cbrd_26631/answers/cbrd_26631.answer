@@ -178,6 +178,101 @@ collection_to_string(v)
 {'', 'a'}     
 
 ===================================================
+    
+Case 17: numeric elements print without quotes, and NUMERIC keeps its scale     
+
+===================================================
+collection_to_string({1.50,  cast(2.5 as double),  cast(3 as bigint),  cast(1.25 as float)})    
+{1.50, 2.5, 3, 1.25}     
+
+===================================================
+    
+Case 18: date and time elements print without quotes in the default format     
+
+===================================================
+collection_to_string({date '2026-01-02', time '03:04:05', timestamp '2026-01-02 03:04:05', datetime '2026-01-02 03:04:05.123'})    
+{01/02/2026, 03:04:05 AM, 03:04:05 AM 01/02/2026, 03:04:05.123 AM 01/02/2026}     
+
+===================================================
+    
+Case 19: a quote in a string element is doubled, and a comma or a brace stays inside its quotes     
+
+===================================================
+char_length( collection_to_string({'O''Brien'}))    collection_to_string({'O''Brien'})='{''O''''Brien''}'    
+12     1     
+
+===================================================
+collection_to_string({'a,b', '{x}'})    
+{'a,b', '{x}'}     
+
+===================================================
+    
+Case 20: a nested collection prints in nested braces, and MONETARY and BIT elements print as their literals     
+
+===================================================
+collection_to_string({set{1, 2}, {'a'}})    
+{{1, 2}, {'a'}}     
+
+===================================================
+collection_to_string({ cast(12.5 as monetary), X'0a1b'})    
+{$12.50, X'0a1b'}     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 21: RANGE partitions on a DATE and on a VARCHAR column, and a LIST partition with a NULL value     
+
+===================================================
+table_name    partition_name    partition_description    
+t_pdate     p_new     {01/01/2020, NULL}     
+t_pdate     p_old     {NULL, 01/01/2020}     
+t_plnull     p_even     {2}     
+t_plnull     p_odd     {1, NULL, 3}     
+t_pstr     p_am     {NULL, 'm'}     
+t_pstr     p_nz     {'m', NULL}     
+
+===================================================
+    
+Case 22: after REORGANIZE PARTITION each partition prints its new bounds     
+
+===================================================
+0
+===================================================
+table_name    partition_name    partition_description    
+t_pstr     p_af     {NULL, 'f'}     
+t_pstr     p_am     {'f', 'm'}     
+t_pstr     p_nz     {'m', NULL}     
+
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+    
+Case 23: COLLECTION_TO_STRING of a column works in WHERE and in GROUP BY     
+
+===================================================
+id    
+1     
+2     
+
+===================================================
+collection_to_string(q)    count(*)    
+{1, 2}     2     
+{2, 1}     1     
+
+===================================================
+0
+===================================================
 0
 ===================================================
 0
