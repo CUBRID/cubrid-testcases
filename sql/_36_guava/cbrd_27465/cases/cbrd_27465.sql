@@ -40,9 +40,10 @@
  *             a cached no-match after a cached match emits the outer row once
  *    Case 8:  NULL correlation value never matches, anti keeps the row
  *    Case 9:  semi / anti inner followed by another join
- *    Case 12: unique inner, each of the 5000 probe keys comes four times: memoize
- *             kept (the hit ratio is judged only from 60% of the budget, CBRD-27487),
- *             result unchanged
+ *    Case 12: unique inner, which turns the semi join into an NL inner join; each
+ *             of the 5000 probe keys comes four times: its memo is kept under a 4M
+ *             budget (the hit ratio is judged only after the inserts stop,
+ *             CBRD-28032), result unchanged
  *    Case 13: memoize_memory_limit=0: falls back, no MEMOIZE line, result unchanged
  *    Case 14: partitioned inner: one memo across the partitions (CBRD-24541 shape)
  *    Case 15: partitioned outer x partitioned inner, a key present in two
@@ -51,8 +52,8 @@
  *    Case 16: partitioned outer whose two partitions hold the same keys: a plain
  *             NL inner without partitions and a semi / anti inner keep one memo
  *             across the outer partitions (the MEMOIZE line needs the hits of the
- *             second outer partition), a partitioned plain NL inner still renews
- *             its row memo per inner partition (result = memoize off)
+ *             second outer partition), a partitioned plain NL inner walked per
+ *             outer row gives the result of memoize off
  */
 
 drop table if exists subquery_big;
@@ -169,8 +170,10 @@ select /*+ recompile parallel(0) USE_NL USE_HASH(b) */ count(*) from subquery_bi
 select /*+ recompile parallel(0) */ count(*) from subquery_big a, subquery_small b where a.col1=b.col1 and b.col6=2 and not exists (select /*+ NO_UNNEST */ 1 from subquery_small c where c.col2=a.col4);
 
 
-evaluate 'Case 12: unique inner, each of the 5000 probe keys comes four times: memoize kept (the hit ratio is judged only from 60% of the budget, CBRD-27487), result unchanged';
--- 5000 keys hold about 1.2MB: a 2M limit puts its 60% within a few KB of that, so the limit is 4M here
+evaluate 'Case 12: unique inner, which turns the semi join into an NL inner join; each of the 5000 probe keys comes four times: memoize kept under a 4M budget (the hit ratio is judged only after the inserts stop, CBRD-28032), result unchanged';
+-- the plan is an NL inner join: the unique inner turns the semi join into an inner join.
+-- 5000 keys hold about 1.2MB: with 4M every key is stored, the inserts never stop, and the hit
+-- ratio that is judged only after the inserts stop (CBRD-28032) never gives the memo up
 set system parameters 'memoize_memory_limit=4M';
 select /*+ recompile parallel(0) USE_NL */ count(*) from subquery_big a where exists (select 1 from subquery_small where col1=a.col1);
 show trace;
@@ -249,7 +252,7 @@ update statistics on all classes with fullscan;
 -- plain NL, unpartitioned inner: the memo filled in the first outer partition serves the second
 select /*+ recompile ordered use_nl parallel(0) */ count(*), sum(i.v) from nl_outer o, nl_inner i where i.k = o.k;
 show trace;
--- plain NL, partitioned inner: its row memo is still renewed per inner partition, result = memoize off
+-- plain NL, partitioned inner: walked over all its partitions for each outer row (CBRD-27866) with one memo, result = memoize off
 select /*+ recompile ordered use_nl parallel(0) */ count(*), sum(i.v) from nl_outer o, nl_pinner i where i.k = o.k;
 set system parameters 'memoize_memory_limit=0';
 select /*+ recompile ordered use_nl parallel(0) */ count(*), sum(i.v) from nl_outer o, nl_pinner i where i.k = o.k;

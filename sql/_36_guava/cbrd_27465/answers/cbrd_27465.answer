@@ -430,7 +430,7 @@ count(*)
 
 ===================================================
     
-Case 12: unique inner, each of the 5000 probe keys comes four times: memoize kept (the hit ratio is judged only from 60% of the budget, CBRD-27487), result unchanged     
+Case 12: unique inner, which turns the semi join into an NL inner join; each of the 5000 probe keys comes four times: memoize kept under a 4M budget (the hit ratio is judged only after the inserts stop, CBRD-28032), result unchanged     
 
 ===================================================
 0
