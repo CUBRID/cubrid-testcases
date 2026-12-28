@@ -8,8 +8,8 @@
  *  predicates and in the correlated subqueries attached to the inner. That
  *  included the result of a correlated scalar subquery and the accumulator of
  *  an aggregate inside it, which the subquery computes for every inner row
- *  after the memo is probed. The key stored for a row then held that row's
- *  subquery result, while the key probed for the next outer row held the
+ *  after the memo is probed. The key stored for a row then held the subquery
+ *  result of that row, while the key probed for the next outer row held the
  *  result of the last inner row read, so inner rows went missing (the JIRA
  *  query returned 82 instead of 100). A replayed row also skipped the per-row
  *  reset of the subqueries attached to the inner, so a select-list subquery,
@@ -37,16 +37,18 @@
  *  the anti inner, and the derived table had no row for any surviving outer
  *  row.
  *
- *  CTP runs SQL tests with test_mode=yes, which masks volatile trace values
- *  (time, hit / miss, size) to '?'. The assertions are therefore the MEMOIZE
+ *  CTP replaces the digits of a trace with a question mark, which hides the
+ *  time, hit, miss and size values. The assertions are therefore the MEMOIZE
  *  line under the inner scan (printed only when the memo had a hit) and the
- *  result parity: every memoized query is followed by the
- *  same query with memoize_memory_limit=0 (no memo), and the two result blocks
- *  must match. Where an outer column of cy is part of the key, the result is
- *  counted per g, because a key without it replays the rows of the first outer
- *  row (g = 1) and can keep the total. Case 15 is memoized on o0.g, the outer
- *  column its derived table reads (CBRD-27993); its rows are the expected
- *  values given in its evaluate line.
+ *  result parity: a memoized query is followed by the same query with
+ *  memoize_memory_limit=0 (no memo), and the two result blocks must match. The
+ *  row list of Case 4 and the query of Case 15 have no such twin, and their rows are
+ *  checked by their values. Where an outer column of cy is part of the key, the
+ *  result is mostly counted per g, because a key without it replays the rows
+ *  of the first outer row (g = 1) and can keep the total. Case 6 prints its
+ *  total only, which also changes without o0.g. Case 15 is memoized on o0.g,
+ *  the outer column its derived table reads (CBRD-27993); its rows are the
+ *  expected values given in its evaluate line.
  *
  *  rownum and orderby_num cannot share an expression with a column, so Cases
  *  12 and 13 put the outer column in the condition of CASE. The key of an
@@ -88,15 +90,20 @@ insert into cz values (1);
 create table cx (pk int primary key, nn int not null, nu int);
 insert into cx select rownum, mod(rownum, 13), mod(rownum, 3) from db_class a, db_class b limit 30;
 create index i_cx_nu on cx (nu);
--- outer table for Cases 6, 7, 9 and 10: 12 rows with nu = 1, g repeats 1, 2, 0, so 3 memo keys
+-- outer table of the cases that count per g: 12 rows with nu = 1, g repeats 1, 2, 0, so 3 memo keys
 create table cy (pk int primary key, nu int, g int);
 insert into cy select rownum, 1, mod(rownum, 3) from db_class a, db_class b limit 12;
 create index i_cy_nu on cy (nu);
--- the table the subqueries read, v is not indexed so that a subquery reading it fetches rows
+-- the table the subqueries read, also an inner table of some joins; v is not indexed so that a subquery reading it
+-- fetches rows
 create table cs (pk int primary key, v int);
 insert into cs values (1, 1), (2, 2), (3, 3), (4, 4);
 update statistics on cz, cx, cy, cs with fullscan;
 
+-- every query fixes the join order and method with use_nl and ordered, and the index of each scan, so that the
+-- memoized scan is the one each case names. It also has recompile: the memo limit takes part in the cost of the NL
+-- join when the plan is made, so a run with another limit must not take the cached plan. The limit is set to 2M
+-- rather than left at its default, so that a change of the default does not change these plans
 set trace on;
 set system parameters 'memoize_memory_limit=2M';
 
@@ -132,7 +139,8 @@ show trace;
 set system parameters 'memoize_memory_limit=0';
 select /*+ recompile use_nl ordered */ count(*), sum(o1.pk), sum((select /*+ no_subquery_cache */ cs.v * 10 from cs where cs.pk = o1.pk)), sum(o1.pk * (select /*+ no_subquery_cache */ cs.v * 10 from cs where cs.pk = o1.pk)) from cz z, cx o0, cx o1 where z.nu = o0.nu and o0.nu = o1.nu using index o0.i_cx_nu, o1.i_cx_nu;
 set system parameters 'memoize_memory_limit=2M';
--- row list of the same join for the first three outer rows: o1.pk 1 and 4 must show 10 and 40 for every o0 row
+-- row list of the same join for the first three outer rows: every o0 row must show for each o1 row the value of
+-- that o1 row
 select /*+ recompile use_nl ordered */ o0.pk, o1.pk, (select /*+ no_subquery_cache */ cs.v * 10 from cs where cs.pk = o1.pk) v from cz z, cx o0, cx o1 where z.nu = o0.nu and o0.nu = o1.nu and o0.pk <= 7 using index o0.i_cx_nu, o1.i_cx_nu order by 1, 2;
 show trace;
 
@@ -155,8 +163,7 @@ set system parameters 'memoize_memory_limit=2M';
 
 
 evaluate 'Case 7: outer column only in the HAVING of the subquery; result = memoize off';
--- the subquery counts 1 row for o1.pk 1 and 4 rows for the others. HAVING count > o0.g * 2 keeps both counts for
--- g = 0, only 4 for g = 1 and neither for g = 2, so 7 inner rows match for g = 0 and 1 and all 10 for g = 2
+-- HAVING count > o0.g * 2 keeps a different set of subquery counts for each g, so the rows that match differ per g
 select /*+ recompile use_nl ordered */ o0.g, count(*) from cz z, cy o0, cx o1 where z.nu = o0.nu and o0.nu = o1.nu and o1.nn >= nvl((select /*+ no_subquery_cache */ count(cs.v) from cs where cs.pk <= o1.pk having count(cs.v) > o0.g * 2), 0) group by o0.g using index o0.i_cy_nu, o1.i_cx_nu order by 1;
 show trace;
 set system parameters 'memoize_memory_limit=0';
@@ -174,8 +181,8 @@ set system parameters 'memoize_memory_limit=2M';
 
 evaluate 'Case 9: scalar subquery correlated only to the outer table, NULL for g = 0; result = memoize off';
 -- the subquery reads only o0.g, so the key is the join key and o0.g: 3 keys for the 12 outer rows. It is NULL
--- for g = 0, and the rows stored for g = 0 must not be replayed for another g. 10, 9 and 8 inner rows match for
--- g = 0, 1 and 2, so the total equals 12 times the first outer row's 9: only the count per g shows a lost o0.g
+-- for g = 0, and the rows stored for g = 0 must not be replayed for another g. The total of the rows per g equals
+-- the total of a key without o0.g, so only the count per g shows a lost o0.g
 select /*+ recompile use_nl ordered */ o0.g, count(*) from cz z, cy o0, cx o1 where z.nu = o0.nu and o0.nu = o1.nu and o1.nn >= nvl((select /*+ no_subquery_cache */ max(cs.v) from cs where cs.v <= o0.g), 0) group by o0.g using index o0.i_cy_nu, o1.i_cx_nu order by 1;
 show trace;
 set system parameters 'memoize_memory_limit=0';
@@ -184,7 +191,7 @@ set system parameters 'memoize_memory_limit=2M';
 
 
 evaluate 'Case 10: IN subquery correlated only to the outer table; result = memoize off';
--- 1, 2 and 3 inner rows match for g = 0, 1 and 2, so as in Case 9 only the count per g shows a lost o0.g
+-- as in Case 9, only the count per g shows a lost o0.g
 select /*+ recompile use_nl ordered */ o0.g, count(*) from cz z, cy o0, cx o1 where z.nu = o0.nu and o0.nu = o1.nu and o1.nn in (select /*+ no_unnest no_subquery_cache */ cs.v from cs where cs.v <= o0.g + 1) group by o0.g using index o0.i_cy_nu, o1.i_cx_nu order by 1;
 show trace;
 -- trace goes off before the last query: the plan of a traced query that no show trace reads stays in the
@@ -199,7 +206,7 @@ set trace on;
 evaluate 'Case 11: select-list subquery on a memoized anti inner whose outer rows survive; v = g * 10, result = memoize off';
 -- NOT EXISTS becomes an NL anti join on cs a, the innermost scan, so the plan attaches the select-list subquery
 -- to it. a matches only g = 0 (a.pk = 4), so the rows with g = 1 and g = 2 survive in pairs under the one row of
--- cz, and each must read its own subquery result: v = 10 for g = 1, v = 20 for g = 2
+-- cz, and each must read its own subquery result
 select /*+ recompile use_nl ordered */ o0.pk, o0.g, (select /*+ no_subquery_cache */ cs.v * 10 from cs where cs.pk = o0.g) v from cz z, cy o0 where z.nu = o0.nu and not exists (select 1 from cs a where a.pk = o0.g + 4) using index o0.i_cy_nu order by 1;
 show trace;
 set system parameters 'memoize_memory_limit=0';
@@ -217,8 +224,8 @@ set trace on;
 
 
 evaluate 'Case 12: outer column only in the rownum predicate of the subquery; result = memoize off';
--- rownum next to a column is a semantic error, but the condition of CASE is not checked. The subquery reads no row
--- for g = 0, 1 row for g = 1 and 2 rows for g = 2, so 10, 9 and 8 inner rows match
+-- rownum next to a column is a semantic error, but the condition of CASE is not checked. The subquery reads a
+-- different number of rows for each g
 select /*+ recompile use_nl ordered */ o0.g, count(*) from cz z, cy o0, cx o1 where z.nu = o0.nu and o0.nu = o1.nu and o1.nn >= nvl((select /*+ no_subquery_cache */ max(cs.v) from cs where (case when o0.g = 0 then 99 when o0.g = 1 then rownum else rownum - 1 end) <= 1), 0) group by o0.g using index o0.i_cy_nu, o1.i_cx_nu order by 1;
 show trace;
 set system parameters 'memoize_memory_limit=0';
@@ -227,8 +234,7 @@ set system parameters 'memoize_memory_limit=2M';
 
 
 evaluate 'Case 13: outer column only in the orderby_num predicate of the subquery; result = memoize off';
--- as in Case 12 with orderby_num: the subquery returns the 1st, 2nd and 3rd largest v (4, 3, 2) for g = 0, 1
--- and 2, so 6, 7 and 8 inner rows match
+-- as in Case 12 with orderby_num: the subquery returns the 1st, 2nd and 3rd largest v for g = 0, 1 and 2
 select /*+ recompile use_nl ordered */ o0.g, count(*) from cz z, cy o0, cx o1 where z.nu = o0.nu and o0.nu = o1.nu and o1.nn >= (select /*+ no_subquery_cache */ cs.v from cs order by cs.v desc for (case when o0.g = 0 then orderby_num() + 3 when o0.g = 1 then orderby_num() + 2 else orderby_num() + 1 end) = 4) group by o0.g using index o0.i_cy_nu, o1.i_cx_nu order by 1;
 show trace;
 set system parameters 'memoize_memory_limit=0';
@@ -237,7 +243,7 @@ set system parameters 'memoize_memory_limit=2M';
 
 
 evaluate 'Case 14: outer column only in the CONNECT BY clause of the subquery, memoized; result = memoize off';
--- the key is collected from the parse tree, CONNECT BY included (CBRD-27993), so o0.g is in the key. The hierarchy from cs.pk 1 stops at pk g + 2, so 2, 3 and 4 inner rows match for g = 0, 1 and 2
+-- the key is collected from the parse tree, CONNECT BY included (CBRD-27993), so o0.g is in the key. The hierarchy from cs.pk 1 stops at pk g + 2
 select /*+ recompile use_nl ordered */ o0.g, count(*) from cz z, cy o0, cx o1 where z.nu = o0.nu and o0.nu = o1.nu and o1.nn in (select /*+ no_unnest no_subquery_cache */ cs.v from cs start with cs.pk = 1 connect by prior cs.pk = cs.pk - 1 and cs.pk <= o0.g + 2) group by o0.g using index o0.i_cy_nu, o1.i_cx_nu order by 1;
 show trace;
 set trace off;
@@ -251,15 +257,15 @@ set trace on;
 evaluate 'Case 15: derived table correlated to the outer row right after an ANTI JOIN inner; cnt = 2 for g = 1 and 3 for g = 2';
 -- the plan attaches d, which reads o0, to the scan before it, here the anti inner cs a. a matches only g = 0
 -- (a.pk = 4), so the rows with g = 1 and g = 2 survive and each must run d for itself. Before the fix no surviving
--- row ran d and the query returned no row. The scan of d is memoized on o0.g, the outer column d reads (CBRD-27993)
+-- row ran d. The scan of d is memoized on o0.g, the outer column d reads (CBRD-27993)
 select /*+ recompile use_nl ordered */ o0.pk, o0.g, d.cnt from cy o0 anti join cs a on a.pk = o0.g + 4, (select count(*) cnt from cs x where x.pk <= o0.g + 1) d order by 1;
 show trace;
 
 
 evaluate 'Case 16: outer column only in the index key range of the predicate subquery; result = memoize off';
 -- cs.pk <= o0.g + 1 is the key range of the subquery's index scan and leaves its key filter and predicate. The
--- key comes from the parse tree of the term, which still holds o0.g (CBRD-27993). The subquery counts
--- 1, 2 and 3 rows for g = 0, 1 and 2, so 9, 8 and 7 inner rows match
+-- key comes from the parse tree of the term, which still holds o0.g (CBRD-27993). The subquery counts a different
+-- number of rows for each g
 select /*+ recompile use_nl ordered */ o0.g, count(*) from cz z, cy o0, cx o1 where z.nu = o0.nu and o0.nu = o1.nu and o1.nn >= (select /*+ no_subquery_cache */ count(*) from cs where cs.pk <= o0.g + 1) group by o0.g using index o0.i_cy_nu, o1.i_cx_nu order by 1;
 show trace;
 set trace off;
