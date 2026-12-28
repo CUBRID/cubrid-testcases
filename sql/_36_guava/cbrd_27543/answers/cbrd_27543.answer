@@ -84,7 +84,7 @@
 0
 ===================================================
     
-near-unique key with statistics - expect: no MEMOIZE     
+Case 1: near-unique key with statistics - no MEMOIZE     
 
 ===================================================
 count(*)    sum(i.v)    
@@ -108,7 +108,7 @@ Trace Statistics:
 
 ===================================================
     
-near-unique key with statistics, parallel - expect: no MEMOIZE     
+Case 2: near-unique key with statistics, parallel - no MEMOIZE     
 
 ===================================================
 count(*)    sum(i.v)    
@@ -133,7 +133,7 @@ Trace Statistics:
 
 ===================================================
     
-near-unique key without statistics - expect: MEMOIZE (run-time decision)     
+Case 3: near-unique key without statistics - left to run time, MEMOIZE     
 
 ===================================================
 count(*)    sum(i.v)    
@@ -158,7 +158,7 @@ Trace Statistics:
 
 ===================================================
     
-near-unique key, LEFT OUTER JOIN inner - expect: no MEMOIZE     
+Case 4: near-unique key, LEFT OUTER JOIN inner - no MEMOIZE     
 
 ===================================================
 count(*)    count(i.v)    sum(i.v)    
@@ -182,7 +182,7 @@ Trace Statistics:
 
 ===================================================
     
-low NDV key - expect: MEMOIZE     
+Case 5: low NDV key - MEMOIZE     
 
 ===================================================
 count(*)    sum(i.v)    
@@ -207,7 +207,7 @@ Trace Statistics:
 
 ===================================================
     
-near-unique key repeated 10 times by join fan-out - expect: MEMOIZE on t_inner only     
+Case 6: unique key repeated 10 times by join fan-out - MEMOIZE on t_inner only     
 
 ===================================================
 count(*)    sum(f.v+i.v)    
@@ -235,7 +235,7 @@ Trace Statistics:
 
 ===================================================
     
-fact joined to a dimension through its primary key - expect: MEMOIZE on t_dim only     
+Case 7: fact joined to a dimension through its primary key - MEMOIZE on t_dim only     
 
 ===================================================
 count(*)    sum(d.attr+i.v)    
@@ -263,7 +263,7 @@ Trace Statistics:
 
 ===================================================
     
-dimension joined to the fact, each dimension row repeated 100 times - expect: MEMOIZE on t_inner     
+Case 8: dimension joined to the fact, the key o.d_id repeats - MEMOIZE on t_inner     
 
 ===================================================
 count(*)    sum(o.low_ndv+i.v)    
@@ -291,7 +291,7 @@ Trace Statistics:
 
 ===================================================
     
-a join that only removes rows of the outer table - expect: no MEMOIZE     
+Case 9: a join that only removes rows of the outer table - no MEMOIZE     
 
 ===================================================
 count(*)    sum(i.v)    
@@ -318,7 +318,7 @@ Trace Statistics:
 
 ===================================================
     
-partitioned outer, unique key - expect: no MEMOIZE     
+Case 10: partitioned outer, unique key - no MEMOIZE     
 
 ===================================================
 count(*)    sum(i.v)    
@@ -346,7 +346,7 @@ Trace Statistics:
 
 ===================================================
     
-partitioned inner, unique key - expect: no MEMOIZE     
+Case 11: partitioned inner, unique key - no MEMOIZE     
 
 ===================================================
 count(*)    sum(p.v)    
@@ -374,7 +374,7 @@ Trace Statistics:
 
 ===================================================
     
-a partitioned table follows the inner, unique key - expect: MEMOIZE on t_inner (run-time decision)     
+Case 12: a partitioned table follows the inner, unique key - MEMOIZE on t_inner (run-time decision)     
 
 ===================================================
 count(*)    sum(i.v+p.v)    
@@ -405,7 +405,7 @@ Trace Statistics:
 
 ===================================================
     
-unique index that allows NULL, key NULL in 90% of the rows - expect: MEMOIZE     
+Case 13: unique index that allows NULL, key NULL in 90% of the rows - MEMOIZE     
 
 ===================================================
 count(*)    sum(i.v)    
@@ -430,7 +430,7 @@ Trace Statistics:
 
 ===================================================
     
-class hierarchy outer whose classes hold the same keys - expect: MEMOIZE     
+Case 14: class hierarchy outer whose classes hold the same keys - MEMOIZE     
 
 ===================================================
 count(*)    sum(i.v)    
@@ -458,7 +458,7 @@ Trace Statistics:
 0
 ===================================================
     
-results with memoize enabled and disabled     
+Case 15: results with memoize enabled and disabled - the same results     
 
 ===================================================
 count(*)    sum(i.v)    
