@@ -9,12 +9,15 @@
  *  Coverage:
  *    Case 1:  IN subquery under OR
  *    Case 2:  scalar subquery in a condition pushed into the input of a hash join
- *    Case 3:  scalar subquery alone in the select list
+ *    Case 3:  control - scalar subquery alone in the select list
  *    Case 4:  recursive CTE read by a join and an IN subquery under OR - the whole result is read
  *    Case 5:  two CTEs, each read by a hash join and its own IN subquery under OR
  *    Case 6:  NOT IN subquery under OR - an empty CTE result would return every row
  *    Case 7:  WITH clause inside a derived table whose scan runs in parallel
  *    Case 8:  the same statement again without recompile, also after the CTE input changes
+ *    Case 9:  IN subquery in the select list
+ *    Case 10: two derived tables, each with a WITH clause, run as parallel subquery jobs
+ *    Case 11: CTE body whose scan runs in parallel and reads another CTE
  */
 --
 -- test data
@@ -55,7 +58,8 @@ with c as (select k, sum(y) s from t_28390_u group by k)
 select /*+ recompile parallel(0) */ count(*), sum(t.x)
 from t_28390_t t, c a where t.k = a.k and t.x >= (select min(b.s) / 1000 from c b);
 
-evaluate 'Case 3: scalar subquery alone in the select list run by the workers of a parallel scan (expected no NULL)';
+evaluate 'Case 3: control - scalar subquery alone in the select list (expected the same as PARALLEL(0))';
+-- control: the build before the fix (11.5.0.3189, release and debug) prints the same result; Case 9 takes the bug path from the select list
 with c as (select k, sum(y) s from t_28390_u group by k)
 select /*+ recompile parallel(4) */ t.k, (select max(b.s) from c b) sq, a.s
 from t_28390_t t, c a where t.k = a.k and t.x = 7 and t.k < 3 order by 1, 2, 3;
@@ -101,7 +105,7 @@ select /*+ recompile parallel(0) */ count(*), sum(t.x)
 from t_28390_t t, c a where t.k = a.k and (t.k not in (select b.k from c b where b.s > 13250) or t.x = -1);
 
 evaluate 'Case 7: WITH clause inside a derived table whose scan runs in parallel (expected the same as PARALLEL(0))';
--- unlike the other cases, the parallel hints are inside the derived table: a hint on the outer query does not reach the scan of t_28390_t
+-- unlike Cases 1 to 6, the parallel hints are inside the derived table: a hint on the outer query does not reach the scan of t_28390_t
 select /*+ recompile */ * from (
   with c as (select k, sum(y) s from t_28390_u group by k)
   select /*+ parallel(4) */ count(*) cnt, sum(t.x) sx
@@ -115,7 +119,8 @@ select /*+ recompile */ * from (
 ) d;
 
 evaluate 'Case 8: the same statement again without recompile, also after the CTE input changes (expected the same result twice, then the same as PARALLEL(0))';
--- unlike the other cases, no recompile: the second and the third run reuse the plan of the first
+-- unlike the other cases, no recompile: the second and the third run are meant to reuse the plan of the first
+-- (not measured; the trace after the third run shows a plan for the UPDATE only)
 with c as (select k, sum(y) s from t_28390_u group by k)
 select /*+ parallel(4) */ count(*), sum(t.x)
 from t_28390_t t, c a where t.k = a.k and (t.k in (select b.k from c b where b.s > 13250) or t.x = -1);
@@ -131,6 +136,50 @@ show trace;
 with c as (select k, sum(y) s from t_28390_u group by k)
 select /*+ recompile parallel(0) */ count(*), sum(t.x)
 from t_28390_t t, c a where t.k = a.k and (t.k in (select b.k from c b where b.s > 13250) or t.x = -1);
+
+evaluate 'Case 9: IN subquery in the select list run again by the workers (expected the same as PARALLEL(0))';
+-- Cases 9 to 11 read t_28390_u as the UPDATE of Case 8 left it
+with c as (select k, sum(y) s from t_28390_u group by k)
+select /*+ recompile parallel(4) */ count(*), sum(case when t.k in (select b.k from c b where b.s > 13250) then 1 else 0 end) cnt_in
+from t_28390_t t, c a where t.k = a.k;
+show trace;
+with c as (select k, sum(y) s from t_28390_u group by k)
+select /*+ recompile parallel(0) */ count(*), sum(case when t.k in (select b.k from c b where b.s > 13250) then 1 else 0 end) cnt_in
+from t_28390_t t, c a where t.k = a.k;
+
+evaluate 'Case 10: two derived tables, each with a WITH clause whose scan runs in parallel, run as parallel subquery jobs (expected the same as PARALLEL(0))';
+-- unlike Case 7, two derived tables and a parallel hint on the outer query too: it runs the derived tables as parallel subquery jobs
+select /*+ recompile parallel(4) */ d1.cnt, d1.sx, d2.cnt, d2.sx from (
+  with c as (select k, sum(y) s from t_28390_u group by k)
+  select /*+ parallel(4) */ count(*) cnt, sum(t.x) sx
+  from t_28390_t t, c a where t.k = a.k and (t.k in (select b.k from c b where b.s > 13250) or t.x = -1)
+) d1, (
+  with c as (select k, sum(y) s from t_28390_u group by k)
+  select /*+ parallel(4) */ count(*) cnt, sum(t.x) sx
+  from t_28390_t t, c a where t.k = a.k and (t.k not in (select b.k from c b where b.s > 13250) or t.x = -1)
+) d2;
+show trace;
+select /*+ recompile parallel(0) */ d1.cnt, d1.sx, d2.cnt, d2.sx from (
+  with c as (select k, sum(y) s from t_28390_u group by k)
+  select /*+ parallel(0) */ count(*) cnt, sum(t.x) sx
+  from t_28390_t t, c a where t.k = a.k and (t.k in (select b.k from c b where b.s > 13250) or t.x = -1)
+) d1, (
+  with c as (select k, sum(y) s from t_28390_u group by k)
+  select /*+ parallel(0) */ count(*) cnt, sum(t.x) sx
+  from t_28390_t t, c a where t.k = a.k and (t.k not in (select b.k from c b where b.s > 13250) or t.x = -1)
+) d2;
+
+evaluate 'Case 11: CTE body whose scan runs in parallel and reads another CTE (expected the same as PARALLEL(0))';
+-- c reads i, defined before it, as a WITH clause nested in a CTE body is not supported
+with i as (select k, sum(y) s from t_28390_u group by k),
+     c as (select /*+ parallel(4) */ count(*) cnt, sum(t.x) sx
+           from t_28390_t t, i a where t.k = a.k and (t.k in (select b.k from i b where b.s > 13250) or t.x = -1))
+select /*+ recompile */ c1.cnt, c1.sx, c2.sx from c c1, c c2;
+show trace;
+with i as (select k, sum(y) s from t_28390_u group by k),
+     c as (select /*+ parallel(0) */ count(*) cnt, sum(t.x) sx
+           from t_28390_t t, i a where t.k = a.k and (t.k in (select b.k from i b where b.s > 13250) or t.x = -1))
+select /*+ recompile */ c1.cnt, c1.sx, c2.sx from c c1, c c2;
 
 set trace off;
 
