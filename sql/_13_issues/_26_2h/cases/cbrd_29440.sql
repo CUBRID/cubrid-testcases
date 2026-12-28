@@ -18,6 +18,7 @@
  *    Case 10: a SELECT without an aggregate still gets the copy and stops after n rows
  */
 
+drop view if exists v;
 drop table if exists t, r;
 create table t (id int primary key, a int, b int);
 insert into t select rownum, mod (rownum, 5), mod (rownum, 11) from db_class x, db_class y, db_class z limit 5000;
@@ -60,7 +61,7 @@ insert into r select 'x', count (*) from t union all select 'y', sum (id) from t
 select k, n from r order by k;
 
 evaluate 'Case 8: an index that covers the query, MIN and MAX, and an aggregate over a join; result = 1000, 1 and 5000, 5000';
-select /*+ recompile */ 'x' k, count (*) n from t where a = 1 using index i_t_a(+) union all select 'z', 0 from db_root limit 3;
+select 'x' k, count (*) n from t where a = 1 using index i_t_a(+) union all select 'z', 0 from db_root limit 3;
 select 'x' k, min (id) n, max (id) m from t where b >= 0 union all select 'z', 0, 0 from db_root limit 3;
 select 'x' k, count (*) n from t t1, t t2 where t1.id = t2.id union all select 'z', 0 from db_root limit 3;
 
