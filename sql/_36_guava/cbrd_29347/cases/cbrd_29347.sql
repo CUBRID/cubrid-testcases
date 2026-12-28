@@ -5,7 +5,8 @@
  *  The view was merged into the statement as if it were the only table read, so its LIMIT or ROWNUM counted the rows
  *  joined with the source instead of the rows of the view. Now such a view is read as a derived table, whatever clauses
  *  the MERGE has: with an INSERT clause the statement is refused with "Vclass ... is not updatable" (-494), and with an
- *  UPDATE clause only it changes the rows of the view only.
+ *  UPDATE clause only it changes the rows of the view only. An assignment to a computed column of the view is inverted,
+ *  and DELETE WHERE sees the values after the update, as in a view that is merged.
  *
  *  The base table holds ids 1, 4, 3 in this order, and the views show id 1 only unless a case says otherwise. Each case
  *  prints the rows of the base table after the statement and then restores them.
@@ -22,8 +23,16 @@
  *    Case 9:  the same statements prepared with a host variable
  *    Case 10: WITH CHECK OPTION views with LIMIT and ROWNUM: an UPDATE clause that breaks the condition is refused
  *    Case 11: a view without LIMIT or ROWNUM as the target, and a LIMIT view as the source, still run
+ *    Case 12: UPDATE clause only, columns computed in the view (n + 1; a view over it; ORDER BY a column the view does
+ *             not show): the assignment is inverted to n
+ *    Case 13: DELETE WHERE on renamed and computed columns of the view sees the values after the update
+ *    Case 14: DELETE WHERE reads another column of the view over the assigned column, and view columns whose names are
+ *             swapped
+ *    Case 15: assignment to a column that cannot be inverted (id + n, ROWNUM): refused with -494
+ *    Case 16: Case 13 prepared with host variables
  */
 
+drop view if exists v_29347_e, v_29347_ve, v_29347_h, v_29347_a, v_29347_s;
 drop view if exists v_29347_vl, v_29347_l, v_29347_r, v_29347_m, v_29347_cl, v_29347_cr, v_29347_p;
 drop table if exists t_29347, s_29347, s2_29347;
 create table t_29347 (id int, n int) dont_reuse_oid;
@@ -146,7 +155,74 @@ merge into t_29347 d using v_29347_l s on (d.id = s.id)
 select id, n from t_29347 order by id, n;
 rollback;
 
+evaluate 'Case 12: computed column n + 1 = 100 gives n = 99, 3 * (n + 1) = 300 in a view over it gives n = 99, n + 1 = 50 ordered by a hidden column gives n = 49';
+create view v_29347_e as select id, n + 1 as amount from t_29347 limit 1;
+create view v_29347_ve (id, w) as select id, amount * 3 from v_29347_e limit 1;
+create view v_29347_h as select n + 1 as amount from t_29347 order by id limit 1;
+create view v_29347_a as select id, n as a, n as b, n * 2 as dbl, id + n as x, rownum as r from t_29347 limit 1;
+create view v_29347_s as select id as n, n as id from t_29347 limit 1;
+commit;
+merge into v_29347_e d using s_29347 s on (d.id = s.id)
+  when matched then update set d.amount = 100;
+select id, n from t_29347 order by id, n;
+rollback;
+merge into v_29347_ve d using s_29347 s on (d.id = s.id)
+  when matched then update set d.w = 300;
+select id, n from t_29347 order by id, n;
+rollback;
+merge into v_29347_h d using s_29347 s on (s.id = 1)
+  when matched then update set d.amount = 50;
+select id, n from t_29347 order by id, n;
+rollback;
+
+evaluate 'Case 13: DELETE WHERE on the assigned column; new value of a renamed column: id 1 deleted, its old value: id 1 kept with n = 0, new value of a computed column: id 1 deleted';
+merge into v_29347_a d using s_29347 s on (d.id = s.id)
+  when matched then update set d.a = 0 delete where d.a = 0;
+select id, n from t_29347 order by id, n;
+rollback;
+merge into v_29347_a d using s_29347 s on (d.id = s.id)
+  when matched then update set d.a = 0 delete where d.a = 10;
+select id, n from t_29347 order by id, n;
+rollback;
+merge into v_29347_e d using s_29347 s on (d.id = s.id)
+  when matched then update set d.amount = d.amount + s.n delete where d.amount = 111;
+select id, n from t_29347 order by id, n;
+rollback;
+
+evaluate 'Case 14: DELETE WHERE on other columns over the assigned one; b over n: id 1 deleted, id + n = 5 after 2 * n = 8: id 1 deleted, swapped names: id 1 kept with n = 11';
+merge into v_29347_a d using s_29347 s on (d.id = s.id)
+  when matched then update set d.a = 0 delete where d.b = 0;
+select id, n from t_29347 order by id, n;
+rollback;
+merge into v_29347_a d using s_29347 s on (d.id = s.id)
+  when matched then update set d.dbl = 8 delete where d.x = 5;
+select id, n from t_29347 order by id, n;
+rollback;
+merge into v_29347_s d using s_29347 s on (d.n = s.id)
+  when matched then update set d.id = d.id + 1 delete where d.id = 12;
+select id, n from t_29347 order by id, n;
+rollback;
+
+evaluate 'Case 15: assignment to id + n and to ROWNUM; refused twice, rows unchanged';
+merge into v_29347_a d using s_29347 s on (d.id = s.id)
+  when matched then update set d.x = 5;
+merge into v_29347_a d using s_29347 s on (d.id = s.id)
+  when matched then update set d.r = 5;
+select id, n from t_29347 order by id, n;
+rollback;
+
+evaluate 'Case 16: prepared with host variables; amount 8 with DELETE WHERE amount = 9: n = 7, with amount = 8: id 1 deleted';
+prepare st from 'merge into v_29347_e d using s_29347 s on (d.id = s.id) when matched then update set d.amount = ? delete where d.amount = ?';
+execute st using 8, 9;
+select id, n from t_29347 order by id, n;
+rollback;
+execute st using 8, 8;
+select id, n from t_29347 order by id, n;
+rollback;
+deallocate prepare st;
+
 autocommit on;
 
+drop view v_29347_e, v_29347_ve, v_29347_h, v_29347_a, v_29347_s;
 drop view v_29347_vl, v_29347_l, v_29347_r, v_29347_m, v_29347_cl, v_29347_cr, v_29347_p;
 drop table t_29347, s_29347, s2_29347;
