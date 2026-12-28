@@ -29,7 +29,7 @@
  *    Case 14: a partition split after the statistics, i_wide just created - i_narrow
  */
 
-drop table if exists t_29336_sub, t_29336_super, t_29336;
+drop table if exists t_29336_late, t_29336_none, t_29336_part, t_29336_sub, t_29336_super, t_29336;
 create table t_29336 (id int primary key, a int, b int, pad varchar(200), v int);
 insert into t_29336 select level, mod (level, 1000), mod (level, 7), sha2 (level, 512), level from db_root connect by level <= 10000;
 create index i_narrow on t_29336 (a);
