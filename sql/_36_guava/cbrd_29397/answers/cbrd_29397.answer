@@ -3,6 +3,20 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: the query from the report - parallel     
+
+===================================================
 n    
 1     
 1     
@@ -10,15 +24,171 @@ n
 2     
 
 ===================================================
-0
+trace    
+
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select ? from dual dual
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n+? from [dba.x] [dba.x]
+
+  TABLE SCAN (a)
+
+  rewritten query: select a.n from (with x(n) as (select ? from dual dual)(select [dba.x].n from [dba.x] [dba.x] union select [dba.x].n+? from [dba.x] [dba.x])) a (n)
+
+  TABLE SCAN (dual)
+
+  rewritten query: select ? from dual dual
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n+? from [dba.x] [dba.x]
+
+  TABLE SCAN (b)
+
+  rewritten query: select b.n from (with x(n) as (select ? from dual dual)(select [dba.x].n from [dba.x] [dba.x] union all select [dba.x].n+? from [dba.x] [dba.x])) b (n)
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
 ===================================================
-0
+    
+Case 2: Case 1 without parallel subqueries - must match Case 1     
+
 ===================================================
 n    
 1     
 1     
 2     
 2     
+
+===================================================
+    
+Case 3: the same through views - parallel     
+
+===================================================
+n    
+1     
+1     
+2     
+2     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select ? from dual dual
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n+? from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.v?_?)
+
+  rewritten query: select [dba.v?_?].a_? from (with x(n) as (select ? from dual dual)(select [dba.x].n from [dba.x] [dba.x] union select [dba.x].n+? from [dba.x] [dba.x])) [dba.v?_?] (a_?)
+
+  TABLE SCAN (dual)
+
+  rewritten query: select ? from dual dual
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n+? from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.v?_?)
+
+  rewritten query: select [dba.v?_?].a_? from (with x(n) as (select ? from dual dual)(select [dba.x].n from [dba.x] [dba.x] union all select [dba.x].n+? from [dba.x] [dba.x])) [dba.v?_?] (a_?)
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 4: Case 3 without parallel subqueries - must match Case 3     
+
+===================================================
+n    
+1     
+1     
+2     
+2     
+
+===================================================
+    
+Case 5: DIFFERENCE and INTERSECT in place of UNION - parallel     
 
 ===================================================
 x.n+1    
@@ -26,9 +196,83 @@ x.n+1
 2     
 
 ===================================================
-0
+trace    
+
+Query Plan:
+  TABLE SCAN (dual)
+
+  rewritten query: select ? from dual dual
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n+? from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (a)
+
+  rewritten query: select a.[x.n+?] from (with x(n) as (select ? from dual dual)(select [dba.x].n+? from [dba.x] [dba.x] except select [dba.x].n from [dba.x] [dba.x])) a ([x.n+?])
+
+  TABLE SCAN (dual)
+
+  rewritten query: select ? from dual dual
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (b)
+
+  rewritten query: select b.n from (with x(n) as (select ? from dual dual)(select [dba.x].n from [dba.x] [dba.x] intersect select [dba.x].n from [dba.x] [dba.x])) b (n)
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        DIFFERENCE (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                   (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        INTERSECTION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                     (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dual), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
 ===================================================
-1000
+    
+Case 6: Case 5 without parallel subqueries - must match Case 5     
+
+===================================================
+x.n+1    
+2     
+2     
+
+===================================================
+    
+Case 7: three operands whose WITH clauses read a table - parallel     
+
 ===================================================
 n    
 1     
@@ -39,6 +283,104 @@ n
 1001     
 
 ===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select count(*) from [dba.t_?] [dba.t_?] where ([dba.t_?].g< ?:? )
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n+ cast(? as bigint) from [dba.x] [dba.x]
+
+  TABLE SCAN (a)
+
+  rewritten query: select a.n from (with x(n) as (select count(*) from [dba.t_?] [dba.t_?] where ([dba.t_?].g< ?:? ))(select [dba.x].n from [dba.x] [dba.x] union select [dba.x].n+ cast(? as bigint) from [dba.x] [dba.x])) a (n)
+
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select max([dba.t_?].id) from [dba.t_?] [dba.t_?]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n+? from [dba.x] [dba.x]
+
+  TABLE SCAN (b)
+
+  rewritten query: select  cast(b.n as bigint) from (with x(n) as (select max([dba.t_?].id) from [dba.t_?] [dba.t_?])(select [dba.x].n from [dba.x] [dba.x] union all select [dba.x].n+? from [dba.x] [dba.x])) b (n)
+
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select min([dba.t_?].id) from [dba.t_?] [dba.t_?]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select [dba.x].n+? from [dba.x] [dba.x]
+
+  TABLE SCAN (c)
+
+  rewritten query: select  cast(c.n as bigint) from (with x(n) as (select min([dba.t_?].id) from [dba.t_?] [dba.t_?])(select [dba.x].n from [dba.x] [dba.x] union select [dba.x].n+? from [dba.x] [dba.x])) c (n)
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            CTE (non_recursive_part)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            CTE (non_recursive_part)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.t_?), (noscan time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, agl: pk_t_?_id)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.t_?), (noscan time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, agl: pk_t_?_id)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+    
+Case 8: Case 7 without parallel subqueries - must match Case 7     
+
+===================================================
 n    
 1     
 2     
@@ -46,6 +388,119 @@ n
 501     
 1000     
 1001     
+
+===================================================
+    
+Case 9: the text of Case 7 again - the plan comes from the XASL cache     
+
+===================================================
+n    
+1     
+2     
+500     
+501     
+1000     
+1001     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select count(*) from [dba.t_?] [dba.t_?] where ([dba.t_?].g< ?:? )
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select /*+ NO_PARALLEL_SUBQUERY */ [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select /*+ NO_PARALLEL_SUBQUERY */ [dba.x].n+ cast(? as bigint) from [dba.x] [dba.x]
+
+  TABLE SCAN (a)
+
+  rewritten query: select /*+ NO_PARALLEL_SUBQUERY */ a.n from (with x(n) as (select count(*) from [dba.t_?] [dba.t_?] where ([dba.t_?].g< ?:? ))(select /*+ NO_PARALLEL_SUBQUERY */ [dba.x].n from [dba.x] [dba.x] union select /*+ NO_PARALLEL_SUBQUERY */ [dba.x].n+ cast(? as bigint) from [dba.x] [dba.x])) a (n)
+
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select max([dba.t_?].id) from [dba.t_?] [dba.t_?]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select /*+ NO_PARALLEL_SUBQUERY */ [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select /*+ NO_PARALLEL_SUBQUERY */ [dba.x].n+? from [dba.x] [dba.x]
+
+  TABLE SCAN (b)
+
+  rewritten query: select /*+ NO_PARALLEL_SUBQUERY */  cast(b.n as bigint) from (with x(n) as (select max([dba.t_?].id) from [dba.t_?] [dba.t_?])(select /*+ NO_PARALLEL_SUBQUERY */ [dba.x].n from [dba.x] [dba.x] union all select /*+ NO_PARALLEL_SUBQUERY */ [dba.x].n+? from [dba.x] [dba.x])) b (n)
+
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select min([dba.t_?].id) from [dba.t_?] [dba.t_?]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select /*+ NO_PARALLEL_SUBQUERY */ [dba.x].n from [dba.x] [dba.x]
+
+  TABLE SCAN (dba.x)
+
+  rewritten query: select /*+ NO_PARALLEL_SUBQUERY */ [dba.x].n+? from [dba.x] [dba.x]
+
+  TABLE SCAN (c)
+
+  rewritten query: select /*+ NO_PARALLEL_SUBQUERY */  cast(c.n as bigint) from (with x(n) as (select min([dba.t_?].id) from [dba.t_?] [dba.t_?])(select /*+ NO_PARALLEL_SUBQUERY */ [dba.x].n from [dba.x] [dba.x] union select /*+ NO_PARALLEL_SUBQUERY */ [dba.x].n+? from [dba.x] [dba.x])) c (n)
+
+
+Trace Statistics:
+  UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            CTE (non_recursive_part)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            CTE (non_recursive_part)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (table: dba.t_?), (noscan time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, agl: pk_t_?_id)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+      SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.t_?), (noscan time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, agl: pk_t_?_id)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 10: the server is still up     
 
 ===================================================
 count(*)    
