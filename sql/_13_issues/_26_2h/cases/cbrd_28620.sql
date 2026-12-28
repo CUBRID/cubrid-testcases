@@ -5,6 +5,9 @@
  *  failed to compile. The fix carries the source columns that the clause reads to the
  *  update, runs the subqueries of the clause again for each duplicate row, and checks
  *  NOT NULL on the new value of a column instead of on the old value of the row.
+ *  A PL/CSQL procedure whose statement orders the source by a PL/CSQL variable
+ *  keeps the statement as it was before view translation, so the carried columns
+ *  are not stored as columns of the select list.
  *
  *  t_dst starts with a = 1, 2, 4, 5 before each case. t_src inserts k = 1, 2, 3, 4, 6,
  *  so a = 1, 2, 4 are duplicates and a = 3, 6 are new rows. t_ref holds two rows for
@@ -27,6 +30,8 @@
  *    Case 13: a subquery that gives NULL for a NOT NULL column fails and changes no row
  *    Case 14: an expression that gives NULL for a NOT NULL column in INSERT ... VALUES fails
  *    Case 15: a constant NULL for a NOT NULL column fails before the statement runs
+ *    Case 16: a PL/CSQL procedure orders the source by its parameter and reads a source column, called twice
+ *    Case 17: a PL/CSQL procedure orders the source by its parameter and runs a subquery on the source row
  */
 
 drop table if exists t_dst, t_src, t_ref, t_nn;
@@ -135,4 +140,30 @@ insert into t_nn values (1, 1), (2, 2), (5, 5);
 insert into t_nn select k, v from t_src where k in (1, 2) on duplicate key update c = null;
 select * from t_nn order by a;
 
+-- Case 16 and Case 17 order the source by a parameter, so the procedure can not keep the text as written
+-- with the parameter replaced, and it stores the statement it printed when it was created
+evaluate 'Case 16: the first call sets b = v + 1 for a = 1, 2, 4 and inserts a = 3, 6, the second sets b = v + 1 for a = 1, 2, 3, 4, 6';
+delete from t_dst;
+insert into t_dst values (1, 1, 1), (2, 2, 2), (4, 4, 4), (5, 5, 5);
+create or replace procedure p_28620_col (p_n int) as
+begin
+    insert into t_dst select k, p_n, p_n from t_src order by p_n on duplicate key update b = t_src.v + 1;
+end;
+call p_28620_col (7);
+select * from t_dst order by a;
+call p_28620_col (8);
+select * from t_dst order by a;
+
+evaluate 'Case 17: a = 1, 2 get c = 110, 200, a = 4 gets NULL and a = 3, 6 are inserted with p_n';
+delete from t_dst;
+insert into t_dst values (1, 1, 1), (2, 2, 2), (4, 4, 4), (5, 5, 5);
+create or replace procedure p_28620_subq (p_n int) as
+begin
+    insert into t_dst select k, p_n, p_n from t_src order by p_n on duplicate key update c = (select max(x) from t_ref r where r.k = t_src.k);
+end;
+call p_28620_subq (7);
+select * from t_dst order by a;
+
+drop procedure p_28620_col;
+drop procedure p_28620_subq;
 drop table t_dst, t_src, t_ref, t_nn;
