@@ -14,17 +14,18 @@
  *  statement. Case 11 hit that before the fix (an inline view with an aggregate is never merged); the fix also covers
  *  it, since Cases 1-5 and 9 now take that path.
  *
- *  Whether a freed node is reused before it is read decides whether it crashes, so Cases 1-5, 9 and 11 crashed on a
- *  debug build before the fix, but a case may pass by luck on another build. Cases 6, 7, 8 and 10 are controls: the
- *  same before and after the fix.
+ *  Whether a freed node is reused before it is read decides whether it crashes, so Cases 1-5 and 9 crashed on a debug
+ *  build before the fix, but a case may pass by luck on another build. The UPDATE of Case 11 stopped at an assert in
+ *  do_prepare_update (), so only a debug build shows it. Cases 6, 7, 8, 10 and 12 are controls: the same before and
+ *  after the fix.
  *
  *  Coverage:
  *    Case 1:  the issue: a multi-table UPDATE with a WITH clause and a two-level inline view whose two subqueries read
- *             the CTE; id 1 gets v = 100, w = 303, the result of the same SELECT (crashed before the fix)
+ *             the CTE; the row gets the result of the same SELECT (crashed before the fix)
  *    Case 2:  a one-level inline view that is merged, with two subqueries in its WHERE that read the CTE
  *             (crashed before the fix)
- *    Case 3:  Case 1 as a multi-table DELETE; id 1 deleted (crashed before the fix)
- *    Case 4:  Case 2 as a multi-table DELETE; id 1 deleted (crashed before the fix)
+ *    Case 3:  Case 1 as a multi-table DELETE (crashed before the fix)
+ *    Case 4:  Case 2 as a multi-table DELETE (crashed before the fix)
  *    Case 5:  Case 1 with host variables, prepared once and executed twice (crashed before the fix)
  *    Case 6:  the SELECT of Case 1 with the same WITH clause (control: as before the fix)
  *    Case 7:  an inline view reading the CTE in its FROM clause (control: not merged before the fix either)
@@ -34,14 +35,15 @@
  *             (crashed before the fix)
  *    Case 10: a multi-table UPDATE without a WITH clause and with a USE_MERGE hint (control: the same result before
  *             the fix)
- *    Case 11: a multi-table UPDATE of an updatable view joined with an aggregate inline view that reads the CTE, and a
- *             DELETE of that view with the same subqueries (crashed before the fix)
+ *    Case 11: a multi-table UPDATE of an updatable view joined with an aggregate inline view that reads the CTE
+ *             (crashed before the fix), and a DELETE of that view with the same subqueries in its WHERE (control: as
+ *             before the fix)
  *    Case 12: UPDATE and DELETE of a view with an expression column, with a WITH clause that is kept (a CTE read twice,
  *             a MATERIALIZE hint, a recursive CTE): the view is still merged, so SET x = n becomes v = n - 1
  *             (control: as before the fix)
  */
 
-drop view if exists v_29253;
+drop view if exists v_29253, x_29253;
 drop table if exists t_29253, u_29253, g_29253, h_29253;
 create table t_29253 (k int, x int);
 insert into t_29253 select mod(level, 10), mod(level, 7) from db_root connect by level <= 200;
