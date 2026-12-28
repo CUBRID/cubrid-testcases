@@ -181,20 +181,20 @@ call t_ENUM_JSON('ENUM', 'JSON', 'yellow' ) ;
 drop procedure t_ENUM_JSON ;
 
 
-call print_message('t_BLOB_JSON. This scenario is a failure.');
-create or replace procedure t_BLOB_JSON(sql_type string, procedure_type string, param JSON ) as begin
+call print_message('t_BFILE_JSON. This scenario is a failure.');
+create or replace procedure t_BFILE_JSON(sql_type string, procedure_type string, param JSON ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_JSON('BLOB', 'JSON', BIT_TO_BLOB(X'000010') ) ;
-drop procedure t_BLOB_JSON ;
+call t_BFILE_JSON('BFILE', 'JSON', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_JSON ;
 
 
-call print_message('t_CLOB_JSON. This scenario is a failure.');
-create or replace procedure t_CLOB_JSON(sql_type string, procedure_type string, param JSON ) as begin
+call print_message('t_CFILE_JSON. This scenario is a failure.');
+create or replace procedure t_CFILE_JSON(sql_type string, procedure_type string, param JSON ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_JSON('CLOB', 'JSON', CHAR_TO_CLOB('This is a Dog') ) ;
-drop procedure t_CLOB_JSON ;
+call t_CFILE_JSON('CFILE', 'JSON', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_JSON ;
 
 
 call print_message('t_JSON_JSON. This scenario is a failure.');

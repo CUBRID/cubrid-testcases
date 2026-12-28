@@ -1,0 +1,513 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+40
+===================================================
+1
+===================================================
+40
+===================================================
+60
+===================================================
+0
+===================================================
+1
+===================================================
+0
+===================================================
+    
+Case 1: ORDER BY ... LIMIT returns its rows, the failing row is outside the limit     
+
+===================================================
+id    v    w    
+30     110     300     
+19     107     190     
+8     104     80     
+38     103     380     
+27     100     270     
+
+===================================================
+id    cnt    w    
+30     2     300     
+19     3     190     
+8     3     80     
+38     3     380     
+27     2     270     
+16     3     160     
+5     3     50     
+35     3     350     
+24     2     240     
+13     3     130     
+2     2     20     
+32     3     320     
+21     2     210     
+10     3     100     
+40     2     400     
+29     3     290     
+18     2     180     
+7     3     70     
+37     2     370     
+26     3     260     
+15     2     150     
+4     3     40     
+34     2     340     
+23     3     230     
+12     2     120     
+31     2     310     
+20     3     200     
+9     2     90     
+39     2     390     
+28     2     280     
+17     3     170     
+6     2     60     
+36     2     360     
+25     2     250     
+14     3     140     
+3     2     30     
+33     2     330     
+22     3     220     
+11     3     110     
+
+===================================================
+    
+Case 2: the failing row is inside the limit, and the statement still fails; result = error -459 for both statements     
+
+===================================================
+Error:-459
+===================================================
+Error:-459
+===================================================
+    
+Case 3: LIMIT with an offset, the failing row is before the offset     
+
+===================================================
+id    v    w    
+11     13     110     
+22     16     220     
+33     19     330     
+3     20     30     
+
+===================================================
+id    v    w    
+33     19     330     
+22     16     220     
+11     13     110     
+
+===================================================
+    
+Case 4: the same block written as a CTE and as a derived table with the ORDER BY outside     
+
+===================================================
+id    v    w    
+30     110     300     
+19     107     190     
+8     104     80     
+38     103     380     
+
+===================================================
+id    v    w    
+8     104     80     
+38     103     380     
+27     100     270     
+16     97     160     
+
+===================================================
+    
+Case 5: the sort key is not in the SELECT list     
+
+===================================================
+id    w    
+30     300     
+19     190     
+8     80     
+38     380     
+27     270     
+
+===================================================
+w    
+300     
+190     
+80     
+380     
+270     
+
+===================================================
+    
+Case 6: FOR ORDERBY_NUM() with a range     
+
+===================================================
+id    w    
+8     80     
+38     380     
+27     270     
+16     160     
+
+===================================================
+id    w    
+19     190     
+
+===================================================
+    
+Case 7: several items with a subquery, an item evaluated at the row between them, columns of each type     
+
+===================================================
+w    s    xs    d    e    sn    nn    mi    id    
+300     str3     y0str3     2026-01-11 00:00:00.0     32     343.50     null     null     30     
+190     str18     y3str18     2026-01-10 00:00:00.0     22     272.75     4     19     19     
+80     str10     y2str10     2026-01-09 00:00:00.0     8     126.00     3     8     8     
+380     str13     y0str13     2026-01-19 00:00:00.0     40     453.50     3     38     38     
+270     str5     y3str5     2026-01-18 00:00:00.0     30     311.75     null     null     27     
+160     str20     y2str20     2026-01-17 00:00:00.0     16     240.00     1     16     16     
+
+===================================================
+    
+Case 8: a join, the subqueries read columns of both tables, with a nested loop, a hash and a merge join     
+
+===================================================
+id    id    w    cnt    
+30     30     300     1     
+30     136     300     2     
+19     19     190     1     
+19     119     190     3     
+19     159     190     2     
+8     8     80     1     
+8     102     80     3     
+
+Query plan:
+sscan
+    class: b node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t?_b b where b.a_id=a.id and (b.w>=c.w))
+Query plan:
+sscan
+    class: b node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select b.w from t?_b b where b.a_id=a.id and b.id not between ? and ?)
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: a node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: c node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? desc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ a.id, c.id, (select b.w from t?_b b where b.a_id=a.id and b.id not between ? and ?), (select count(*) from t?_b b where b.a_id=a.id and (b.w>=c.w)), a.v from t?_a a, t?_b c where c.a_id=a.id order by ? desc , ?, ? for orderby_num()<= ?:? 
+===================================================
+id    id    w    cnt    
+30     30     300     1     
+30     136     300     2     
+19     19     190     1     
+19     119     190     3     
+19     159     190     2     
+8     8     80     1     
+8     102     80     3     
+
+Query plan:
+sscan
+    class: b node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t?_b b where b.a_id=a.id and (b.w>=c.w))
+Query plan:
+sscan
+    class: b node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select b.w from t?_b b where b.a_id=a.id and b.id not between ? and ?)
+Query plan:
+temp(order by)
+    subplan: hash-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: a node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: c node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? desc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ a.id, c.id, (select b.w from t?_b b where b.a_id=a.id and b.id not between ? and ?), (select count(*) from t?_b b where b.a_id=a.id and (b.w>=c.w)), a.v from t?_a a, t?_b c where c.a_id=a.id order by ? desc , ?, ? for orderby_num()<= ?:? 
+===================================================
+id    id    w    cnt    
+30     30     300     1     
+30     136     300     2     
+19     19     190     1     
+19     119     190     3     
+19     159     190     2     
+8     8     80     1     
+8     102     80     3     
+
+Query plan:
+sscan
+    class: b node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t?_b b where b.a_id=a.id and (b.w>=c.w))
+Query plan:
+sscan
+    class: b node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select b.w from t?_b b where b.a_id=a.id and b.id not between ? and ?)
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: id[?]
+                 subplan: m-join (inner join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: id[?]
+                                         subplan: sscan
+                                                      class: a node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: a_id[?]
+                                         subplan: sscan
+                                                      class: c node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? desc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ a.id, c.id, (select b.w from t?_b b where b.a_id=a.id and b.id not between ? and ?), (select count(*) from t?_b b where b.a_id=a.id and (b.w>=c.w)), a.v from t?_a a, t?_b c where c.a_id=a.id order by ? desc , ?, ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 9: an outer join, the subqueries read columns of the null supplied side, in matched and in unmatched rows     
+
+===================================================
+id    id    w    cnt    x    
+30     null     300     2     null     
+19     119     190     3     y3     
+8     102     80     3     y2     
+38     112     380     3     y0     
+27     null     270     2     null     
+16     118     160     3     y2     
+5     101     50     3     y1     
+35     111     350     3     y3     
+
+===================================================
+    
+Case 10: the block as a derived table, as a correlated subquery, and as the source of INSERT ... SELECT     
+
+===================================================
+id    t.w+1    
+16     161     
+19     191     
+27     271     
+30     301     
+38     381     
+
+===================================================
+id    top_w    
+1     51     
+2     302     
+3     193     
+4     84     
+5     55     
+6     306     
+
+===================================================
+0
+===================================================
+5
+===================================================
+id    v    w    
+8     104     80     
+38     103     380     
+27     100     270     
+16     97     160     
+5     94     50     
+
+===================================================
+    
+Case 11: a prepared statement run with different values     
+
+===================================================
+0
+===================================================
+id    w    
+30     301     
+19     191     
+38     381     
+
+===================================================
+id    w    
+8     1080     
+38     1380     
+
+===================================================
+id    w    
+30     301     
+19     191     
+38     381     
+
+===================================================
+0
+===================================================
+    
+Case 12: LIMIT 0 and a block with no row     
+
+===================================================
+id    w    
+
+===================================================
+id    w    
+
+===================================================
+count(*)    max(t.w)    
+0     null     
+
+===================================================
+    
+Case 13: blocks that keep the subquery at the row still fail; result = error -459 for each of the five statements     
+
+===================================================
+Error:-459
+===================================================
+Error:-459
+===================================================
+Error:-459
+===================================================
+Error:-459
+===================================================
+Error:-459
+===================================================
+    
+Case 14: a predicate subquery and a nested subquery in the item     
+
+===================================================
+id    f1    f2    w    
+30     out     y     300     
+19     in     y     190     
+8     in     y     80     
+38     out     y     380     
+27     in     y     270     
+16     in     y     160     
+
+===================================================
+    
+Case 15: GROUP BY with ORDER BY and a limit, the subquery runs for the groups the limit leaves     
+
+===================================================
+g    max(a.v)    w    
+3     107     40     
+2     110     30     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 16: an index gives the sort order and the ORDER BY is skipped, the failing row is not reached or is before the offset     
+
+===================================================
+id    v    w    
+30     110     300     
+19     107     190     
+8     104     80     
+38     103     380     
+27     100     270     
+
+Query plan:
+sscan
+    class: b node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select b.w from t?_b b where b.a_id=a.id and b.id not between ? and ?)
+Query plan:
+iscan
+    class: a node[?]
+    index: i?_a_v term[?] (covers) (desc_index)
+    sort:  ? desc, ? desc
+    cost:  ? card ?
+Query stmt:
+select a.id, a.v, (select b.w from t?_b b where b.a_id=a.id and b.id not between ? and ?) from t?_a a where (a.v> ?:? ) order by ? desc , ? desc  for orderby_num()<= ?:? 
+/* ---> skip ORDER BY */
+===================================================
+id    v    w    
+11     13     110     
+22     16     220     
+33     19     330     
+3     20     30     
+
+Query plan:
+sscan
+    class: b node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select b.w from t?_b b where b.a_id=a.id and b.id not between ? and ?)
+Query plan:
+iscan
+    class: a node[?]
+    index: i?_a_v term[?] (covers)
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select a.id, a.v, (select b.w from t?_b b where b.a_id=a.id and b.id not between ? and ?) from t?_a a where (a.v> ?:? ) order by ?, ? for orderby_num()> ?:?  and orderby_num()<= ?:? 
+/* ---> skip ORDER BY */
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+    
+Case 17: the block as a correlated subquery, an outer column is read by its output item only     
+
+===================================================
+id    k    c2    w    
+1     2     100     197     
+2     2     200     297     
+3     2     200     297     
+4     3     100     195     
+5     3     null     null     
+6     2     100     197     
+
+===================================================
+id    k    c2    w    
+1     2     100     30     
+2     2     200     20     
+3     2     200     20     
+4     3     100     30     
+5     3     null     0     
+6     2     100     30     
+
+===================================================
+id    k    c2    w    
+1     2     100     144     
+2     2     200     244     
+3     2     200     244     
+4     3     100     173     
+5     3     null     null     
+6     2     100     144     
+
+===================================================
+0

@@ -59,10 +59,10 @@ create table create02(col nchar varying(20) default UNIX_TIMESTAMP());
 drop table if exists create02;
 
 
---TEST: error, blob/clob types
-create table create02(col blob default UNIX_TIMESTAMP());
+--TEST: error, bfile/cfile types
+create table create02(col bfile default UNIX_TIMESTAMP());
 drop table if exists create02;
-create table create02(col clob default UNIX_TIMESTAMP());
+create table create02(col cfile default UNIX_TIMESTAMP());
 drop table if exists create02;
 
 

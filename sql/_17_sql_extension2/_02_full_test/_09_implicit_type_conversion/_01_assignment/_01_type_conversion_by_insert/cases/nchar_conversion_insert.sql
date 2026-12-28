@@ -24,8 +24,8 @@ create table nchar_conversion(
 	col19 multiset,
 	col20 list,
 	col21 sequence,
-	col22 blob,
-	col23 clob
+	col22 bfile,
+	col23 cfile
 );
 
 
@@ -88,9 +88,9 @@ insert into nchar_conversion(col19) values (cast(n'11/08/2010 16:10:22.123' as n
 insert into nchar_conversion(col20) values (cast(n'11/08/2010 16:10:22.123' as nchar(30)));
 --[er]sequence
 insert into nchar_conversion(col21) values (cast(n'11/08/2010 16:10:22.123' as nchar(30)));
---[er]blob
+--[er]bfile
 insert into nchar_conversion(col22) values (cast(n'11/08/2010 16:10:22.123' as nchar(30)));
---[er]clob
+--[er]cfile
 insert into nchar_conversion(col23) values (cast(n'11/08/2010 16:10:22.123' as nchar(30)));
 
 

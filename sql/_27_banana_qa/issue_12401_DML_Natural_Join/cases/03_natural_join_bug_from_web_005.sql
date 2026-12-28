@@ -50,7 +50,7 @@ CREATE TABLE `events` (
   `endTimestamp` timestamp NULL DEFAULT NULL,
   `endDate` date DEFAULT NULL,
   `location` varchar(255) DEFAULT NULL,
-  `notes` blob,
+  `notes` bfile,
   PRIMARY KEY (`id`),
   UNIQUE KEY `events_calendarEntryId_uk` (`calendarEntryId`),
   CONSTRAINT `events_calendarEntryId_fk` FOREIGN KEY (`calendarEntryId`) REFERENCES `calendarEntries` (`id`) ON DELETE CASCADE
@@ -70,7 +70,7 @@ CREATE TABLE `todos` (
   `dueTimestamp` timestamp NULL DEFAULT NULL,
   `dueDate` date DEFAULT NULL,
   `location` varchar(255) DEFAULT NULL,
-  `notes` blob,
+  `notes` bfile,
   PRIMARY KEY (`id`),
   UNIQUE KEY `todos_calendarEntryId_uk` (`calendarEntryId`),
   KEY `todos_assigneePersonId_k` (`assigneePersonId`),

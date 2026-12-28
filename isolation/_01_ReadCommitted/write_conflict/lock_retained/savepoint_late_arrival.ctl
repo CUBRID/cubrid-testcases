@@ -7,7 +7,7 @@ Author: hgryoo
 Test Point:
 A writer that arrives after a partial rollback to a savepoint does not wait: the rollback undid the change of the row, and the row lock ended with the statement. The end values are the same, and no deadlock occurs.
 CBRD-27034 wrote this case when a transaction that had declared a savepoint kept its row locks to commit, so the writer waited until the transaction ended.
-Since CBRD-27654 a DELETE or UPDATE under a savepoint also ends its row locks at the end of the statement, and a rollback to the savepoint wakes the writers that wait on the transaction.
+Since CBRD-27654 a DELETE or UPDATE under a savepoint also ends its row locks at the end of the statement. A writer that already waits on the transaction is not woken by the rollback itself but by the next write of the transaction: savepoint_rollback_then_other_write.
 The path keeps "lock_retained".
 
 NUM_CLIENTS = 2

@@ -9,7 +9,7 @@ create table target(
         col2 string not null,
         col3 timestamp default SYS_TIMESTAMP,
         col4 bit(20) unique,
-	col5 clob
+	col5 cfile
 );
 
 insert into target values(100, 'aaa', '2011-12-12 14:20:34', B'0001', 'AAA');
@@ -45,7 +45,7 @@ commit;
 --TEST: function expressions in update and insert clause, 6 rows merged
 merge into target t
 using source s
-on (floor(t.col1)=s.col1 and clob_to_char(s.col5)=clob_to_char(t.col5))
+on (floor(t.col1)=s.col1 and cfile_to_char(s.col5)=cfile_to_char(t.col5))
 when matched then
 update
 set t.col2=repeat('updated', 1)
@@ -67,14 +67,14 @@ using source s
 on s.col1 = t.col1
 when matched then
 update
-set t.col2=repeat('updated', 2), t.col5=char_to_clob(upper('updated'))
+set t.col2=repeat('updated', 2), t.col5=char_to_cfile(upper('updated'))
 delete where s.col1+t.col1 > 200
 when not matched then
 insert
-values(default, 'inserted', default, default, char_to_clob(upper('inserted')));
+values(default, 'inserted', default, default, char_to_cfile(upper('inserted')));
 
-select if (count(*)=1, 'ok', 'nok') from target where col2='updatedupdated' and clob_to_char(col5)='UPDATED';
-select if (count(*)=3, 'ok', 'nok') from target where col2='inserted' and col4 is null and clob_to_char(col5)='INSERTED';
+select if (count(*)=1, 'ok', 'nok') from target where col2='updatedupdated' and cfile_to_char(col5)='UPDATED';
+select if (count(*)=3, 'ok', 'nok') from target where col2='inserted' and col4 is null and cfile_to_char(col5)='INSERTED';
 
 rollback;
 

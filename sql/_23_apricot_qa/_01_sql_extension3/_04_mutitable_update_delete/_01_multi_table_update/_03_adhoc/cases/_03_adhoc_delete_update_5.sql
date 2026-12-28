@@ -32,7 +32,7 @@ drop table if exists `report_table`,`report_column`;
 CREATE TABLE `report_table` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `name` varchar(255) DEFAULT NULL,
-  `description` clob,
+  `description` cfile,
   `alias` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`)

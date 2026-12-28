@@ -47,13 +47,16 @@ select typeof(-3.402823465E+38 - rownum), typeof(3.402823465E+38 + rownum);
 insert into test_float select 1, -3.402823465E+38 - rownum;
 insert into test_float values(2, -3.402823466E+38);
 insert into test_float select 3, -3.402823466E+38 - rownum;
- --error
+ --rounds to the FLOAT maximum: below the midpoint between it and the next float value
 insert into test_float values(4, -3.402823467E+38);
 insert into test_float select 5, 3.402823465E+38 + rownum;
 insert into test_float values(6, 3.402823466E+38);
 insert into test_float select 7, 3.402823466E+38 + rownum;
- --error
+ --rounds to the FLOAT maximum: below the midpoint between it and the next float value
 insert into test_float values(8, 3.402823467E+38);
+ --error: past the midpoint
+insert into test_float values(9, -3.5E+38);
+insert into test_float values(10, 3.5E+38);
 select * from test_float order by 1;
 
 create table test_float_n (i int, a float(7), b float(38));
@@ -62,10 +65,12 @@ insert into test_float_n(i,a) values(2, 3.402823466E+38);
 insert into test_float_n(i,b) select 3, 3.402823465E+38 + rownum;
 insert into test_float_n(i,b) values(4, 3.402823466E+38);
 insert into test_float_n(i,a) select 5, 3.402823466E+38 + rownum;
- --error
+ --rounds to the FLOAT maximum: below the midpoint between it and the next float value
 insert into test_float_n(i,a) values(6, 3.402823467E+38);
 insert into test_float_n(i,b) select 7, 3.402823466E+38 + rownum;
 insert into test_float_n(i,b) values(8, 3.402823467E+38);
+ --error: past the midpoint
+insert into test_float_n(i,a) values(9, 3.5E+38);
 select * from test_float_n order by 1;
 
 create table test_double (i int, a double);

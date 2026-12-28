@@ -9,7 +9,7 @@ create table target(
         col2 string not null,
         col3 timestamp default SYS_TIMESTAMP,
         col4 bit(20) unique,
-	col5 clob
+	col5 cfile
 );
 
 insert into target values(100, 'aaa', '2011-12-12 14:20:34', B'0001', 'AAA');

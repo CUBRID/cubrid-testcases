@@ -182,20 +182,20 @@ call t_ENUM_DOUBLE('ENUM', 'DOUBLE', 'yellow' ) ;
 drop procedure t_ENUM_DOUBLE ;
 
 
-call print_message('t_BLOB_DOUBLE. This scenario is a failure.');
-create or replace procedure t_BLOB_DOUBLE(sql_type string, procedure_type string, param DOUBLE ) as begin
+call print_message('t_BFILE_DOUBLE. This scenario is a failure.');
+create or replace procedure t_BFILE_DOUBLE(sql_type string, procedure_type string, param DOUBLE ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_BLOB_DOUBLE('BLOB', 'DOUBLE', BIT_TO_BLOB(X'000010') ) ;
-drop procedure t_BLOB_DOUBLE ;
+call t_BFILE_DOUBLE('BFILE', 'DOUBLE', BIT_TO_BFILE(X'000010') ) ;
+drop procedure t_BFILE_DOUBLE ;
 
 
-call print_message('t_CLOB_DOUBLE. This scenario is a failure.');
-create or replace procedure t_CLOB_DOUBLE(sql_type string, procedure_type string, param DOUBLE ) as begin
+call print_message('t_CFILE_DOUBLE. This scenario is a failure.');
+create or replace procedure t_CFILE_DOUBLE(sql_type string, procedure_type string, param DOUBLE ) as begin
     dbms_output.put_line('sql_type = ' ||sql_type ||', procedure_type = '||procedure_type||', current_value = '|| param ); 
 end;
-call t_CLOB_DOUBLE('CLOB', 'DOUBLE', CHAR_TO_CLOB('This is a Dog') ) ;
-drop procedure t_CLOB_DOUBLE ;
+call t_CFILE_DOUBLE('CFILE', 'DOUBLE', CHAR_TO_CFILE('This is a Dog') ) ;
+drop procedure t_CFILE_DOUBLE ;
 
 
 call print_message('t_JSON_DOUBLE. This scenario is a failure.');
