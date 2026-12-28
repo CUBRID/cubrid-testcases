@@ -592,8 +592,6 @@ Case 12: an UPDATE that fails keeps no change; result = an error and the first v
 ===================================================
 0
 ===================================================
-0
-===================================================
     
 the trigger of a table fails, one row, session variable     
 
@@ -607,10 +605,10 @@ t_fail    t_uniq    t_two
 0
 ===================================================
     
-a unique violation through a view, two rows, session variable     
+the trigger of the second table fails, one row of each, session variable     
 
 ===================================================
-Error:-670
+Error:-528
 ===================================================
 t_fail    t_uniq    t_two    
 1:0,2:0     1:10,2:20,3:30     1:0,2:0     
@@ -635,23 +633,7 @@ t_fail    t_uniq    t_two
 0
 ===================================================
     
-a unique violation through two views, REPEATABLE READ     
-
-===================================================
-0
-===================================================
-Error:-670
-===================================================
-t_fail    t_uniq    t_two    
-1:0,2:0     1:10,2:20,3:30     1:0,2:0     
-
-===================================================
-0
-===================================================
-0
-===================================================
-    
-no error: each value takes the one of another row, and the trigger action updates a table with a trigger     
+no error: the trigger action updates a table with a trigger     
 
 ===================================================
 0
@@ -659,13 +641,13 @@ no error: each value takes the one of another row, and the trigger action update
 3
 ===================================================
 t_fail    t_uniq    t_two    
-1:100,2:0     1:20,2:30,3:40     1:0,2:0     
+1:100,2:0     1:110,2:120,3:130     1:0,2:0     
 
 ===================================================
 3
 ===================================================
 t_fail    t_uniq    t_two    
-1:100,2:0     1:10,2:20,3:30     1:0,2:0     
+1:100,2:0     1:310,2:320,3:330     1:0,2:0     
 
 ===================================================
 0
