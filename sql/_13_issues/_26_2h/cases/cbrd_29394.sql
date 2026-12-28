@@ -21,6 +21,8 @@
  *    Case 9:  the second execution of a prepared statement
  *    Case 10: an expression over a host variable beside a session variable, which failed with Error -1383
  *    Case 11: a trigger that fires itself: the rows of one firing have one time, also after the firing inside it
+ *    Case 12: an UPDATE that a trigger or a constraint fails keeps no change and has its own error, with a session
+ *             variable, with UPDATE OBJECT and in REPEATABLE READ; a valid UPDATE in a trigger action still works
  */
 
 drop view if exists v_plain, v_trig;
@@ -261,6 +263,52 @@ select case when id = 1 then 'statement' when id in (2, 6, 7) then 'firing 1' el
 drop trigger tr_self;
 drop view v_self;
 drop table t_self, t_self_log;
+
+
+evaluate 'Case 12: an UPDATE that fails keeps no change; result = an error and the first values each time';
+drop view if exists v_uniq, v_two;
+drop table if exists t_fail, t_uniq, t_two, t_one;
+create table t_one (u int unique);
+insert into t_one values (5);
+create table t_fail (a int primary key, v int) dont_reuse_oid;
+insert into t_fail values (1, 0), (2, 0);
+create trigger tr_fail after update on t_fail if obj.v <> 100 execute insert into t_one values (5);
+create table t_uniq (a int, v int unique) dont_reuse_oid;
+insert into t_uniq values (1, 10), (2, 20), (3, 30);
+create table t_two (a int, v int) dont_reuse_oid;
+insert into t_two values (1, 0), (2, 0);
+create view v_uniq as select a, v from t_uniq;
+create view v_two as select a, v from t_two;
+autocommit off;
+evaluate 'the trigger of a table fails, one row, session variable';
+update t_fail set v = @x where a = 1;
+select (select group_concat (concat (a, ':', v) order by 1) from t_fail) as t_fail, (select group_concat (concat (a, ':', v) order by 1) from t_uniq) as t_uniq, (select group_concat (concat (a, ':', v) order by 1) from t_two) as t_two;
+rollback;
+evaluate 'a unique violation through a view, two rows, session variable';
+update v_uniq set v = @x + 10 where a < 3;
+select (select group_concat (concat (a, ':', v) order by 1) from t_fail) as t_fail, (select group_concat (concat (a, ':', v) order by 1) from t_uniq) as t_uniq, (select group_concat (concat (a, ':', v) order by 1) from t_two) as t_two;
+rollback;
+evaluate 'the trigger fails, UPDATE OBJECT';
+select t_fail into ov_fail from t_fail where a = 1;
+update object ov_fail set v = 1;
+select (select group_concat (concat (a, ':', v) order by 1) from t_fail) as t_fail, (select group_concat (concat (a, ':', v) order by 1) from t_uniq) as t_uniq, (select group_concat (concat (a, ':', v) order by 1) from t_two) as t_two;
+rollback;
+evaluate 'a unique violation through two views, REPEATABLE READ';
+set transaction isolation level repeatable read;
+update v_two p, v_uniq u set p.v = 1, u.v = 20 where p.a = u.a and u.a = 1;
+select (select group_concat (concat (a, ':', v) order by 1) from t_fail) as t_fail, (select group_concat (concat (a, ':', v) order by 1) from t_uniq) as t_uniq, (select group_concat (concat (a, ':', v) order by 1) from t_two) as t_two;
+rollback;
+set transaction isolation level read committed;
+evaluate 'no error: each value takes the one of another row, and the trigger action updates a table with a trigger';
+create trigger tr_act after update on t_uniq execute update t_fail set v = 100 where a = 1;
+update t_uniq set v = v + 10;
+select (select group_concat (concat (a, ':', v) order by 1) from t_fail) as t_fail, (select group_concat (concat (a, ':', v) order by 1) from t_uniq) as t_uniq, (select group_concat (concat (a, ':', v) order by 1) from t_two) as t_two;
+update v_uniq set v = v - @x + 20;
+select (select group_concat (concat (a, ':', v) order by 1) from t_fail) as t_fail, (select group_concat (concat (a, ':', v) order by 1) from t_uniq) as t_uniq, (select group_concat (concat (a, ':', v) order by 1) from t_two) as t_two;
+rollback;
+autocommit on;
+drop view v_uniq, v_two;
+drop table t_fail, t_uniq, t_two, t_one;
 
 
 drop variable @x;
