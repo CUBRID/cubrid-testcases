@@ -1,10 +1,10 @@
 /**
  *  This test case verifies CBRD-29396: a static SQL that reads a view with GROUP BY ... WITH ROLLUP and LIMIT
  *
- *  LIMIT of a query with GROUP BY and without ORDER BY is rewritten to GROUPBY_NUM () terms of HAVING. When the view
- *  is expanded into a derived table, only the terms were kept. A static SQL printed from its tree then had both
- *  GROUPBY_NUM () and WITH ROLLUP, and the routine failed at run time (-889, Cannot use GROUPBY_NUM() and WITH ROLLUP
- *  clause in same query). The terms must be printed as LIMIT.
+ *  LIMIT of a query with GROUP BY and without ORDER BY (or with ORDER SIBLINGS BY) is rewritten to GROUPBY_NUM ()
+ *  terms of HAVING. When the view is expanded into a derived table, only the terms were kept. A static SQL printed
+ *  from its tree then had both GROUPBY_NUM () and WITH ROLLUP, and the routine failed at run time (-889, Cannot use
+ *  GROUPBY_NUM() and WITH ROLLUP clause in same query). The terms must be printed as LIMIT.
  *
  *  A static SQL is printed from its tree in each routine: the ORDER BY item pv, a parameter that is also selected, is
  *  replaced with its column position, or the predicate pv IN (SELECT pv FROM DUAL ORDER BY pv) does it (see
@@ -22,13 +22,16 @@
  *    Case 8:   the view in INSERT ... SELECT, UPDATE and DELETE
  *    Case 9:   a view with DISTINCT
  *    Case 10:  a view with ORDER BY and LIMIT, and a view without WITH ROLLUP (passed before the fix)
+ *    Case 11:  a hierarchical view with ORDER SIBLINGS BY, with LIMIT n and with LIMIT m, n
  */
 
-drop view if exists v29396_vv, v29396, v29396_mn, v29396_un, v29396_ds, v29396_ob, v29396_gb;
-drop table if exists g29396, m29396;
+drop view if exists v29396_vv, v29396, v29396_mn, v29396_un, v29396_ds, v29396_ob, v29396_gb, v29396_sb, v29396_sm;
+drop table if exists g29396, m29396, h29396;
 create table g29396 (a int, v int);
 insert into g29396 values (1, 10), (1, 20), (2, 30), (2, 40), (3, 50);
 create table m29396 (a int, s int);
+create table h29396 (id int, pid int, a int, v int);
+insert into h29396 values (1, null, 1, 10), (2, 1, 1, 20), (3, 1, 2, 30), (4, 2, 2, 40);
 
 create view v29396 as select a, sum (v) s from g29396 group by a with rollup limit 2;
 create view v29396_mn as select a, sum (v) s from g29396 group by a with rollup having sum (v) > 30 limit 1, 2;
@@ -38,6 +41,12 @@ create view v29396_un as
 create view v29396_ds as select distinct a, sum (v) s from g29396 group by a with rollup limit 1, 3;
 create view v29396_ob as select a, sum (v) s from g29396 group by a with rollup order by s desc limit 2;
 create view v29396_gb as select a, sum (v) s from g29396 group by a limit 2;
+create view v29396_sb as
+  select a, sum (v) s from h29396 start with pid is null connect by prior id = pid
+   group by a with rollup order siblings by a limit 2;
+create view v29396_sm as
+  select a, sum (v) s from h29396 start with pid is null connect by prior id = pid
+   group by a with rollup order siblings by a limit 1, 2;
 
 evaluate 'Case 1: LIMIT n; result = 1:30,2:70,';
 select 7 as c, a, s from v29396 order by 1, a;
@@ -188,8 +197,29 @@ begin
 end;
 select f_29396_ob (7), f_29396_gb (7) from db_root;
 
+evaluate 'Case 11: a hierarchical view with ORDER SIBLINGS BY; result = 1:30,2:70, | 2:70,null:100,';
+select 7 as c, a, s from v29396_sb order by 1, a;
+select 7 as c, a, s from v29396_sm order by 1, s;
+create or replace function f_29396_sb (pv int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, a, s from v29396_sb order by pv, a) loop
+        res := res || nvl (to_char (r.a), 'null') || ':' || r.s || ',';
+    end loop;
+    return res;
+end;
+create or replace function f_29396_sm (pv int) return varchar as
+    res varchar (100) := '';
+begin
+    for r in (select pv as c, a, s from v29396_sm order by pv, s) loop
+        res := res || nvl (to_char (r.a), 'null') || ':' || r.s || ',';
+    end loop;
+    return res;
+end;
+select f_29396_sb (7), f_29396_sm (7) from db_root;
+
 drop function f_29396, f_29396_mn, f_29396_vv, f_29396_un, f_29396_jt, f_29396_js, f_29396_wh, f_29396_in, f_29396_sc;
-drop function f_29396_ds, f_29396_ob, f_29396_gb;
+drop function f_29396_ds, f_29396_ob, f_29396_gb, f_29396_sb, f_29396_sm;
 drop procedure p_29396_ins, p_29396_upd, p_29396_del;
-drop view v29396_vv, v29396, v29396_mn, v29396_un, v29396_ds, v29396_ob, v29396_gb;
-drop table g29396, m29396;
+drop view v29396_vv, v29396, v29396_mn, v29396_un, v29396_ds, v29396_ob, v29396_gb, v29396_sb, v29396_sm;
+drop table g29396, m29396, h29396;
