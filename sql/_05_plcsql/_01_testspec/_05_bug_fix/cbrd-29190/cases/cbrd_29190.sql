@@ -20,9 +20,10 @@
  *    Case 8:   TRUNCATE, which has no edits
  *    Case 9:   a variable in a CTE that the statement does not use
  *    Case 10:  an unresolved path expression in a CTE that the statement does not use is a compile error
+ *    Case 11:  a set operand in parentheses with ORDER BY and LIMIT, whose printed tree cannot be parsed again
  */
 
-drop table if exists t29190, t29190_2, t29190_0, t29190_m, t29190_p;
+drop table if exists t29190, t29190_2, t29190_0, t29190_m, t29190_p, t29190_u;
 create table t29190 (a int, s varchar (10));
 insert into t29190 values (1, 'a'), (2, 'b'), (3, 'c');
 create table t29190_2 (a int default 7, b int, c int);
@@ -30,8 +31,9 @@ create table t29190_0;
 create table t29190_m (a int, s varchar (10));
 create table t29190_p (a int, s varchar (10))
   partition by range (a) (partition p1 values less than (10), partition p2 values less than maxvalue);
+create table t29190_u (a int);
 
-evaluate 'Case 1: a record field with a comment around the dot; result = 1';
+evaluate 'Case 1: a record field with a comment around the dot; result = 2';
 create or replace function f_29190_rec return int as
   cursor c is select 2 as f, 'b' as g;
   r c%rowtype;
@@ -40,7 +42,7 @@ begin
   open c; fetch c into r; close c;
   for x in (select a from t29190 where a = r /* rec */ . f and s = r.
             g) loop
-    n := n + 1;
+    n := n + x.a;
   end loop;
   return n;
 end;
@@ -109,10 +111,12 @@ call f_29190_ins_default ();
 select a, s from t29190 order by 1;
 select a, b, c from t29190_2 order by 1, 2;
 select a, s from t29190_p order by 1;
-select a, s from t29190_m order by 1;
+select a, s from t29190_m order by 1, 2;
 select count (*) from t29190_0;
 
+-- Case 5, 6, 7 and 9 use the row (4, 'x') that Case 4 inserted into t29190
 evaluate 'Case 5: the INSERT of a MERGE without a column list; result = 4, then 101 a 102 b 103 c 104 x';
+-- remove the 2 rows that Case 4 inserted into t29190_m, so that the MERGE inserts every row
 delete from t29190_m;
 create or replace function f_29190_merge (v int) return int as
 begin
@@ -122,13 +126,13 @@ begin
   return sql%rowcount;
 end;
 call f_29190_merge (100);
-select a, s from t29190_m order by 1;
+select a, s from t29190_m order by 1, 2;
 
-evaluate 'Case 6: DISTINCT with an ORDER BY expression holding a variable and a record field; result = 2, 5432';
+evaluate 'Case 6: DISTINCT with an ORDER BY expression holding a variable and a record field; result = 12, 5432';
 create or replace function f_29190_dist (v varchar) return int as n int := 0;
 begin
-  for r in (select distinct instr (s, v) from t29190 order by INSTR (S, v)) loop
-    n := n + 1;
+  for r in (select distinct instr (s, v) as k from t29190 order by INSTR (S, v)) loop
+    n := n * 10 + r.k + 1;
   end loop;
   return n;
 end;
@@ -163,17 +167,17 @@ end;
 call p_29190_truncate ();
 select count (*) from t29190_0;
 
-evaluate 'Case 9: a variable in a CTE that the statement does not use; result = 4';
+evaluate 'Case 9: a variable in a CTE that the statement does not use; result = 10';
 create or replace function f_29190_cte (v int) return int as n int := 0;
 begin
   for r in (with u as (select v as k from dual) select a from t29190) loop
-    n := n + 1;
+    n := n + r.a;
   end loop;
   return n;
 end;
 select f_29190_cte (5) from dual;
 
-evaluate 'Case 10: an unresolved path expression in a CTE that the statement does not use; result = a compile error';
+evaluate 'Case 10: an unresolved path expression in a CTE that the statement does not use; result = a compile error, then 0 (the function is not created)';
 create or replace function f_29190_cte_err return int as n int := 0;
 begin
   for r in (with q (d) as (select count (*) from t29190 group by s),
@@ -183,9 +187,21 @@ begin
   end loop;
   return n;
 end;
+select count (*) from db_stored_procedure where sp_name = 'f_29190_cte_err';
+
+evaluate 'Case 11: a set operand in parentheses with ORDER BY and LIMIT, beside a subquery with ORDER BY; result = 1 2';
+-- the printed tree of this statement loses the parentheses (CBRD-29242), so the original text must be used
+create or replace procedure p_29190_paren (v int) as
+begin
+  insert into t29190_u
+  select 1 from dual where v in (select v from dual order by v)
+  union all (select 2 from dual union all select 3 from dual order by 1 limit 1);
+end;
+call p_29190_paren (7);
+select a from t29190_u order by 1;
 
 drop function f_29190_rec, f_29190_into, f_29190_star_into, f_29190_qstar, f_29190_ins, f_29190_ins_empty,
   f_29190_ins_part, f_29190_ins_sel, f_29190_ins_nocol, f_29190_ins_default, f_29190_merge, f_29190_dist,
   f_29190_dist_rec, f_29190_limit, f_29190_cte;
-drop procedure p_29190_truncate;
-drop table t29190, t29190_2, t29190_0, t29190_m, t29190_p;
+drop procedure p_29190_truncate, p_29190_paren;
+drop table t29190, t29190_2, t29190_0, t29190_m, t29190_p, t29190_u;

@@ -13,14 +13,16 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
     
-Case 1: a record field with a comment around the dot; result = 1     
+Case 1: a record field with a comment around the dot; result = 2     
 
 ===================================================
 0
 ===================================================
 f_29190_rec()    
-1     
+2     
 
 ===================================================
     
@@ -130,7 +132,7 @@ a    s
 
 ===================================================
     
-Case 6: DISTINCT with an ORDER BY expression holding a variable and a record field; result = 2, 5432     
+Case 6: DISTINCT with an ORDER BY expression holding a variable and a record field; result = 12, 5432     
 
 ===================================================
 0
@@ -138,7 +140,7 @@ Case 6: DISTINCT with an ORDER BY expression holding a variable and a record fie
 0
 ===================================================
 f_29190_dist('a')    f_29190_dist_rec()    
-2     5432     
+12     5432     
 
 ===================================================
     
@@ -166,20 +168,39 @@ count(*)
 
 ===================================================
     
-Case 9: a variable in a CTE that the statement does not use; result = 4     
+Case 9: a variable in a CTE that the statement does not use; result = 10     
 
 ===================================================
 0
 ===================================================
 f_29190_cte(5)    
-4     
+10     
 
 ===================================================
     
-Case 10: an unresolved path expression in a CTE that the statement does not use; result = a compile error     
+Case 10: an unresolved path expression in a CTE that the statement does not use; result = a compile error, then 0 (the function is not created)     
 
 ===================================================
 Error:-1360
+===================================================
+count(*)    
+0     
+
+===================================================
+    
+Case 11: a set operand in parentheses with ORDER BY and LIMIT, beside a subquery with ORDER BY; result = 1 2     
+
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+a    
+1     
+2     
+
 ===================================================
 0
 ===================================================
