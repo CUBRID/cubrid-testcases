@@ -306,12 +306,15 @@ i
 2     
 
 Query plan:
-iscan
-    class: t node[?]
-    index: i_t_i term[?] (covers)
+temp(order by)
+    subplan: iscan
+                 class: t node[?]
+                 index: i_t_i term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
     cost:  ? card ?
 Query stmt:
-select t.i from t t where t.i= cast(? as float)
+select t.i from t t where t.i= cast(? as float) order by ?
 ===================================================
 i    
 2     
@@ -673,12 +676,15 @@ i
 2.0000     
 
 Query plan:
-iscan
-    class: t node[?]
-    index: i_t_i term[?] (covers)
+temp(order by)
+    subplan: iscan
+                 class: t node[?]
+                 index: i_t_i term[?] (covers)
+                 cost:  ? card ?
+    sort:  ? asc
     cost:  ? card ?
 Query stmt:
-select t.i from t t where t.i= cast(? as float)
+select t.i from t t where t.i= cast(? as float) order by ?
 ===================================================
 i    
 2.0000     

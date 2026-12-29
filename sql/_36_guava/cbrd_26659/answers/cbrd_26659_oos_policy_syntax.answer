@@ -1,0 +1,298 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+TABLE    CREATE TABLE    
+dba.t_ps_policy     CREATE TABLE [t_ps_policy] ([id] INTEGER NOT NULL, [c] CHARACTER VARYING(100) STORAGE FORCE_OUTLINE, [note] INTEGER DEFAULT 77 NOT NULL,  CONSTRAINT [pk_t_ps_policy_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 1: STORAGE without a policy, with an unknown policy, a number or a quoted string is a syntax error     
+
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+id    c    note    
+1     head-middle-tail-one     101     
+2     head-middle-tail-two     202     
+
+===================================================
+    
+Case 2: MODIFY changes the policy of a VARCHAR column from FORCE_OUTLINE to FORCE_INLINE and keeps the rows     
+
+===================================================
+0
+===================================================
+id    c    note    
+1     head-middle-tail-one     101     
+2     head-middle-tail-two     202     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_ps_policy     CREATE TABLE [t_ps_policy] ([id] INTEGER NOT NULL, [c] CHARACTER VARYING(100) STORAGE FORCE_INLINE, [note] INTEGER DEFAULT 77 NOT NULL,  CONSTRAINT [pk_t_ps_policy_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 3: STORAGE with an equals sign, and two STORAGE clauses in one column, are syntax errors     
+
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+id    c    note    
+1     head-middle-tail-one     101     
+2     head-middle-tail-two     202     
+
+===================================================
+    
+Case 4: a fixed-size column accepts STORAGE DEFAULT in CREATE, ADD, MODIFY and CHANGE and FORCE_INLINE in CREATE, and keeps no policy     
+
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_ps_bad     CREATE TABLE [t_ps_bad] ([c] INTEGER) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_ps_bad     CREATE TABLE [t_ps_bad] ([c] BIT(128)) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_ps_bad     CREATE TABLE [t_ps_bad] ([c] INTEGER) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_ps_policy     CREATE TABLE [t_ps_policy] ([id] INTEGER NOT NULL, [c] CHARACTER VARYING(100) STORAGE FORCE_INLINE, [note] INTEGER DEFAULT 77 NOT NULL, [fixed_col] INTEGER,  CONSTRAINT [pk_t_ps_policy_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+id    c    note    
+1     head-middle-tail-one     101     
+2     head-middle-tail-two     202     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_ps_policy     CREATE TABLE [t_ps_policy] ([id] INTEGER NOT NULL, [c] CHARACTER VARYING(100) STORAGE FORCE_INLINE, [note] INTEGER DEFAULT 77 NOT NULL,  CONSTRAINT [pk_t_ps_policy_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 5: STORAGE DEFAULT on a SHARED, CLASS or VCLASS attribute is rejected with an error     
+
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-495
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+id    c    note    
+1     head-middle-tail-one     101     
+2     head-middle-tail-two     202     
+
+===================================================
+    
+Case 6: STORAGE PREFER_OUTLINE on a fixed-size, SHARED, CLASS or VCLASS attribute is rejected with an error     
+
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-495
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+id    c    note    
+1     head-middle-tail-one     101     
+2     head-middle-tail-two     202     
+
+===================================================
+    
+Case 7: STORAGE PREFER_INLINE on a fixed-size, SHARED, CLASS or VCLASS attribute is rejected with an error     
+
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-495
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+id    c    note    
+1     head-middle-tail-one     101     
+2     head-middle-tail-two     202     
+
+===================================================
+    
+Case 8: STORAGE FORCE_OUTLINE on a fixed-size, SHARED, CLASS or VCLASS attribute is rejected with an error     
+
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-495
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+Error:-495
+===================================================
+id    c    note    
+1     head-middle-tail-one     101     
+2     head-middle-tail-two     202     
+
+===================================================
+    
+Case 9: the refused statements created no class and left the definition of t_ps_policy as Case 4 printed it     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.t_ps_policy     CREATE TABLE [t_ps_policy] ([id] INTEGER NOT NULL, [c] CHARACTER VARYING(100) STORAGE FORCE_INLINE, [note] INTEGER DEFAULT 77 NOT NULL,  CONSTRAINT [pk_t_ps_policy_id] PRIMARY KEY  ([id])) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+    
+Case 10: the same SHARED, CLASS and VCLASS attributes without STORAGE are accepted     
+
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_ps_bad     CREATE TABLE [t_ps_bad] ([c] CHARACTER VARYING(100) SHARED 'x') REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_ps_bad     CREATE TABLE [t_ps_bad] CLASS ATTRIBUTE ([c] CHARACTER VARYING(100)) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+0
+===================================================
+0
+===================================================
+class_name    
+t_ps_bad_view     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_ps_bad     CREATE TABLE [t_ps_bad] CLASS ATTRIBUTE ([rejected_class] CHARACTER VARYING(100)) ([c] INTEGER, [rejected_shared] CHARACTER VARYING(100) SHARED 'new-shared') REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+0
+===================================================
+    
+Case 11: the policy words name a table and its columns, and ADD and CHANGE take STORAGE among other column options     
+
+===================================================
+0
+===================================================
+1
+===================================================
+storage    prefer_inline    prefer_outline    force_outline    
+7     11     13     identifier-value     
+
+===================================================
+0
+===================================================
+storage    force_outline    extra    
+7     identifier-value     extra-value     
+
+===================================================
+0
+===================================================
+storage    force_outline    extra_name    
+7     identifier-value     extra-value     
+
+===================================================
+TABLE    CREATE TABLE    
+dba.force_outline     CREATE TABLE [force_outline] ([storage] INTEGER, [prefer_inline] INTEGER, [prefer_outline] INTEGER, [force_outline] CHARACTER VARYING(100) STORAGE FORCE_OUTLINE DEFAULT 'seed' NOT NULL COMMENT 'policy token', [extra_name] CHARACTER VARYING(120) STORAGE FORCE_OUTLINE DEFAULT 'new-default' NOT NULL COMMENT 'kept') REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+0

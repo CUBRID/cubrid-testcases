@@ -16,9 +16,9 @@ select length(s1),disk_size(s1),s1 from t2__p__p3;
  
 create index idx_t2 on t2(s1,s2);
  
-select * from t2__p__p1 a,t2__p__p3 b where a.s2 > b.s2 group by a.s1 having a.s1>'a' using index a.idx_t2 order by b.id desc limit 10;
+select * from t2__p__p0 a,t2__p__p3 b where a.s2 > b.s2 group by a.s1 having a.s1>'a' using index a.idx_t2 order by b.id desc limit 10;
 
-select connect_by_root s1,level,s1,s2 from t2 connect by nocycle s1 = prior s2 start with s1 > 'a' order by id ,s1,s2 limit 1; 
+select connect_by_root s1,level,s1,s2 from t2 connect by nocycle s1 = prior s2 start with s1 > 'a' order by id ,s1,s2, level desc limit 1; 
 
 -- bug: http://jira.cubrid.org/browse/CBRD-20616
 -- select connect_by_root s1,level,s1,s2 from t2 connect by s1 = prior s2 start with s1 > 'a' group by s2 order by s2 limit 1;

@@ -1,0 +1,199 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+2
+===================================================
+2
+===================================================
+0
+===================================================
+    
+Case 1: the ANTI JOIN ON clause reads the correlated subquery column of an inline view - the rows with no matching row stay, the same as with NO_MERGE     
+
+===================================================
+k    cnt    
+2     0     
+3     1     
+4     0     
+
+===================================================
+k    cnt    
+2     0     
+3     1     
+4     0     
+
+===================================================
+    
+Case 2: the same with a view made by CREATE VIEW     
+
+===================================================
+k    cnt    
+2     0     
+3     1     
+4     0     
+
+===================================================
+    
+Case 3: the same with USE_HASH - the view is not merged and the join is a hash ANTI JOIN     
+
+===================================================
+k    cnt    
+2     0     
+3     1     
+4     0     
+
+Query plan:
+sscan
+    class: t_sub node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_sub t_sub where t_sub.k=t_base.k)
+Query plan:
+sscan
+    class: t_base node[?]
+    cost:  ? card ?
+Query stmt:
+(select t_base.k, (select count(*) from t_sub t_sub where t_sub.k=t_base.k) from t_base t_base)
+Query plan:
+temp(order by)
+    subplan: hash-join (anti join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: v node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_anti node[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ v.k, v.cnt from (select t_base.k, (select count(*) from t_sub t_sub where t_sub.k=t_base.k) as [cnt] from t_base t_base) v (k, cnt) anti join t_anti t_anti on (v.cnt> ?:? ) and t_anti.k=v.k order by ?
+===================================================
+    
+Case 4: the ANTI JOIN ON clause does not read the subquery column - the view is still merged     
+
+===================================================
+k    cnt    
+3     1     
+4     0     
+
+Query plan:
+sscan
+    class: t_sub node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_sub t_sub where t_sub.k=v.k)
+Query plan:
+temp(order by)
+    subplan: nl-join (anti join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: v node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_anti node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select v.k, (select count(*) from t_sub t_sub where t_sub.k=v.k) from t_base v anti join t_anti t_anti on t_anti.k=v.k order by ?
+===================================================
+    
+Case 5: the ANTI JOIN ON clause reads an uncorrelated subquery column - the view is still merged     
+
+===================================================
+k    cnt    
+1     2     
+2     2     
+3     2     
+4     2     
+
+Query plan:
+sscan
+    class: t_sub node[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_sub t_sub)
+Query plan:
+sscan
+    class: t_sub node[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_sub t_sub)
+Query plan:
+temp(order by)
+    subplan: nl-join (anti join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: v node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_anti node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select v.k, (select count(*) from t_sub t_sub) from t_base v anti join t_anti t_anti on (select count(*) from t_sub t_sub)>? and t_anti.k=v.k order by ?
+===================================================
+    
+Case 6: a SEMI JOIN ON clause reads the correlated subquery column - the view is still merged     
+
+===================================================
+k    cnt    
+1     1     
+
+Query plan:
+sscan
+    class: t_sub node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_sub t_sub where t_sub.k=v.k)
+Query plan:
+sscan
+    class: t_sub node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_sub t_sub where t_sub.k=v.k)
+Query plan:
+temp(order by)
+    subplan: nl-join (semi join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: v node[?]
+                            sargs: term[?]
+                            subqs: ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_anti node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select v.k, (select count(*) from t_sub t_sub where t_sub.k=v.k) from t_base v semi join t_anti t_anti on (select count(*) from t_sub t_sub where t_sub.k=v.k)>? and t_anti.k=v.k order by ?
+===================================================
+0
+===================================================
+0

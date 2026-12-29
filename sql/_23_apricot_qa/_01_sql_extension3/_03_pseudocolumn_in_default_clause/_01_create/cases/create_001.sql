@@ -62,10 +62,10 @@ create table create01(col nchar varying(20) default CURRENT_TIMESTAMP);
 drop table if exists create01;
 
 
---TEST: error, blob/clob types
-create table create01(col blob default CURRENT_TIMESTAMP);
+--TEST: error, bfile/cfile types
+create table create01(col bfile default CURRENT_TIMESTAMP);
 drop table if exists create01;
-create table create01(col clob default CURRENT_TIMESTAMP);
+create table create01(col cfile default CURRENT_TIMESTAMP);
 drop table if exists create01;
 
 

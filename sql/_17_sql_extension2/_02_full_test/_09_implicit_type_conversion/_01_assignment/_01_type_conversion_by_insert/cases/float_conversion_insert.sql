@@ -24,8 +24,8 @@ create table float_conversion(
 	col19 multiset,
 	col20 list,
 	col21 sequence,
-	col22 blob,
-	col23 clob
+	col22 bfile,
+	col23 cfile
 );
 
 
@@ -82,9 +82,9 @@ insert into float_conversion(col19) values (cast(1234.5678901 as float));
 insert into float_conversion(col20) values (cast(1234.5678901 as float));
 --[er]sequence
 insert into float_conversion(col21) values (cast(1234.5678901 as float));
---[er]blob
+--[er]bfile
 insert into float_conversion(col22) values (cast(1234.5678901 as float));
---[er]clob
+--[er]cfile
 insert into float_conversion(col23) values (cast(1234.5678901 as float));
 
 

@@ -20,20 +20,20 @@ select * from conv order by 1;
 --TEST: convert enum to numeric type
 select cast(b as bit(10)) from conv order by 1;
 select cast(b as bit varying) from conv order by 1;
-select blob_to_bit(cast(b as blob)) from conv order by 1;
-select clob_to_char(cast(b as clob)) from conv order by 1;
+select bfile_to_bit(cast(b as bfile)) from conv order by 1;
+select cfile_to_char(cast(b as cfile)) from conv order by 1;
 
 --TEST: convert enum to numeric type
 select cast(d as bit(10)) from conv order by 1;
 select cast(d as bit varying) from conv order by 1;
-select blob_to_bit(cast(d as blob)) from conv order by 1;
-select clob_to_char(cast(d as clob)) from conv order by 1;
+select bfile_to_bit(cast(d as bfile)) from conv order by 1;
+select cfile_to_char(cast(d as cfile)) from conv order by 1;
 
 --TEST: convert enum to numeric type
 select cast(f as bit(10)) from conv order by 1;
 select cast(f as bit varying) from conv order by 1;
-select blob_to_bit(cast(f as blob)) from conv order by 1;
-select clob_to_char(cast(f as clob)) from conv order by 1;
+select bfile_to_bit(cast(f as bfile)) from conv order by 1;
+select cfile_to_char(cast(f as cfile)) from conv order by 1;
 
 
 drop table conv;

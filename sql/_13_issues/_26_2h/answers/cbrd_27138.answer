@@ -1,0 +1,349 @@
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+    
+Case 1: a 3-table chain is optimized; result = a plan and the rows 1, 2, 3     
+
+===================================================
+x    x    
+1     1     
+2     2     
+3     3     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: iscan
+                          class: jt_a node[?]
+                          index: pk_jt_a_x (covers)
+                          cost:  ? card ?
+               inner: iscan
+                          class: jt_b node[?]
+                          index: pk_jt_b_x term[?] (covers)
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: jt_c node[?]
+               index: pk_jt_c_x term[?] (covers)
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select jt_a.x, jt_c.x from jt_a jt_a, jt_b jt_b, jt_c jt_c where jt_a.x=jt_b.x and jt_b.x=jt_c.x order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 2: a 28-table chain is not optimized; result = plan not generated and the rows 1, 2, 3     
+
+===================================================
+x    x    
+1     1     
+2     2     
+3     3     
+
+Query plan: (not generated -- cost-based optimization was skipped for this query)
+Query stmt:
+select jt_a.x, jt_zb.x from jt_a jt_a, jt_b jt_b, jt_c jt_c, jt_d jt_d, jt_e jt_e, jt_f jt_f, jt_g jt_g, jt_h jt_h, jt_i jt_i, jt_j jt_j, jt_k jt_k, jt_l jt_l, jt_m jt_m, jt_n jt_n, jt_o jt_o, jt_p jt_p, jt_q jt_q, jt_r jt_r, jt_s jt_s, jt_t jt_t, jt_u jt_u, jt_v jt_v, jt_w jt_w, jt_x jt_x, jt_y jt_y, jt_z jt_z, jt_za jt_za, jt_zb jt_zb where jt_a.x=jt_b.x and jt_b.x=jt_c.x and jt_c.x=jt_d.x and jt_d.x=jt_e.x and jt_e.x=jt_f.x and jt_f.x=jt_g.x and jt_g.x=jt_h.x and jt_h.x=jt_i.x and jt_i.x=jt_j.x and jt_j.x=jt_k.x and jt_k.x=jt_l.x and jt_l.x=jt_m.x and jt_m.x=jt_n.x and jt_n.x=jt_o.x and jt_o.x=jt_p.x and jt_p.x=jt_q.x and jt_q.x=jt_r.x and jt_r.x=jt_s.x and jt_s.x=jt_t.x and jt_t.x=jt_u.x and jt_u.x=jt_v.x and jt_v.x=jt_w.x and jt_w.x=jt_x.x and jt_x.x=jt_y.x and jt_y.x=jt_z.x and jt_z.x=jt_za.x and jt_za.x=jt_zb.x order by ?
+===================================================
+    
+Case 3: two chains of 14 tables are two partitions within the limit; result = a plan and 9 rows     
+
+===================================================
+x    x    
+1     1     
+1     2     
+1     3     
+2     1     
+2     2     
+2     3     
+3     1     
+3     2     
+3     3     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (cross join)
+                 outer: idx-join (inner join)
+                            outer: idx-join (inner join)
+                                       outer: idx-join (inner join)
+                                                  outer: idx-join (inner join)
+                                                             outer: idx-join (inner join)
+                                                                        outer: idx-join (inner join)
+                                                                                   outer: idx-join (inner join)
+                                                                                              outer: idx-join (inner join)
+                                                                                                         outer: idx-join (inner join)
+                                                                                                                    outer: idx-join (inner join)
+                                                                                                                               outer: idx-join (inner join)
+                                                                                                                                          outer: idx-join (inner join)
+                                                                                                                                                     outer: idx-join (inner join)
+                                                                                                                                                                outer: sscan
+                                                                                                                                                                           class: jt_a node[?]
+                                                                                                                                                                           cost:  ? card ?
+                                                                                                                                                                inner: iscan
+                                                                                                                                                                           class: jt_b node[?]
+                                                                                                                                                                           index: pk_jt_b_x term[?] (covers)
+                                                                                                                                                                           cost:  ? card ?
+                                                                                                                                                                cost:  ? card ?
+                                                                                                                                                     inner: iscan
+                                                                                                                                                                class: jt_c node[?]
+                                                                                                                                                                index: pk_jt_c_x term[?] (covers)
+                                                                                                                                                                cost:  ? card ?
+                                                                                                                                                     cost:  ? card ?
+                                                                                                                                          inner: iscan
+                                                                                                                                                     class: jt_d node[?]
+                                                                                                                                                     index: pk_jt_d_x term[?] (covers)
+                                                                                                                                                     cost:  ? card ?
+                                                                                                                                          cost:  ? card ?
+                                                                                                                               inner: iscan
+                                                                                                                                          class: jt_e node[?]
+                                                                                                                                          index: pk_jt_e_x term[?] (covers)
+                                                                                                                                          cost:  ? card ?
+                                                                                                                               cost:  ? card ?
+                                                                                                                    inner: iscan
+                                                                                                                               class: jt_f node[?]
+                                                                                                                               index: pk_jt_f_x term[?] (covers)
+                                                                                                                               cost:  ? card ?
+                                                                                                                    cost:  ? card ?
+                                                                                                         inner: iscan
+                                                                                                                    class: jt_g node[?]
+                                                                                                                    index: pk_jt_g_x term[?] (covers)
+                                                                                                                    cost:  ? card ?
+                                                                                                         cost:  ? card ?
+                                                                                              inner: iscan
+                                                                                                         class: jt_h node[?]
+                                                                                                         index: pk_jt_h_x term[?] (covers)
+                                                                                                         cost:  ? card ?
+                                                                                              cost:  ? card ?
+                                                                                   inner: iscan
+                                                                                              class: jt_i node[?]
+                                                                                              index: pk_jt_i_x term[?] (covers)
+                                                                                              cost:  ? card ?
+                                                                                   cost:  ? card ?
+                                                                        inner: iscan
+                                                                                   class: jt_j node[?]
+                                                                                   index: pk_jt_j_x term[?] (covers)
+                                                                                   cost:  ? card ?
+                                                                        cost:  ? card ?
+                                                             inner: iscan
+                                                                        class: jt_k node[?]
+                                                                        index: pk_jt_k_x term[?] (covers)
+                                                                        cost:  ? card ?
+                                                             cost:  ? card ?
+                                                  inner: iscan
+                                                             class: jt_l node[?]
+                                                             index: pk_jt_l_x term[?] (covers)
+                                                             cost:  ? card ?
+                                                  cost:  ? card ?
+                                       inner: iscan
+                                                  class: jt_m node[?]
+                                                  index: pk_jt_m_x term[?] (covers)
+                                                  cost:  ? card ?
+                                       cost:  ? card ?
+                            inner: iscan
+                                       class: jt_n node[?]
+                                       index: pk_jt_n_x term[?] (covers)
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: temp
+                            order: UNORDERED
+                            subplan: idx-join (inner join)
+                                         outer: idx-join (inner join)
+                                                    outer: idx-join (inner join)
+                                                               outer: idx-join (inner join)
+                                                                          outer: idx-join (inner join)
+                                                                                     outer: idx-join (inner join)
+                                                                                                outer: idx-join (inner join)
+                                                                                                           outer: idx-join (inner join)
+                                                                                                                      outer: idx-join (inner join)
+                                                                                                                                 outer: idx-join (inner join)
+                                                                                                                                            outer: idx-join (inner join)
+                                                                                                                                                       outer: idx-join (inner join)
+                                                                                                                                                                  outer: idx-join (inner join)
+                                                                                                                                                                             outer: sscan
+                                                                                                                                                                                        class: jt_o node[?]
+                                                                                                                                                                                        cost:  ? card ?
+                                                                                                                                                                             inner: iscan
+                                                                                                                                                                                        class: jt_p node[?]
+                                                                                                                                                                                        index: pk_jt_p_x term[?] (covers)
+                                                                                                                                                                                        cost:  ? card ?
+                                                                                                                                                                             cost:  ? card ?
+                                                                                                                                                                  inner: iscan
+                                                                                                                                                                             class: jt_q node[?]
+                                                                                                                                                                             index: pk_jt_q_x term[?] (covers)
+                                                                                                                                                                             cost:  ? card ?
+                                                                                                                                                                  cost:  ? card ?
+                                                                                                                                                       inner: iscan
+                                                                                                                                                                  class: jt_r node[?]
+                                                                                                                                                                  index: pk_jt_r_x term[?] (covers)
+                                                                                                                                                                  cost:  ? card ?
+                                                                                                                                                       cost:  ? card ?
+                                                                                                                                            inner: iscan
+                                                                                                                                                       class: jt_s node[?]
+                                                                                                                                                       index: pk_jt_s_x term[?] (covers)
+                                                                                                                                                       cost:  ? card ?
+                                                                                                                                            cost:  ? card ?
+                                                                                                                                 inner: iscan
+                                                                                                                                            class: jt_t node[?]
+                                                                                                                                            index: pk_jt_t_x term[?] (covers)
+                                                                                                                                            cost:  ? card ?
+                                                                                                                                 cost:  ? card ?
+                                                                                                                      inner: iscan
+                                                                                                                                 class: jt_u node[?]
+                                                                                                                                 index: pk_jt_u_x term[?] (covers)
+                                                                                                                                 cost:  ? card ?
+                                                                                                                      cost:  ? card ?
+                                                                                                           inner: iscan
+                                                                                                                      class: jt_v node[?]
+                                                                                                                      index: pk_jt_v_x term[?] (covers)
+                                                                                                                      cost:  ? card ?
+                                                                                                           cost:  ? card ?
+                                                                                                inner: iscan
+                                                                                                           class: jt_w node[?]
+                                                                                                           index: pk_jt_w_x term[?] (covers)
+                                                                                                           cost:  ? card ?
+                                                                                                cost:  ? card ?
+                                                                                     inner: iscan
+                                                                                                class: jt_x node[?]
+                                                                                                index: pk_jt_x_x term[?] (covers)
+                                                                                                cost:  ? card ?
+                                                                                     cost:  ? card ?
+                                                                          inner: iscan
+                                                                                     class: jt_y node[?]
+                                                                                     index: pk_jt_y_x term[?] (covers)
+                                                                                     cost:  ? card ?
+                                                                          cost:  ? card ?
+                                                               inner: iscan
+                                                                          class: jt_z node[?]
+                                                                          index: pk_jt_z_x term[?] (covers)
+                                                                          cost:  ? card ?
+                                                               cost:  ? card ?
+                                                    inner: iscan
+                                                               class: jt_za node[?]
+                                                               index: pk_jt_za_x term[?] (covers)
+                                                               cost:  ? card ?
+                                                    cost:  ? card ?
+                                         inner: iscan
+                                                    class: jt_zb node[?]
+                                                    index: pk_jt_zb_x term[?] (covers)
+                                                    cost:  ? card ?
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select jt_a.x, jt_zb.x from jt_a jt_a, jt_b jt_b, jt_c jt_c, jt_d jt_d, jt_e jt_e, jt_f jt_f, jt_g jt_g, jt_h jt_h, jt_i jt_i, jt_j jt_j, jt_k jt_k, jt_l jt_l, jt_m jt_m, jt_n jt_n, jt_o jt_o, jt_p jt_p, jt_q jt_q, jt_r jt_r, jt_s jt_s, jt_t jt_t, jt_u jt_u, jt_v jt_v, jt_w jt_w, jt_x jt_x, jt_y jt_y, jt_z jt_z, jt_za jt_za, jt_zb jt_zb where jt_a.x=jt_b.x and jt_b.x=jt_c.x and jt_c.x=jt_d.x and jt_d.x=jt_e.x and jt_e.x=jt_f.x and jt_f.x=jt_g.x and jt_g.x=jt_h.x and jt_h.x=jt_i.x and jt_i.x=jt_j.x and jt_j.x=jt_k.x and jt_k.x=jt_l.x and jt_l.x=jt_m.x and jt_m.x=jt_n.x and jt_o.x=jt_p.x and jt_p.x=jt_q.x and jt_q.x=jt_r.x and jt_r.x=jt_s.x and jt_s.x=jt_t.x and jt_t.x=jt_u.x and jt_u.x=jt_v.x and jt_v.x=jt_w.x and jt_w.x=jt_x.x and jt_x.x=jt_y.x and jt_y.x=jt_z.x and jt_z.x=jt_za.x and jt_za.x=jt_zb.x order by ?, ?
+===================================================
+0

@@ -15,25 +15,25 @@
 --  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 --  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 --  SOFTWARE.
-create table aoo(a int, b blob);
-insert into aoo values(1, bit_to_blob(1));
-insert into aoo values(1, bit_to_blob('1'));
-insert into aoo values(1, bit_to_blob(notexistattributesxxx));
-insert into aoo values(1, bit_to_blob(x'ff'));
-select blob_to_bit(a) from aoo order by 1;
-select blob_to_bit(b) from aoo order by 1;
-select blob_length(b) from aoo order by 1;
-select blob_length('a') from aoo order by 1;
+create table aoo(a int, b bfile);
+insert into aoo values(1, bit_to_bfile(1));
+insert into aoo values(1, bit_to_bfile('1'));
+insert into aoo values(1, bit_to_bfile(notexistattributesxxx));
+insert into aoo values(1, bit_to_bfile(x'ff'));
+select bfile_to_bit(a) from aoo order by 1;
+select bfile_to_bit(b) from aoo order by 1;
+select bfile_length(b) from aoo order by 1;
+select bfile_length('a') from aoo order by 1;
 
-create table aoo2(a int, c clob);
-insert into aoo2 values(1, char_to_clob(1));
-insert into aoo2 values(1, char_to_clob('1'));
-insert into aoo2 values(1, char_to_clob(notexistattributesxxx));
-insert into aoo2 values(1, char_to_clob(x'ff'));
-select clob_to_char(a) from aoo2 order by 1;
-select clob_to_char(c) from aoo2 order by 1;
-select clob_length(c) from aoo2 order by 1;
-select clob_length(1) from aoo2 order by 1;
+create table aoo2(a int, c cfile);
+insert into aoo2 values(1, char_to_cfile(1));
+insert into aoo2 values(1, char_to_cfile('1'));
+insert into aoo2 values(1, char_to_cfile(notexistattributesxxx));
+insert into aoo2 values(1, char_to_cfile(x'ff'));
+select cfile_to_char(a) from aoo2 order by 1;
+select cfile_to_char(c) from aoo2 order by 1;
+select cfile_length(c) from aoo2 order by 1;
+select cfile_length(1) from aoo2 order by 1;
 
 delete from aoo;
 delete from aoo2;
@@ -59,10 +59,10 @@ create table  emp(
 );
 
 select ename,job, dname from  emp inner join  dept on dept.deptno=emp.deptno order by 1,2;
-select ename,job, dname from  emp, dept where clob_to_char( dept.deptno)=clob_to_char( emp.deptno) order by 1,2;
-select ename,job, dname from  emp inner join  dept on clob_to_char( dept.deptno)=clob_to_char( emp.deptno) order by 1,2;
-select ename,job, dname from  emp LEFT OUTER JOIN  dept on clob_to_char( dept.deptno)=clob_to_char( emp.deptno) order by 1,2;
-select ename,job, dname from emp RIGHT OUTER JOIN dept on clob_to_char(dept.deptno)=clob_to_char(emp.deptno) order by 1,2; 
+select ename,job, dname from  emp, dept where cfile_to_char( dept.deptno)=cfile_to_char( emp.deptno) order by 1,2;
+select ename,job, dname from  emp inner join  dept on cfile_to_char( dept.deptno)=cfile_to_char( emp.deptno) order by 1,2;
+select ename,job, dname from  emp LEFT OUTER JOIN  dept on cfile_to_char( dept.deptno)=cfile_to_char( emp.deptno) order by 1,2;
+select ename,job, dname from emp RIGHT OUTER JOIN dept on cfile_to_char(dept.deptno)=cfile_to_char(emp.deptno) order by 1,2; 
 
 drop emp;
 drop dept;

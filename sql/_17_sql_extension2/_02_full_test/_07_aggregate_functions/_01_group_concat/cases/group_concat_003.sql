@@ -26,9 +26,9 @@ select group_concat(distinct adr separator date'1909-10-12') from goo order by 1
 --error, unmatched type of separator
 select group_concat(unique adr separator time'10:10:10') from goo order by 1;
 --error, unmatched type of separator
-select group_concat(distinct name separator char_to_clob('+')) from goo order by 1;
+select group_concat(distinct name separator char_to_cfile('+')) from goo order by 1;
 --error, unmatched type of separator
-select group_concat(all name separator bit_to_blob(X'abc')) from goo order by 1;
+select group_concat(all name separator bit_to_bfile(X'abc')) from goo order by 1;
 
 
 drop table goo;

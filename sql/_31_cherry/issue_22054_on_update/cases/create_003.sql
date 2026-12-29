@@ -39,7 +39,7 @@ drop if exists list_tbl;
 CREATE TABLE list_tbl (col_1 LIST (CHAR(1)) on update current_timestamp);
 
 drop if exists doc_t;
-CREATE TABLE doc_t (doc_id VARCHAR(64) PRIMARY KEY, content CLOB on update current_timestamp);
+CREATE TABLE doc_t (doc_id VARCHAR(64) PRIMARY KEY, content CFILE on update current_timestamp);
 
 drop if exists tbl;
 CREATE TABLE tbl(color ENUM ('red', 'green', 'blue') on update current_timestamp);

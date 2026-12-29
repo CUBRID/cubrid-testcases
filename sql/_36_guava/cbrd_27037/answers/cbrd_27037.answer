@@ -1,0 +1,258 @@
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+attr_name    
+a     
+id     
+k     
+pad     
+
+===================================================
+    
+Case 1: NOT BETWEEN selects 20 rows; result = t_nbx outer     
+
+===================================================
+count(*)    sum(x.a)    
+2     9992     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_nby_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(x.a) from t_nbx x, t_nby y where x.k=y.k and x.a not between ? and ? and y.g= ?:? 
+===================================================
+    
+Case 2: NOT of a BETWEEN folds to NOT BETWEEN; result = t_nbx outer     
+
+===================================================
+count(*)    sum(x.a)    
+2     9992     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_nby_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(x.a) from t_nbx x, t_nby y where x.k=y.k and (x.a not between ? and ?) and y.g= ?:? 
+===================================================
+    
+Case 3: NOT BETWEEN or a term on another column; result = t_nbx outer     
+
+===================================================
+count(*)    sum(x.a)    
+2     9992     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_nby_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(x.a) from t_nbx x, t_nby y where x.k=y.k and (x.a not between ? and ? or (x.id< ?:? )) and y.g= ?:? 
+===================================================
+    
+Case 4: controls on the RANGE path, 20 rows - t_nbx outer, 9980 rows - t_nby outer     
+
+===================================================
+count(*)    sum(x.a)    
+2     32     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_nby_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(x.a) from t_nbx x, t_nby y where x.k=y.k and (x.a>= ?:?  and x.a<= ?:? ) and y.g= ?:? 
+===================================================
+count(*)    sum(x.a)    
+2     32     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_nby_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(x.a) from t_nbx x, t_nby y where x.k=y.k and (x.a>= ?:?  and x.a< ?:? ) and y.g= ?:? 
+===================================================
+count(*)    sum(x.a)    
+2     32     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_nby_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(x.a) from t_nbx x, t_nby y where x.k=y.k and (x.a> ?:?  and x.a<= ?:? ) and y.g= ?:? 
+===================================================
+count(*)    sum(x.a)    
+2     32     
+
+Query plan:
+idx-join (inner join)
+    outer: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: y node[?]
+               index: i_nby_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(x.a) from t_nbx x, t_nby y where x.k=y.k and (x.a> ?:?  and x.a< ?:? ) and y.g= ?:? 
+===================================================
+count(*)    sum(x.a)    
+998     4986008     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: y node[?]
+               index: i_nby_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: x node[?]
+               index: i_nbx_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(x.a) from t_nbx x, t_nby y where x.k=y.k and (x.a>= ?:?  and x.a<= ?:? ) and y.g= ?:? 
+===================================================
+    
+Case 5: BETWEEN of 9980 rows in a disjunction of conjunctions; result = t_nby outer     
+
+===================================================
+count(*)    sum(x.a)    
+998     4986008     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: y node[?]
+               index: i_nby_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: x node[?]
+               index: i_nbx_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(x.a) from t_nbx x, t_nby y where x.k=y.k and ((x.a between  ?:?  and  ?:?  and x.k> ?:? ) or (x.id< ?:?  and x.pad= ?:? )) and y.g= ?:? 
+===================================================
+    
+Case 6: NOT BETWEEN with a column expression as a bound keeps the default; result = t_nby outer     
+
+===================================================
+count(*)    sum(x.a)    
+1     9991     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: y node[?]
+               index: i_nby_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: x node[?]
+               index: i_nbx_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(x.a) from t_nbx x, t_nby y where x.k=y.k and x.a not between x.id-? and ? and y.g= ?:? 
+===================================================
+0
+===================================================
+attr_name    
+
+===================================================
+    
+Case 7: the query of Case 1 without a histogram keeps the default; result = t_nby outer     
+
+===================================================
+count(*)    sum(x.a)    
+2     9992     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: y node[?]
+               index: i_nby_g term[?] (bitmap heap scan)
+               cost:  ? card ?
+    inner: iscan
+               class: x node[?]
+               index: i_nbx_k term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(x.a) from t_nbx x, t_nby y where x.k=y.k and x.a not between ? and ? and y.g= ?:? 
+===================================================
+0

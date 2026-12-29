@@ -10,7 +10,7 @@
 0
 ===================================================
     
-1. change to the table owner     
+Case 1: changing the owner of u1.tbl to u3 with change_owner() updates db_auth, db_authorization and db_class     
 
 ===================================================
 0
@@ -45,6 +45,13 @@ null
 
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_synonym     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
@@ -76,6 +83,7 @@ U3     U2     CLASS     tbl     U3     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -92,7 +100,7 @@ tbl     U3
 0
 ===================================================
     
-2. change to the view owner     
+Case 2: changing the owner of the view u1.v1_tbl to u2 and then to u3 with change_owner() updates db_auth, db_authorization and show create view     
 
 ===================================================
 0
@@ -118,6 +126,13 @@ null
 
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_synonym     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
@@ -151,6 +166,7 @@ U2     U3     CLASS     tbl     U1     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -169,6 +185,13 @@ null
 
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_synonym     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
@@ -202,6 +225,7 @@ U2     U3     VCLASS     v1_tbl     U2     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -220,6 +244,13 @@ null
 
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_synonym     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
@@ -252,6 +283,7 @@ U2     U3     CLASS     tbl     U1     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -278,7 +310,7 @@ null
 0
 ===================================================
     
-3. change to stored procedure owner     
+Case 3: u2 with EXECUTE cannot change the owner of the function u1.hello with change_sp_owner(), and dba can     
 
 ===================================================
 0
@@ -304,20 +336,12 @@ U1
 null     
 
 ===================================================
-    
-check error message     
-
-===================================================
 Error:-140
 ===================================================
 Error:-140
 ===================================================
     
 null     
-
-===================================================
-    
-success     
 
 ===================================================
 0
@@ -335,6 +359,13 @@ null
 
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_synonym     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
@@ -366,6 +397,7 @@ U3     U2     FUNCTION     hello     U3     EXECUTE     NO
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -386,7 +418,7 @@ null
 0
 ===================================================
     
-4. Change the owner of a table to which you have granted ALTER permission     
+Case 4: users with ALTER on a table, with or without grant option, cannot change its owner with change_owner(), and dba can     
 
 ===================================================
 0
@@ -421,14 +453,21 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_collation     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_data_type     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_domain     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_info     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index_key     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_serial     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure     DBA     SELECT     NO     
@@ -445,6 +484,7 @@ U2     U3     CLASS     tbl2     U1     ALTER     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -458,20 +498,12 @@ U5
 null     
 
 ===================================================
-    
-check error meessage     
-
-===================================================
 Error:-140
 ===================================================
 Error:-140
 ===================================================
     
 null     
-
-===================================================
-    
-check error meessage     
 
 ===================================================
 Error:-140
@@ -500,14 +532,21 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_collation     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_data_type     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_domain     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_info     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index_key     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_serial     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure     DBA     SELECT     NO     
@@ -523,6 +562,7 @@ U3     U2     CLASS     tbl2     U3     ALTER     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -546,7 +586,7 @@ null
 0
 ===================================================
     
-5. change to the owner for partition table     
+Case 5: only dba changes the owner of range, hash and list partitioned tables with change_owner()     
 
 ===================================================
     
@@ -620,10 +660,6 @@ U2     null
 null     
 
 ===================================================
-    
-check error message     
-
-===================================================
 Error:-140
 ===================================================
 Error:-140
@@ -634,10 +670,6 @@ Error:-140
 null     
 
 ===================================================
-    
-check error message     
-
-===================================================
 Error:-140
 ===================================================
 Error:-140
@@ -646,10 +678,6 @@ Error:-140
 ===================================================
     
 null     
-
-===================================================
-    
-success     
 
 ===================================================
     
@@ -674,14 +702,21 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_collation     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_data_type     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_domain     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_info     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index_key     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_serial     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure     DBA     SELECT     NO     
@@ -704,6 +739,7 @@ U3     U2     CLASS     t1_r__p__p1     U3     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -726,7 +762,7 @@ t1_r     U3
 0
 ===================================================
     
-6-1. change to owner(u1->u3) when after grant to permission u1.tbl1     
+Case 6: changing the owner of a table whose SELECT and INSERT grants chain between u2 and u3 updates db_auth and db_authorization     
 
 ===================================================
 0
@@ -756,6 +792,13 @@ null
 
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_synonym     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
@@ -792,6 +835,7 @@ U3     U2     CLASS     tbl1     U1     SELECT     NO
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -806,6 +850,13 @@ null
 
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_synonym     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
@@ -838,6 +889,7 @@ U3     U2     CLASS     tbl1     U3     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -850,7 +902,7 @@ U5
 0
 ===================================================
     
-6-2. change to owner(u1->u3) when after grant to permission u1.tbl1     
+Case 7: changing the owner of a table whose grants reach u4 through u2 and u3 updates db_auth and db_authorization     
 
 ===================================================
 0
@@ -889,14 +941,21 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_collation     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_data_type     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_domain     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_info     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index_key     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_serial     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure     DBA     SELECT     NO     
@@ -915,6 +974,7 @@ U3     U4     CLASS     tbl1     U1     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -938,14 +998,21 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_collation     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_data_type     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_domain     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_info     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index_key     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_serial     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure     DBA     SELECT     NO     
@@ -961,6 +1028,7 @@ U3     U4     CLASS     tbl1     U3     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -973,7 +1041,7 @@ U5
 0
 ===================================================
     
-6-3. Check to mask(bit) on db_authorization     
+Case 8: after the owner change, the grant options in db_authorization decide what u2 and u4 can grant, insert and select     
 
 ===================================================
 0
@@ -1005,6 +1073,13 @@ null
 
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_synonym     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
@@ -1040,6 +1115,7 @@ U3     U4     CLASS     tbl1     U1     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -1054,6 +1130,13 @@ null
 
 ===================================================
 grantor_name    grantee_name    object_type    object_name    owner_name    auth_type    is_grantable    
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_synonym     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO     
@@ -1088,6 +1171,7 @@ U3     U4     CLASS     tbl1     U3     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -1103,10 +1187,6 @@ null
 ===================================================
 0
 ===================================================
-    
-ERROR: SELECT authorization failure     
-
-===================================================
 Error:-157
 ===================================================
 1
@@ -1119,15 +1199,7 @@ col1
 null     
 
 ===================================================
-    
-ERROR: INSERT authorization failure     
-
-===================================================
 Error:-160
-===================================================
-    
-success     
-
 ===================================================
 0
 ===================================================
@@ -1145,7 +1217,7 @@ null
 0
 ===================================================
     
-6-4. Check to mask(bit) on db_authorization     
+Case 9: SELECT grants among u2 to u5 follow a chain of owner changes from u1 to u5, and a GRANT to the owner fails     
 
 ===================================================
 0
@@ -1164,17 +1236,21 @@ null
 ===================================================
     
 null     
-
-===================================================
-    
-ERROR: Cannot issue GRANT/REVOKE to owner of a class     
 
 ===================================================
 Error:-146
 ===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
     
-success     
+null     
 
+===================================================
+Error:-146
 ===================================================
 0
 ===================================================
@@ -1186,15 +1262,7 @@ success
 null     
 
 ===================================================
-    
-ERROR: Cannot issue GRANT/REVOKE to owner of a class     
-
-===================================================
 Error:-146
-===================================================
-    
-success     
-
 ===================================================
 0
 ===================================================
@@ -1206,35 +1274,7 @@ success
 null     
 
 ===================================================
-    
-ERROR: Cannot issue GRANT/REVOKE to owner of a class     
-
-===================================================
 Error:-146
-===================================================
-    
-success     
-
-===================================================
-0
-===================================================
-0
-===================================================
-0
-===================================================
-    
-null     
-
-===================================================
-    
-ERROR: Cannot issue GRANT/REVOKE to owner of a class     
-
-===================================================
-Error:-146
-===================================================
-    
-success     
-
 ===================================================
 0
 ===================================================
@@ -1256,14 +1296,21 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_collation     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_data_type     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_domain     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_info     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index_key     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_serial     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure     DBA     SELECT     NO     
@@ -1293,6 +1340,7 @@ U5     U4     CLASS     tbl     U1     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -1316,14 +1364,21 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_collation     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_data_type     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_domain     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_info     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index_key     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_serial     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure     DBA     SELECT     NO     
@@ -1346,6 +1401,7 @@ U5     U4     CLASS     tbl     U2     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -1369,14 +1425,21 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_collation     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_data_type     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_domain     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_info     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index_key     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_serial     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure     DBA     SELECT     NO     
@@ -1394,6 +1457,7 @@ U5     U4     CLASS     tbl     U3     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -1417,14 +1481,21 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_collation     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_data_type     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_domain     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_info     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index_key     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_serial     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure     DBA     SELECT     NO     
@@ -1439,6 +1510,7 @@ U4     U5     CLASS     tbl     U4     SELECT     YES
 
 ===================================================
 owner    grants    
+CUB_SELECT_CATALOG          
 DBA          
 INFORMATION_SCHEMA     null     
 U1          
@@ -1462,14 +1534,21 @@ DBA     INFORMATION_SCHEMA     CLASS     _db_collation     DBA     SELECT     NO
 DBA     INFORMATION_SCHEMA     CLASS     _db_data_type     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_domain     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_info     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_stat     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_ha_apply_worker_stat     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_index_key     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_arg     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_file     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_meth_sig     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_method     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_package     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_partition     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_query_spec     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_grade     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_info_type     DBA     SELECT     NO     
+DBA     INFORMATION_SCHEMA     CLASS     _db_sensitivity_label_source     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_serial     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_server     DBA     SELECT     NO     
 DBA     INFORMATION_SCHEMA     CLASS     _db_stored_procedure     DBA     SELECT     NO     
@@ -1483,10 +1562,6 @@ DBA     INFORMATION_SCHEMA     CLASS     dual     DBA     SELECT     NO
 
 ===================================================
 0
-===================================================
-    
-Test done     
-
 ===================================================
 0
 ===================================================

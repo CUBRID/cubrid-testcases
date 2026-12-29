@@ -1,0 +1,97 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: db_attribute - Float NUMERIC shows NULL precision and scale, Fixed NUMERIC its declared ones     
+
+===================================================
+attr_name    data_type    prec    scale    
+f     NUMERIC     null     null     
+x1     NUMERIC     1     0     
+x2     NUMERIC     10     2     
+x3     NUMERIC     38     127     
+x4     NUMERIC     38     -84     
+x5     NUMERIC     5     -2     
+
+===================================================
+    
+Case 2: information_schema.columns - Float NUMERIC shows NULL and NUMERIC, Fixed NUMERIC NUMERIC(p,s)     
+
+===================================================
+column_name    data_type    numeric_precision    numeric_scale    column_type    
+f     NUMERIC     null     null     NUMERIC     
+x1     NUMERIC     1     0     NUMERIC(1,0)     
+x2     NUMERIC     10     2     NUMERIC(10,2)     
+x3     NUMERIC     38     127     NUMERIC(38,127)     
+x4     NUMERIC     38     -84     NUMERIC(38,-84)     
+x5     NUMERIC     5     -2     NUMERIC(5,-2)     
+
+===================================================
+    
+Case 3: view columns over NUMERIC expressions are Float NUMERIC, a plain Fixed column keeps its type     
+
+===================================================
+0
+===================================================
+attr_name    data_type    prec    scale    
+f_plus_x2     NUMERIC     null     null     
+x2_plus_x2     NUMERIC     null     null     
+x2_times_1     NUMERIC     null     null     
+abs_x2     NUMERIC     null     null     
+x2_plain     NUMERIC     10     2     
+
+===================================================
+column_name    numeric_precision    numeric_scale    column_type    
+f_plus_x2     null     null     NUMERIC     
+x2_plus_x2     null     null     NUMERIC     
+x2_times_1     null     null     NUMERIC     
+abs_x2     null     null     NUMERIC     
+x2_plain     10     2     NUMERIC(10,2)     
+
+===================================================
+    
+Case 4: CTAS columns from NUMERIC expressions are Float NUMERIC, a plain Fixed column keeps its type     
+
+===================================================
+0
+===================================================
+TABLE    CREATE TABLE    
+dba.t_type_ctas     CREATE TABLE [t_type_ctas] ([f_plus_x2] NUMERIC, [x2_plus_x2] NUMERIC, [coalesce_x2_x4] NUMERIC, [x4_plain] NUMERIC(38,-84)) REUSE_OID, COLLATE utf8_bin     
+
+===================================================
+attr_name    data_type    prec    scale    
+f_plus_x2     NUMERIC     null     null     
+x2_plus_x2     NUMERIC     null     null     
+coalesce_x2_x4     NUMERIC     null     null     
+x4_plain     NUMERIC     38     -84     
+
+===================================================
+    
+Case 5: ALTER MODIFY between Float and Fixed NUMERIC updates the catalog views     
+
+===================================================
+0
+===================================================
+0
+===================================================
+attr_name    data_type    prec    scale    
+f     NUMERIC     20     5     
+x2     NUMERIC     null     null     
+
+===================================================
+column_name    numeric_precision    numeric_scale    column_type    
+f     20     5     NUMERIC(20,5)     
+x2     null     null     NUMERIC     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0

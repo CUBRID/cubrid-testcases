@@ -169,3 +169,4 @@ from (select cast(conv(concat(substr(uuid_format(u), 1, 8), substr(uuid_format(u
 drop trigger uuid_mrg_bi;
 drop trigger uuid_mrg_bu;
 drop table uuid_mrg_t, uuid_mrg_src, uuid_mrg_log;
+drop variable @t_before;

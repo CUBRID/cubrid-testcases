@@ -1,0 +1,269 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+90000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+90000
+===================================================
+    
+Case 1: BETWEEN over days added after the statistics reads the index of st; result = 72 rows     
+
+===================================================
+count(*)    sum(amount)    
+72     3620904     
+
+Query plan:
+iscan
+    class: th_r node[?]
+    index: idx_th_r_st term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(th_r.amount) from th_r th_r where (th_r.created>= ?:?  and th_r.created<= ?:? ) and th_r.st= ?:? 
+===================================================
+    
+Case 2: BETWEEN over numbers added after the statistics reads the index of st; result = 75 rows     
+
+===================================================
+count(*)    sum(amount)    
+75     3744275     
+
+Query plan:
+iscan
+    class: th_r node[?]
+    index: idx_th_r_st term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(th_r.amount) from th_r th_r where (th_r.ord_no>= ?:?  and th_r.ord_no<= ?:? ) and th_r.st= ?:? 
+===================================================
+    
+Case 3: created >= a time added after the statistics reads the index of st; result = 277 rows     
+
+===================================================
+count(*)    sum(amount)    
+277     13898589     
+
+Query plan:
+iscan
+    class: th_r node[?]
+    index: idx_th_r_st term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(th_r.amount) from th_r th_r where (th_r.created>= ?:? ) and th_r.st= ?:? 
+===================================================
+    
+Case 4: a range past every row and a range inside the histogram read the index of created; result = 0 rows twice     
+
+===================================================
+count(*)    sum(amount)    
+0     null     
+
+Query plan:
+iscan
+    class: th_r node[?]
+    index: idx_th_r_created term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(th_r.amount) from th_r th_r where (th_r.created>= ?:?  and th_r.created<= ?:? ) and th_r.st= ?:? 
+===================================================
+count(*)    sum(amount)    
+0     null     
+
+Query plan:
+iscan
+    class: th_r node[?]
+    index: idx_th_r_created term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(th_r.amount) from th_r th_r where (th_r.created>= ?:?  and th_r.created<= ?:? ) and th_r.st= ?:? 
+===================================================
+    
+Case 5: random prices, a range past the largest one reads the index of price; result = 0 rows twice     
+
+===================================================
+sum(st)    
+null     
+
+Query plan:
+iscan
+    class: tr_r node[?]
+    index: idx_tr_r_price term[?]
+    cost:  ? card ?
+Query stmt:
+select sum(tr_r.st) from tr_r tr_r where (tr_r.price> ?:? )
+===================================================
+count(*)    
+0     
+
+Query plan:
+iscan
+    class: tr_r node[?]
+    index: idx_tr_r_price term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from tr_r tr_r where (tr_r.price>= ?:?  and tr_r.price<= ?:? ) and tr_r.st= ?:? 
+===================================================
+    
+Case 6: with statistics of every row, the range of Case 1 reads the index of st; result = 72 rows     
+
+===================================================
+0
+===================================================
+count(*)    sum(amount)    
+72     3620904     
+
+Query plan:
+iscan
+    class: th_r node[?]
+    index: idx_th_r_st term[?] (bitmap heap scan)
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*), sum(th_r.amount) from th_r th_r where (th_r.created>= ?:?  and th_r.created<= ?:? ) and th_r.st= ?:? 
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+90000
+===================================================
+    
+Case 7: ranges over order numbers and times added after the statistics read the index of st; result = 75, 250 and 236 rows     
+
+===================================================
+count(*)    
+75     
+
+Query plan:
+iscan
+    class: ts_r node[?]
+    index: idx_ts_r_st term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ts_r ts_r where (ts_r.ord>= ?:?  and ts_r.ord<= ?:? ) and ts_r.st= ?:? 
+===================================================
+count(*)    
+250     
+
+Query plan:
+iscan
+    class: ts_r node[?]
+    index: idx_ts_r_st term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ts_r ts_r where (ts_r.ord> ?:? ) and ts_r.st= ?:? 
+===================================================
+count(*)    
+236     
+
+Query plan:
+iscan
+    class: ts_r node[?]
+    index: idx_ts_r_st term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from ts_r ts_r where (ts_r.ymd>= ?:? ) and ts_r.st= ?:? 
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+90000
+===================================================
+    
+Case 8: a range over days added after the statistics, 50 rows a day, reads the index of st; result = 279 rows     
+
+===================================================
+count(*)    
+279     
+
+Query plan:
+iscan
+    class: td_r node[?]
+    index: idx_td_r_st term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from td_r td_r where (td_r.d>= ?:? ) and td_r.st= ?:? 
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+90000
+===================================================
+1
+===================================================
+    
+Case 9: with one row of 9999-12-31, BETWEEN over days added after the statistics reads the index of st; result = 72 rows     
+
+===================================================
+count(*)    
+72     
+
+Query plan:
+iscan
+    class: tn_r node[?]
+    index: idx_tn_r_st term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from tn_r tn_r where (tn_r.created>= ?:?  and tn_r.created<= ?:? ) and tn_r.st= ?:? 
+===================================================
+0

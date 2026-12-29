@@ -6,7 +6,7 @@ create table tbl_a (cola int not null, colb int, colc int);
 create index idx_cola on tbl_a (cola);
 
 -- Keep the data volume at around 100000 rows so that a partitioned hash join can be chosen.
--- With max_hash_list_scan_size=16k, the hash list is split into 5 partitions during the hash join. (Q116~Q119)
+-- With max_hash_list_scan_size=16k, the hash join is split into partitions. (Q116~Q119)
 insert into tbl_a
 with recursive cte (n) as (
     select 1
@@ -141,8 +141,9 @@ set system parameters 'sort_limit_max_count=default';
 
 drop index idx_cola_colb on tbl_a;
 create index idx_cola_colb_colc on tbl_a (cola, colb, colc);
+-- order by colb as well, so that the index fk_cola (cola) of the foreign key cannot give the order
 evaluate 'Q125. When the FK-PK relationship exists, skip ORDER BY can be applied even with NO_COVERING_IDX.';
-select /*+ recompile ordered no_covering_idx */ 'Q125', a.*, b.* from tbl_a a, tbl_b b where a.cola = b.cold order by a.cola limit 10, 10;
+select /*+ recompile ordered no_covering_idx */ 'Q125', a.*, b.* from tbl_a a, tbl_b b where a.cola = b.cold order by a.cola, a.colb limit 10, 10;
 show trace;
 
 alter table tbl_a drop foreign key fk_cola;

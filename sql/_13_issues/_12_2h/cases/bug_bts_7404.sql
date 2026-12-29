@@ -43,6 +43,6 @@ select a+b+rank() over(), a+b+rank() over() from foo order by 1;
 
 select a+b+rank() over(), a+b+rank() over() , a+b+rank() over(), a+b+rank() over(), a+b+rank() over(), a+b+rank() over(), a+b+rank() over() from foo order by 1;
 
-select a, b, c, row_number() over() from foo  order by 1;
+select count(*), count(distinct rn), min(rn), max(rn) from (select row_number() over() rn from foo) x;
 
 drop table foo; 

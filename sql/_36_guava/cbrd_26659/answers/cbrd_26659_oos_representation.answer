@@ -1,0 +1,55 @@
+===================================================
+0
+===================================================
+    
+Case 1: a record with VARBIT values of 3008 and 1208 disk bytes is above 4060 bytes, moves the larger value out of row and keeps the smaller one in the row; result = full_len 1280     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    larger_disk    smaller_disk    larger_md5    smaller_md5    has_oos    full_len    
+1     3008     1208     c1b5fb875ef061bc6e18bea9690f5ee7     d32b4ca9bd5fae0f76c2cc7da9464e59     1     1280     
+
+===================================================
+    
+Case 2: a record with VARBIT values of 1008 and 508 disk bytes keeps both values in the row; result = full_len 1564     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    larger_disk    smaller_disk    larger_md5    smaller_md5    has_oos    full_len    
+1     1008     508     771928ecc5988bfd95c71c286a29b80a     3f497f7654a423e8654513ceb24228da     0     1564     
+
+===================================================
+    
+Case 3: FORCE_OUTLINE moves VARBIT values of 28 and 4208 disk bytes out of row and keeps NULL and values of up to 24 bytes in the row     
+
+===================================================
+0
+===================================================
+8
+===================================================
+id    payload_bits    payload_disk    payload_md5    has_oos    
+1     null     0     null     0     
+2     0     4     d41d8cd98f00b204e9800998ecf8427e     0     
+3     152     20     a8f1bafed5273ea63f3e494de9327f52     0     
+4     160     24     b99eb29152d6655aca1b4ba19dde34bf     0     
+5     184     24     7f34c57b022b18eedb78c60b8caeb9ac     0     
+6     192     28     e84a9a26a8128de9be56274dfee9f89f     1     
+7     5     4     68c42382c8b93fc29c2fcb6a444aeda5     0     
+8     33603     4208     70d2a6c542d3ee8bbb705ccfd59fcd1d     1     
+
+===================================================
+    
+Case 4: DROP TABLE removes the three tables of this file from the catalog     
+
+===================================================
+0
+===================================================
+fixture_tables    
+0     
+

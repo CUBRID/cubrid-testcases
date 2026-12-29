@@ -1,0 +1,236 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+4
+===================================================
+3
+===================================================
+3
+===================================================
+3
+===================================================
+3
+===================================================
+3
+===================================================
+    
+Case 1: the primary key in GROUP BY; the other column of the table leaves the grouping key     
+
+===================================================
+ca    cb    sum_cc    
+1     20     100     
+2     10     200     
+3     20     300     
+
+Query plan:
+iscan
+    class: ta node[?]
+    index: pk_ta_ca 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca, ta.cb, sum(ta.cc) from ta ta group by ta.ca
+/* ---> skip GROUP BY */
+===================================================
+ca    cb    sum_cc    
+1     20     100     
+2     10     200     
+3     20     300     
+
+===================================================
+    
+Case 2: a column written before the primary key leaves too; the ORDER BY on it still orders the rows     
+
+===================================================
+cb    ca    sum_cc    
+10     2     200     
+20     1     100     
+20     3     300     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: ta node[?]
+                 index: pk_ta_ca 
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.cb, ta.ca, sum(ta.cc) from ta ta group by ta.ca order by ?, ?
+/* ---> skip GROUP BY */
+===================================================
+cb    ca    sum_cc    
+10     2     200     
+20     1     100     
+20     3     300     
+
+===================================================
+    
+Case 3: a join; the column of the table whose primary key is in GROUP BY leaves and the column of the other table stays     
+
+===================================================
+ca    cb    tb_cb    cnt    
+1     20     7     2     
+1     20     8     1     
+2     10     7     1     
+
+Query plan:
+temp(group by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: ta node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: tb node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_NL */ ta.ca, ta.cb, tb.cb, count(*) from ta ta, tb tb where tb.ca=ta.ca group by ta.ca, tb.cb
+===================================================
+ca    cb    tb_cb    cnt    
+1     20     7     2     
+1     20     8     1     
+2     10     7     1     
+
+===================================================
+    
+Case 4: a primary key of two columns; with both in GROUP BY the other column leaves, with one of them none does     
+
+===================================================
+ca    cb    cc    cnt    
+1     1     10     1     
+1     2     20     1     
+2     1     30     1     
+
+Query plan:
+iscan
+    class: tc node[?]
+    index: pk_tc_ca_cb 
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select tc.ca, tc.cb, tc.cc, count(*) from tc tc group by tc.ca, tc.cb
+/* ---> skip GROUP BY */
+===================================================
+ca    cb    cc    cnt    
+1     1     10     1     
+1     2     20     1     
+2     1     30     1     
+
+===================================================
+ca    cc    cnt    
+1     10     1     
+1     20     1     
+2     30     1     
+
+===================================================
+    
+Case 5: a unique key; NOT NULL lets the other column leave, a nullable one does not     
+
+===================================================
+ca    cc    cnt    
+1     10     1     
+2     20     1     
+3     30     1     
+
+Query plan:
+iscan
+    class: td node[?]
+    index: u_td_ca 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select td.ca, td.cc, count(*) from td td group by td.ca
+/* ---> skip GROUP BY */
+===================================================
+ca    cc    cnt    
+1     10     1     
+2     20     1     
+3     30     1     
+
+===================================================
+cb    cc    cnt    
+null     10     1     
+null     20     1     
+5     30     1     
+
+===================================================
+    
+Case 6: WITH ROLLUP keeps every column; result = a subtotal row for each value of the primary key     
+
+===================================================
+ca    cb    cnt    
+null     null     3     
+1     null     1     
+1     20     1     
+2     null     1     
+2     10     1     
+3     null     1     
+3     20     1     
+
+===================================================
+    
+Case 7: after the primary key is dropped, the statement run before groups on every column again     
+
+===================================================
+ca    cb    cnt    
+1     20     1     
+2     10     1     
+3     20     1     
+
+===================================================
+0
+===================================================
+1
+===================================================
+ca    cb    cnt    
+1     20     1     
+1     30     1     
+2     10     1     
+3     20     1     
+
+===================================================
+    
+Case 8: after NOT NULL is removed from the unique column, the statement run before groups on every column again     
+
+===================================================
+ca    cc    cnt    
+1     10     1     
+2     20     1     
+3     30     1     
+
+===================================================
+0
+===================================================
+2
+===================================================
+ca    cc    cnt    
+null     40     1     
+null     50     1     
+1     10     1     
+2     20     1     
+3     30     1     
+
+===================================================
+0
