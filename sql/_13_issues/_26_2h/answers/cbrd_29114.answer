@@ -1,0 +1,211 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+4
+===================================================
+3
+===================================================
+3
+===================================================
+3
+===================================================
+    
+Case 1: the uncorrelated operand first keeps its rows; result = 7, 8, 9     
+
+===================================================
+k    s    
+1     7     
+2     8     
+3     9     
+
+===================================================
+k    s    
+1     7     
+2     8     
+3     9     
+
+===================================================
+    
+Case 2: the correlated operand first and empty for k = 0 keeps the other rows; result = 6, 7, 8, 9     
+
+===================================================
+k    s    
+0     6     
+1     7     
+2     8     
+3     9     
+
+===================================================
+    
+Case 3: a scalar UNION ALL keeps the row of its uncorrelated operand; result = 3, 3, 3     
+
+===================================================
+k    s    
+1     3     
+2     3     
+3     3     
+
+===================================================
+    
+Case 4: an operand that reads a CTE of the subquery keeps its rows; result = 7, 8, 9     
+
+===================================================
+k    s    
+1     7     
+2     8     
+3     9     
+
+===================================================
+    
+Case 5: a UNION ALL on the probe side of a hash join keeps its rows; result = 7, 8, 9     
+
+===================================================
+k    s    
+1     7     
+2     8     
+3     9     
+
+Query plan:
+sscan
+    class: t?_a node[?]
+    cost:  ? card ?
+Query stmt:
+select t?_a.k from t?_a t?_a
+Query plan:
+sscan
+    class: t?_b node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t?_b.k from t?_b t?_b where t?_b.k=o.k
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: w node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: m node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select /*+ USE_HASH */ sum(w.k) from (select t?_a.k from t?_a t?_a union all select t?_b.k from t?_b t?_b where t?_b.k=o.k) w (k), t?_m m where w.k=m.k)
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: o node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select o.k, (select /*+ USE_HASH */ sum(w.k) from (select t?_a.k from t?_a t?_a union all select t?_b.k from t?_b t?_b where t?_b.k=o.k) w (k), t?_m m where w.k=m.k) from t?_o o order by ?
+===================================================
+k    s    
+1     7     
+2     8     
+3     9     
+
+===================================================
+    
+Case 6: a UNION ALL on the build side of a hash join keeps its rows; result = 7, 8, 9     
+
+===================================================
+k    s    
+1     7     
+2     8     
+3     9     
+
+Query plan:
+sscan
+    class: t?_a node[?]
+    cost:  ? card ?
+Query stmt:
+select t?_a.k from t?_a t?_a
+Query plan:
+sscan
+    class: t?_b node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select t?_b.k from t?_b t?_b where t?_b.k=o.k
+Query plan:
+hash-join (inner join)
+    edge:  term[?]
+    outer: sscan
+               class: m node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: w node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select /*+ ORDERED USE_HASH */ sum(w.k) from t?_m m, (select t?_a.k from t?_a t?_a union all select t?_b.k from t?_b t?_b where t?_b.k=o.k) w (k) where w.k=m.k)
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: o node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select o.k, (select /*+ ORDERED USE_HASH */ sum(w.k) from t?_m m, (select t?_a.k from t?_a t?_a union all select t?_b.k from t?_b t?_b where t?_b.k=o.k) w (k) where w.k=m.k) from t?_o o order by ?
+===================================================
+    
+Case 7: a UNION ALL of three operands keeps its rows; result = 13, 14, 15     
+
+===================================================
+k    s    
+1     13     
+2     14     
+3     15     
+
+===================================================
+    
+Case 8: an operand that reads only the outer query two levels out keeps its rows; result = 9, 12, 15     
+
+===================================================
+k    s    
+1     9     
+2     12     
+3     15     
+
+===================================================
+    
+Case 9: a UNION ALL in the predicate of a CONNECT BY keeps its rows; result = 1, 2, 3     
+
+===================================================
+k    s    
+1     1     
+2     2     
+3     3     
+
+===================================================
+k    s    
+1     1     
+2     2     
+3     3     
+
+===================================================
+    
+Case 10: an uncorrelated UNION ALL in a correlated subquery returns all its rows; result = 13, 14, 15     
+
+===================================================
+k    s    
+1     13     
+2     14     
+3     15     
+
+===================================================
+0
