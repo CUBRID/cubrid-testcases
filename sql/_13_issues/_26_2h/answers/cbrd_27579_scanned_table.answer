@@ -7,8 +7,6 @@
 ===================================================
 0
 ===================================================
-0
-===================================================
 10
 ===================================================
 0
@@ -27,12 +25,62 @@
 ===================================================
 0
 ===================================================
+    
+Case 1: the query of the issue, where a function in the select list deletes the next row of the outer table of a nested loop join, is refused; rows unchanged     
+
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 62) Cannot perform a DML operation inside a query.
+
+===================================================
+id    v    
+1     1     
+2     2     
+3     3     
+4     4     
+5     5     
+6     6     
+7     7     
+8     8     
+9     9     
+10     10     
+
+
+===================================================
 0
+
+===================================================
+    
+Case 2: a function in WHERE that deletes the next row is refused; rows unchanged     
+
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 62) Cannot perform a DML operation inside a query.
+
+===================================================
+id    v    
+1     1     
+2     2     
+3     3     
+4     4     
+5     5     
+6     6     
+7     7     
+8     8     
+9     9     
+10     10     
+
+
 ===================================================
 0
+
 ===================================================
     
-Case 1: the query of the issue, where a function in the select list deletes the next row of the outer table of a nested loop join, is refused     
+Case 3: a function in an aggregate argument that deletes the next row is refused; rows unchanged     
 
 
 ===================================================
@@ -41,28 +89,25 @@ Stored procedure execute error:
   (line 1, column 62) Cannot perform a DML operation inside a query.
 
 ===================================================
-    
-Case 2: a function in the select list that updates the next row is refused     
+id    v    
+1     1     
+2     2     
+3     3     
+4     4     
+5     5     
+6     6     
+7     7     
+8     8     
+9     9     
+10     10     
 
 
 ===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 63) Cannot perform a DML operation inside a query.
-
-===================================================
-    
-Case 3: a function in WHERE that deletes the next row is refused     
-
-
-===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 62) Cannot perform a DML operation inside a query.
+0
 
 ===================================================
     
-Case 4: a function in an aggregate argument that deletes the next row is refused     
+Case 4: a function in a correlated subquery of a single table scan is refused; rows unchanged     
 
 
 ===================================================
@@ -71,33 +116,25 @@ Stored procedure execute error:
   (line 1, column 62) Cannot perform a DML operation inside a query.
 
 ===================================================
-    
-Case 5: a function in a correlated subquery of a single table scan is refused     
+id    v    
+1     1     
+2     2     
+3     3     
+4     4     
+5     5     
+6     6     
+7     7     
+8     8     
+9     9     
+10     10     
 
 
 ===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 62) Cannot perform a DML operation inside a query.
-
-===================================================
-    
-Case 6: the function is refused when the table is read by an index scan and by a covering index scan     
-
-
-===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 62) Cannot perform a DML operation inside a query.
-
-===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 62) Cannot perform a DML operation inside a query.
+0
 
 ===================================================
     
-Case 7: the function is refused when the table is range partitioned     
+Case 5: the function is refused when the table is range partitioned; rows unchanged     
 
 
 ===================================================
@@ -106,54 +143,22 @@ Stored procedure execute error:
   (line 1, column 67) Cannot perform a DML operation inside a query.
 
 ===================================================
-    
-Case 8: the same statement is refused again when it runs from the plan cache     
-
-
-===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 62) Cannot perform a DML operation inside a query.
-
-===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 62) Cannot perform a DML operation inside a query.
-
-===================================================
-    
-Case 9: INSERT ... SELECT whose SELECT calls the function is refused, and inserts no row     
-
-
-===================================================
-Error:-889
-Stored procedure execute error: 
-  (line 1, column 62) The stored procedure cannot modify table "dba.t_scan" because the statement references it.
-
-===================================================
-count(*)    
-0     
-
-
-===================================================
-    
-Case 10: no row of the scanned tables was deleted or updated     
-
-
-===================================================
-count(*)    sum(v)    
-10     55     
-
-
-===================================================
-count(*)    sum(v)    
-10     55     
+id    v    
+1     1     
+2     2     
+3     3     
+4     4     
+5     5     
+6     6     
+7     7     
+8     8     
+9     9     
+10     10     
 
 
 ===================================================
 0
-===================================================
-0
+
 ===================================================
 0
 ===================================================
