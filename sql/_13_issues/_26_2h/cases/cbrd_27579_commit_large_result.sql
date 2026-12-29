@@ -20,16 +20,16 @@
  *    Case 6: the function is refused in the WHERE clause of an aggregate query
  *    Case 7: a query whose rows do not reach the COMMIT returns its rows
  *    Case 8: after the refusals nothing is written, and a sort of the 500 rows returns every row
+ *    Case 9: a function that commits in the WHERE of an UPDATE is refused, and updates no row
  */
 
 drop table if exists big_t;
 drop table if exists audit_t;
 
--- 500 rows, each with a CHAR (200) column in the result: about 100 KB at the row 490.
--- threshold: the result of a query stays in memory up to temp_file_memory_size_in_pages (default 4) pages of
--- 16 KB, 64 KB in all, and goes to a temporary file after that.
--- reason: before the fix the failure showed only when the COMMIT came after the result had gone to a temporary
--- file - with these rows from about the row 340 on, and not in a table of 300 rows
+-- 500 rows, each with a CHAR (200) column in the result: about 100 KB at the row 490. The result stays in
+-- memory up to temp_file_memory_size_in_pages (default 4) pages of 16 KB, 64 KB in all, and only after that
+-- goes to a temporary file; before the fix the failure showed only then - from about the row 300 on with
+-- these rows (74 fit a page), and not in a table of 300 rows
 create table big_t (a int, b int, pad char (200));
 insert into big_t with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 200) select rownum, rownum, 'padpadpadpad' from cte c1, cte c2 limit 500;
 create table audit_t (id int, note varchar (100));
@@ -51,8 +51,7 @@ create or replace function f_rollback (x int) return int as begin if x = 490 the
 create or replace function f_exec (x int, q varchar) return int as begin if x = 490 then execute immediate q; end if; return x; end;
 commit;
 
--- a refusal surfaces as -889, the code of any stored procedure error, so the message text is what shows
--- which statement was refused
+-- a refusal surfaces as -889, the code of any stored procedure error, so the message text tells the cases apart
 --+ server-message on
 
 
@@ -88,6 +87,11 @@ select count (v), sum (v) from (select /*+ no_merge */ f_commit (a) as v, pad fr
 evaluate 'Case 8: after the refusals nothing is written, and a sort of the 500 rows returns every row';
 select count (*) from audit_t;
 select count (*), sum (a) from (select /*+ no_merge */ a, b, pad from big_t where b >= 0 order by b desc) x;
+
+
+evaluate 'Case 9: a function that commits in the WHERE of an UPDATE is refused, and updates no row';
+update big_t set pad = 'x' where f_commit (a) = 490;
+select count (*) from big_t where pad = 'x';
 
 --+ server-message off
 
