@@ -1,0 +1,103 @@
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+12000
+===================================================
+9
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: HAVING keeps the ORDER BY on the GROUP BY key, with LIMIT: hash join     
+
+===================================================
+id    cnt    
+10     3     
+20     5     
+30     4     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: hash-join (inner join)
+                              edge:  term[?]
+                              outer: sscan
+                                         class: d node[?]
+                                         cost:  ? card ?
+                              inner: sscan
+                                         class: i node[?]
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select d.id, count(*) from t_drv d, t_inner i where i.drv_id=d.id group by d.id having count(*)>=? order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 2: a descending ORDER BY on the GROUP BY key stays without HAVING, with LIMIT: hash join     
+
+===================================================
+id    cnt    
+10000     1     
+9999     4     
+9998     1     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: hash-join (inner join)
+                              edge:  term[?]
+                              outer: sscan
+                                         class: d node[?]
+                                         cost:  ? card ?
+                              inner: sscan
+                                         class: i node[?]
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select d.id, count(*) from t_drv d, t_inner i where i.drv_id=d.id group by d.id order by ? desc  for orderby_num()<= ?:? 
+===================================================
+    
+Case 3: a descending ORDER BY without LIMIT: hash join     
+
+===================================================
+id    cnt    
+9999     4     
+30     4     
+20     5     
+10     3     
+
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: hash-join (inner join)
+                              edge:  term[?]
+                              outer: sscan
+                                         class: d node[?]
+                                         cost:  ? card ?
+                              inner: sscan
+                                         class: i node[?]
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select d.id, count(*) from t_drv d, t_inner i where i.drv_id=d.id group by d.id having count(*)>=? order by ? desc 
+===================================================
+0
