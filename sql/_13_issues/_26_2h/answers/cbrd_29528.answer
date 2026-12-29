@@ -49,7 +49,34 @@ select t_hav.c_grp from t_hav t_hav where (t_hav.c_grp>?) group by t_hav.c_grp h
 
 ===================================================
     
-Case 3: an assignment under OR that is never reached does not run     
+Case 3: a term that reads the variable beside the assignment reads the value of the group before     
+
+===================================================
+0
+===================================================
+c_grp    
+1     
+2     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_hav node[?]
+                 index: i_hav_grp term[?] (covers)
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_hav.c_grp from t_hav t_hav where (t_hav.c_grp>?) group by t_hav.c_grp having (@v_cnt := @v_cnt+?)>? and @v_cnt<? order by ?
+/* ---> skip GROUP BY */
+===================================================
+@v_cnt    
+2     
+
+===================================================
+    
+Case 4: an assignment under OR that is never reached does not run     
 
 ===================================================
 0
@@ -65,13 +92,12 @@ c_grp
 
 ===================================================
     
-Case 4: an assignment in HAVING of WITH ROLLUP runs for each group and for the total     
+Case 5: an assignment in HAVING of WITH ROLLUP runs for each group and for the total     
 
 ===================================================
 0
 ===================================================
-c_grp    
-1     
+count(*)    
 2     
 
 ===================================================
@@ -80,7 +106,7 @@ c_grp
 
 ===================================================
     
-Case 5: a term without a session variable is still moved to WHERE     
+Case 6: a term without a session variable is still moved to WHERE     
 
 ===================================================
 c_grp    count(*)    
@@ -99,15 +125,13 @@ Query stmt:
 select t_hav.c_grp, count(*) from t_hav t_hav where ?>? and t_hav.c_grp= ?:?  group by t_hav.c_grp
 ===================================================
     
-Case 6: a term that only reads a variable is still moved to WHERE in a query that assigns one     
+Case 7: a term that reads a variable is still moved to WHERE when the query assigns none     
 
 ===================================================
 0
 ===================================================
-0
-===================================================
-c_grp    (@v_cnt := @v_cnt+1)    
-2     1     
+c_grp    count(*)    
+2     2     
 
 Query plan:
 iscan
@@ -117,12 +141,8 @@ iscan
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-select t_hav.c_grp, (@v_cnt := @v_cnt+?) from t_hav t_hav where t_hav.c_grp=@v_key and (t_hav.c_grp>?) group by t_hav.c_grp
+select t_hav.c_grp, count(*) from t_hav t_hav where t_hav.c_grp=@v_key and (t_hav.c_grp>?) group by t_hav.c_grp
 /* ---> skip GROUP BY */
-===================================================
-@v_cnt    
-1     
-
 ===================================================
 0
 ===================================================
