@@ -377,7 +377,7 @@ id    n    m
 0
 ===================================================
     
-Case 15: WITH CHECK OPTION n < 500; amount: error -494 twice. Renamed rn = 500: check option error, rn = 499 through a join: id 1 gets n = 499     
+Case 15: WITH CHECK OPTION n < 500; amount: error -494 twice. Renamed rn = 500: check option error and rows unchanged, rn = 499 through a join: id 1 gets n = 499     
 
 ===================================================
 Error:-494
@@ -397,6 +397,12 @@ id    n    m
 
 ===================================================
 Error:-495
+===================================================
+id    n    m    
+1     10     5     
+2     20     6     
+3     30     7     
+
 ===================================================
 1
 ===================================================
@@ -423,7 +429,7 @@ id    n    m
 0
 ===================================================
     
-Case 17: prepared with host variables; computed column: error -494 at prepare. Renamed column: id 1 gets n = 101, then n = 201     
+Case 17: prepared with host variables; computed column: error -494 at prepare, then -995 expected for the two EXECUTE and the DEALLOCATE of the name not prepared. Renamed column: id 1 gets n = 101, then n = 201     
 
 ===================================================
 Error:-494
@@ -573,6 +579,19 @@ id    n    m
 1     99     5     
 2     20     6     
 3     30     7     
+
+===================================================
+0
+===================================================
+    
+Case 22: a view without LIMIT joined with a table is merged; ids 1 and 2 of s_29470 get n = 99     
+
+===================================================
+2
+===================================================
+id    n    
+1     99     
+2     99     
 
 ===================================================
 0

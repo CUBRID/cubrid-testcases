@@ -6,7 +6,9 @@
  *  reached the XASL generation as it was. Now an assignment to a computed column of a view read as a derived table is
  *  refused with -494 ("Column ... cannot be updated: it is an expression of a view that is not merged into the
  *  statement"), whether the expression could be inverted or not. A column the view shows as it is (renamed) is still
- *  updated. The same view alone in an UPDATE without WHERE is merged, and its computed column is inverted as before.
+ *  updated. A LIMIT or ROWNUM view without ORDER BY that is alone in an UPDATE without WHERE is merged, and its computed
+ *  column is inverted as before (Case 1, Case 21); with ORDER BY it is refused even alone (Case 4). A view without LIMIT
+ *  or ROWNUM is merged into a join as before (Case 22).
  *
  *  The base table t_29470 holds (1, 10, 5), (2, 20, 6), (3, 30, 7) and the views show id 1 only unless a case says
  *  otherwise. The views without ORDER BY read id < 2, so that the row LIMIT or ROWNUM takes does not depend on the scan
@@ -32,14 +34,17 @@
  *    Case 14: two view columns over one table column assigned in one statement
  *    Case 15: WITH CHECK OPTION: a computed column is refused; a renamed column is checked with the new value
  *    Case 16: NULL assigned
- *    Case 17: prepared with host variables: a computed column is refused at prepare; a renamed column is updated with
- *             the values of two executions
+ *    Case 17: prepared with host variables: a computed column is refused at prepare, so the two EXECUTE and the
+ *             DEALLOCATE of that name fail with -995 (no prepared statement of the name), which is expected; a renamed
+ *             column is updated with the values of two executions
  *    Case 18: LIMIT view joined with a table, a column that is only renamed: updated
  *    Case 19: LIMIT view of a join used twice in one statement: computed columns are refused; renamed columns get the
  *             values to the same rows when only the SET order is changed
  *    Case 20: LIMIT view joined with a UNION ALL view: computed columns are refused; a renamed column over a column of
  *             the UNION ALL view is updated in both tables
  *    Case 21: the LIMIT view alone in an UPDATE without WHERE is merged: its computed column is inverted, n = 99
+ *    Case 22: a view without LIMIT joined with a table is merged: its computed column is inverted, ids 1 and 2 of
+ *             s_29470 get n = 99
  */
 
 drop view if exists v_29470_vv, v_29470_v, v_29470_l, v_29470_o, v_29470_h, v_29470_r, v_29470_m, v_29470_j, v_29470_c;
@@ -92,6 +97,7 @@ evaluate 'Case 2: LIMIT view joined with a table, a constant and a value of the 
 --+ server-message on
 update v_29470_l d, s_29470 s set d.amount = 100 where d.id = s.id;
 --+ server-message off
+-- the JDBC run of CTP turns autocommit on while it handles the server-message command, so turn it off again
 autocommit off;
 select * from t_29470 order by id;
 update v_29470_l d, s_29470 s set d.amount = s.n + 2 where d.id = s.id;
@@ -190,12 +196,13 @@ update v_29470_l set rn = 1, amount = 5 where id = 1;
 select * from t_29470 order by id;
 rollback;
 
-evaluate 'Case 15: WITH CHECK OPTION n < 500; amount: error -494 twice. Renamed rn = 500: check option error, rn = 499 through a join: id 1 gets n = 499';
+evaluate 'Case 15: WITH CHECK OPTION n < 500; amount: error -494 twice. Renamed rn = 500: check option error and rows unchanged, rn = 499 through a join: id 1 gets n = 499';
 update v_29470_c set amount = 501;
 select * from t_29470 order by id;
 update v_29470_c d, s_29470 s set d.amount = 500 where d.id = s.id;
 select * from t_29470 order by id;
 update v_29470_c set rn = 500;
+select * from t_29470 order by id;
 update v_29470_c d, s_29470 s set d.rn = 499 where d.id = s.id;
 select * from t_29470 order by id;
 rollback;
@@ -205,7 +212,7 @@ update v_29470_l set amount = null where id = 1;
 select * from t_29470 order by id;
 rollback;
 
-evaluate 'Case 17: prepared with host variables; computed column: error -494 at prepare. Renamed column: id 1 gets n = 101, then n = 201';
+evaluate 'Case 17: prepared with host variables; computed column: error -494 at prepare, then -995 expected for the two EXECUTE and the DEALLOCATE of the name not prepared. Renamed column: id 1 gets n = 101, then n = 201';
 prepare st from 'update v_29470_o d, s_29470 s set d.amount = ? + s.id where d.id = s.id and d.amount > ?';
 execute st using 100, 0;
 select * from t_29470 order by id;
@@ -256,6 +263,11 @@ rollback;
 evaluate 'Case 21: the LIMIT view alone without WHERE is merged; id 1 gets n = 99';
 update v_29470_g set amount = 100;
 select * from t_29470 order by id;
+rollback;
+
+evaluate 'Case 22: a view without LIMIT joined with a table is merged; ids 1 and 2 of s_29470 get n = 99';
+update v_29470_b d, t_29470 t set d.amount = 100 where d.id = t.id;
+select * from s_29470 order by id;
 rollback;
 
 autocommit on;
