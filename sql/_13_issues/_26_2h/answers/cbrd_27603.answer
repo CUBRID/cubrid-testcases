@@ -1,0 +1,127 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+500
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: the function of the issue, which inserts and commits, is refused at its INSERT     
+
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 4, column 1) Cannot perform a DML operation inside a query.
+
+===================================================
+    
+Case 2: a function that only commits is refused in a parallel scan and in a serial scan     
+
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 81) Cannot perform COMMIT inside a query or DML statement.
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 81) Cannot perform COMMIT inside a query or DML statement.
+
+===================================================
+    
+Case 3: a function that only rolls back is refused     
+
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 83) Cannot perform ROLLBACK inside a query or DML statement.
+
+===================================================
+    
+Case 4: COMMIT and ROLLBACK through EXECUTE IMMEDIATE are refused     
+
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 90) Cannot perform COMMIT inside a query or DML statement.
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 90) Cannot perform ROLLBACK inside a query or DML statement.
+
+===================================================
+    
+Case 5: the function is refused in a result of 21 rows too     
+
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 81) Cannot perform COMMIT inside a query or DML statement.
+
+===================================================
+    
+Case 6: the function is refused in the WHERE clause of an aggregate query     
+
+
+===================================================
+Error:-889
+Stored procedure execute error: 
+  (line 1, column 81) Cannot perform COMMIT inside a query or DML statement.
+
+===================================================
+    
+Case 7: a query whose rows do not reach the COMMIT returns its rows     
+
+
+===================================================
+count(v)    sum(v)    
+489     119805     
+
+
+===================================================
+    
+Case 8: after the refusals nothing is written, and a sort of the 500 rows returns every row     
+
+
+===================================================
+count(*)    
+0     
+
+
+===================================================
+count(*)    sum(a)    
+500     125250     
+
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
