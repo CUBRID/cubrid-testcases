@@ -7,7 +7,7 @@
  *
  *  Coverage:
  *    Case 1:  ROUND beside COLLATE on a column, a CAST, a function and a NULL constant
- *    Case 2:  ROUND beside COLLATE on an ENUM column
+ *    Case 2:  ROUND beside COLLATE on an ENUM column, and on a NULLIF and a CAST of it
  *    Case 3:  ROUND of a DOUBLE and of a NUMERIC value, and an aggregate over ROUND
  *    Case 4:  COLLATE in the select list, WHERE, GROUP BY, an aggregate and a join of a partitioned table
  *    Case 5:  INSERT ... SELECT, UPDATE and DELETE
@@ -30,8 +30,10 @@ select round (a) r, concat (s, 'z') collate utf8_en_ci c from t order by 1;
 select round (a) r, nullif (s, s) collate utf8_en_ci c from t order by 1;
 select round (a) r, cast (null as varchar (5) charset utf8) collate utf8_en_ci c from t order by 1;
 
-evaluate 'Case 2: ROUND beside COLLATE on an ENUM column; result = null, 1 x, 2 y';
+evaluate 'Case 2: ROUND beside COLLATE on an ENUM column, and on a NULLIF and a CAST of it; result = null, 1 x, 2 y, but NULLIF gives only nulls';
 select round (a) r, e collate utf8_en_ci c from t order by 1;
+select round (a) r, nullif (e, e) collate utf8_en_ci c from t order by 1;
+select round (a) r, cast (e as enum ('x', 'y') charset utf8 collate utf8_bin) collate utf8_en_ci c from t order by 1;
 
 evaluate 'Case 3: ROUND of a DOUBLE and of a NUMERIC value, and an aggregate over ROUND; result = null 1.3 2.3, null 1.3 2.3, 3';
 select cast (round (cast (a as double) + 0.26, 1) as numeric (5, 1)) r, s collate utf8_en_ci c from t order by 1;
