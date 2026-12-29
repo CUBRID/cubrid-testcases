@@ -21,7 +21,8 @@
  *    Case 3:  SET OPTIMIZATION COST 'iscan' 'i' then default; trace = SCAN (index) / SCAN (table) / SCAN (index)
  *    Case 4:  cost_heap_fetch_per_oid raised in the session, non-covering range; trace = SCAN (index) then SCAN (table)
  *    Case 5:  EXECUTE ... USING a session variable compiled in the server; result = 42
- *    Case 6:  a PL/CSQL function that commits inside a scan predicate and in the select list; result = 50 rows
+ *    Case 6:  a PL/CSQL function that commits inside a scan predicate and in the select list; result = Error, no COMMIT
+ *             inside a query
  */
 
 drop table if exists tb_cost, tb_pl;
@@ -87,7 +88,7 @@ execute st_sess using @sess_v;
 deallocate prepare st_sess;
 
 
-evaluate 'Case 6: a function that commits, in a scan predicate and in the select list; result = 50 rows';
+evaluate 'Case 6: a function that commits, in a scan predicate and in the select list; result = Error';
 set system parameters 'pl_transaction_control=yes';
 select count(*) from tb_pl where f_commit_keep (col_a) > 0;
 -- trace goes off before the last queries that no show trace reads
