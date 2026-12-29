@@ -19,13 +19,16 @@
  *   Case 10: a subquery run on the main thread fails while its sibling subqueries still run as parallel jobs, inside a
  *            derived table run inline (one operand of UNION ALL), three times - the conversion error each time
  *   Case 11: Case 10 without the derived table: the block that fails is the UNION ALL operand itself, three times
- *   Case 12: the transaction goes on after the errors
- *   Case 13: the server is still up
+ *   Case 12: a block with no set operation whose subquery on the main thread fails while the jobs of its sibling
+ *            subqueries are still queued, three times - the conversion error each time, not "Has been interrupted."
+ *   Case 13: the transaction goes on after the errors
+ *   Case 14: the server is still up
  *
  * How verified: the trace of each parallel case shows "parallel workers" on the set operations; the serial twin right
  *   after it returns the same rows. Without the fix cub_server aborts at Case 1. Without waiting for the jobs of the
  *   failed block, the clear of the inline derived table reaches a subquery a worker still runs: cub_server aborts in
- *   Case 10 (with the first fix only) or Case 11 (also before it).
+ *   Case 10 (with the first fix only) or Case 11 (also before it). When the failed block ran the queued jobs itself to
+ *   end them, each set ER_INTERRUPTED over the conversion error: Case 12 returned "Has been interrupted.".
  */
 drop view if exists v1_29397, v2_29397;
 drop table if exists t_29397, big_29397, mid_29397;
@@ -144,11 +147,25 @@ from (select count (*) c from mid_29397) p,
 union all
 select count (*), 1, 1 from mid_29397;
 
-evaluate 'Case 12: the transaction goes on after the errors';
+evaluate 'Case 12: the failed block ends its queued jobs without replacing its error - conversion error, 3 times';
+select /*+ no_merge ordered */ p.c c1, q.c c2, r.c c3
+from (select count (*) c from mid_29397) p,
+     (select count (*) c from big_29397) q,
+     (select /*+ no_parallel_subquery */ max (cast (s as int)) c from mid_29397) r;
+select /*+ no_merge ordered */ p.c c1, q.c c2, r.c c3
+from (select count (*) c from mid_29397) p,
+     (select count (*) c from big_29397) q,
+     (select /*+ no_parallel_subquery */ max (cast (s as int)) c from mid_29397) r;
+select /*+ no_merge ordered */ p.c c1, q.c c2, r.c c3
+from (select count (*) c from mid_29397) p,
+     (select count (*) c from big_29397) q,
+     (select /*+ no_parallel_subquery */ max (cast (s as int)) c from mid_29397) r;
+
+evaluate 'Case 13: the transaction goes on after the errors';
 select count (*), max (id) from mid_29397;
 select count (*) from big_29397 where a = 1;
 
-evaluate 'Case 13: the server is still up';
+evaluate 'Case 14: the server is still up';
 select count (*) from t_29397;
 
 drop view v1_29397, v2_29397;
