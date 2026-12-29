@@ -13,9 +13,10 @@
  *    Case 5:  a view over such a view, and a query that joins it
  *    Case 6:  the same alias twice is refused, as it is without LIMIT
  *    Case 7:  shapes that were right before: a column list, a derived table, GROUP BY, no LIMIT, CREATE TABLE AS SELECT
+ *    Case 8:  aliases equal to the names the derived table generates, in the other order
  */
 
-drop view if exists v1, v2, v3, v4, v5, v6, v7;
+drop view if exists v1, v2, v3, v4, v5, v6, v7, v8;
 drop table if exists t, c;
 create table t (a int, b int);
 insert into t values (1, 10), (2, 20), (2, 30);
@@ -71,5 +72,10 @@ select n from v5;
 select g, n from v6;
 select n, s from c;
 
-drop view v1, v2, v3, v4, v5, v6, v7;
+evaluate 'Case 8: aliases equal to the names the derived table generates; result = a_2 a_1, 3 60';
+create view v8 as select count (*) a_2, sum (b) a_1 from t limit 1;
+select attr_name from db_attribute where class_name = 'v8' order by def_order;
+select a_2, a_1 from v8;
+
+drop view v1, v2, v3, v4, v5, v6, v7, v8;
 drop table t, c;
