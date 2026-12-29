@@ -7,9 +7,10 @@
  *  without parentheses on its left, and it is taken before NOT. When the operand was a comparison, a
  *  NOT, or the value that ALL, SOME or IN over an empty subquery folds into (printed as 1 <> 0 or
  *  0 <> 0), the stored text failed to parse or read back as another condition. The fix prints unknown,
- *  keeps the parentheses of an OR that constant folding reduces to its left operand, and evaluates IS
- *  in a trigger condition on the values of the row. Each view is read back, and each trigger fires on
- *  inserted rows.
+ *  keeps the parentheses of an OR that constant folding reduces to its left operand, evaluates IS
+ *  in a trigger condition on the values of the row, and prints IS in parentheses as an operand of AND,
+ *  because IS is applied after AND. A view with (+) stores its condition after NOT is removed, so IS can
+ *  become such an operand there. Each view is read back, and each trigger fires on inserted rows.
  *
  *  Coverage:
  *    Case 1:  ALL over an empty subquery folds to true under IS UNKNOWN (a syntax error before the fix) and IS TRUE
@@ -21,10 +22,12 @@
  *    Case 7:  a trigger condition NOT (new.c1 = 1) IS UNKNOWN rejects the NULL row only (the other rows before the fix)
  *    Case 8:  an OR that constant folding reduces to two comparisons under IS UNKNOWN (a syntax error before the fix)
  *    Case 9:  a trigger condition new.c1 = 1 IS TRUE rejects the row of 1 only (an error on every row before the fix)
+ *    Case 10: NOT over OR in a view with (+) leaves IS UNKNOWN as an operand of AND (a syntax error before the fix)
+ *    Case 11: NOT over AND in a view with (+) leaves IS UNKNOWN as an operand of AND inside an OR (a syntax error before the fix)
  */
 
-drop view if exists v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11;
-drop table if exists t1, t2, t3;
+drop view if exists v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13;
+drop table if exists t1, t2, t3, t4;
 
 create table t1 (c1 int);
 insert into t1 values (null), (1), (2);
@@ -91,7 +94,19 @@ insert into t3 values (2);
 select c1 from t3 order by c1;
 
 
+evaluate 'Case 10: NOT over OR in a view with (+) leaves IS UNKNOWN as an operand of AND (a syntax error before the fix)';
+create table t4 (c1 int, c2 int);
+insert into t4 values (null, 1), (1, null);
+create view v12 as select t4.c1 from t4, t1 where t4.c1 = t1.c1(+) and not (t4.c1 = 5 or t4.c2 = 1 is not unknown);
+select c1 from v12;
+
+
+evaluate 'Case 11: NOT over AND in a view with (+) leaves IS UNKNOWN as an operand of AND inside an OR (a syntax error before the fix)';
+create view v13 as select t4.c1 from t4, t1 where t4.c1 = t1.c1(+) and not ((t4.c1 = 5 or t4.c2 = 1 is not unknown) and t4.c2 = 1);
+select c1 from v13;
+
+
 drop trigger t2_trg;
 drop trigger t3_trg;
-drop view v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11;
-drop table t1, t2, t3;
+drop view v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13;
+drop table t1, t2, t3, t4;
