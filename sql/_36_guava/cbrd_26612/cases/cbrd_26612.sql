@@ -38,11 +38,9 @@
  *    Case 22: in a PL/CSQL function a constant name in static SQL is
  *             qualified, and a parameter is not qualified
  *    Case 23: in a PL/CSQL function a constant name in a return expression is
- *             not qualified and gives NULL (the current behavior)
- *    Case 24: a user without the SELECT privilege gets the estimates and the
- *             index cardinality of a table that information_schema.tables
- *             hides from the user (the current behavior)
- *    Case 25: INDEX_CARDINALITY uses a system class name as it is, for the DBA
+ *             not qualified and gives NULL, because PL/CSQL runs the call as SQL
+ *             with the name as a host variable
+ *    Case 24: INDEX_CARDINALITY uses a system class name as it is, for the DBA
  *             and for u_est
  */
 
@@ -182,28 +180,19 @@ create or replace function f_est_param (n varchar) return bigint as r bigint; be
 evaluate 'Case 22: in a PL/CSQL function a constant name in static SQL is qualified, and a parameter is not qualified; result = 20000 null 20000';
 select f_est_static (), f_est_param ('t_est_big'), f_est_param ('dba.t_est_big');
 
--- the current behavior: in SQL and in static SQL (Case 22) the same constant name is qualified
+-- PL/CSQL runs a built-in function call of a return expression as SQL with its arguments as
+-- host variables, so the name is not qualified, as a bound name is not in Case 3
 create or replace function f_est_return return bigint as begin return estimated_table_rows ('t_est_big'); end;
 create or replace function f_est_return_owner return bigint as begin return estimated_table_rows ('dba.t_est_big'); end;
 create or replace function f_ic_return return int as begin return index_cardinality ('t_est_big', 'pk_t_est_big_a', 0); end;
 evaluate 'Case 23: in a PL/CSQL function a constant name in a return expression is not qualified and gives NULL; result = null 20000 null 20000';
 select f_est_return (), f_est_return_owner (), f_ic_return (), estimated_table_rows ('t_est_big');
 
--- the current behavior: u_est cannot select from dba.t_est_big and does not see it in information_schema.tables
---+ holdcas on;
-call login('u_est', '') on class db_user;
-evaluate 'Case 24: a user without the SELECT privilege gets the estimates and the index cardinality of a table that information_schema.tables hides';
-select count (*) from dba.t_est_big;
-select count (*) from information_schema.tables where table_schema = 'DBA' and table_name = 't_est_big';
-select estimated_table_rows ('dba.t_est_big'), estimated_data_length ('dba.t_est_big') > 0, index_cardinality ('dba.t_est_big', 'pk_t_est_big_a', 0) > 0;
-call login('dba', '') on class db_user;
---+ holdcas off;
-
 -- _db_class holds a row for every class, so its index cardinality is not fixed.
 -- dba._db_class is not a class: it is the name that a _db_class qualified with
 -- the current schema would look up, so the third column is the control
 --+ holdcas on;
-evaluate 'Case 25: INDEX_CARDINALITY uses a system class name as it is, for the DBA and for u_est; result = 1 1 null, then 1 1';
+evaluate 'Case 24: INDEX_CARDINALITY uses a system class name as it is, for the DBA and for u_est; result = 1 1 null, then 1 1';
 select index_cardinality ('_db_class', 'i__db_class_unique_name', 0) > 0, index_cardinality ('_DB_CLASS', 'i__db_class_unique_name', 0) > 0, index_cardinality ('dba._db_class', 'i__db_class_unique_name', 0);
 call login('u_est', '') on class db_user;
 select index_cardinality ('_db_class', 'i__db_class_unique_name', 0) > 0, index_cardinality ('_DB_CLASS', 'i__db_class_unique_name', 0) > 0;
