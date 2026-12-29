@@ -24,6 +24,8 @@
  *    Case 14: a comparison alias as the operand or the search value of DECODE and of a simple CASE gets no
  *             parentheses - GROUP BY WITH ROLLUP keeps the subtotal of the DECODE, and SELECT DISTINCT ORDER BY runs
  *    Case 15: the same operator on the right of || & | ^ gets no parentheses - SELECT DISTINCT ORDER BY runs
+ *    Case 16: a unary operator alias after unary - gets no parentheses (-~a is read as -(~a)) - GROUP BY WITH ROLLUP
+ *             prints NULL for -~a in the total row, and SELECT DISTINCT ORDER BY runs; ~(-a) keeps them
  */
 
 drop table if exists t1_29525;
@@ -176,5 +178,16 @@ select distinct a & b as x, 7 & a & b as y from t6_29525 order by 7 & x;
 select distinct a | b as x, 8 | a | b as y from t6_29525 order by 8 | x;
 select distinct a ^ b as x, 8 ^ a ^ b as y from t6_29525 order by 8 ^ x;
 drop table t6_29525;
+
+evaluate 'Case 16: a unary operator alias after unary - gets no parentheses';
+drop table if exists t7_29525;
+create table t7_29525 (a int, b int);
+insert into t7_29525 values (1, 10), (2, 10), (3, 10), (4, 10);
+-- m of the total row prints NULL only when -k is matched to -~a of the select list
+select m, s from (select ~a as k, -~a as m, sum (b) as s from t7_29525 group by -k with rollup) x order by s, m;
+select distinct ~a as k, -~a as m from t7_29525 order by -k;
+select distinct -a as k, - -a as m from t7_29525 order by -k;
+select distinct -a as k, ~(-a) as m from t7_29525 order by ~k;
+drop table t7_29525;
 
 drop table t1_29525;
