@@ -1,0 +1,386 @@
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: only i_narrow, with statistics     
+
+===================================================
+count(*)    
+5000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_?.i_narrow) (key range: ([dba.t_?].a>= ?:?  and [dba.t_?].a<= ?:? ), covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.t_?] [dba.t_?] where ([dba.t_?].a>= ?:?  and [dba.t_?].a<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+    
+Case 2: i_wide just created - i_narrow for both statements     
+
+===================================================
+0
+===================================================
+count(*)    
+5000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_?.i_narrow) (key range: ([dba.t_?].a>= ?:?  and [dba.t_?].a<= ?:? ), covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.t_?] [dba.t_?] where ([dba.t_?].a>= ?:?  and [dba.t_?].a<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+sum(v)    
+45050     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_?.i_narrow) (key range: [dba.t_?].a= ?:? )
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_?].v) from [dba.t_?] [dba.t_?] where [dba.t_?].a= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 3: both with statistics - i_narrow     
+
+===================================================
+0
+===================================================
+count(*)    
+5000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_?.i_narrow) (key range: ([dba.t_?].a>= ?:?  and [dba.t_?].a<= ?:? ), covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.t_?] [dba.t_?] where ([dba.t_?].a>= ?:?  and [dba.t_?].a<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+    
+Case 4: i_wide rebuilt - i_narrow     
+
+===================================================
+0
+===================================================
+count(*)    
+5000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_?.i_narrow) (key range: ([dba.t_?].a>= ?:?  and [dba.t_?].a<= ?:? ), covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.t_?] [dba.t_?] where ([dba.t_?].a>= ?:?  and [dba.t_?].a<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+    
+Case 5: i_wide with statistics, i_narrow just created - i_narrow     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+5000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_?.i_narrow) (key range: ([dba.t_?].a>= ?:?  and [dba.t_?].a<= ?:? ), covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.t_?] [dba.t_?] where ([dba.t_?].a>= ?:?  and [dba.t_?].a<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+    
+Case 6: i_pair with statistics, i_wide rebuilt - i_pair     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+5000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_?.i_pair) (key range: ([dba.t_?].a>= ?:?  and [dba.t_?].a<= ?:? ), covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.t_?] [dba.t_?] where ([dba.t_?].a>= ?:?  and [dba.t_?].a<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_?.i_pair), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+    
+Case 7: a class hierarchy, i_wide just created on both tables - i_narrow for both tables     
+
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+10000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+10000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_?_super.i_narrow) (key range: ([dba.t_?_super].a>= ?:?  and [dba.t_?_super].a<= ?:? ), covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from  all [dba.t_?_super] [dba.t_?_super] where ([dba.t_?_super].a>= ?:?  and [dba.t_?_super].a<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_?_sub.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+         (index: dba.t_?_super.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+0
+===================================================
+    
+Case 8: 10000 rows added after the statistics - 20000 keys for i_v, the other indexes as before     
+
+===================================================
+10000
+===================================================
+0
+===================================================
+Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
+dba.t_29336     1     i_pair     1     a     A     7000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_pair     2     b     A     7000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_v     1     v     A     20000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_wide     1     a     A     10000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_wide     2     pad     A     10000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     0     pk_t_29336_id     1     id     A     10000     null     null     NO     BTREE     null     null     YES     
+
+===================================================
+    
+Case 9: a partitioned table - the keys of i_part are the sum of the partitions     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
+dba.t_29336_part     1     i_part     1     id     A     20000     null     null     YES     BTREE     null     null     YES     
+
+===================================================
+Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
+dba.t_29336_part__p__p1     1     i_part     1     id     A     4968     null     null     YES     BTREE     null     null     YES     
+
+===================================================
+    
+Case 10: an online index - 20000 keys for i_online     
+
+===================================================
+0
+===================================================
+Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
+dba.t_29336     1     i_online     1     id     A     20000     null     null     NO     BTREE     null     null     YES     
+dba.t_29336     1     i_online     2     v     A     20000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_pair     1     a     A     7000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_pair     2     b     A     7000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_v     1     v     A     20000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_wide     1     a     A     10000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_wide     2     pad     A     10000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     0     pk_t_29336_id     1     id     A     10000     null     null     NO     BTREE     null     null     YES     
+
+===================================================
+    
+Case 11: a table without statistics - none for its new indexes     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
+dba.t_29336_none     1     i_none     1     a     A     0     null     null     YES     BTREE     null     null     YES     
+dba.t_29336_none     0     pk_none     1     id     A     0     null     null     NO     BTREE     null     null     YES     
+
+===================================================
+    
+Case 12: a rolled back CREATE INDEX - the indexes and the keys of Case 10     
+
+===================================================
+0
+===================================================
+0
+===================================================
+Table    Non_unique    Key_name    Seq_in_index    Column_name    Collation    Cardinality    Sub_part    Packed    Null    Index_type    Func    Comment    Visible    
+dba.t_29336     1     i_online     1     id     A     20000     null     null     NO     BTREE     null     null     YES     
+dba.t_29336     1     i_online     2     v     A     20000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_pair     1     a     A     7000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_pair     2     b     A     7000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_v     1     v     A     20000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_wide     1     a     A     10000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     1     i_wide     2     pad     A     10000     null     null     YES     BTREE     null     null     YES     
+dba.t_29336     0     pk_t_29336_id     1     id     A     10000     null     null     NO     BTREE     null     null     YES     
+
+===================================================
+    
+Case 13: a table partitioned after its statistics, i_wide just created - i_narrow     
+
+===================================================
+0
+===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+10000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_?_late.i_narrow) (key range: ([dba.t_?_late].a>= ?:?  and [dba.t_?_late].a<= ?:? ), covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.t_?_late] [dba.t_?_late] where ([dba.t_?_late].a>= ?:?  and [dba.t_?_late].a<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_?_late.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+           PARTITION (index: dba.t_?_late__p__p?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+           PARTITION (index: dba.t_?_late__p__p?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+    
+Case 14: a partition split after the statistics, i_wide just created - i_narrow     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+10000     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_?_late.i_narrow) (key range: ([dba.t_?_late].a>= ?:?  and [dba.t_?_late].a<= ?:? ), covered: true)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*) from [dba.t_?_late] [dba.t_?_late] where ([dba.t_?_late].a>= ?:?  and [dba.t_?_late].a<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_?_late.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+           PARTITION (index: dba.t_?_late__p__p?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+           PARTITION (index: dba.t_?_late__p__p?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+           PARTITION (index: dba.t_?_late__p__p?.i_narrow), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
