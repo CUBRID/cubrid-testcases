@@ -35,6 +35,8 @@
  *    Case 17: a PL/CSQL procedure orders the source by its parameter and runs a subquery on the source row
  *    Case 18: an INSERT into a view that can not be updated, from a view whose column an assignment reads,
  *             fails with the error of the view
+ *    Case 19: subqueries that read no source column but read a column of their own table,
+ *             one with an aggregate and one with LIMIT
  */
 
 drop view if exists v_ro;
@@ -178,6 +180,12 @@ create view v_ro as select a, b from t_ro;
 create view v_src as select k, v from t_src;
 insert into v_ro (a, b) select v_src.k, v_src.v from v_src on duplicate key update b = v_src.v;
 select * from t_ro order by a;
+
+evaluate 'Case 19: a = 1, 2, 4 get b = 600 and c = 100, a = 3, 6 are inserted';
+delete from t_dst;
+insert into t_dst values (1, 1, 1), (2, 2, 2), (4, 4, 4), (5, 5, 5);
+insert into t_dst select k, v, v from t_src on duplicate key update b = (select max(x) from t_ref), c = (select x from t_ref order by x limit 1);
+select * from t_dst order by a;
 
 drop procedure p_28620_col;
 drop procedure p_28620_subq;
