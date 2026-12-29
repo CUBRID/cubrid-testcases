@@ -1,0 +1,129 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+    
+Case 1: an assignment in HAVING runs once a group     
+
+===================================================
+0
+===================================================
+c_grp    
+1     
+2     
+
+===================================================
+@v_cnt    
+3     
+
+===================================================
+    
+Case 2: an assignment beside a term that is moved runs once a group     
+
+===================================================
+0
+===================================================
+c_grp    
+2     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_hav node[?]
+                 index: i_hav_grp term[?] (covers)
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_hav.c_grp from t_hav t_hav where (t_hav.c_grp>?) group by t_hav.c_grp having (@v_cnt := @v_cnt+?)<=? order by ?
+/* ---> skip GROUP BY */
+===================================================
+@v_cnt    
+2     
+
+===================================================
+    
+Case 3: an assignment under OR that is never reached does not run     
+
+===================================================
+0
+===================================================
+c_grp    
+1     
+2     
+3     
+
+===================================================
+@v_cnt    
+0     
+
+===================================================
+    
+Case 4: an assignment in HAVING of WITH ROLLUP runs for each group and for the total     
+
+===================================================
+0
+===================================================
+c_grp    
+1     
+2     
+
+===================================================
+@v_cnt    
+4     
+
+===================================================
+    
+Case 5: a term without a session variable is still moved to WHERE     
+
+===================================================
+c_grp    count(*)    
+2     2     
+
+Query plan:
+temp(group by)
+    subplan: iscan
+                 class: t_hav node[?]
+                 index: i_hav_grp term[?] (covers)
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_hav.c_grp, count(*) from t_hav t_hav where ?>? and t_hav.c_grp= ?:?  group by t_hav.c_grp
+===================================================
+    
+Case 6: a term that only reads a variable is still moved to WHERE in a query that assigns one     
+
+===================================================
+0
+===================================================
+0
+===================================================
+c_grp    (@v_cnt := @v_cnt+1)    
+2     1     
+
+Query plan:
+iscan
+    class: t_hav node[?]
+    index: i_hav_grp term[?] (covers)
+    filtr: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_hav.c_grp, (@v_cnt := @v_cnt+?) from t_hav t_hav where t_hav.c_grp=@v_key and (t_hav.c_grp>?) group by t_hav.c_grp
+/* ---> skip GROUP BY */
+===================================================
+@v_cnt    
+1     
+
+===================================================
+0
+===================================================
+0
