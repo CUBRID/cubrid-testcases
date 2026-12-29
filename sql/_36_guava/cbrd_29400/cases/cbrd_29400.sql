@@ -13,9 +13,10 @@
  *    Case 4: outer joins, EXISTS and NOT EXISTS over nine tables or more
  *    Case 5: join hints, and the join methods that the plans take from them
  *    Case 6: an anti join that leaves most of the rows, for which the tables joined after it are priced
+ *    Case 7: a big table that no index finds, which the search kept for the end when the query has a LIMIT
  */
 
-drop table if exists k, mk, t, fa, fb, fc, fd, da, db, dc, dd, bl, b1;
+drop table if exists k, mk, t, fa, fb, fc, fd, da, db, dc, dd, bl, b1, s7, l7;
 create table t (id int primary key, pad varchar(60));
 insert into t select rownum, rpad ('t', 50, 't') from db_class a, db_class b, db_class c limit 20000;
 create table k (id int primary key, nm varchar(20));
@@ -114,4 +115,18 @@ show trace;
 set trace off;
 
 
-drop table if exists k, mk, t, fa, fb, fc, fd, da, db, dc, dd, bl, b1;
+evaluate 'Case 7: the big table l7, which no index finds, is read first';
+-- no index has the tid of s7 and l7: the join that takes l7 reads its 200,000 rows
+create table s7 (id int, tid int, pad varchar(100));
+insert into s7 select id * 4, id * 4, rpad ('n', 90, 'n') from t where id <= 5000;
+create table l7 (id int, tid int, pad varchar(100));
+insert into l7 select t.id + 20000 * n.id, t.id, rpad ('n', 90, 'n') from t, da n where n.id <= 10;
+update statistics on s7 with fullscan;
+update statistics on l7 with fullscan;
+set trace on;
+select /*+ recompile parallel(0) */ t.id from dd, t, fa, fd, fc, da, s7, db, l7, dc, fb where l7.tid = t.id and s7.tid = t.id and fa.tid = t.id and da.id = fa.did and fb.tid = t.id and db.id = fb.did and fc.tid = t.id and dc.id = fc.did and fd.tid = t.id and dd.id = fd.did and db.nm = 'd864' limit 10;
+show trace;
+set trace off;
+
+
+drop table if exists k, mk, t, fa, fb, fc, fd, da, db, dc, dd, bl, b1, s7, l7;
