@@ -1,12 +1,14 @@
 /**
  *  This test case verifies CBRD-28710: a parallel list scan must keep the order of a sorted inline view
  *
- *  Only ROWNUM, or LIMIT with no ORDER BY, in the block that reads an ordered inline view follows the order of that
- *  view. Such a block scans the list of the view serially, and its hash join probes with no exchange queue, which
- *  would hand the rows to workers out of order. The same holds when an index scan drives the hash join. The optimizer
- *  costs the scan of the list in such a block as serial.
- *  A block with neither of them, such as an INSERT SELECT, COUNT and SUM, or a view that only forwards the rows, scans
- *  the list in parallel, and its row order is not fixed.
+ *  Two kinds of block that read an ordered inline view follow the order of that view, and both scan its list serially.
+ *  One is a block with ROWNUM, or LIMIT with no ORDER BY. Its hash join probes with no exchange queue, which would hand
+ *  the rows to workers out of order. The same holds when an index scan drives the hash join. The optimizer costs the
+ *  scan of the list in such a block as serial.
+ *  The other is a top-level SELECT that reads only the view and returns its rows as they are, so the client gets the
+ *  rows in the order of the view.
+ *  Any other block, such as an INSERT SELECT, COUNT and SUM, or a view that only forwards the rows, scans the list in
+ *  parallel, and its row order is not fixed.
  *  An analytic function OVER () has no sort key, and a parallel sort of its rows loses their order. It sorts serially
  *  only in a block with ROWNUM or LIMIT, which number the rows after that sort, or with CONNECT BY, whose rows come
  *  back in the order of the hierarchy.
@@ -14,6 +16,8 @@
  *  Cases 1 to 9, 24, 25 and 27 print the row count and an order-sensitive value, the sum of ROWNUM times a or id, or
  *  the sum of the ids that ROWNUM or LIMIT takes. Column a and id make the sort order unique. The same value from a
  *  PARALLEL(1) twin follows.
+ *  Cases 28 and 29 print a few rows from the whole range of an ordered view with no ORDER BY of their own, because the
+ *  order in which the rows come back is what they check.
  *  The hash tables of the joins stay in memory, because a join that spills reorders its rows in a serial run as well.
  *  The other cases print values that no row order changes, and traces that show which scans run in parallel.
  *
@@ -45,6 +49,9 @@
  *    Case 25: LIMIT with no ORDER BY and WHERE ROWNUM <= N in a block with an analytic function OVER () take the first rows of the sort order, and the analytic sort is serial
  *    Case 26: ROW_NUMBER() OVER () in a block with no ROWNUM and no LIMIT keeps its parallel sort and numbers each row once
  *    Case 27: ORDER SIBLINGS BY in a block with an analytic function OVER () keeps the order of the hierarchy, and the analytic sort is serial
+ *    Case 28: a top-level SELECT over a UNION ALL view with ORDER BY returns the rows in the order of the view, and scans its list serially
+ *    Case 29: a top-level SELECT over a DISTINCT view with ORDER BY, read as a derived table and as a CTE, returns the rows in the order of the view, and scans its list serially
+ *    Case 30: INSERT SELECT from the UNION ALL view of Case 28 scans its list in parallel and stores the same rows
  */
 
 drop table if exists px_ord, px_res, px_key, px_drv, px_dkey;
@@ -317,5 +324,34 @@ show trace;
 set trace off;
 select count(b), sum(cast(rn as bigint) * id), sum(n) from (select /*+ NO_MERGE PARALLEL(1) */ rownum rn, h.id, h.b, h.n from (select /*+ NO_MERGE PARALLEL(1) */ id, b, row_number() over () n from px_ord start with id <= 10000 connect by prior id = id - 10000 order siblings by a desc, id) h) y;
 
+-- NO_PUSH_PRED keeps the filter above the view, so the scan of the list reads all the rows of the view
+evaluate 'Case 28: a top-level SELECT over a UNION ALL view with ORDER BY returns the rows in the order of the view, and scans its list serially';
+drop view if exists px_vord;
+create view px_vord (a, id, b) as select a, id, b from px_ord union all select a, id + 100000, b from px_ord order by a, id;
+set trace on;
+select /*+ recompile NO_PUSH_PRED */ a, id from px_vord where mod(id, 2000) = 0;
+show trace;
+set trace off;
+select /*+ NO_PUSH_PRED PARALLEL(1) */ a, id from px_vord where mod(id, 2000) = 0;
+
+evaluate 'Case 29: a top-level SELECT over a DISTINCT view with ORDER BY, read as a derived table and as a CTE, returns the rows in the order of the view, and scans its list serially';
+set trace on;
+select /*+ recompile NO_PUSH_PRED */ x.a, x.id from (select distinct a, id, b from px_ord order by a, id) x where mod(x.id, 1000) = 0;
+show trace;
+set trace off;
+with x as (select distinct a, id, b from px_ord order by a, id) select /*+ NO_PUSH_PRED */ x.a, x.id from x where mod(x.id, 1000) = 0;
+
+evaluate 'Case 30: INSERT SELECT from the UNION ALL view of Case 28 scans its list in parallel and stores the same rows';
+truncate table px_res;
+set trace on;
+insert into px_res (a, b) select a, b from px_vord;
+show trace;
+set trace off;
+select count(*), count(distinct k), sum(cast(a as bigint)), count(b) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ a, b from px_vord;
+select count(*), count(distinct k), sum(cast(a as bigint)), count(b) from px_res;
+
 drop variable @s, @n;
+drop view px_vord;
 drop table px_res, px_key, px_ord;
