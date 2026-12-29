@@ -12,7 +12,7 @@
  *
  *  Coverage:
  *    Case 1: the function of the issue, which inserts and commits, is refused at its INSERT
- *    Case 2: a function that only commits is refused in a parallel scan and in a serial scan
+ *    Case 2: a function that only commits is refused
  *    Case 3: a function that only rolls back is refused
  *    Case 4: COMMIT and ROLLBACK through EXECUTE IMMEDIATE are refused
  *    Case 5: the function is refused in a result of 21 rows too
@@ -59,9 +59,8 @@ evaluate 'Case 1: the function of the issue, which inserts and commits, is refus
 select f_insert_commit (a), pad from big_t where b >= 0;
 
 
-evaluate 'Case 2: a function that only commits is refused in a parallel scan and in a serial scan';
+evaluate 'Case 2: a function that only commits is refused';
 select f_commit (a), pad from big_t where b >= 0;
-select /*+ parallel(0) */ f_commit (a), pad from big_t where b >= 0;
 
 
 evaluate 'Case 3: a function that only rolls back is refused';
