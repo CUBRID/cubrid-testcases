@@ -8,8 +8,9 @@
  *  the user u29060 and logs in as it, so its cases are apart from those of cbrd_29060.sql.
  *  t29060_uvr belongs to u29060 and runs with the rights of its owner, so the CALL text in it names a
  *  procedure of u29060. Each call writes into dba.t29060_log, and a SELECT prints the rows. The last
- *  call of Case 2 and of Case 3 runs after a COMMIT, as the reference. The number in brackets is the
- *  case number of the test plan of the issue, and the objects of a case carry it in their names.
+ *  call of Case 2, 3 and 4 runs after a COMMIT, as the reference. The number in brackets is the case
+ *  number of the test plan of the issue, U11 is the case of the self review of the engine PR, and the
+ *  objects of a case carry it in their names. Case 4 creates the user u29060b as well.
  *
  *  Coverage:
  *    Case 1:  [118] u29060 redefines its own procedure from IN to OUT - its second USING call is
@@ -18,6 +19,10 @@
  *             procedure before now gets the OUT refusal
  *    Case 3:  [120] ALTER PROCEDURE OWNER TO gives an IN procedure to u29060 - the call that found
  *             no procedure before now runs it
+ *    Case 4:  [U11] trigger actions swap the owners of an OUT and an IN procedure with change_sp_owner
+ *             and compile the call for the IN one, and a duplicate key fails the INSERT and rolls the
+ *             swap back to the system savepoint of the statement - the call after it is refused and
+ *             does not run the OUT procedure
  */
 
 drop table if exists t29060_log;
@@ -84,8 +89,38 @@ select tag, v, msg from t29060_log order by seq;
 delete from t29060_log;
 commit;
 
+evaluate 'Case 4: [U11] a failed INSERT rolls back change_sp_owner of its trigger actions - the call after it is refused';
+create user u29060b;
+grant insert on t29060_log to u29060b;
+create table t29060_tu11 (id int primary key);
+insert into t29060_tu11 values (1);
+create or replace procedure u29060.t29060_pu11 (a OUT int) as begin insert into dba.t29060_log (tag) values ('ran:out'); a := 7; end;
+create or replace procedure u29060b.t29060_pu11 (a IN int) as begin insert into dba.t29060_log (tag, v) values ('ran:in', a); end;
+-- The triggers run by priority: the OUT procedure of u29060 goes to dba, the IN procedure of u29060b goes to u29060, and the call is compiled for it
+create trigger t29060_au11_1 priority 3.0 before statement insert on t29060_tu11 execute call change_sp_owner ('u29060.t29060_pu11', 'dba') on class db_root;
+create trigger t29060_au11_2 priority 2.0 before statement insert on t29060_tu11 execute call change_sp_owner ('u29060b.t29060_pu11', 'u29060') on class db_root;
+create trigger t29060_au11_3 priority 1.0 before statement insert on t29060_tu11 execute call u29060.t29060_uvr ('call t29060_pu11(?)');
+commit;
+-- The duplicate key fails the INSERT and rolls back what its triggers did, so the owners are as before and t29060_pu11 of u29060 is the OUT one again
+insert into t29060_tu11 values (1);
+select sp_name, owner from db_stored_procedure where sp_name = 't29060_pu11' order by owner;
+call u29060.t29060_uvr ('call t29060_pu11(?)');
+commit;
+call u29060.t29060_uvr ('call t29060_pu11(?)');
+commit;
+select tag, v, msg from t29060_log order by seq;
+delete from t29060_log;
+commit;
+
 autocommit on;
 
+drop trigger t29060_au11_1;
+drop trigger t29060_au11_2;
+drop trigger t29060_au11_3;
+drop table t29060_tu11;
+drop procedure u29060.t29060_pu11;
+drop procedure u29060b.t29060_pu11;
+drop user u29060b;
 drop procedure u29060.t29060_p118;
 drop procedure u29060.t29060_p119;
 drop procedure u29060.t29060_p120;
