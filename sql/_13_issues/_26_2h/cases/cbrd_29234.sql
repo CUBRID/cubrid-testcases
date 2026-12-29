@@ -1,9 +1,9 @@
 --+ holdcas on
 -- CBRD-29234: a sort whose key has few distinct values (COUNT(DISTINCT), DISTINCT, GROUP BY, PARTITION BY)
 -- sorts most of its records into a few groups of equal keys. Results, the duplicates kept and the order of
--- the records of equal keys must be as before, over every path: a key of few values sorts by merging runs,
--- a key of more values sorts on normalized keys, and a large group of one key in a large sort buffer is put in
--- slot order without a heap sort.
+-- the records of equal keys must be as before, over every path: normalized keys of few or of many values, a large
+-- group of one key in a large sort buffer put in slot order without a heap sort, and long runs that arrive in order
+-- kept and merged with the other records.
 
 DROP TABLE IF EXISTS t29234;
 CREATE TABLE t29234 (id INT PRIMARY KEY, k10 INT NOT NULL, k3 INT NOT NULL, k1000 INT NOT NULL, v10 VARCHAR(20) NOT NULL,
@@ -42,7 +42,7 @@ SELECT MAX(rn), COUNT(*) FROM (SELECT ROW_NUMBER() OVER (PARTITION BY v10 ORDER 
 DROP TABLE t29234;
 
 -- a key of one heavy value (a quarter or a half of the rows) and many others, and keys that arrive as runs in order
--- (CBRD-28866): the run sort decides between merging with the comparator and normalized keys from a sample
+-- but shorter than the run sort keeps (CBRD-28866): all sort on normalized keys
 CREATE TABLE t29234c (id INT PRIMARY KEY, h25v VARCHAR(20), h50i INT NOT NULL, h25n NUMERIC(12,2), r500 INT NOT NULL, r50 INT NOT NULL);
 INSERT INTO t29234c SELECT ROWNUM,
   CASE WHEN MOD(ROWNUM, 4) = 0 THEN NULL ELSE 'val-' || MOD(CAST(ROWNUM AS BIGINT) * 7919, 20000) END,
@@ -62,6 +62,36 @@ SELECT h25v, id FROM t29234c WHERE id <= 40 ORDER BY h25v, id;
 SELECT r500, id FROM t29234c ORDER BY r500, id LIMIT 4;
 SELECT MAX(rn), COUNT(*) FROM (SELECT ROW_NUMBER() OVER (PARTITION BY h50i ORDER BY id) rn FROM t29234c) d;
 DROP TABLE t29234c;
+
+-- keys that arrive as long runs in order, ascending or descending, with equal keys within a run and with records out
+-- of order between the runs: the runs found in order are kept as they are, the other records are sorted on their
+-- normalized keys, and both are merged
+CREATE TABLE t29234d (id INT PRIMARY KEY, a5k INT NOT NULL, z5k INT NOT NULL, d5k INT NOT NULL, m10k INT NOT NULL, v5k VARCHAR(20) NOT NULL);
+INSERT INTO t29234d SELECT ROWNUM, MOD(ROWNUM - 1, 5000),
+  CASE WHEN MOD((ROWNUM - 1) DIV 5000, 2) = 0 THEN MOD(ROWNUM - 1, 5000) ELSE 4999 - MOD(ROWNUM - 1, 5000) END,
+  MOD(ROWNUM - 1, 5000) DIV 4,
+  CASE WHEN MOD(ROWNUM - 1, 10000) >= 9000 THEN MOD(CAST(ROWNUM AS BIGINT) * 7919, 20000) ELSE MOD(ROWNUM - 1, 10000) END,
+  'val-' || LPAD(CAST(MOD(ROWNUM - 1, 5000) AS VARCHAR), 5, '0')
+  FROM db_attribute x, db_attribute y, db_class z LIMIT 60000;
+SELECT COUNT(*) AS cnt FROM t29234d;
+SELECT COUNT(DISTINCT a5k) AS a, COUNT(DISTINCT z5k) AS z, COUNT(DISTINCT d5k) AS d, COUNT(DISTINCT m10k) AS m, COUNT(DISTINCT v5k) AS v FROM t29234d;
+SELECT COUNT(*) AS cnt, SUM(CAST(rn AS BIGINT) * a5k) AS s FROM (SELECT a5k, ROW_NUMBER() OVER (ORDER BY a5k) rn FROM t29234d) d;
+SELECT COUNT(*) AS cnt, SUM(CAST(rn AS BIGINT) * z5k) AS s FROM (SELECT z5k, ROW_NUMBER() OVER (ORDER BY z5k) rn FROM t29234d) d;
+SELECT COUNT(*) AS cnt, SUM(CAST(rn AS BIGINT) * z5k) AS s FROM (SELECT z5k, ROW_NUMBER() OVER (ORDER BY z5k DESC) rn FROM t29234d) d;
+SELECT COUNT(*) AS cnt, SUM(CAST(rn AS BIGINT) * d5k) AS s FROM (SELECT d5k, ROW_NUMBER() OVER (ORDER BY d5k) rn FROM t29234d) d;
+SELECT COUNT(*) AS cnt, SUM(CAST(rn AS BIGINT) * m10k) AS s FROM (SELECT m10k, ROW_NUMBER() OVER (ORDER BY m10k) rn FROM t29234d) d;
+SELECT COUNT(*) AS cnt, SUM(CAST(rn AS BIGINT) * m10k) AS s FROM (SELECT m10k, ROW_NUMBER() OVER (ORDER BY m10k DESC) rn FROM t29234d) d;
+SELECT COUNT(*) AS cnt, SUM(CAST(rn AS BIGINT) * id) AS s FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY v5k, id) rn FROM t29234d) d;
+SELECT COUNT(*) AS cnt, SUM(CAST(rn AS BIGINT) * id) AS s FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY d5k DESC, id) rn FROM t29234d) d;
+SELECT /*+ NO_HASH_AGGREGATE */ COUNT(*) AS cnt, SUM(c) AS sc, MIN(c) AS minc, MAX(c) AS maxc, SUM(s) AS ss FROM (SELECT d5k, COUNT(*) c, SUM(CAST(id AS BIGINT)) s FROM t29234d GROUP BY d5k) d;
+SELECT /*+ NO_HASH_AGGREGATE */ COUNT(*) AS cnt, SUM(c) AS sc, MIN(c) AS minc, MAX(c) AS maxc, SUM(s) AS ss FROM (SELECT m10k, COUNT(*) c, SUM(CAST(id AS BIGINT)) s FROM t29234d GROUP BY m10k) d;
+SELECT /*+ NO_HASH_AGGREGATE */ z5k, COUNT(*) AS cnt, MIN(id) AS minid, MAX(id) AS maxid FROM t29234d GROUP BY z5k ORDER BY z5k DESC LIMIT 3;
+SELECT COUNT(*) AS cnt, SUM(m10k) AS s FROM (SELECT DISTINCT m10k FROM t29234d) d;
+SELECT COUNT(*) AS cnt FROM (SELECT DISTINCT v5k, d5k FROM t29234d) d;
+SELECT a5k, id FROM t29234d ORDER BY a5k, id LIMIT 4;
+SELECT m10k, id FROM t29234d ORDER BY m10k DESC, id LIMIT 4;
+SELECT v5k, id FROM t29234d ORDER BY v5k DESC, id DESC LIMIT 4;
+DROP TABLE t29234d;
 
 -- a sort buffer that holds every record: a key of 500 values sorts on normalized keys, and each group of 600 equal keys is put in slot order
 SET SYSTEM PARAMETERS 'sort_buffer_size=64M';
