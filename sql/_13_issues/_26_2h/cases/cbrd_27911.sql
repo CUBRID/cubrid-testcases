@@ -35,6 +35,12 @@
  *             routine with WHERE does (behavior change of the fix), and a variable with another name works
  *    Case 11: a name in GROUP BY of a multi-column IN subquery with the same name as an alias of its select list is
  *             not bound to a column of the outer query: still "... is not defined." (control)
+ *    Case 12: an unqualified outer column two subquery levels below HAVING gives the rows of the qualified form
+ *    Case 13: PL/CSQL static SQL: in HAVING of a derived table, a name that is both a PL/CSQL variable and a column
+ *             of an earlier table of the FROM is now bound to the column, as in WHERE (behavior change of the fix)
+ *    Case 14: an alias of the select list in an expression of ORDER BY comes before a column of an outer query with
+ *             the same name, as Case 6 checks for GROUP BY and HAVING (control, the same before the fix)
+ *    Case 15: an alias of the select list that follows a subquery in ORDER BY is still resolved
  */
 
 drop table if exists t_27911, u_27911;
@@ -185,6 +191,49 @@ select * from w_27911 where (f1, f2) in (select pk as f1, pk as f2 from t_27911 
 select * from w_27911 where (f1, f2) in (select pk as f1, pk as f2 from t_27911 where ci > 4 group by pk) order by 1;
 select pk as f1, pk as f2 from t_27911 where ci > 4 group by f1, f2 order by 1;
 
+evaluate 'Case 12: an unqualified outer column two subquery levels below HAVING binds as the qualified form does';
+-- Cases 12 and 15 also read the rows of u_27911 that Case 3 inserted. Cases 13 and 14 read o_27911 and g_27911, and Case 15 reads g_27911
+drop table if exists o_27911, g_27911;
+create table o_27911 (id int, n int);
+insert into o_27911 values (1, 4), (2, 2), (3, 3);
+create table g_27911 (g int);
+insert into g_27911 values (1), (2), (2), (3), (3), (4), (5);
+
+select g, count (*) from g_27911 group by g
+  having exists (select 1 from u_27911 u where exists (select 1 from u_27911 w where w.x = u.x and w.x = g and w.y > 10)) order by 1;
+select g, count (*) from g_27911 group by g
+  having exists (select 1 from u_27911 u where exists (select 1 from u_27911 w where w.x = u.x and w.x = g_27911.g and w.y > 10)) order by 1;
+
+evaluate 'Case 13: PL/CSQL static SQL - HAVING name of a variable and a column of an earlier FROM table binds as in WHERE';
+create or replace function f_27911_from (n int) return varchar as
+    s varchar := '';
+begin
+    for r in (select o.id, z.g from o_27911 o, (select y.g from g_27911 y group by y.g having y.g = n) z order by 1, 2) loop
+        s := s || r.id || ':' || r.g || ' ';
+    end loop;
+    return s;
+end;
+
+create or replace function f_27911_fromw (n int) return varchar as
+    s varchar := '';
+begin
+    for r in (select o.id, z.g from o_27911 o, (select y.g from g_27911 y where y.g = n group by y.g) z order by 1, 2) loop
+        s := s || r.id || ':' || r.g || ' ';
+    end loop;
+    return s;
+end;
+
+select f_27911_from (3), f_27911_fromw (3) from dual;
+
+evaluate 'Case 14: control - an alias in an expression of ORDER BY comes before an outer column of the same name';
+-- the column o.n picks another row of g_27911 for each row of o_27911, and the alias n picks the same one for all
+select o.id, (select 4 - y.g as n from g_27911 y order by abs (y.g - n), y.g limit 1) c from o_27911 o order by 1;
+
+evaluate 'Case 15: an alias that follows a subquery with an unqualified outer column in ORDER BY is resolved';
+select 5 - g as k, g from g_27911 order by (select count (*) from u_27911 where x = g and y > 10), k;
+
+drop function f_27911_from, f_27911_fromw;
+drop table o_27911, g_27911;
 drop table w_27911;
 drop function f_27911_dt, f_27911_table, f_27911_order, f_27911_corr, f_27911_var;
 drop table if exists t_27911, u_27911;
