@@ -242,6 +242,21 @@ prepare st from 'select a, s, f_29396_one (), ? from v29396_ho order by a';
 execute st using 5;
 deallocate prepare st;
 
+evaluate 'Case 13: hidden ORDER BY and analytic sort columns of an inline view with a stored function or a host variable; result = the join 8 rows a 1, 2 x r 1-4, r 1-4, r 1, 1, 2, 2, r 1, 2, r 1-3';
+select x.a, y.r, f_29396_one () from v29396 x, (select v, row_number () over (order by v) r from h29396 order by id) y order by 1, 2;
+prepare st from 'select y.r, f_29396_one (), ? from (select v, row_number () over (order by v) r from h29396 order by id) y order by 1';
+execute st using 5;
+deallocate prepare st;
+prepare st from 'select y.r, f_29396_one (), ? from (select v, a, row_number () over (partition by a order by v, id) r from h29396 order by id desc, v + a) y order by 1';
+execute st using 5;
+deallocate prepare st;
+prepare st from 'select y.r, f_29396_one (), ? from (select a, sum (v) sv, rank () over (order by sum (v) desc) r from h29396 group by a order by max (id)) y order by 1';
+execute st using 5;
+deallocate prepare st;
+prepare st from 'select y.r, f_29396_one () from (select v, row_number () over (order by v) r from h29396 order by id limit ?) y order by 1';
+execute st using 3;
+deallocate prepare st;
+
 drop function f_29396, f_29396_mn, f_29396_vv, f_29396_un, f_29396_jt, f_29396_js, f_29396_wh, f_29396_in, f_29396_sc;
 drop function f_29396_ds, f_29396_ob, f_29396_gb, f_29396_sb, f_29396_sm, f_29396_one;
 drop procedure p_29396_ins, p_29396_upd, p_29396_del;
