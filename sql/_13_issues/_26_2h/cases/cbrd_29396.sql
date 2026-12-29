@@ -1,15 +1,20 @@
 /**
- *  This test case verifies CBRD-29396: a static SQL that reads a view with GROUP BY ... WITH ROLLUP and LIMIT
+ *  This test case verifies CBRD-29396: a static SQL that reads a view with GROUP BY ... WITH ROLLUP and LIMIT, and a
+ *  view or an inline view ordered by a column it does not show, read with a stored function or a host variable
  *
  *  LIMIT of a query with GROUP BY and without ORDER BY (or with ORDER SIBLINGS BY) is rewritten to GROUPBY_NUM ()
- *  terms of HAVING. When the view is expanded into a derived table, only the terms were kept. A static SQL printed
- *  from its tree then had both GROUPBY_NUM () and WITH ROLLUP, and the routine failed at run time (-889, Cannot use
- *  GROUPBY_NUM() and WITH ROLLUP clause in same query). The terms must be printed as LIMIT.
+ *  terms of HAVING. A static SQL whose rewritten query was printed from its tree then had both GROUPBY_NUM () and
+ *  WITH ROLLUP, and the routine failed at run time (-889). Since CBRD-29190 the rewritten query is made from the
+ *  original text only, so Case 1-11 pass and guard against regression.
  *
- *  A static SQL is printed from its tree in each routine: the ORDER BY item pv, a parameter that is also selected, is
- *  replaced with its column position, or the predicate pv IN (SELECT pv FROM DUAL ORDER BY pv) does it (see
- *  cbrd_28894). Each case compares the result with the expected result in its label, which is the result of the same
- *  query run directly.
+ *  A statement with a stored function, ROW_COUNT () or a host variable is resolved again with the values bound. The
+ *  hidden ORDER BY column of a view, and the hidden sort columns of the analytic functions of an inline view whose
+ *  unused columns were removed, have no derived columns, and must not be counted as columns of the derived table
+ *  (Case 12, 13; -493 before the fix).
+ *
+ *  Each routine orders by the parameter pv, which is also selected, or has the predicate
+ *  pv IN (SELECT pv FROM DUAL ORDER BY pv) (see cbrd_28894). Each case compares the result with the expected result
+ *  in its label, which is the result of the same query run directly.
  *
  *  Coverage:
  *    Case 1:   LIMIT n
@@ -24,9 +29,9 @@
  *    Case 10:  a view with ORDER BY and LIMIT, and a view without WITH ROLLUP (passed before the fix)
  *    Case 11:  a hierarchical view with ORDER SIBLINGS BY, with LIMIT n and with LIMIT m, n
  *    Case 12:  views ordered by a column they do not show, read with a stored function or ROW_COUNT () in the statement
- *              and with a host variable (the kept LIMIT is one): the statement is resolved again with the values bound,
- *              and the hidden ORDER BY column of the view is not counted as a column of the derived table. A view
- *              without WITH ROLLUP failed before the fix too
+ *              and with a host variable (the auto-parameterized LIMIT is one)
+ *    Case 13:  an inline view with hidden ORDER BY and analytic sort columns, read with a stored function or a host
+ *              variable
  */
 
 drop view if exists v29396_vv, v29396, v29396_mn, v29396_un, v29396_ds, v29396_ob, v29396_gb, v29396_sb, v29396_sm;
