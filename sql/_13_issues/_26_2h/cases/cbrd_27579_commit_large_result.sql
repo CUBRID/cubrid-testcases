@@ -1,10 +1,11 @@
 /**
- *  This test case verifies CBRD-27603: COMMIT in a stored function that a SELECT invokes for each row freed the
- *  temporary pages of the running SELECT, so a debug server stopped at an assert and a release server ended the
- *  SELECT with an internal error on a deallocated page.
+ *  This test case verifies CBRD-27579 rule 1 for the scenario of CBRD-27603: COMMIT in a stored function that a
+ *  SELECT invokes for each row freed the temporary pages of the running SELECT, so a debug server stopped at an
+ *  assert and a release server ended the SELECT with an internal error on a deallocated page.
  *
- *  CBRD-27579 refuses the COMMIT before it reaches the server, so the SELECT ends with that refusal, the server
- *  keeps its temporary pages, and the queries after it run as usual.
+ *  CBRD-27603 has no fix of its own: CBRD-27579 refuses the COMMIT before it reaches the server, so the SELECT
+ *  ends with that refusal, the server keeps its temporary pages, and the queries after it run as usual.
+ *  cbrd_27579_rule1.sql checks the refusal in a query of one row, which shows no failure without the refusal.
  *
  *  The failure needs a result that has grown past the memory buffer of a query result into a temporary file
  *  when the function commits, so each SELECT returns 500 rows of about 200 bytes and the functions end the
