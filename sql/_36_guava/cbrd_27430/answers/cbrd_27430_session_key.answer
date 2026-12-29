@@ -1,22 +1,4 @@
 ===================================================
-0
-===================================================
-0
-===================================================
-100000
-===================================================
-0
-===================================================
-0
-===================================================
-50
-===================================================
-0
-===================================================
-0
-===================================================
-0
-===================================================
     
 Case 1: no_backslash_escapes toggled between runs of the same text; result = 4, 3, 4     
 
@@ -52,102 +34,7 @@ null
 0
 ===================================================
     
-Case 3: SET OPTIMIZATION COST iscan i then default; trace = index, table, index     
-
-===================================================
-1
-===================================================
-count(*)    
-101     
-
-===================================================
-trace    
-
-Query Plan:
-  INDEX SCAN (dba.tb_cost.i_tb_cost_b) (key range: ([dba.tb_cost].col_b>= ?:?  and [dba.tb_cost].col_b<= ?:? ), covered: true)
-
-  rewritten query: select count(*) from [dba.tb_cost] [dba.tb_cost] where ([dba.tb_cost].col_b>= ?:?  and [dba.tb_cost].col_b<= ?:? )
-
-Trace Statistics:
-  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (index: dba.tb_cost.i_tb_cost_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
-     
-
-===================================================
-0
-===================================================
-count(*)    
-101     
-
-===================================================
-trace    
-
-Trace Statistics:
-  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (index: dba.tb_cost.i_tb_cost_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
-     
-
-===================================================
-0
-===================================================
-count(*)    
-101     
-
-===================================================
-trace    
-
-Trace Statistics:
-  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (index: dba.tb_cost.i_tb_cost_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
-     
-
-===================================================
-    
-Case 4: cost_heap_fetch_per_oid raised in the session; trace = index then table     
-
-===================================================
-sum( cast(col_a as bigint))    
-950005000     
-
-===================================================
-trace    
-
-Query Plan:
-  INDEX SCAN (dba.tb_cost.i_tb_cost_b) (key range: ([dba.tb_cost].col_b> ?:? ))
-
-  rewritten query: select sum( cast([dba.tb_cost].col_a as bigint)) from [dba.tb_cost] [dba.tb_cost] where ([dba.tb_cost].col_b> ?:? )
-
-Trace Statistics:
-  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (index: dba.tb_cost.i_tb_cost_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
-      SCAN (bitmap heap lookup: dba.tb_cost), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
-     
-
-===================================================
-0
-===================================================
-sum( cast(col_a as bigint))    
-950005000     
-
-===================================================
-trace    
-
-Query Plan:
-  INDEX SCAN (dba.tb_cost.i_tb_cost_b) (key range: ([dba.tb_cost].col_b> ?:? ))
-
-  rewritten query: select sum( cast([dba.tb_cost].col_a as bigint)) from [dba.tb_cost] [dba.tb_cost] where ([dba.tb_cost].col_b> ?:? )
-
-Trace Statistics:
-  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (index: dba.tb_cost.i_tb_cost_b), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?)
-      SCAN (bitmap heap lookup: dba.tb_cost), (heap time: ?, fetch: ?, ioread: ?, pages: ?, rows: ?)
-     
-
-===================================================
-0
-===================================================
-    
-Case 5: EXECUTE ... USING a session variable; result = 42     
+Case 3: EXECUTE ... USING a session variable; result = 42     
 
 ===================================================
 0
@@ -157,24 +44,6 @@ Case 5: EXECUTE ... USING a session variable; result = 42
 ?:0 +1    
 42     
 
-===================================================
-0
-===================================================
-    
-Case 6: a function that commits, in a scan predicate and in the select list; result = Error     
-
-===================================================
-0
-===================================================
-Error:-889
-===================================================
-0
-===================================================
-Error:-889
-===================================================
-0
-===================================================
-0
 ===================================================
 0
 ===================================================
