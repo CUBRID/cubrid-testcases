@@ -9,6 +9,9 @@
  *  else read the outer CTE, it was then removed and an empty WITH clause was left, which gave the error. Now it is
  *  decided for every WITH clause before any CTE is inlined, and a WITH clause that has no CTE left is removed.
  *
+ *  Cases 1, 3 and 7 print the trace, because an ignored MATERIALIZE hint gives the same rows: a materialized CTE has a
+ *  "CTE (non_recursive_part)" line under SUBQUERY, an inlined or removed one has none.
+ *
  *  Coverage:
  *    Case 1:  the issue: SELECT, the outer CTE with a MATERIALIZE hint (error before the fix)
  *    Case 2:  the outer CTE is read twice by the inner WITH clause (error before the fix)
@@ -37,16 +40,22 @@ insert into u_29515 values (1, 0), (2, 0), (3, 0), (4, 0);
 create serial s_29515;
 
 evaluate 'Case 1: MATERIALIZE hint on the outer CTE; 1, 2, 3';
+set trace on;
 with c as (select /*+ MATERIALIZE */ k from t_29515)
 select d.k from (with z as (select k from c) select k from z) d order by 1;
+show trace;
+set trace off;
 
 evaluate 'Case 2: the outer CTE read twice by the inner WITH clause; 2, 3';
 with c as (select k from t_29515)
 select d.k from (with z as (select k from c where k > (select min(k) from c)) select k from z) d order by 1;
 
 evaluate 'Case 3: the inner CTE is materialized by a hint, then by two references; 1, 2, 3 and 2, 3';
+set trace on;
 with c as (select /*+ MATERIALIZE */ k from t_29515)
 select d.k from (with z as (select /*+ MATERIALIZE */ k from c) select k from z) d order by 1;
+show trace;
+set trace off;
 with c as (select k from t_29515)
 select d.k from (with z as (select k from c) select k from z where k > (select min(k) from z)) d order by 1;
 
@@ -65,9 +74,12 @@ with c as (select /*+ MATERIALIZE */ s_29515.next_value v from db_root)
 select if (c.v = d.v, 1, 0) same from c, (with z as (select v from c) select v from z) d;
 
 evaluate 'Case 7: the last outer CTE is removed with an unread column; 1, 2, 3';
+set trace on;
 with c as (select /*+ MATERIALIZE */ k from t_29515)
 select d.k from (with z as (select /*+ MATERIALIZE */ k, (select max(k) from c) m from t_29515) select k from z) d
 order by 1;
+show trace;
+set trace off;
 
 evaluate 'Case 8: two outer CTEs; (1, 3), (2, 3), (3, 3)';
 with c as (select /*+ MATERIALIZE */ k from t_29515), e as (select max(k) m from c)

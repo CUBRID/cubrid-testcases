@@ -74,7 +74,44 @@ Case 4: MATERIALIZE hint, CTE read once; id 2 deleted
 ===================================================
 0
 ===================================================
+0
+===================================================
 1
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.c_?)
+
+  rewritten query: (select /*+ MATERIALIZE */ [dba.c_?].k from [dba.c_?] [dba.c_?])
+
+  SORT (distinct)
+    TABLE SCAN (dba.c)
+
+  rewritten query: (select distinct [dba.c].k from [dba.c] [dba.c])
+
+  NESTED LOOPS (inner join)
+    TABLE SCAN (av?)
+    INDEX SCAN (dba.v_?.pk_t_?_id) (key range: [dba.v_?].id=av?.av_?, key filter: ([dba.v_?].id<@z), covered: true)
+
+  rewritten query: with c(k) as ((select /*+ MATERIALIZE */ [dba.c_?].k from [dba.c_?] [dba.c_?]))select [dba.v_?],class [dba.v_?] from [dba.t_?] [dba.v_?], (select distinct [dba.c].k from [dba.c] [dba.c]) av? (av_?) where [dba.v_?].id=av?.av_? and ([dba.v_?].id<@z)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_?.pk_t_?_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.c_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
 ===================================================
 id    v    
 3     0     

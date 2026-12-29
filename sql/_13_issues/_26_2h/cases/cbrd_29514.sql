@@ -11,6 +11,9 @@
  *
  *  A release build has no assert and gave the right rows before the fix.
  *
+ *  Case 4 prints the trace, because an ignored MATERIALIZE hint deletes the same rows: a materialized CTE has a
+ *  "CTE (non_recursive_part)" line under SUBQUERY, an inlined one has none.
+ *
  *  Coverage:
  *    Case 1:  the issue: DELETE of a view, a CTE read twice, a session variable (assert before the fix)
  *    Case 2:  Case 1 with LAST_INSERT_ID () (assert before the fix)
@@ -58,8 +61,11 @@ drop trigger trd_29514;
 
 evaluate 'Case 4: MATERIALIZE hint, CTE read once; id 2 deleted';
 set @z = 3;
+set trace on;
 with c as (select /*+ MATERIALIZE */ k from c_29514)
 delete from v_29514 where id in (select k from c) and id < @z;
+show trace;
+set trace off;
 select * from t_29514 order by id;
 
 evaluate 'Case 5: recursive CTE, read once; id 3 deleted';
