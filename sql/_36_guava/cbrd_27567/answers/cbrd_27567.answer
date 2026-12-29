@@ -23,6 +23,10 @@
 ===================================================
 0
 ===================================================
+4
+===================================================
+0
+===================================================
 0
 ===================================================
 0
@@ -949,6 +953,2045 @@ g    count(*)
 1     32     
 2     28     
 
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 17: outer column only in the PERCENTILE argument of the predicate subquery; result = memoize off     
+
+===================================================
+g    count(*)    
+0     32     
+1     24     
+2     12     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.pk))
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ percentile_disc( cast( cast(o?.g as numeric)/?.? as double)) within group (order by [dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and (o?.nn>=?*(select /*+ NO_SUBQUERY_CACHE */ percentile_disc( cast( cast(o?.g as numeric)/?.? as double)) within group (order by [dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk))) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+g    count(*)    
+0     32     
+1     24     
+2     12     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.pk))
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ percentile_disc( cast( cast(o?.g as numeric)/?.? as double)) within group (order by [dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and (o?.nn>=?*(select /*+ NO_SUBQUERY_CACHE */ percentile_disc( cast( cast(o?.g as numeric)/?.? as double)) within group (order by [dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk))) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 18: outer column only in a subquery in the HAVING of the predicate subquery, no GROUP BY; result = memoize off     
+
+===================================================
+g    count(*)    
+0     28     
+1     28     
+2     40     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (c?.pk_cs_pk) (key range: (c?.pk<=o?.g), covered: true)
+
+  rewritten query: (select count(*) from [dba.cs] c? where (c?.pk<=o?.g))
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.pk))
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count([dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) having count([dba.cs].v)>(select count(*) from [dba.cs] c? where (c?.pk<=o?.g))* cast(? as bigint))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and (o?.nn>=nvl((select /*+ NO_SUBQUERY_CACHE */ count([dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) having count([dba.cs].v)>(select count(*) from [dba.cs] c? where (c?.pk<=o?.g))* cast(? as bigint)), ?)) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+                SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+g    count(*)    
+0     28     
+1     24     
+2     20     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (c?.pk_cs_pk) (key range: (c?.pk<=o?.g), covered: true)
+
+  rewritten query: (select count(*) from [dba.cs] c? where (c?.pk<=o?.g))
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.pk))
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count([dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) having count([dba.cs].v)>(select count(*) from [dba.cs] c? where (c?.pk<=o?.g))* cast(? as bigint))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and (o?.nn>=nvl((select /*+ NO_SUBQUERY_CACHE */ count([dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) having count([dba.cs].v)>(select count(*) from [dba.cs] c? where (c?.pk<=o?.g))* cast(? as bigint)), ?)) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+                SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+g    count(*)    
+0     28     
+1     28     
+2     40     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (c?.pk_cs_pk) (key range: (c?.pk<=o?.g), covered: true)
+
+  rewritten query: (select count(*) from [dba.cs] c? where (c?.pk<=o?.g))
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.pk))
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count([dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) having count([dba.cs].v)>(select count(*) from [dba.cs] c? where (c?.pk<=o?.g))* cast(? as bigint))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and (o?.nn>=nvl((select /*+ NO_SUBQUERY_CACHE */ count([dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) having count([dba.cs].v)>(select count(*) from [dba.cs] c? where (c?.pk<=o?.g))* cast(? as bigint)), ?)) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+                SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+g    count(*)    
+0     28     
+1     24     
+2     20     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (c?.pk_cs_pk) (key range: (c?.pk<=o?.g), covered: true)
+
+  rewritten query: (select count(*) from [dba.cs] c? where (c?.pk<=o?.g))
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.pk))
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count([dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) having count([dba.cs].v)>(select count(*) from [dba.cs] c? where (c?.pk<=o?.g))* cast(? as bigint))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and (o?.nn>=nvl((select /*+ NO_SUBQUERY_CACHE */ count([dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) having count([dba.cs].v)>(select count(*) from [dba.cs] c? where (c?.pk<=o?.g))* cast(? as bigint)), ?)) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+                SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 19: outer column only in a subquery nested in the predicate subquery; result = memoize off     
+
+===================================================
+g    count(*)    
+0     36     
+1     36     
+2     32     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (c?.pk_cs_pk) (key range: (c?.pk<=o?.g+?))
+
+  rewritten query: (select max(c?.v) from [dba.cs] c? where (c?.pk<=o?.g+?))
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.pk))
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) and ([dba.cs].v<=(select max(c?.v) from [dba.cs] c? where (c?.pk<=o?.g+?))))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and (o?.nn>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) and ([dba.cs].v<=(select max(c?.v) from [dba.cs] c? where (c?.pk<=o?.g+?))))) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+g    count(*)    
+0     36     
+1     32     
+2     28     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (c?.pk_cs_pk) (key range: (c?.pk<=o?.g+?))
+
+  rewritten query: (select max(c?.v) from [dba.cs] c? where (c?.pk<=o?.g+?))
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.pk))
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) and ([dba.cs].v<=(select max(c?.v) from [dba.cs] c? where (c?.pk<=o?.g+?))))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and (o?.nn>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) and ([dba.cs].v<=(select max(c?.v) from [dba.cs] c? where (c?.pk<=o?.g+?))))) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+g    count(*)    
+0     36     
+1     36     
+2     32     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (c?.pk_cs_pk) (key range: (c?.pk<=o?.g+?))
+
+  rewritten query: (select max(c?.v) from [dba.cs] c? where (c?.pk<=o?.g+?))
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.pk))
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) and ([dba.cs].v<=(select max(c?.v) from [dba.cs] c? where (c?.pk<=o?.g+?))))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and (o?.nn>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) and ([dba.cs].v<=(select max(c?.v) from [dba.cs] c? where (c?.pk<=o?.g+?))))) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+g    count(*)    
+0     36     
+1     32     
+2     28     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (c?.pk_cs_pk) (key range: (c?.pk<=o?.g+?))
+
+  rewritten query: (select max(c?.v) from [dba.cs] c? where (c?.pk<=o?.g+?))
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.pk))
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) and ([dba.cs].v<=(select max(c?.v) from [dba.cs] c? where (c?.pk<=o?.g+?))))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and (o?.nn>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) and ([dba.cs].v<=(select max(c?.v) from [dba.cs] c? where (c?.pk<=o?.g+?))))) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            SUBQUERY (uncorrelated)
+              SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+                SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 20: EXISTS subquery kept in the inner predicate, reading the inner and the outer row; result = memoize off     
+
+===================================================
+g    count(*)    
+0     32     
+1     24     
+2     16     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.cs)
+
+  rewritten query: (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ ? from [dba.cs] [dba.cs] where ([dba.cs].v<= mod(o?.pk, ?)-o?.g) and inst_num()<= ?:? )
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and  exists (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ ? from [dba.cs] [dba.cs] where ([dba.cs].v<= mod(o?.pk, ?)-o?.g) and inst_num()<= ?:? ) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.cs), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+g    count(*)    
+0     32     
+1     24     
+2     16     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.cs)
+
+  rewritten query: (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ ? from [dba.cs] [dba.cs] where ([dba.cs].v<= mod(o?.pk, ?)-o?.g) and inst_num()<= ?:? )
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and  exists (select /*+ NO_UNNEST NO_SUBQUERY_CACHE */ ? from [dba.cs] [dba.cs] where ([dba.cs].v<= mod(o?.pk, ?)-o?.g) and inst_num()<= ?:? ) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (table: dba.cs), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 21: select-list subquery reading an outer column that is not a key column; v follows o0.pk, result = memoize off     
+
+===================================================
+pk    pk    v    
+1     1     21     
+1     4     24     
+1     7     27     
+1     10     30     
+4     1     11     
+4     4     14     
+4     7     17     
+4     10     20     
+7     1     41     
+7     4     44     
+7     7     47     
+7     10     50     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk= mod(o?.pk, ?)+?)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*?+o?.pk from [dba.cs] [dba.cs] where [dba.cs].pk= mod(o?.pk, ?)+?)
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cx_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.pk, (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*?+o?.pk from [dba.cs] [dba.cs] where [dba.cs].pk= mod(o?.pk, ?)+?) from [dba.cz] z, [dba.cx] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and (o?.pk<= ?:? ) and (o?.pk<= ?:? ) using index o?.i_cx_nu, o?.i_cx_nu order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+pk    pk    v    
+1     1     21     
+1     4     24     
+1     7     27     
+1     10     30     
+4     1     11     
+4     4     14     
+4     7     17     
+4     10     20     
+7     1     41     
+7     4     44     
+7     7     47     
+7     10     50     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk= mod(o?.pk, ?)+?)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*?+o?.pk from [dba.cs] [dba.cs] where [dba.cs].pk= mod(o?.pk, ?)+?)
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cx_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.pk, (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*?+o?.pk from [dba.cs] [dba.cs] where [dba.cs].pk= mod(o?.pk, ?)+?) from [dba.cz] z, [dba.cx] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu and (o?.pk<= ?:? ) and (o?.pk<= ?:? ) using index o?.i_cx_nu, o?.i_cx_nu order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 22: select-list subquery on a memoized SEMI inner; v = 20 for g = 1 and 10 for g = 0, result = memoize off     
+
+===================================================
+pk    g    v    
+1     1     20     
+3     0     10     
+4     1     20     
+6     0     10     
+7     1     20     
+9     0     10     
+10     1     20     
+12     0     10     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g+?)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g+?)
+
+  SORT (order by)
+    NESTED LOOPS (semi join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      TABLE SCAN (a)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g+?) from [dba.cz] z, [dba.cy] o? semi join [dba.cx] a on a.nn=o?.g+? where z.nu=o?.nu using index o?.i_cy_nu order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (table: dba.cx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+pk    g    v    
+1     1     20     
+3     0     10     
+4     1     20     
+6     0     10     
+7     1     20     
+9     0     10     
+10     1     20     
+12     0     10     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g+?)
+
+  rewritten query: (select [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g+?)
+
+  SORT (order by)
+    NESTED LOOPS (semi join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      TABLE SCAN (a)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, (select [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g+?) from [dba.cz] z inner join [dba.cy] o? on z.nu=o?.nu semi join [dba.cx] a on a.nn=o?.g+? using index o?.i_cy_nu order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (table: dba.cx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+pk    g    v    
+1     1     20     
+3     0     10     
+4     1     20     
+6     0     10     
+7     1     20     
+9     0     10     
+10     1     20     
+12     0     10     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g+?)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g+?)
+
+  SORT (order by)
+    NESTED LOOPS (semi join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      TABLE SCAN (a)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g+?) from [dba.cz] z, [dba.cy] o? semi join [dba.cx] a on a.nn=o?.g+? where z.nu=o?.nu using index o?.i_cy_nu order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (table: dba.cx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+pk    g    v    
+1     1     20     
+3     0     10     
+4     1     20     
+6     0     10     
+7     1     20     
+9     0     10     
+10     1     20     
+12     0     10     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g+?)
+
+  rewritten query: (select [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g+?)
+
+  SORT (order by)
+    NESTED LOOPS (semi join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      TABLE SCAN (a)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, (select [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g+?) from [dba.cz] z inner join [dba.cy] o? on z.nu=o?.nu semi join [dba.cx] a on a.nn=o?.g+? using index o?.i_cy_nu order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (table: dba.cx), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 23: memoized inner with a scan after it, select-list subquery on that scan; result = memoize off     
+
+===================================================
+g    count(*)    sum((select /*+ NO_SUBQUERY_CACHE */ cs.v from cs where cs.pk=o1.pk))    
+0     28     20     
+1     24     16     
+2     20     16     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.pk)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.g+?), covered: true)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.g+?))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        NESTED LOOPS (inner join)
+          TABLE SCAN (z)
+          INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+        INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+      INDEX SCAN (o?.pk_cs_pk) (key range: o?.pk= mod(o?.pk, ?), covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*), sum((select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)) from [dba.cz] z, [dba.cy] o?, [dba.cx] o?, [dba.cs] o? where z.nu=o?.nu and o?.nu=o?.nu and o?.pk= mod(o?.pk, ?) and (o?.nn>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.g+?))) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+          SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+          SUBQUERY (correlated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+g    count(*)    sum((select /*+ NO_SUBQUERY_CACHE */ cs.v from cs where cs.pk= mod(o0.pk, 4)+1))    
+0     28     70     
+1     24     60     
+2     20     50     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk= mod(o?.pk, ?)+?)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v from [dba.cs] [dba.cs] where [dba.cs].pk= mod(o?.pk, ?)+?)
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.g+?), covered: true)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.g+?))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        NESTED LOOPS (inner join)
+          TABLE SCAN (z)
+          INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+        INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+      INDEX SCAN (o?.pk_cs_pk) (key range: o?.pk= mod(o?.pk, ?), covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*), sum((select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v from [dba.cs] [dba.cs] where [dba.cs].pk= mod(o?.pk, ?)+?)) from [dba.cz] z, [dba.cy] o?, [dba.cx] o?, [dba.cs] o? where z.nu=o?.nu and o?.nu=o?.nu and o?.pk= mod(o?.pk, ?) and (o?.nn>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.g+?))) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+          SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+          SUBQUERY (correlated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+g    count(*)    sum((select /*+ NO_SUBQUERY_CACHE */ cs.v from cs where cs.pk=o1.pk))    
+0     28     20     
+1     24     16     
+2     20     16     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.pk)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.g+?), covered: true)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.g+?))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        NESTED LOOPS (inner join)
+          TABLE SCAN (z)
+          INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+        INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+      INDEX SCAN (o?.pk_cs_pk) (key range: o?.pk= mod(o?.pk, ?), covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*), sum((select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)) from [dba.cz] z, [dba.cy] o?, [dba.cx] o?, [dba.cs] o? where z.nu=o?.nu and o?.nu=o?.nu and o?.pk= mod(o?.pk, ?) and (o?.nn>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.g+?))) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SUBQUERY (correlated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+g    count(*)    sum((select /*+ NO_SUBQUERY_CACHE */ cs.v from cs where cs.pk= mod(o0.pk, 4)+1))    
+0     28     70     
+1     24     60     
+2     20     50     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk= mod(o?.pk, ?)+?)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v from [dba.cs] [dba.cs] where [dba.cs].pk= mod(o?.pk, ?)+?)
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.g+?), covered: true)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.g+?))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        NESTED LOOPS (inner join)
+          TABLE SCAN (z)
+          INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+        INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+      INDEX SCAN (o?.pk_cs_pk) (key range: o?.pk= mod(o?.pk, ?), covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*), sum((select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v from [dba.cs] [dba.cs] where [dba.cs].pk= mod(o?.pk, ?)+?)) from [dba.cz] z, [dba.cy] o?, [dba.cx] o?, [dba.cs] o? where z.nu=o?.nu and o?.nu=o?.nu and o?.pk= mod(o?.pk, ?) and (o?.nn>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.g+?))) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SUBQUERY (correlated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 24: select-list subqueries whose result list is not reused, on replayed rows and on surviving anti rows; v = g * 10, result = memoize off     
+
+===================================================
+count(*)    sum((select /*+ NO_SUBQUERY_CACHE */ distinct cs.v*10 from cs where cs.pk=o1.pk))    sum((select /*+ NO_SUBQUERY_CACHE */ max(cs.v) from cs where cs.pk<=o1.pk group by  mod(cs.v, 2) order by 1 desc  limit 1))    
+100     500     370     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.pk)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ distinct [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)
+
+  SORT (order by)
+    SORT (group by)
+      INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.pk))
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ max([dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) group by  mod([dba.cs].v, ?) order by ? desc  for orderby_num()<= ?:? )
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (z)
+      INDEX SCAN (o?.i_cx_nu) (key range: z.nu=o?.nu, covered: true)
+    INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*), sum((select /*+ NO_SUBQUERY_CACHE */ distinct [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)), sum((select /*+ NO_SUBQUERY_CACHE */ max([dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) group by  mod([dba.cs].v, ?) order by ? desc  for orderby_num()<= ?:? )) from [dba.cz] z, [dba.cx] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu using index o?.i_cx_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+pk    g    v    
+1     1     10     
+2     2     20     
+4     1     10     
+5     2     20     
+7     1     10     
+8     2     20     
+10     1     10     
+11     2     20     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g)
+
+  rewritten query: select [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g)
+
+  rewritten query: select [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g
+
+  SORT (order by)
+    NESTED LOOPS (anti join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (a.pk_cs_pk) (key range: a.pk=o?.g+?, covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, (select [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g union select [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g) from [dba.cz] z, [dba.cy] o? anti join [dba.cs] a on a.pk=o?.g+? where z.nu=o?.nu using index o?.i_cy_nu order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum((select /*+ NO_SUBQUERY_CACHE */ distinct cs.v*10 from cs where cs.pk=o1.pk))    sum((select /*+ NO_SUBQUERY_CACHE */ max(cs.v) from cs where cs.pk<=o1.pk group by  mod(cs.v, 2) order by 1 desc  limit 1))    
+100     500     370     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (distinct)
+    INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.pk)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ distinct [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)
+
+  SORT (order by)
+    SORT (group by)
+      INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<=o?.pk))
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ max([dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) group by  mod([dba.cs].v, ?) order by ? desc  for orderby_num()<= ?:? )
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (z)
+      INDEX SCAN (o?.i_cx_nu) (key range: z.nu=o?.nu, covered: true)
+    INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*), sum((select /*+ NO_SUBQUERY_CACHE */ distinct [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)), sum((select /*+ NO_SUBQUERY_CACHE */ max([dba.cs].v) from [dba.cs] [dba.cs] where ([dba.cs].pk<=o?.pk) group by  mod([dba.cs].v, ?) order by ? desc  for orderby_num()<= ?:? )) from [dba.cz] z, [dba.cx] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.nu using index o?.i_cx_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+pk    g    v    
+1     1     10     
+2     2     20     
+4     1     10     
+5     2     20     
+7     1     10     
+8     2     20     
+10     1     10     
+11     2     20     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g)
+
+  rewritten query: select [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g
+
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g)
+
+  rewritten query: select [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g
+
+  SORT (order by)
+    NESTED LOOPS (anti join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (a.pk_cs_pk) (key range: a.pk=o?.g+?, covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, (select [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g union select [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g) from [dba.cz] z, [dba.cy] o? anti join [dba.cs] a on a.pk=o?.g+? where z.nu=o?.nu using index o?.i_cy_nu order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SUBQUERY (correlated)
+          UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 25: select-list subquery on a memoized LEFT OUTER JOIN inner, rows with and without a match; v of the second query = g * 10 for g > 0, result = memoize off     
+
+===================================================
+pk    g    pk    v    
+1     1     1     11     
+1     1     4     41     
+2     2     1     12     
+2     2     4     42     
+3     0     null     null     
+4     1     1     11     
+4     1     4     41     
+5     2     1     12     
+5     2     4     42     
+6     0     null     null     
+7     1     1     11     
+7     1     4     41     
+8     2     1     12     
+8     2     4     42     
+9     0     null     null     
+10     1     1     11     
+10     1     4     41     
+11     2     1     12     
+11     2     4     42     
+12     0     null     null     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.pk)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*?+o?.g from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)
+
+  SORT (order by)
+    NESTED LOOPS (left outer join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, o?.pk, (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*?+o?.g from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk) from [dba.cz] z inner join [dba.cy] o? on z.nu=o?.nu left outer join [dba.cx] o? on (o?.g> ?:? ) and (o?.pk<= ?:? ) and o?.nu=o?.nu using index o?.i_cy_nu, o?.i_cx_nu order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+pk    g    pk    v    
+1     1     null     10     
+2     2     null     20     
+3     0     4     null     
+4     1     null     10     
+5     2     null     20     
+6     0     4     null     
+7     1     null     10     
+8     2     null     20     
+9     0     4     null     
+10     1     null     10     
+11     2     null     20     
+12     0     4     null     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g)
+
+  SORT (order by)
+    NESTED LOOPS (left outer join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (a.pk_cs_pk) (key range: a.pk=o?.g+?, covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, a.pk, (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g) from [dba.cz] z inner join [dba.cy] o? on z.nu=o?.nu left outer join [dba.cs] a on a.pk=o?.g+? using index o?.i_cy_nu order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+pk    g    pk    v    
+1     1     1     11     
+1     1     4     41     
+2     2     1     12     
+2     2     4     42     
+3     0     null     null     
+4     1     1     11     
+4     1     4     41     
+5     2     1     12     
+5     2     4     42     
+6     0     null     null     
+7     1     1     11     
+7     1     4     41     
+8     2     1     12     
+8     2     4     42     
+9     0     null     null     
+10     1     1     11     
+10     1     4     41     
+11     2     1     12     
+11     2     4     42     
+12     0     null     null     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.pk)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*?+o?.g from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)
+
+  SORT (order by)
+    NESTED LOOPS (left outer join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, o?.pk, (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*?+o?.g from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk) from [dba.cz] z inner join [dba.cy] o? on z.nu=o?.nu left outer join [dba.cx] o? on (o?.g> ?:? ) and (o?.pk<= ?:? ) and o?.nu=o?.nu using index o?.i_cy_nu, o?.i_cx_nu order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+pk    g    pk    v    
+1     1     null     10     
+2     2     null     20     
+3     0     4     null     
+4     1     null     10     
+5     2     null     20     
+6     0     4     null     
+7     1     null     10     
+8     2     null     20     
+9     0     4     null     
+10     1     null     10     
+11     2     null     20     
+12     0     4     null     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g)
+
+  SORT (order by)
+    NESTED LOOPS (left outer join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (a.pk_cs_pk) (key range: a.pk=o?.g+?, covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, a.pk, (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g) from [dba.cz] z inner join [dba.cy] o? on z.nu=o?.nu left outer join [dba.cs] a on a.pk=o?.g+? using index o?.i_cy_nu order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 26: anti inner with a scan after it, select-list subquery on that scan; v = g * 10, result = memoize off     
+
+===================================================
+pk    g    pk    v    
+1     1     2     10     
+2     2     3     20     
+4     1     2     10     
+5     2     3     20     
+7     1     2     10     
+8     2     3     20     
+10     1     2     10     
+11     2     3     20     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g)
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (anti join)
+        NESTED LOOPS (inner join)
+          TABLE SCAN (z)
+          INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+        INDEX SCAN (a.pk_cs_pk) (key range: a.pk=o?.g+?, covered: true)
+      INDEX SCAN (b.pk_cs_pk) (key range: b.pk=o?.g+?, covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, b.pk, (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g) from [dba.cz] z inner join [dba.cy] o? on z.nu=o?.nu anti join [dba.cs] a on a.pk=o?.g+? inner join [dba.cs] b on b.pk=o?.g+? using index o?.i_cy_nu order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+          SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+          SUBQUERY (correlated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+pk    g    pk    v    
+1     1     2     10     
+2     2     3     20     
+4     1     2     10     
+5     2     3     20     
+7     1     2     10     
+8     2     3     20     
+10     1     2     10     
+11     2     3     20     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g)
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (anti join)
+        NESTED LOOPS (inner join)
+          TABLE SCAN (z)
+          INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+        INDEX SCAN (a.pk_cs_pk) (key range: a.pk=o?.g+?, covered: true)
+      INDEX SCAN (b.pk_cs_pk) (key range: b.pk=o?.g+?, covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, b.pk, (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g) from [dba.cz] z inner join [dba.cy] o? on z.nu=o?.nu anti join [dba.cs] a on a.pk=o?.g+? inner join [dba.cs] b on b.pk=o?.g+? using index o?.i_cy_nu order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SUBQUERY (correlated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 27: outer column in the index key range of the inner that differs per outer row; result = memoize off     
+
+===================================================
+g    count(*)    
+0     40     
+1     40     
+2     40     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.pk, covered: true)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.g)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.g and (o?.nn>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+g    count(*)    
+0     36     
+1     32     
+2     28     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<= mod(o?.pk, ?)), covered: true)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<= mod(o?.pk, ?)))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.g)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.g and (o?.nn>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<= mod(o?.pk, ?)))) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+g    count(*)    
+0     40     
+1     40     
+2     40     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.pk, covered: true)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.g)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.g and (o?.nn>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where [dba.cs].pk=o?.pk)) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+g    count(*)    
+0     36     
+1     32     
+2     28     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: ([dba.cs].pk<= mod(o?.pk, ?)), covered: true)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<= mod(o?.pk, ?)))
+
+  SORT (group by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (o?.i_cx_nu) (key range: o?.nu=o?.g)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*) from [dba.cz] z, [dba.cy] o?, [dba.cx] o? where z.nu=o?.nu and o?.nu=o?.g and (o?.nn>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] [dba.cs] where ([dba.cs].pk<= mod(o?.pk, ?)))) group by o?.g using index o?.i_cy_nu, o?.i_cx_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.cx.i_cx_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 28: inner that reads no outer column, with a select-list subquery on it; result = memoize off     
+
+===================================================
+g    count(*)    sum((select /*+ NO_SUBQUERY_CACHE */ cs.v from cs where cs.pk=o0.g+1))    
+0     16     16     
+1     16     32     
+2     16     48     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g+?)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g+?)
+
+  INDEX SCAN (c?.pk_cs_pk) (key range: (c?.pk<=o?.pk), covered: true)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] c? where (c?.pk<=o?.pk))
+
+  SORT (group by)
+    NESTED LOOPS (cross join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      TABLE SCAN (o?)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*), sum((select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g+?)) from [dba.cz] z, [dba.cy] o?, [dba.cs] o? where z.nu=o?.nu and (o?.v>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] c? where (c?.pk<=o?.pk))- cast(? as bigint)) group by o?.g
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (table: dba.cs), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+g    count(*)    sum((select /*+ NO_SUBQUERY_CACHE */ cs.v from cs where cs.pk=o0.g+1))    
+0     16     16     
+1     16     32     
+2     16     48     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g+?)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g+?)
+
+  INDEX SCAN (c?.pk_cs_pk) (key range: (c?.pk<=o?.pk), covered: true)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] c? where (c?.pk<=o?.pk))
+
+  SORT (group by)
+    NESTED LOOPS (cross join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      TABLE SCAN (o?)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.g, count(*), sum((select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g+?)) from [dba.cz] z, [dba.cy] o?, [dba.cs] o? where z.nu=o?.nu and (o?.v>=(select /*+ NO_SUBQUERY_CACHE */ count(*) from [dba.cs] c? where (c?.pk<=o?.pk))- cast(? as bigint)) group by o?.g
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (table: dba.cs), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 29: derived tables with GROUP BY and UNION correlated to the outer row right after an ANTI JOIN inner; d follows the g of each row, result = memoize off     
+
+===================================================
+pk    g    k    cnt    
+1     1     0     1     
+1     1     1     1     
+2     2     0     1     
+2     2     1     2     
+4     1     0     1     
+4     1     1     1     
+5     2     0     1     
+5     2     1     2     
+7     1     0     1     
+7     1     1     1     
+8     2     0     1     
+8     2     1     2     
+10     1     0     1     
+10     1     1     1     
+11     2     0     1     
+11     2     1     2     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    INDEX SCAN (x.pk_cs_pk) (key range: (x.pk<=o?.g+?))
+
+  rewritten query: (select ( mod(x.v, ?)), count(*) from [dba.cs] x where (x.pk<=o?.g+?) group by  mod(x.v, ?))
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (anti join)
+        TABLE SCAN (o?)
+        INDEX SCAN (a.pk_cs_pk) (key range: a.pk=o?.g+?, covered: true)
+      TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, d.k, d.cnt from [dba.cy] o? anti join [dba.cs] a on a.pk=o?.g+?, (select ( mod(x.v, ?)), count(*) from [dba.cs] x where (x.pk<=o?.g+?) group by  mod(x.v, ?)) d (k, cnt) order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+      SUBQUERY (correlated)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+pk    g    p    
+1     1     1     
+1     1     11     
+2     2     1     
+2     2     2     
+2     2     12     
+4     1     1     
+4     1     11     
+5     2     1     
+5     2     2     
+5     2     12     
+7     1     1     
+7     1     11     
+8     2     1     
+8     2     2     
+8     2     12     
+10     1     1     
+10     1     11     
+11     2     1     
+11     2     2     
+11     2     12     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (x.pk_cs_pk) (key range: (x.pk<=o?.g), covered: true)
+
+  rewritten query: select x.pk from [dba.cs] x where (x.pk<=o?.g)
+
+  INDEX SCAN (x.pk_cs_pk) (key range: x.pk=o?.g, covered: true)
+
+  rewritten query: select x.pk+? from [dba.cs] x where x.pk=o?.g
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (anti join)
+        TABLE SCAN (o?)
+        INDEX SCAN (a.pk_cs_pk) (key range: a.pk=o?.g+?, covered: true)
+      TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, d.p from [dba.cy] o? anti join [dba.cs] a on a.pk=o?.g+?, (select x.pk from [dba.cs] x where (x.pk<=o?.g) union select x.pk+? from [dba.cs] x where x.pk=o?.g) d (p) order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+      SUBQUERY (correlated)
+        UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+pk    g    k    cnt    
+1     1     0     1     
+1     1     1     1     
+2     2     0     1     
+2     2     1     2     
+4     1     0     1     
+4     1     1     1     
+5     2     0     1     
+5     2     1     2     
+7     1     0     1     
+7     1     1     1     
+8     2     0     1     
+8     2     1     2     
+10     1     0     1     
+10     1     1     1     
+11     2     0     1     
+11     2     1     2     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    INDEX SCAN (x.pk_cs_pk) (key range: (x.pk<=o?.g+?))
+
+  rewritten query: (select ( mod(x.v, ?)), count(*) from [dba.cs] x where (x.pk<=o?.g+?) group by  mod(x.v, ?))
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (anti join)
+        TABLE SCAN (o?)
+        INDEX SCAN (a.pk_cs_pk) (key range: a.pk=o?.g+?, covered: true)
+      TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, d.k, d.cnt from [dba.cy] o? anti join [dba.cs] a on a.pk=o?.g+?, (select ( mod(x.v, ?)), count(*) from [dba.cs] x where (x.pk<=o?.g+?) group by  mod(x.v, ?)) d (k, cnt) order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (correlated)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+pk    g    p    
+1     1     1     
+1     1     11     
+2     2     1     
+2     2     2     
+2     2     12     
+4     1     1     
+4     1     11     
+5     2     1     
+5     2     2     
+5     2     12     
+7     1     1     
+7     1     11     
+8     2     1     
+8     2     2     
+8     2     12     
+10     1     1     
+10     1     11     
+11     2     1     
+11     2     2     
+11     2     12     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (x.pk_cs_pk) (key range: (x.pk<=o?.g), covered: true)
+
+  rewritten query: select x.pk from [dba.cs] x where (x.pk<=o?.g)
+
+  INDEX SCAN (x.pk_cs_pk) (key range: x.pk=o?.g, covered: true)
+
+  rewritten query: select x.pk+? from [dba.cs] x where x.pk=o?.g
+
+  SORT (order by)
+    NESTED LOOPS (inner join)
+      NESTED LOOPS (anti join)
+        TABLE SCAN (o?)
+        INDEX SCAN (a.pk_cs_pk) (key range: a.pk=o?.g+?, covered: true)
+      TABLE SCAN (d)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, d.p from [dba.cy] o? anti join [dba.cs] a on a.pk=o?.g+?, (select x.pk from [dba.cs] x where (x.pk<=o?.g) union select x.pk+? from [dba.cs] x where x.pk=o?.g) d (p) order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SUBQUERY (correlated)
+        UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 30: select-list subquery on a partitioned anti inner whose outer rows survive; v = g * 10, result = memoize off     
+
+===================================================
+pk    g    v    
+1     1     10     
+2     2     20     
+4     1     10     
+5     2     20     
+7     1     10     
+8     2     20     
+10     1     10     
+11     2     20     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g)
+
+  SORT (order by)
+    NESTED LOOPS (anti join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (a.pk_csp_pk) (key range: a.pk=o?.g+?, covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g) from [dba.cz] z, [dba.cy] o? anti join [dba.csp] a on a.pk=o?.g+? where z.nu=o?.nu using index o?.i_cy_nu order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.csp.pk_csp_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               PARTITION (index: dba.csp__p__p?.pk_csp_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               PARTITION (index: dba.csp__p__p?.pk_csp_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+pk    g    v    
+1     1     10     
+2     2     20     
+4     1     10     
+5     2     20     
+7     1     10     
+8     2     20     
+10     1     10     
+11     2     20     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.cs.pk_cs_pk) (key range: [dba.cs].pk=o?.g)
+
+  rewritten query: (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g)
+
+  SORT (order by)
+    NESTED LOOPS (anti join)
+      NESTED LOOPS (inner join)
+        TABLE SCAN (z)
+        INDEX SCAN (o?.i_cy_nu) (key range: z.nu=o?.nu)
+      INDEX SCAN (a.pk_csp_pk) (key range: a.pk=o?.g+?, covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ o?.pk, o?.g, (select /*+ NO_SUBQUERY_CACHE */ [dba.cs].v*? from [dba.cs] [dba.cs] where [dba.cs].pk=o?.g) from [dba.cz] z, [dba.cy] o? anti join [dba.csp] a on a.pk=o?.g+? where z.nu=o?.nu using index o?.i_cy_nu order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.cz), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.cy.i_cy_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.csp.pk_csp_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               PARTITION (index: dba.csp__p__p?.pk_csp_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+               PARTITION (index: dba.csp__p__p?.pk_csp_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.cs.pk_cs_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
 ===================================================
 0
 ===================================================
