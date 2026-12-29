@@ -1,0 +1,53 @@
+/**
+ *  This test case verifies CBRD-29553: COLLATE on the result of an aggregate or analytic function of an ENUM column returned a broken string
+ *
+ *  Type checking turns COLLATE on an ENUM into a CAST to a string. The XASL left that CAST out unless its argument
+ *  was a column or a CAST, so the ENUM value that a function returned was read as a string: a debug server stopped at
+ *  an assert and a release server returned a broken string. The CAST stays now for every ENUM argument.
+ *
+ *  Coverage:
+ *    Case 1: MAX and MIN of an ENUM column with COLLATE return the string of the element
+ *    Case 2: analytic functions of an ENUM column with COLLATE
+ *    Case 3: a function over the collated result, and a comparison in HAVING that the collation decides
+ *    Case 4: CREATE TABLE AS SELECT and INSERT SELECT store the string
+ *    Case 5: a NULL result stays NULL
+ *    Case 6: the forms that were right return the same values
+ */
+
+drop table if exists t_en_coll, t_en_ctas;
+create table t_en_coll (id int, e enum ('x', 'y'));
+insert into t_en_coll values (1, 'x'), (2, 'y');
+
+
+evaluate 'Case 1: MAX and MIN with COLLATE: y, x';
+select max (e) collate utf8_en_ci as mx, min (e) collate utf8_en_ci as mn from t_en_coll;
+
+
+evaluate 'Case 2: analytic functions with COLLATE';
+select id, lag (e) over (order by id) collate utf8_en_ci as lg, max (e) over () collate utf8_en_ci as mx, first_value (e) over (order by id) collate utf8_en_ci as fv from t_en_coll order by id;
+
+
+evaluate 'Case 3: length of the collated result is 1, and Y equals y in utf8_en_ci';
+select length (max (e) collate utf8_en_ci) as len from t_en_coll;
+select max (e) as mx from t_en_coll having max (e) collate utf8_en_ci = 'Y';
+select max (e) as mx from t_en_coll having max (e) collate utf8_bin = 'Y';
+
+
+evaluate 'Case 4: CREATE TABLE AS SELECT and INSERT SELECT';
+create table t_en_ctas as select max (e) collate utf8_en_ci as mx from t_en_coll;
+insert into t_en_ctas select min (e) collate utf8_en_ci from t_en_coll;
+select mx, length (mx) as len from t_en_ctas order by mx;
+drop table t_en_ctas;
+
+
+evaluate 'Case 5: a NULL result stays NULL';
+select max (e) collate utf8_en_ci as mx from t_en_coll where id > 9;
+
+
+evaluate 'Case 6: the forms that were right';
+select cast (max (e) as varchar) collate utf8_en_ci as c1, max (e collate utf8_en_ci) as c2 from t_en_coll;
+select id, e collate utf8_en_ci as c1, coalesce (e, e) collate utf8_en_ci as c2, nvl (e, 'x') collate utf8_en_ci as c3 from t_en_coll order by id;
+select mx collate utf8_en_ci as c1 from (select max (e) as mx from t_en_coll) d;
+
+
+drop table if exists t_en_coll, t_en_ctas;
