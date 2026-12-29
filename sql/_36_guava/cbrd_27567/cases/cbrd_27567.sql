@@ -218,8 +218,8 @@ set trace on;
 
 
 evaluate 'Case 12: outer column only in the rownum predicate of the subquery; result = memoize off';
--- rownum next to a column is a semantic error, but the condition of CASE is not checked. The subquery reads no row
--- for g = 0, 1 row for g = 1 and 2 rows for g = 2, so 10, 9 and 8 inner rows match
+-- rownum next to a column in CASE is an error only for a column of the same query, not of the outer query. The
+-- subquery reads no row for g = 0, 1 row for g = 1 and 2 rows for g = 2, so 10, 9 and 8 inner rows match
 select /*+ recompile use_nl ordered */ o0.g, count(*) from cz z, cy o0, cx o1 where z.nu = o0.nu and o0.nu = o1.nu and o1.nn >= nvl((select /*+ no_subquery_cache */ max(cs.v) from cs where (case when o0.g = 0 then 99 when o0.g = 1 then rownum else rownum - 1 end) <= 1), 0) group by o0.g using index o0.i_cy_nu, o1.i_cx_nu order by 1;
 show trace;
 set system parameters 'memoize_memory_limit=0';
