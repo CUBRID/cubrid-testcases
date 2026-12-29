@@ -11,7 +11,7 @@
  *  Coverage:
  *    Case 1:  the second value fails first, on a table with an insert trigger
  *    Case 2:  the second value fails first, with the hint INSERT_EXECUTION_MODE(0)
- *    Case 3:  the last value fails first, after a literal and an expression
+ *    Case 3:  the last value fails first, after an expression and a literal
  *    Case 4:  the second row of a VALUES list with two rows fails first
  *    Case 5:  the first execution fails in the second value and the next one in the third
  *    Case 6:  a value that reads the columns assigned before it fails first
@@ -58,13 +58,13 @@ end;
 call p_hint ();
 select a, b, d from t_plain order by a, b, d;
 
-evaluate 'Case 3: the last value fails first, after a literal and an expression';
+evaluate 'Case 3: the last value fails first, after an expression and a literal';
 truncate table t_trg;
 create or replace procedure p_last as
 begin
   for i in 0 .. 2 loop
     begin
-      insert into t_trg values (7, i * 3, 100 / i);
+      insert into t_trg values (i * 3, 7, 100 / i);
     exception
       when others then null;
     end;
