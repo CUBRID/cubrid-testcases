@@ -188,7 +188,7 @@ x0    m
 
 ===================================================
     
-Case 5: A sort with a PARALLEL hint under a tight runtime_memory_target gives the right count     
+Case 5: A sort with a PARALLEL hint under a tight work_memory_target gives the right count     
 
 ===================================================
 0
@@ -220,7 +220,7 @@ Query stmt:
 select count(*) from (select /*+ PARALLEL(?) */ ?, a.s, b.x, a.id from t_rt_main a, t_rt_seed b order by ? desc , ? desc , ? for orderby_num()<= ?:? ) q (?, s, x, id)
 ===================================================
     
-Case 6: runtime_memory_target and runtime_memory_limit range and relation checks     
+Case 6: work_memory_target and work_memory_limit range and relation checks     
 
 ===================================================
 Error:-839

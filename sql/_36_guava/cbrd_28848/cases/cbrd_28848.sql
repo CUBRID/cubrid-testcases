@@ -1,5 +1,5 @@
 /**
- *  This test case verifies CBRD-28848: runtime memory allocator and work memory policy correctness
+ *  This test case verifies CBRD-28848: work memory allocator and work memory policy correctness
  *
  *  Checks that AUTO and MANUAL work_memory_policy produce identical results and expected hash plans,
  *  and that repeated nested CTE derived-table queries work for both empty and matching join results.
@@ -10,7 +10,7 @@
  *    Case 2:  MANUAL policy returns identical results and plans
  *    Case 3:  AUTO policy repeated nested CTE query with empty join result
  *    Case 4:  AUTO policy repeated nested CTE query with matching join rows
- *    Case 5:  A sort with a PARALLEL hint under a tight runtime_memory_target gives the right count
+ *    Case 5:  A sort with a PARALLEL hint under a tight work_memory_target gives the right count
  */
 
 DROP VIEW IF EXISTS v_rt_3, v_rt_2, v_rt_1;
@@ -164,30 +164,30 @@ FROM (WITH c AS (SELECT t4.x1 x0
 ORDER BY 1, 2
 LIMIT 5;
 
-evaluate 'Case 5: A sort with a PARALLEL hint under a tight runtime_memory_target gives the right count';
+evaluate 'Case 5: A sort with a PARALLEL hint under a tight work_memory_target gives the right count';
 SET SYSTEM PARAMETERS 'work_memory_policy=auto';
-SET SYSTEM PARAMETERS 'runtime_memory_target=10M';
+SET SYSTEM PARAMETERS 'work_memory_target=10M';
 
 -- without the LIMIT the ORDER BY goes when the view is merged; the plan shows the sort
 --@queryplan
 SELECT COUNT(*)
 FROM (SELECT /*+ PARALLEL(8) */ a.id, a.s, b.x FROM t_rt_main a, t_rt_seed b ORDER BY a.s DESC, b.x DESC, a.id ASC LIMIT 10000000) q;
 
-evaluate 'Case 6: runtime_memory_target and runtime_memory_limit range and relation checks';
-SET SYSTEM PARAMETERS 'runtime_memory_target=9M';
-SET SYSTEM PARAMETERS 'runtime_memory_target=10M';
-SET SYSTEM PARAMETERS 'runtime_memory_limit=63M';
-SET SYSTEM PARAMETERS 'runtime_memory_limit=64M';
-SET SYSTEM PARAMETERS 'runtime_memory_limit=2G';
-SET SYSTEM PARAMETERS 'runtime_memory_target=3G';
-SET SYSTEM PARAMETERS 'runtime_memory_limit=0';
-SET SYSTEM PARAMETERS 'runtime_memory_target=3G';
-SET SYSTEM PARAMETERS 'runtime_memory_limit=2G';
-SET SYSTEM PARAMETERS 'runtime_memory_limit=default';
+evaluate 'Case 6: work_memory_target and work_memory_limit range and relation checks';
+SET SYSTEM PARAMETERS 'work_memory_target=9M';
+SET SYSTEM PARAMETERS 'work_memory_target=10M';
+SET SYSTEM PARAMETERS 'work_memory_limit=63M';
+SET SYSTEM PARAMETERS 'work_memory_limit=64M';
+SET SYSTEM PARAMETERS 'work_memory_limit=2G';
+SET SYSTEM PARAMETERS 'work_memory_target=3G';
+SET SYSTEM PARAMETERS 'work_memory_limit=0';
+SET SYSTEM PARAMETERS 'work_memory_target=3G';
+SET SYSTEM PARAMETERS 'work_memory_limit=2G';
+SET SYSTEM PARAMETERS 'work_memory_limit=default';
 
 -- Cleanup
-SET SYSTEM PARAMETERS 'runtime_memory_target=default';
-SET SYSTEM PARAMETERS 'runtime_memory_limit=default';
+SET SYSTEM PARAMETERS 'work_memory_target=default';
+SET SYSTEM PARAMETERS 'work_memory_limit=default';
 SET SYSTEM PARAMETERS 'work_memory_policy=default';
 DROP VIEW v_rt_3, v_rt_2, v_rt_1;
 DROP TABLE t_rt_b, t_rt_a, t_rt_dim, t_rt_main, t_rt_seed;
