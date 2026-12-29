@@ -19,11 +19,13 @@
  *    Case 3:  Case 1 in a derived table gives the count of the qualified form
  *    Case 4:  a scalar subquery in ORDER BY with an unqualified outer column
  *    Case 5:  HAVING and ORDER BY of a correlated subquery with an unqualified outer column
- *    Case 6:  controls (the same before the fix): an alias of the select list in GROUP BY, HAVING and ORDER BY is
- *             still resolved, a column of the FROM of the query comes before an alias in GROUP BY, and an alias
- *             comes before a column of an outer query
- *    Case 7:  a subquery in HAVING refers to an alias of the select list of the outer query: still an error, now a
- *             normal one (it was "System error (generate attr)"), and the same with the column of the FROM works
+ *    Case 6:  controls (the first three queries, the same before the fix): an alias of the select list in GROUP BY,
+ *             HAVING and ORDER BY is still resolved, a column of the FROM of the query comes before an alias in
+ *             GROUP BY, and an alias comes before a column of an outer query. The last query has no such alias, so
+ *             its HAVING takes the unqualified column of the outer query (an error before the fix)
+ *    Case 7:  a subquery in HAVING refers to an alias of the select list of the outer query: still an error (the
+ *             error number is the same before the fix, when the message was "System error (generate attr)"), and the
+ *             same with the column of the FROM works
  *    Case 8:  PL/CSQL static SQL: a PL/CSQL variable with the same name as the outer column does not change the result
  *             (the variable was used in place of the column before the fix)
  *    Case 9:  PL/CSQL static SQL: a name that is only a PL/CSQL variable is still taken as the variable in a subquery
@@ -52,6 +54,7 @@ select c, count (*) from t_27911 group by c having count (*) > (select count (*)
 select c, count (*) from t_27911 group by c having c in (select x from u_27911 where y = c * 10) order by 1;
 
 evaluate 'Case 3: Case 1 in a derived table gives the count of the qualified form';
+-- Case 4 also reads t_27911 and u_27911 of this case
 drop table if exists t_27911, u_27911;
 create table t_27911 (c int);
 insert into t_27911 select rownum from db_class limit 10;
@@ -67,6 +70,7 @@ select c from t_27911 where c <= 6 order by (select count (*) from u_27911 where
 select c, count (*) from t_27911 group by c having c <= 6 order by (select max (y) from u_27911 where x = c) desc, c;
 
 evaluate 'Case 5: HAVING and ORDER BY of a correlated subquery bind an unqualified outer column';
+-- Cases 6 to 10 also read t_27911 of this case
 drop table if exists t_27911;
 create table t_27911 (i int);
 insert into t_27911 values (1), (2), (2), (3);
@@ -76,14 +80,14 @@ select i, (select count (*) from t_27911 y group by y.i having y.i = x.k) c from
 select i, (select y.i from t_27911 y order by abs (y.i - k), y.i limit 1) c from (select i, i + 1 k from t_27911) x order by 1, 2;
 select i, (select y.i from t_27911 y group by y.i having y.i < k order by k - y.i limit 1) c from (select i, i k from t_27911) x order by 1, 2;
 
-evaluate 'Case 6: controls - select list aliases, column before alias in GROUP BY, alias before outer column';
+evaluate 'Case 6: select list aliases, column before alias in GROUP BY, alias before outer column, outer column without such alias';
 select i as k, count (*) from t_27911 group by k having k > 1 order by k;
 -- i % 2 groups the rows (1), (2), (2), (3) differently from i, so the rows show whether GROUP BY i takes the column or the alias
 select i % 2 as i, count (*) from t_27911 group by i order by 1, 2;
 select i, (select count (*) from (select y.i as k from t_27911 y group by k having k = 2) z) c from (select i, 10 k from t_27911) x order by 1, 2;
 select i, (select count (*) from t_27911 y group by y.i having y.i = k and k > 1) c from (select i, i k from t_27911) x order by 1, 2;
 
-evaluate 'Case 7: a subquery in HAVING cannot see an alias of the outer select list - a normal error, the column works';
+evaluate 'Case 7: a subquery in HAVING cannot see an alias of the outer select list - an error, the column works';
 select c as k, count (*) from (select i c from t_27911) d group by k having exists (select 1 from t_27911 y where y.i = k);
 select c as k, count (*) from (select i c from t_27911) d group by k having exists (select 1 from t_27911 y where y.i = c) order by 1;
 
@@ -145,6 +149,7 @@ end;
 select f_27911_var (1), f_27911_var (3) from dual;
 
 evaluate 'Case 10: PL/CSQL INSERT SELECT - HAVING name of a variable and a target column binds as in WHERE';
+drop table if exists ins_27911;
 create table ins_27911 (i int, cnt int);
 
 create or replace procedure p_27911_ins (cnt int) as
