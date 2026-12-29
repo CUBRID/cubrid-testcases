@@ -14,7 +14,8 @@
  *  The Java procedures use classes that CTP loads - SpTest5.ptestint1 takes an IN argument and writes
  *  nothing, and SpTest5.ptestint2 adds 10 to an OUT or IN OUT argument. The cases of a user other
  *  than DBA and of a change of owner are in cbrd_29060_owner.sql. The number in brackets is the case
- *  number of the test plan of the issue, and the objects of a case carry it in their names.
+ *  number of the test plan of the issue, P1 to P4 are the cases of the measurement of packages for
+ *  the engine PR, and the objects of a case carry the number in their names.
  *
  *  Coverage:
  *    Case 1:  [101] IN redefined as OUT - the second USING call is refused, like the call after COMMIT
@@ -44,7 +45,17 @@
  *    Case 20: [123] EXECUTE IMMEDIATE with a constant argument in a loop - the second round is refused
  *    Case 21: [124] bound - the target dropped, or given a second parameter, before the second round
  *             of a loop - the second round fails as it did before the fix
- *    Case 22: [125] a static call in a loop - an OUT parameter takes the variable, so every round runs
+ *    Case 22: [125] a static call in a loop - every round runs the IN body, also after the
+ *             redefinition, on builds with and without the fix
+ *    Case 23: [P1] DROP PACKAGE BODY, then the spec and the body made again with an OUT parameter -
+ *             the second USING call is refused
+ *    Case 24: [P2] DROP PACKAGE, then the package created again with an OUT parameter - the second
+ *             USING call is refused
+ *    Case 25: [P3] control - the first USING call of a package procedure with an OUT parameter is
+ *             refused
+ *    Case 26: [P4] EXECUTE IMMEDIATE with USING of a package procedure in a loop, and the package
+ *             dropped and created again with an OUT parameter before the second round - the second
+ *             round is refused
  */
 
 drop table if exists t29060_log;
@@ -404,8 +415,8 @@ select tag, v, msg from t29060_log order by seq;
 delete from t29060_log;
 commit;
 
-evaluate 'Case 22: [125] a static call in a loop - an OUT parameter takes the variable, so every round runs';
--- PL/CSQL prepares the static call once and runs it in each round, and it is compiled again after the redefinition
+evaluate 'Case 22: [125] a static call in a loop - every round runs the IN body, also after the redefinition';
+-- A static call does not take the CALL handler path that the fix changes, so builds with and without the fix give the same rows
 create or replace procedure t29060_p125 (a IN int) as begin insert into t29060_log (tag, v) values ('ran:in', a); end;
 create or replace procedure t29060_o125 as
     l_j int := 3;
@@ -427,6 +438,76 @@ begin
 end;
 commit;
 call t29060_o125 ();
+commit;
+select tag, v, msg from t29060_log order by seq;
+delete from t29060_log;
+commit;
+
+evaluate 'Case 23: [P1] DROP PACKAGE BODY, then the spec and the body made again with an OUT parameter - the second USING call is refused';
+create or replace package t29060_pk23 as procedure p (a IN int); end;
+create or replace package body t29060_pk23 as procedure p (a IN int) as begin insert into t29060_log (tag, v) values ('ran:in', a); end; end;
+commit;
+call t29060_vr ('call t29060_pk23.p(?)');
+drop package body t29060_pk23;
+create or replace package t29060_pk23 as procedure p (a OUT int); end;
+create or replace package body t29060_pk23 as procedure p (a OUT int) as begin insert into t29060_log (tag) values ('ran:out'); a := 7; end; end;
+call t29060_vr ('call t29060_pk23.p(?)');
+commit;
+call t29060_vr ('call t29060_pk23.p(?)');
+commit;
+select tag, v, msg from t29060_log order by seq;
+delete from t29060_log;
+commit;
+
+evaluate 'Case 24: [P2] DROP PACKAGE, then the package created again with an OUT parameter - the second USING call is refused';
+create or replace package t29060_pk24 as procedure p (a IN int); end;
+create or replace package body t29060_pk24 as procedure p (a IN int) as begin insert into t29060_log (tag, v) values ('ran:in', a); end; end;
+commit;
+call t29060_vr ('call t29060_pk24.p(?)');
+drop package t29060_pk24;
+create package t29060_pk24 as procedure p (a OUT int); end;
+create package body t29060_pk24 as procedure p (a OUT int) as begin insert into t29060_log (tag) values ('ran:out'); a := 7; end; end;
+call t29060_vr ('call t29060_pk24.p(?)');
+commit;
+call t29060_vr ('call t29060_pk24.p(?)');
+commit;
+select tag, v, msg from t29060_log order by seq;
+delete from t29060_log;
+commit;
+
+evaluate 'Case 25: [P3] control - the first USING call of a package procedure with an OUT parameter is refused';
+create or replace package t29060_pk25 as procedure p (a OUT int); end;
+create or replace package body t29060_pk25 as procedure p (a OUT int) as begin insert into t29060_log (tag) values ('ran:out'); a := 7; end; end;
+commit;
+call t29060_vr ('call t29060_pk25.p(?)');
+commit;
+select tag, v, msg from t29060_log order by seq;
+delete from t29060_log;
+commit;
+
+evaluate 'Case 26: [P4] EXECUTE IMMEDIATE with USING of a package procedure in a loop, the package made again with OUT before the second round - the second round is refused';
+create or replace package t29060_pk26 as procedure p (a IN int); end;
+create or replace package body t29060_pk26 as procedure p (a IN int) as begin insert into t29060_log (tag, v) values ('ran:in', a); end; end;
+create or replace procedure t29060_o26 as
+    l_j int := 3;
+    l_e varchar (1000);
+begin
+    for i in 1 .. 2 loop
+        if i = 2 then
+            execute immediate 'drop package t29060_pk26';
+            execute immediate 'create package t29060_pk26 as procedure p (a out int); end;';
+            execute immediate 'create package body t29060_pk26 as procedure p (a out int) as begin insert into t29060_log (tag) values (''ran:out''); a := 7; end; end;';
+        end if;
+        execute immediate 'call t29060_pk26.p(?)' using l_j;
+        insert into t29060_log (tag, v) values ('ok' || i, l_j);
+    end loop;
+exception
+    when others then
+        l_e := SQLERRM;
+        insert into t29060_log (tag, msg) values ('err', l_e);
+end;
+commit;
+call t29060_o26 ();
 commit;
 select tag, v, msg from t29060_log order by seq;
 delete from t29060_log;
@@ -462,6 +543,11 @@ drop procedure t29060_o124b;
 drop procedure t29060_p124b;
 drop procedure t29060_o125;
 drop procedure t29060_p125;
+drop package t29060_pk23;
+drop package t29060_pk24;
+drop package t29060_pk25;
+drop package t29060_pk26;
+drop procedure t29060_o26;
 drop procedure t29060_vr;
 drop procedure t29060_vl;
 drop table t29060_log;
