@@ -1,0 +1,167 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+4
+===================================================
+1
+===================================================
+    
+Case 1: a hash join computes the item only on the rows that the WHERE equality matches     
+
+===================================================
+ca    cb    
+50     1     
+50     2     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (semi join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: t_out node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_sub node[?]
+                            cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ t_out.ca, t_out.cb from t_out t_out semi join t_sub t_sub on t_out.ca=?/t_sub.ca and t_sub.cb=t_out.cb order by ?
+===================================================
+    
+Case 2: a constant condition on the outer column does not move the item to the scan of t_sub     
+
+===================================================
+ca    cb    
+50     1     
+50     2     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (semi join)
+                 edge:  term[?]
+                 outer: sscan
+                            class: t_out node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_sub node[?]
+                            cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ t_out.ca, t_out.cb from t_out t_out semi join t_sub t_sub on t_out.ca=?/t_sub.ca and t_sub.cb=t_out.cb where t_out.ca= ?:?  order by ?
+===================================================
+    
+Case 3: a nested loop join over a subquery of two tables computes the item only on the matched rows     
+
+===================================================
+ca    cb    
+50     1     
+50     2     
+
+Query plan:
+nl-join (cross join)
+    outer: sscan
+               class: t_sub node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: t_one node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+(select t_sub.ca, t_sub.cb from t_sub t_sub, t_one t_one where t_one.ca= ?:? )
+Query plan:
+temp(order by)
+    subplan: nl-join (semi join)
+                 edge:  term[?] AND term[?]
+                 outer: sscan
+                            class: t_out node[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: av? node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_NL */ t_out.ca, t_out.cb from t_out t_out semi join (select t_sub.ca, t_sub.cb from t_sub t_sub, t_one t_one where t_one.ca= ?:? ) av? (av_?, av_?) on t_out.ca=?/av?.av_? and av?.av_?=t_out.cb order by ?
+===================================================
+    
+Case 4: an item that is a plain column stays a hash join key     
+
+===================================================
+ca    cb    
+2     3     
+
+Query plan:
+hash-join (semi join)
+    edge:  term[?] AND term[?]
+    outer: sscan
+               class: t_out node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: t_sub node[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ t_out.ca, t_out.cb from t_out t_out semi join t_sub t_sub on t_sub.cb=t_out.cb and t_out.ca=t_sub.ca
+===================================================
+    
+Case 5: a subquery WHERE with only an inequality on the outer table runs as a nested loop join     
+
+===================================================
+ca    cb    
+50     2     
+
+Query plan:
+nl-join (semi join)
+    edge:  term[?] AND term[?]
+    outer: sscan
+               class: t_out node[?]
+               cost:  ? card ?
+    inner: sscan
+               class: t_sub node[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ t_out.ca, t_out.cb from t_out t_out semi join t_sub t_sub on t_out.ca=?/t_sub.ca and (t_sub.cb<t_out.cb)
+===================================================
+    
+Case 6: the item stays the hash join key when a constant replaces both columns of the WHERE equality     
+
+===================================================
+ca    cb    
+50     1     
+
+Query plan:
+hash-join (semi join)
+    edge:  term[?]
+    outer: sscan
+               class: t_out node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: t_sub node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ t_out.ca, t_out.cb from t_out t_out semi join t_sub t_sub on t_sub.cb=t_out.cb and t_out.ca=?/t_sub.ca and t_sub.cb= ?:?  where t_out.cb= ?:? 
+===================================================
+0
