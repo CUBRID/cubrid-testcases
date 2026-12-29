@@ -69,8 +69,9 @@ execute q using 77;
 show trace;
 execute q using 1;
 show trace;
-update t_keep set status = case when status = 1 then 77 when status = 77 then 1 else status end;
+-- the plan of the UPDATE would print with the next trace
 set trace off;
+update t_keep set status = case when status = 1 then 77 when status = 77 then 1 else status end;
 update statistics on t_keep with fullscan;
 set trace on;
 execute q using 77;
