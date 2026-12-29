@@ -13,7 +13,8 @@
  *  order. Each case prints the rows of the updated table after the statement and then restores them.
  *
  *  Coverage (computed columns are refused with -494 and the rows stay, unless a case says otherwise):
- *    Case 1:  LIMIT view with ROWNUM and subquery columns, no join and no WHERE clause
+ *    Case 1:  LIMIT view with ROWNUM and subquery columns alone in an UPDATE without WHERE: merged, so its computed
+ *             column is inverted and id 1 gets n = 99 as in Case 21
  *    Case 2:  LIMIT view joined with a table; the first statement prints its message, which tells the refusal from the
  *             System error of a build without the fix (the error code is -494 in both)
  *    Case 3:  LIMIT view with a WHERE clause that is true, and one that is false for the row of the view
@@ -82,7 +83,7 @@ create view v_29470_p as select id + 1 as next_id, n + 1 as amount, id as pid fr
 
 autocommit off;
 
-evaluate 'Case 1: LIMIT view with ROWNUM and subquery columns, no join and no WHERE; error -494, rows unchanged';
+evaluate 'Case 1: LIMIT view with ROWNUM and subquery columns, no join and no WHERE; merged, id 1 gets n = 99';
 update v_29470_l set amount = 100;
 select * from t_29470 order by id;
 rollback;
