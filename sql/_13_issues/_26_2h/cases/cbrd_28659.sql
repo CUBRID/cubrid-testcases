@@ -12,6 +12,8 @@
  *  t_28659 has 18000 rows. k is 1 in 16200 of them and distinct in the others, and no row has k = 4000. The
  *  trace of each execution shows the scan: a table scan for k = 1, an index scan for k = 4000. The statement
  *  has the no_parallel_scan hint, so that the trace of the table scan has no line of parallel workers.
+ *  plan_cache_bind_variants is 0: with plan variants every bound value takes its own plan (CBRD-29324), which
+ *  would hide a plan that another session left in the plan cache entry.
  *
  *  Coverage:
  *    Case 1: the default setting, k = 1 - a table scan
@@ -31,6 +33,7 @@ insert into t_28659
 create index i_t_28659_k on t_28659 (k);
 update statistics on t_28659 with fullscan;
 
+set system parameters 'plan_cache_bind_variants=0';
 set trace on;
 
 evaluate 'Case 1: the default setting, k = 1 - 16200 by a table scan';
@@ -72,4 +75,5 @@ show trace;
 deallocate prepare s;
 
 set trace off;
+set system parameters 'plan_cache_bind_variants=default';
 drop table t_28659;
