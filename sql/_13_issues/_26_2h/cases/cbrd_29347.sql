@@ -5,8 +5,9 @@
  *  The view was merged into the statement as if it were the only table read, so its LIMIT or ROWNUM counted the rows
  *  joined with the source instead of the rows of the view. Now such a view is read as a derived table, whatever clauses
  *  the MERGE has: with an INSERT clause the statement is refused with "Vclass ... is not updatable" (-494), and with an
- *  UPDATE clause only it changes the rows of the view only. An assignment to a computed column of the view is inverted,
- *  and DELETE WHERE sees the values after the update, as in a view that is merged.
+ *  UPDATE clause only it changes the rows of the view only. An assignment to a computed column of such a view is
+ *  refused with -494, whether it could be inverted or not, and DELETE WHERE sees the values after the update, as in a
+ *  view that is merged.
  *
  *  The base table holds ids 1, 4, 3 in this order, and the views show id 1 only unless a case says otherwise. Each case
  *  prints the rows of the base table after the statement and then restores them.
@@ -24,12 +25,14 @@
  *    Case 10: WITH CHECK OPTION views with LIMIT and ROWNUM: an UPDATE clause that breaks the condition is refused
  *    Case 11: a view without LIMIT or ROWNUM as the target, and a LIMIT view as the source, still run
  *    Case 12: UPDATE clause only, columns computed in the view (n + 1; a view over it; ORDER BY a column the view does
- *             not show): the assignment is inverted to n
- *    Case 13: DELETE WHERE on renamed and computed columns of the view sees the values after the update
- *    Case 14: DELETE WHERE reads another column of the view over the assigned column, and view columns whose names are
- *             swapped
+ *             not show): refused with -494
+ *    Case 13: DELETE WHERE on a renamed column of the view sees the value after the update; assignment to a computed
+ *             column with DELETE WHERE: refused with -494
+ *    Case 14: DELETE WHERE reads another column of the view over the assigned attribute, and view columns whose names
+ *             are swapped; assignment to the computed column n * 2: refused with -494
  *    Case 15: assignment to a column that cannot be inverted (id + n, ROWNUM): refused with -494
- *    Case 16: Case 13 prepared with host variables
+ *    Case 16: prepared with host variables: a computed column is refused with -494 at prepare, a renamed column with
+ *             DELETE WHERE on another column over the same attribute runs
  *    Case 17: multi-column assignment from a subquery: DELETE WHERE on an assigned column is refused with the same
  *             error as for a table, not compared with the old value; DELETE WHERE on a source column runs
  */
@@ -157,7 +160,7 @@ merge into t_29347 d using v_29347_l s on (d.id = s.id)
 select id, n from t_29347 order by id, n;
 rollback;
 
-evaluate 'Case 12: computed column n + 1 = 100 gives n = 99, 3 * (n + 1) = 300 in a view over it gives n = 99, n + 1 = 50 ordered by a hidden column gives n = 49';
+evaluate 'Case 12: computed column n + 1, 3 * (n + 1) in a view over it, n + 1 ordered by a hidden column; error -494 three times, rows unchanged';
 create view v_29347_e as select id, n + 1 as amount from t_29347 limit 1;
 create view v_29347_ve (id, w) as select id, amount * 3 from v_29347_e limit 1;
 create view v_29347_h as select n + 1 as amount from t_29347 order by id limit 1;
@@ -177,7 +180,7 @@ merge into v_29347_h d using s_29347 s on (s.id = 1)
 select id, n from t_29347 order by id, n;
 rollback;
 
-evaluate 'Case 13: DELETE WHERE on the assigned column; new value of a renamed column: id 1 deleted, its old value: id 1 kept with n = 0, new value of a computed column: id 1 deleted';
+evaluate 'Case 13: DELETE WHERE on the assigned column; new value of a renamed column: id 1 deleted, its old value: id 1 kept with n = 0, computed column: error -494, rows unchanged';
 merge into v_29347_a d using s_29347 s on (d.id = s.id)
   when matched then update set d.a = 0 delete where d.a = 0;
 select id, n from t_29347 order by id, n;
@@ -191,7 +194,7 @@ merge into v_29347_e d using s_29347 s on (d.id = s.id)
 select id, n from t_29347 order by id, n;
 rollback;
 
-evaluate 'Case 14: DELETE WHERE on other columns over the assigned one; b over n: id 1 deleted, id + n = 5 after 2 * n = 8: id 1 deleted, swapped names: id 1 kept with n = 11';
+evaluate 'Case 14: DELETE WHERE on other columns over the assigned one; b over n: id 1 deleted, 2 * n = 8: error -494 and rows unchanged, swapped names: id 1 kept with n = 11';
 merge into v_29347_a d using s_29347 s on (d.id = s.id)
   when matched then update set d.a = 0 delete where d.b = 0;
 select id, n from t_29347 order by id, n;
@@ -213,8 +216,9 @@ merge into v_29347_a d using s_29347 s on (d.id = s.id)
 select id, n from t_29347 order by id, n;
 rollback;
 
-evaluate 'Case 16: prepared with host variables; amount 8 with DELETE WHERE amount = 9: n = 7, with amount = 8: id 1 deleted';
+evaluate 'Case 16: prepared with host variables; computed column: error -494 at prepare. a = 8 with DELETE WHERE b = 9: n = 8, with b = 8: id 1 deleted';
 prepare st from 'merge into v_29347_e d using s_29347 s on (d.id = s.id) when matched then update set d.amount = ? delete where d.amount = ?';
+prepare st from 'merge into v_29347_a d using s_29347 s on (d.id = s.id) when matched then update set d.a = ? delete where d.b = ?';
 execute st using 8, 9;
 select id, n from t_29347 order by id, n;
 rollback;
