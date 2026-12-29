@@ -6,6 +6,7 @@
  *  it aggregates, groups, removes duplicates or sorts by itself. The trace shows whether the ORDER BY sort runs,
  *  and each query is followed by its twin on the same view without ORDER BY.
  *  The ORDER BY stays when the order can reach the result or the stored rows.
+ *  It also stays in a derived table that has an aggregate function and no GROUP BY, which returns at most one row.
  *
  *  Coverage:
  *    Case 1:  COUNT over a UNION ALL view does not sort the view
@@ -30,6 +31,7 @@
  *    Case 20: a serial in the arguments of TABLE or JSON_TABLE keeps the order of the view
  *    Case 21: SUM over a SEQUENCE concatenates the elements in the order of the view, and a numeric SUM over the same view does not sort it
  *    Case 22: HAVING that reads a column outside the GROUP BY keeps the order of the view
+ *    Case 23: a derived table with an aggregate function only in its ORDER BY does not share a cached plan with the same query without the ORDER BY
  */
 drop view if exists v_ord;
 drop view if exists v_noord;
@@ -43,6 +45,8 @@ drop table if exists t_log;
 drop table if exists t_dup;
 drop table if exists t_val;
 drop table if exists t_seq;
+drop table if exists t_one;
+drop table if exists t_three;
 drop serial if exists s_ord;
 
 create table t_left (id int primary key, g int, nm varchar(20));
@@ -261,7 +265,25 @@ show trace;
 select /*+ recompile */ g from v_asc group by g having id > 2 order by g;
 show trace;
 
+-- no recompile hint: the second query of a pair must not get the cached plan of the first
+-- the second pair names the derived table y, so it does not find the plans of the first pair
+evaluate 'Case 23: a derived table with an aggregate function only in its ORDER BY does not share a cached plan with the same query without the ORDER BY; result = 1, 3, 3, 1';
+create table t_one (id int);
+create table t_three (id int);
+insert into t_one values (1);
+insert into t_three values (1), (2), (3);
+select count(x.c) from t_one t left outer join (select 1 c from t_three order by sum(id)) x on t.id = x.c;
+show trace;
+select count(x.c) from t_one t left outer join (select 1 c from t_three) x on t.id = x.c;
+show trace;
+select count(y.c) from t_one t left outer join (select 1 c from t_three) y on t.id = y.c;
+show trace;
+select count(y.c) from t_one t left outer join (select 1 c from t_three order by sum(id)) y on t.id = y.c;
+show trace;
+
 set trace off;
+drop table t_one;
+drop table t_three;
 drop view v_seq_desc;
 drop view v_seq_asc;
 drop table t_seq;

@@ -31,6 +31,10 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
+0
+===================================================
 5
 ===================================================
 4
@@ -2115,6 +2119,134 @@ Trace Statistics:
       ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
+===================================================
+    
+Case 23: a derived table with an aggregate function only in its ORDER BY does not share a cached plan with the same query without the ORDER BY; result = 1, 3, 3, 1     
+
+===================================================
+0
+===================================================
+0
+===================================================
+1
+===================================================
+3
+===================================================
+count(x.c)    
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_three)
+
+  rewritten query: (select ?, sum([dba.t_three].id) from [dba.t_three] [dba.t_three] order by ?)
+
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (t)
+    TABLE SCAN (x)
+
+  rewritten query: select count(x.c) from [dba.t_one] t left outer join (select ?, sum([dba.t_three].id) from [dba.t_three] [dba.t_three] order by ?) x (c, ha_?) on t.id=x.c and t.id=?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_three), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+count(x.c)    
+3     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_three)
+
+  rewritten query: (select ? from [dba.t_three] [dba.t_three])
+
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (t)
+    TABLE SCAN (x)
+
+  rewritten query: select count(x.c) from [dba.t_one] t left outer join (select ? from [dba.t_three] [dba.t_three]) x (c) on t.id=x.c and t.id=?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_three), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+count(y.c)    
+3     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_three)
+
+  rewritten query: (select ? from [dba.t_three] [dba.t_three])
+
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (t)
+    TABLE SCAN (y)
+
+  rewritten query: select count(y.c) from [dba.t_one] t left outer join (select ? from [dba.t_three] [dba.t_three]) y (c) on t.id=y.c and t.id=?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_three), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+count(y.c)    
+1     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_three)
+
+  rewritten query: (select ?, sum([dba.t_three].id) from [dba.t_three] [dba.t_three] order by ?)
+
+  NESTED LOOPS (left outer join)
+    TABLE SCAN (t)
+    TABLE SCAN (y)
+
+  rewritten query: select count(y.c) from [dba.t_one] t left outer join (select ?, sum([dba.t_three].id) from [dba.t_three] [dba.t_three] order by ?) y (c, ha_?) on t.id=y.c and t.id=?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (hash temp(m), build time: ?, time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_three), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
 ===================================================
 0
 ===================================================
