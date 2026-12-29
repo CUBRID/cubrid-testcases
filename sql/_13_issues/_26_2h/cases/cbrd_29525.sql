@@ -161,10 +161,11 @@ drop table t5_29525;
 
 evaluate 'Case 14: a comparison alias in DECODE and a simple CASE gets no parentheses';
 -- m of the subtotal row of the x group (a = 1) prints x only when m is matched to the group key
-select a, decode (a = 1, 1, 'x', 'y') as m, a = 1 as k, sum (b) from t1_29525 group by decode (k, 1, 'x', 'y'), a with rollup;
+select a, decode (a = 1, 1, 'x', 'y') as m, a = 1 as k, sum (b) from t1_29525 group by decode (k, 1, 'x', 'y'), a with rollup order by 2, 1;
 select distinct a = 1 as k, decode (a = 1, 1, 'x', 'y') as m from t1_29525 order by decode (k, 1, 'x', 'y');
 select distinct a = 1 as k, decode (1, a = 1, 'x', 'y') as m from t1_29525 order by decode (1, k, 'x', 'y');
 select distinct a = 1 as k, case a = 1 when 1 then 'x' else 'y' end as m from t1_29525 order by case k when 1 then 'x' else 'y' end;
+select distinct a = 1 as k, case 1 when a = 1 then 'x' else 'y' end as m from t1_29525 order by case 1 when k then 'x' else 'y' end;
 
 evaluate 'Case 15: the same operator on the right of || & | ^ gets no parentheses';
 drop table if exists t6_29525;
