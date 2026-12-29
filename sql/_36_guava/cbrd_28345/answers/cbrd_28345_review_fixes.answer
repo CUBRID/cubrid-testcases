@@ -51,7 +51,7 @@ Trace Statistics:
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
                       (parallel workers: ?)
           SCAN (table: dba.t_fan), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
      
 
 ===================================================
@@ -84,7 +84,7 @@ Trace Statistics:
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
                       (parallel workers: ?)
           SCAN (table: dba.t_uniq), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
      
 
 ===================================================
@@ -121,12 +121,12 @@ Trace Statistics:
           HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
                         (parallel workers: ?)
             SCAN (table: dba.t_fanb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                 (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
                       (parallel workers: ?)
           SCAN (table: dba.t_fanb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
      
 
 ===================================================
@@ -336,24 +336,24 @@ Trace Statistics:
             (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
           SCAN (table: dba.t_ub), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
             SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
             SUBQUERY (uncorrelated)
               HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
                             (parallel workers: ?)
                 RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
                 SCAN (table: dba.t_ua), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                     (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                     (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
           SCAN (table: dba.t_ub), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
             SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
             SUBQUERY (uncorrelated)
               HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
                             (parallel workers: ?)
                 RUNTIME FILTER (keys: ?, rows: ?, dropped: ?, off after ? rows)
                 SCAN (table: dba.t_ua), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-                     (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+                     (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
      
 
 ===================================================
@@ -408,7 +408,7 @@ Trace Statistics:
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
                       (parallel workers: ?)
           SCAN (table: dba.t_zb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
      
 
 ===================================================
@@ -429,7 +429,7 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_zp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.t_zp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
       SCAN (table: dba.t_zb), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
      
 
@@ -478,7 +478,7 @@ Trace Statistics:
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
                       (parallel workers: ?)
           SCAN (table: dba.t_rbig), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
      
 
 ===================================================
@@ -515,13 +515,13 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_rsmall), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.t_rsmall), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
       SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
            (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
           RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
-          SCAN (table: dba.t_rbig), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.t_rbig), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================
@@ -545,7 +545,7 @@ Trace Statistics:
            (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
-          SCAN (table: dba.t_rbig), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.t_rbig), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================
@@ -712,17 +712,17 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_sp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.t_sp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
       SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
         SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
         SUBQUERY (uncorrelated)
           HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
             RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
-            SCAN (table: dba.t_sb_two), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (table: dba.t_sb_two), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
           RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
-          SCAN (table: dba.t_sb_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.t_sb_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================
@@ -745,7 +745,7 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_sp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.t_sp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
       SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
            (spill: time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?, reversed: true)
         SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
@@ -753,11 +753,11 @@ Trace Statistics:
         SUBQUERY (uncorrelated)
           HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
             RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
-            SCAN (table: dba.t_sb_two), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+            SCAN (table: dba.t_sb_two), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: hybrid)
           RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
-          SCAN (table: dba.t_sb_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.t_sb_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================

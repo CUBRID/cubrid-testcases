@@ -17,7 +17,7 @@ create table drank_constraints under drank_super(
 
 --create sub class
 create table drank_sub1 under drank_constraints(col8 char(100), col9 set(int));
-create table drank_sub2 under drank_constraints(col10 bit, col11 clob);
+create table drank_sub2 under drank_constraints(col10 bit, col11 cfile);
 
 
 insert into drank_constraints values(10000, 100, 10000000, 12345.06789, 111.11, 11111.130, 1000);

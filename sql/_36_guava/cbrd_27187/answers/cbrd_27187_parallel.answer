@@ -1,0 +1,61 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+2000
+===================================================
+200000
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: a parallel GROUP BY skip over a nested loop join whose inner reads the heap; result = no_parallel_scan     
+
+===================================================
+grp_cnt    row_cnt    min_cnt    max_cnt    
+50000     200000     4     4     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    INDEX SCAN (a.i_gby_k) ()
+    INDEX SCAN (b.pk_t_inner_id) (key range: b.id=a.bid)
+  group by nosort: true
+
+  rewritten query: (select /*+ ORDERED USE_NL PARALLEL(?) */ count(*) from [dba.t_gby] a, [dba.t_inner] b where b.id=a.bid and b.x<>'z' group by a.k using index a.i_gby_k)
+
+  TABLE SCAN (t)
+
+  rewritten query: select count(*), sum(t.cnt), min(t.cnt), max(t.cnt) from (select /*+ ORDERED USE_NL PARALLEL(?) */ count(*) as [cnt] from [dba.t_gby] a, [dba.t_inner] b where b.id=a.bid and b.x<>'z' group by a.k using index a.i_gby_k) t (cnt)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_gby.i_gby_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+             (parallel workers: ?, index time: ?..?, readkeys: ?..?, filteredkeys: ?..?, rows: ?..?, gather: mergeable list) (lookup time: ?..?, rows: ?..?)
+          SCAN (index: dba.t_inner.pk_t_inner_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+          MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+grp_cnt    row_cnt    min_cnt    max_cnt    
+50000     200000     4     4     
+
+===================================================
+0
+===================================================
+0

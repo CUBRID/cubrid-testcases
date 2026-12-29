@@ -104,9 +104,9 @@ create index idx_t_description on t(description) where char_length(description) 
 drop index idx_t_description on t;
 create index idx_t_description on t(description) where char_length(description) < year(utc_date());
 drop index idx_t_description on t;
-create index idx_t_description on t(description) where char_length(description) < char_length(clob_from_file('qa_repository/files/unload/mdb.tar.gz'));
+create index idx_t_description on t(description) where char_length(description) < char_length(cfile_from_file('qa_repository/files/unload/mdb.tar.gz'));
 drop index idx_t_description on t;
-create index idx_t_description on t(description) where char_length(description) < octet_length(blob_from_file('qa_repository/files/unload/mdb.tar.gz'));
+create index idx_t_description on t(description) where char_length(description) < octet_length(bfile_from_file('qa_repository/files/unload/mdb.tar.gz'));
 drop index idx_t_description on t;
 create index idx_t_description on t(description) where char_length(description) < char_length(current_user);
 drop index idx_t_description on t;

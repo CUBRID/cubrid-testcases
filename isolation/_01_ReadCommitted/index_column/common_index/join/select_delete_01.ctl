@@ -34,9 +34,7 @@ C1: commit work;
 MC: wait until C1 ready;
 
 /* test case */
-/* Revised for CBRD-28627 since the scan keeps its heap page during sleep and the other client DML waits for it
-   sleep now runs in a correlated subquery so the scan releases the page for each row as before */
-C1: SELECT * FROM tb1 a INNER JOIN tb2 b ON a.id = b.id and a.id in (2,3) WHERE (select sleep(3) from db_root where coalesce(a.id, b.id, 0) is not null)=0 ;
+C1: SELECT * FROM tb1 a INNER JOIN tb2 b ON a.id = b.id and a.id in (2,3) and sleep(3)=0 ;
 MC: sleep 1;
 C2: DELETE a,b FROM tb1 a INNER JOIN tb2 b ON a.id = b.id WHERE a.id = 1;
 MC: wait until C2 ready;

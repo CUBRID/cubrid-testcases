@@ -6,7 +6,7 @@ create table c_groupby(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob
+	col5 cfile
 );
 
 
@@ -55,7 +55,7 @@ select col3, count(col3) over(partition by col3) cnt from (select * from c_group
 select col4, count(col4) over(partition by col4) cnt from (select * from c_groupby order by col1) group by col4;
 select col3, col4, count(col3) over(partition by col4) cnt from (select * from c_groupby order by col1) group by col4;
 select col3, col4, count(col3) over(partition by col3) cnt from (select * from c_groupby order by col1) group by col3, col4;
-select col3, col4, clob_to_char(col5), count(*) over(partition by col4) cnt from (select * from c_groupby order by col1) group by col3, col4;
+select col3, col4, cfile_to_char(col5), count(*) over(partition by col4) cnt from (select * from c_groupby order by col1) group by col3, col4;
 
 
 --TEST: over(order by) clause + group by
@@ -71,13 +71,13 @@ select col3, count(col3) over(partition by col3 order by col3) cnt from (select 
 select col4, count(col4) over(partition by col4 order by col4) cnt from (select * from c_groupby order by col1) group by col4;
 select col3, col4, count(col3) over(partition by col4 order by col3) cnt from (select * from c_groupby order by col1) group by col4;
 select col3, col4, count(col3) over(partition by col3 order by col4) cnt from (select * from c_groupby order by col1) group by col3, col4;
-select col3, col4, clob_to_char(col5), count(*) over(partition by col4 order by col3) cnt from (select * from c_groupby order by col1) group by col3, col4;
+select col3, col4, cfile_to_char(col5), count(*) over(partition by col4 order by col3) cnt from (select * from c_groupby order by col1) group by col3, col4;
 
 
 --TEST: over(partition by.. order by ..) clause + group by ... having ...
 select col1, count(col1) over(partition by col1 order by col1) cnt from (select * from c_groupby order by col1) group by col1 having col1 > 500;
-select col4, count(col4) over(partition by col4 order by col4) cnt from (select * from c_groupby order by col1) group by col4 having right(clob_to_char(col5), 4) =  '.com';
-select col1, col2, col3, col4, clob_to_char(col5), count(*) over(partition by col3 order by col1) cnt from (select * from c_groupby order by col1) group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right(clob_to_char(col5), 12) = '@domainname.com';
+select col4, count(col4) over(partition by col4 order by col4) cnt from (select * from c_groupby order by col1) group by col4 having right(cfile_to_char(col5), 4) =  '.com';
+select col1, col2, col3, col4, cfile_to_char(col5), count(*) over(partition by col3 order by col1) cnt from (select * from c_groupby order by col1) group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right(cfile_to_char(col5), 12) = '@domainname.com';
  
 
 

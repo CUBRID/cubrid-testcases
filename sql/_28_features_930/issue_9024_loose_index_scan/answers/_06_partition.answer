@@ -307,10 +307,9 @@ first_value(c) over (partition by c mod 5 order by c)
 
 Query plan:
 temp(distinct)
-    subplan: iscan
+    subplan: sscan
                  class: t? node[?]
-                 index: i_t?_all? (covers) (loose index scan on prefix ?)
-                 filtr: term[?]
+                 sargs: term[?]
                  cost:  ? card ?
     cost:  ? card ?
 Analytic functions:

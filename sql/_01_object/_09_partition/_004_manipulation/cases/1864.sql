@@ -66,7 +66,7 @@ insert into hash_test2 values(18,18,18,19.180252385,18.916737,18.624429,18.98239
 insert into hash_test2 values(19,19,19,19.180252385,19.916737,19.624429,19.982398624,19,'2007-01-01 09:00:00');
 insert into hash_test2 values(20,20,20,20.180252385,20.916737,20.624429,20.982398624,20,'2007-01-01 09:00:00');
 insert into hash_test2 values(21,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2006-03-01 09:00:00');
-update hash_test set test_int = (select test_int from hash_test2 where  id = 8) where test_int =1.0;
+update hash_test set test_int = (select test_int from hash_test2 where  id = 8) where test_int =4.0;
 update hash_test set test_int = (select test_int from hash_test2 where  id = 31) where test_int = 2.0;
 select * from hash_test order by id;
 select * from hash_test__p__p0 order by id;

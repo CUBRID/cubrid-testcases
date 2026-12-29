@@ -335,33 +335,33 @@ drop function t_ENUM_VARCHAR ;
 
 
 
-call print_message('t_BLOB_VARCHAR. This scenario is a failure.');
-create or replace function t_BLOB_VARCHAR(variables_type string, return_type string, param_value BLOB ) RETURN VARCHAR IS 
-   VAR BLOB  ;
+call print_message('t_BFILE_VARCHAR. This scenario is a failure.');
+create or replace function t_BFILE_VARCHAR(variables_type string, return_type string, param_value BFILE ) RETURN VARCHAR IS 
+   VAR BFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_BLOB_VARCHAR('BLOB', 'VARCHAR', BIT_TO_BLOB(X'000010') ), 
- typeof( t_BLOB_VARCHAR('BLOB', 'VARCHAR', BIT_TO_BLOB(X'000010') ) ) ;
-drop function t_BLOB_VARCHAR ;
+select  t_BFILE_VARCHAR('BFILE', 'VARCHAR', BIT_TO_BFILE(X'000010') ), 
+ typeof( t_BFILE_VARCHAR('BFILE', 'VARCHAR', BIT_TO_BFILE(X'000010') ) ) ;
+drop function t_BFILE_VARCHAR ;
 
 
 
-call print_message('t_CLOB_VARCHAR. This scenario is a failure.');
-create or replace function t_CLOB_VARCHAR(variables_type string, return_type string, param_value CLOB ) RETURN VARCHAR IS 
-   VAR CLOB  ;
+call print_message('t_CFILE_VARCHAR. This scenario is a failure.');
+create or replace function t_CFILE_VARCHAR(variables_type string, return_type string, param_value CFILE ) RETURN VARCHAR IS 
+   VAR CFILE  ;
 begin
    VAR := param_value ;
         dbms_output.put_line('variables_type = ' ||variables_type ||', return_type = '||return_type||', param_value(variable value) = '|| VAR ); 
     
    RETURN VAR ; 
 end;
-select  t_CLOB_VARCHAR('CLOB', 'VARCHAR', CHAR_TO_CLOB('This is a Dog') ), 
- typeof( t_CLOB_VARCHAR('CLOB', 'VARCHAR', CHAR_TO_CLOB('This is a Dog') ) ) ;
-drop function t_CLOB_VARCHAR ;
+select  t_CFILE_VARCHAR('CFILE', 'VARCHAR', CHAR_TO_CFILE('This is a Dog') ), 
+ typeof( t_CFILE_VARCHAR('CFILE', 'VARCHAR', CHAR_TO_CFILE('This is a Dog') ) ) ;
+drop function t_CFILE_VARCHAR ;
 
 
 

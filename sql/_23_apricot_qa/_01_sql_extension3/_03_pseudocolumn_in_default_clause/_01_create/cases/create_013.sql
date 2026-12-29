@@ -58,10 +58,10 @@ drop table if exists foo;
 drop table if exists poo;
 
 
---TEST: error, blob/clob types
-create table create13(col blob unique default USER);
+--TEST: error, bfile/cfile types
+create table create13(col bfile unique default USER);
 drop table if exists create13;
-create table create13(col clob not null default USER);
+create table create13(col cfile not null default USER);
 drop table if exists create13;
 
 

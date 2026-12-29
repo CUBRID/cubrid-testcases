@@ -1,7 +1,7 @@
 --CLIENT
 create class t_tr(i int, tbl varchar(255));
 
-create table t1(i int, str CLOB);
+create table t1(i int, str CFILE);
 create trigger tr1 before delete on t1 execute insert into t_tr values(obj.i, 't1');
 
 insert into t1 values (1, 'unu');
@@ -10,7 +10,7 @@ insert into t1 values (3, 'trei');
 insert into t1 values (4, 'patru');
 insert into t1 values (5, 'cinci');
 
-create table t2(i int, str1 clob, str2 clob);
+create table t2(i int, str1 cfile, str2 cfile);
 create trigger tr2 before delete on t2 execute insert into t_tr values(obj.i, 't2');
 
 insert into t2 values (3, 'trei', 'three');

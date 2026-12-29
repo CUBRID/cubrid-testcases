@@ -6,7 +6,7 @@ create table sum_expression(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob
+	col5 cfile
 );
 
 
@@ -52,10 +52,10 @@ select col1, col2, col4, sum(distinctrow col1) over(partition by adddate(col4, 1
 
 --TEST: using multiple expressions in partition by clause
 select col3, col1, col2, sum(col1) over(partition by col3, col2) summary from sum_expression order by 1,2, 3, 4;
-select col4, col1, col2, clob_to_char(col5), sum(col2) over(partition by col4, clob_to_char(col5)) summary from sum_expression order by 1, 2, 3, 4;
+select col4, col1, col2, cfile_to_char(col5), sum(col2) over(partition by col4, cfile_to_char(col5)) summary from sum_expression order by 1, 2, 3, 4;
 select col3, col4, sum(unique col1) over(partition by col1, col2, col3, col4) summary from sum_expression order by 1, 2, 3;
 select col3, col4, sum(distinct col2) over(partition by SYSDATE, round(col2, 0)) summary from sum_expression order by 1, 2, 3;
-select col3, col4, clob_to_char(col5), sum(all col2) over(partition by col1-col2, col2-col1) summary from sum_expression order by 1, 2, 3, 4;
+select col3, col4, cfile_to_char(col5), sum(all col2) over(partition by col1-col2, col2-col1) summary from sum_expression order by 1, 2, 3, 4;
 
 
 --TEST: using expressions in order by clause
@@ -63,16 +63,16 @@ select col1, sum(col1) over(order by col1*col2) summary from sum_expression orde
 select col2, sum(col2) over(order by round((col2/col1+col1), 0)) summary from sum_expression order by 1, 2;
 select col1, col2, col3, sum(distinctrow col2) over(order by upper(col3)) summary from sum_expression order by 1, 2, 3, 4;
 select col1, col2, col4, sum(all col1) over(order by last_day(col4)), col3 from sum_expression order by 1, 2, 3, 4;
-select col1, col2, clob_to_char(col5), sum(unique col1) over(order by char_length(clob_to_char(col5))) summary from sum_expression order by 1, 2, 3, 4;
+select col1, col2, cfile_to_char(col5), sum(unique col1) over(order by char_length(cfile_to_char(col5))) summary from sum_expression order by 1, 2, 3, 4;
 
 
 
 --TEST: using expressions in both partition by and order by clause
 select col3, col1, col2, sum(col2) over(partition by col3, col2 order by col1*col2) summary from sum_expression order by 1, 2, 3, 4;
-select col4, col1, col2, clob_to_char(col5), sum(col1) over(partition by col4, clob_to_char(col5) order by col1, col2) summary from sum_expression order by 1, 2, 3, 4, 5;
+select col4, col1, col2, cfile_to_char(col5), sum(col1) over(partition by col4, cfile_to_char(col5) order by col1, col2) summary from sum_expression order by 1, 2, 3, 4, 5;
 select col3, col4, sum(all col1) over(partition by right(col3, 2) order by subdate(col4, 12)) summary from sum_expression order by 1, 2, 3;
-select col3, col4, sum(distinct col2) over(partition by SYSDATE, round(col2, 0) order by upper(clob_to_char(col5))) summary from sum_expression order by 1, 2, 3;
-select col3, col4, clob_to_char(col5), sum(unique col1) over(partition by col1-col2, col2-col1 order by trunc((col2/col1), 2)) summary from sum_expression order by 1, 2, 3, 4;
+select col3, col4, sum(distinct col2) over(partition by SYSDATE, round(col2, 0) order by upper(cfile_to_char(col5))) summary from sum_expression order by 1, 2, 3;
+select col3, col4, cfile_to_char(col5), sum(unique col1) over(partition by col1-col2, col2-col1 order by trunc((col2/col1), 2)) summary from sum_expression order by 1, 2, 3, 4;
 
 
 

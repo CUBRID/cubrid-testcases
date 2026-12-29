@@ -133,3 +133,4 @@ select c0, c1 from t_28561_n where c0 = @v order by 1, 2;
 drop table t_28561_h, t_28561_r, t_28561_n, t_28561_o;
 drop serial s_28561_h;
 drop serial s_28561_n;
+drop variable @a, @v;

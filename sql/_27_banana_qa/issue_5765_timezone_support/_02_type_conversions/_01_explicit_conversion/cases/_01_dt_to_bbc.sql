@@ -11,23 +11,23 @@ insert into tz_test values(2, datetimeltz'2019-01-02 12:00:01.999 -10:00', datet
 insert into tz_test values(3, datetimeltz'2019-01-02 12:00:01.999 +8:00', datetimeltz'2019-01-02 12:00:01.999 +8:00', datetimetz'2019-01-02 12:00:01.999 +8:00');
 insert into tz_test values(4, datetimeltz'2019-01-02 12:00:01.999 Asia/Tokyo', datetimeltz'2019-01-02 12:00:01.999 Asia/Tokyo', datetimetz'2019-01-02 12:00:01.999 Asia/Tokyo');
 
---test: cast ts column to bit/blob/clob types
+--test: cast ts column to bit/bfile/cfile types
 select id, cast(ts as bit(20)) from tz_test order by 1;
 select id, cast(ts as bit varying) from tz_test order by 1;
-select id, blob_to_bit(cast(ts as blob)) from tz_test order by 1;
-select id, clob_to_char(cast(ts as clob)) from tz_test order by 1;
+select id, bfile_to_bit(cast(ts as bfile)) from tz_test order by 1;
+select id, cfile_to_char(cast(ts as cfile)) from tz_test order by 1;
 
---test: cast dtltz column to bit/blob/clob types
+--test: cast dtltz column to bit/bfile/cfile types
 select id, cast(dtltz as bit(20)) from tz_test order by 1;
 select id, cast(dtltz as bit varying) from tz_test order by 1;
-select id, blob_to_bit(cast(dtltz as blob)) from tz_test order by 1;
-select id, clob_to_char(cast(dtltz as clob)) from tz_test order by 1;
+select id, bfile_to_bit(cast(dtltz as bfile)) from tz_test order by 1;
+select id, cfile_to_char(cast(dtltz as cfile)) from tz_test order by 1;
 
---test: cast dttz column to bit/blob/clob types
+--test: cast dttz column to bit/bfile/cfile types
 select id, cast(dttz as bit(20)) from tz_test order by 1;
 select id, cast(dttz as bit varying) from tz_test order by 1;
-select id, blob_to_bit(cast(dttz as blob)) from tz_test order by 1;
-select id, clob_to_char(cast(dttz as clob)) from tz_test order by 1;
+select id, bfile_to_bit(cast(dttz as bfile)) from tz_test order by 1;
+select id, cfile_to_char(cast(dttz as cfile)) from tz_test order by 1;
 
 
 drop table tz_test;

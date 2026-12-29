@@ -1,12 +1,13 @@
 ===================================================
 0
+===================================================
+0
+===================================================
+    
+Case 1: a static call updates OUT and IN OUT variables, and a USING value at an OUT parameter then fails the procedure     
 
 ===================================================
 0
-
-===================================================
-0
-
 ===================================================
 Error:-889
 Stored procedure execute error: 
@@ -15,8 +16,11 @@ Argument 1 of dba.t25140_out is bound as an IN value by a USING clause but is pa
 
 static j=7 k=101
 ===================================================
-0
+    
+Case 2: a constant at an OUT parameter in EXECUTE IMMEDIATE fails the procedure     
 
+===================================================
+0
 ===================================================
 Error:-889
 Stored procedure execute error: 
@@ -24,8 +28,11 @@ Stored procedure execute error:
 Argument 1 of dba.t25140_out must be a bind variable (? or :name) because it is passed to an OUT parameter. call t25140_out(7)
 
 ===================================================
-0
+    
+Case 3: the same failure is caught by WHEN OTHERS     
 
+===================================================
+0
 ===================================================
     
 null     
@@ -34,16 +41,11 @@ null
 caught
 ===================================================
 0
-
 ===================================================
 0
-
 ===================================================
 0
-
 ===================================================
 0
-
 ===================================================
 0
-

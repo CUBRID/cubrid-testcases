@@ -12,7 +12,7 @@ create table avg_collection(
 
 --create subclasses
 create table avg_sub1 under avg_collection(col7 int, col6 char(10));
-create table avg_sub2 under avg_collection(col6 bigint, col8 float, col10 blob);
+create table avg_sub2 under avg_collection(col6 bigint, col8 float, col10 bfile);
 create table avg_sub3 under avg_collection(col8 double, col6 varchar, col7 list(timestamp));
 
 

@@ -29,9 +29,7 @@ C1: commit work;
 MC: wait until C1 ready;
 
 /* test case */
-/* Revised for CBRD-28627 since the scan keeps its heap page during sleep and the other client DML waits for it
-   sleep now runs in a correlated subquery so the scan releases the page for each row as before */
-C2: select *, (select sleep(2) from db_root where coalesce(t1.id, 0) is not null) from t1 where id>0 order by id;
+C2: select *, sleep(2) from t1 where id>0 order by id;
 MC: sleep 2;
 C1: update t1 set id=7 where id=6;
 C1: commit;

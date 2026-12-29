@@ -43,9 +43,7 @@ C1: COMMIT WORK;
 MC: wait until C1 ready;
 
 /* test case */
-/* Revised for CBRD-28627 since the scan keeps its heap page during sleep and the other client DML waits for it
-   sleep now runs in a correlated subquery so the scan releases the page for each row as before */
-C1: INSERT INTO t1 (col,tag) SELECT col, tag FROM t1 WHERE t1.id = 1 and (select sleep(2) from db_root where coalesce(t1.id, 0) is not null)=0;
+C1: INSERT INTO t1 (col,tag) SELECT col, tag FROM t1 WHERE t1.id = 1 and sleep(2)=0;
 C2: INSERT INTO t1 (col,tag) VALUES('abcd','I');
 /* expect: no transactions need to wait, C2 finished before C1 completed */
 MC: wait until C2 ready;

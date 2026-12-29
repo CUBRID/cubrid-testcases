@@ -37,31 +37,31 @@ C3: set transaction isolation level repeatable read;
 
 /* preparation */
 C1: DROP TABLE IF EXISTS t1;
-C1: CREATE TABLE t1(id INT, content CLOB);
+C1: CREATE TABLE t1(id INT, content CFILE);
 C1: create index idx on t1(id);
 C1: COMMIT WORK;
 MC: wait until C1 ready;
 
 /* test case */
-C1: INSERT INTO t1 VALUES (1, CHAR_TO_CLOB('test lob 1'));
+C1: INSERT INTO t1 VALUES (1, CHAR_TO_CFILE('test lob 1'));
 MC: wait until C1 ready;
 
-C2: INSERT INTO t1 VALUES (2, CHAR_TO_CLOB('test lob 2'));
+C2: INSERT INTO t1 VALUES (2, CHAR_TO_CFILE('test lob 2'));
 /* expect: no transactions need to wait */
 MC: wait until C2 ready;
-C1: SELECT id, CLOB_TO_CHAR(content) FROM t1 order by 1,2;
+C1: SELECT id, CFILE_TO_CHAR(content) FROM t1 order by 1,2;
 MC: wait until C1 ready;
-C2: INSERT INTO t1 VALUES (1, CHAR_TO_CLOB('test lob 1'));
+C2: INSERT INTO t1 VALUES (1, CHAR_TO_CFILE('test lob 1'));
 C1: COMMIT;
 
 /* expect: C2 select - id = 2 is inserted */
-C2: SELECT id, CLOB_TO_CHAR(content) FROM t1 order by 1,2;
+C2: SELECT id, CFILE_TO_CHAR(content) FROM t1 order by 1,2;
 MC: wait until C2 ready;
 C2: commit;
 MC: wait until C2 ready;
 
 /* expect: the instances of id = 1,2 is inserted */
-C3: SELECT id, CLOB_TO_CHAR(content) FROM t1 order by 1,2;
+C3: SELECT id, CFILE_TO_CHAR(content) FROM t1 order by 1,2;
 C3: commit;
 MC: wait until C3 ready;
 

@@ -317,7 +317,7 @@ f00000     19
 f00000     20     
 
 ===================================================
-col2    blob_to_bit(col3)    row_num    
+col2    bfile_to_bit(col3)    row_num    
 abc0     00     1     
 abc0     10     2     
 abc0     12     3     
@@ -340,7 +340,7 @@ cde0     17     19
 cde0     80     20     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    row_num    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    row_num    
 300000     cde0     11     mysql     1     
 300000     abc0     10     mysql     2     
 300000     abc0     90     cubrid     3     
@@ -386,7 +386,7 @@ row_num
 20     
 
 ===================================================
-clob_to_char(col4)    row_num    
+cfile_to_char(col4)    row_num    
 cubrid     1     
 cubrid     2     
 cubrid     3     
@@ -411,7 +411,7 @@ mysql     20
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    row_num    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    row_num    
 b00000     abc0     00     cubrid     1     
 300000     abc0     10     mysql     2     
 b00000     bcd0     10     cubrid     3     
@@ -436,7 +436,7 @@ b00000     abc0     40     cubrid     15
 ===================================================
 Error:-494
 ===================================================
-col1    row_num    col2    clob_to_char(col4)    
+col1    row_num    col2    cfile_to_char(col4)    
 b00000     1     abc0     cubrid     
 b00000     2     abc0     cubrid     
 b00000     3     abc0     cubrid     
@@ -463,7 +463,7 @@ Error:-494
 ===================================================
 Error:-494
 ===================================================
-col1    col2    blob_to_bit(col3)    clob_to_char(col4)    row_num    
+col1    col2    bfile_to_bit(col3)    cfile_to_char(col4)    row_num    
 300000     cde0     11     mysql     1     
 300000     abc0     10     mysql     2     
 300000     abc0     90     cubrid     3     
@@ -509,7 +509,7 @@ id    str    row_num
 20     BEFORE INSERT     20     
 
 ===================================================
-col1    col2    blob_to_bit(col3)    row_number() over (partition by col1 order by col1,  blob_to_bit(col3))    
+col1    col2    bfile_to_bit(col3)    row_number() over (partition by col1 order by col1,  bfile_to_bit(col3))    
 300000     abc0     10     1     
 300000     cde0     11     2     
 300000     abc0     90     3     
@@ -532,7 +532,7 @@ f00000     abc0     18     6
 f00000     abc0     19     7     
 
 ===================================================
-col2    clob_to_char(col4)    col1    row_number() over (partition by col2 order by col2,  clob_to_char(col4), col1 desc )    
+col2    cfile_to_char(col4)    col1    row_number() over (partition by col2 order by col2,  cfile_to_char(col4), col1 desc )    
 abc0     cubrid     b00000     1     
 abc0     cubrid     b00000     2     
 abc0     cubrid     b00000     3     
@@ -555,7 +555,7 @@ cde0     mysql     f00000     2
 cde0     mysql     300000     3     
 
 ===================================================
-blob_to_bit(col3)    row_num    col2    
+bfile_to_bit(col3)    row_num    col2    
 00     1     abc0     
 10     1     bcd0     
 10     2     abc0     
@@ -578,7 +578,7 @@ blob_to_bit(col3)    row_num    col2
 90     1     abc0     
 
 ===================================================
-clob_to_char(col4)    col1    row_num    
+cfile_to_char(col4)    col1    row_num    
 cubrid     b00000     1     
 cubrid     b00000     2     
 cubrid     b00000     3     

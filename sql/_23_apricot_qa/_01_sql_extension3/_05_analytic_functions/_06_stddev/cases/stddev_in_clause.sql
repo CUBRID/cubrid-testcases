@@ -6,7 +6,7 @@ create table stddev_in_clause(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob,
+	col5 cfile,
 	col6 varchar
 );
 
