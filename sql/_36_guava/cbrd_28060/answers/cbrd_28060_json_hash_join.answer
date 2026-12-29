@@ -43,7 +43,7 @@ Query Plan:
       TABLE SCAN (dba.t_json_a)
       TABLE SCAN (dba.t_json_b)
 
-  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_json_a].id, [dba.t_json_b].id from [dba.t_json_a] [dba.t_json_a], [dba.t_json_b] [dba.t_json_b] where [dba.t_json_a].body=[dba.t_json_b].body order by ?, ?
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_json_a].id, [dba.t_json_b].id from [dba.t_json_a] [dba.t_json_a], [dba.t_json_b] [dba.t_json_b] where [dba.t_json_a].[body]=[dba.t_json_b].[body] order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -89,7 +89,7 @@ Query Plan:
       TABLE SCAN (dba.t_json_b)
       TABLE SCAN (dba.t_json_a)
 
-  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_json_a].id, [dba.t_json_b].id from [dba.t_json_b] [dba.t_json_b], [dba.t_json_a] [dba.t_json_a] where [dba.t_json_a].body=[dba.t_json_b].body order by ?, ?
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_json_a].id, [dba.t_json_b].id from [dba.t_json_b] [dba.t_json_b], [dba.t_json_a] [dba.t_json_a] where [dba.t_json_a].[body]=[dba.t_json_b].[body] order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -144,7 +144,7 @@ Query Plan:
     SORT (group by)
       TABLE SCAN (dba.t_json_ab)
 
-  rewritten query: select /*+ PARALLEL(?) */ min([dba.t_json_ab].id), count(*) from [dba.t_json_ab] [dba.t_json_ab] group by [dba.t_json_ab].body order by ?, ?
+  rewritten query: select /*+ PARALLEL(?) */ min([dba.t_json_ab].id), count(*) from [dba.t_json_ab] [dba.t_json_ab] group by [dba.t_json_ab].[body] order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
