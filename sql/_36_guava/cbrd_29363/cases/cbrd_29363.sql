@@ -18,7 +18,7 @@
  *    Case 9: the trace of one statement of Cases 1, 2, 3, 4, 6 and 7 each shows that its scan is a covered one
  */
 
-drop table if exists t_out, t_cov, t_long, t_part, t_tree;
+drop table if exists t_out, t_cov, t_long, t_long2, t_part, t_tree;
 create table t_out (id int primary key, k int);
 insert into t_out select rownum, mod (rownum, 50) from db_class a, db_class b, db_class c limit 1000;
 create table t_cov (k int, id int, v varchar(50));
@@ -27,12 +27,16 @@ create index i_cov on t_cov (k, id);
 create table t_long (k int, s varchar(2000));
 insert into t_long select mod (rownum, 3), rpad (concat ('long ', rownum), 1500, 'x') from db_class a, db_class b limit 900;
 create index i_long on t_long (k, s);
+create table t_long2 (k int, s varchar(2000));
+insert into t_long2 select mod (rownum, 3), concat (md5 (rownum), md5 (rownum + 10000), md5 (rownum + 20000), md5 (rownum + 30000), md5 (rownum + 40000), md5 (rownum + 50000), md5 (rownum + 60000), md5 (rownum + 70000)) from db_class a, db_class b, db_class c limit 3000;
+create index i_long2 on t_long2 (k, s);
 create table t_part (id int, k int) partition by hash (id) partitions 4;
 insert into t_part select rownum, mod (rownum, 40) from db_class a, db_class b, db_class c limit 1000;
 create index i_part on t_part (k, id);
 update statistics on t_out with fullscan;
 update statistics on t_cov with fullscan;
 update statistics on t_long with fullscan;
+update statistics on t_long2 with fullscan;
 update statistics on t_part with fullscan;
 
 
@@ -72,6 +76,8 @@ evaluate 'Case 6: more keys than the buffer holds';
 select count(*) as cnt, count (distinct substring (s, 1, 9)) as d, sum (length (s)) as len from t_long where k >= 0 and s > 'a' using index i_long(+);
 select /*+ ordered use_nl */ count(*) as cnt, sum (length (b.s)) as len, max (substring (b.s, 1, 8)) as mx from t_out a, t_long b where a.id < 6 and b.k = a.k - 1 and b.s > 'long 5';
 select substring (s, 1, 8) as head from t_long where k in (9, 2, 8) and s < 'long 12' using index i_long(+) order by 1 limit 5;
+-- the 3000 keys of t_long2 do not fit in the buffer: the scan empties it and fills it again, for each row of t_out
+select /*+ ordered use_nl */ count(*) as cnt, sum (length (b.s)) as len from t_out a left join t_long2 b on b.k >= a.k - a.k and b.s > '' where a.id < 4;
 
 
 evaluate 'Case 7: partitions';
@@ -104,11 +110,11 @@ select /*+ recompile */ count(*) as cnt from t_out a where exists (select 1 from
 show trace;
 select /*+ recompile ordered use_nl */ a.id, b.id as bid from t_out a left join t_cov b on b.k = a.k + 90 and b.id < 200 where a.id < 9 order by 1, 2;
 show trace;
-select /*+ recompile ordered use_nl */ count(*) as cnt, sum (length (b.s)) as len, max (substring (b.s, 1, 8)) as mx from t_out a, t_long b where a.id < 6 and b.k = a.k - 1 and b.s > 'long 5';
+select /*+ recompile ordered use_nl */ count(*) as cnt, sum (length (b.s)) as len from t_out a left join t_long2 b on b.k >= a.k - a.k and b.s > '' where a.id < 4;
 show trace;
 select /*+ recompile */ k, id from t_part where k = 700 using index i_part(+);
 show trace;
 set trace off;
 
 
-drop table if exists t_out, t_cov, t_long, t_part, t_tree;
+drop table if exists t_out, t_cov, t_long, t_long2, t_part, t_tree;

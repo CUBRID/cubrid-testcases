@@ -19,7 +19,15 @@
 ===================================================
 0
 ===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
 1000
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -172,6 +180,10 @@ long 110
 long 113     
 
 ===================================================
+cnt    len    
+9000     2304000     
+
+===================================================
     
 Case 7: partitions     
 
@@ -321,23 +333,23 @@ Trace Statistics:
      
 
 ===================================================
-cnt    len    mx    
-456     684000     long 9xx     
+cnt    len    
+9000     2304000     
 
 ===================================================
 trace    
 
 Query Plan:
-  NESTED LOOPS (inner join)
+  NESTED LOOPS (left outer join)
     INDEX SCAN (a.pk_t_out_id) (key range: (a.id< ?:? ))
-    INDEX SCAN (b.i_long) (key range: b.k=a.k-?key range: (b.s> ?:? ), covered: true)
+    INDEX SCAN (b.i_long?) (key range: (b.k>=a.k-a.k), key filter: (b.s> ?:? ), covered: true)
 
-  rewritten query: select /*+ ORDERED USE_NL */ count(*), sum( char_length(b.s)), max( substring(b.s from ? for ?)) from [dba.t_out] a, [dba.t_long] b where (a.id< ?:? ) and b.k=a.k-? and (b.s> ?:? )
+  rewritten query: select /*+ ORDERED USE_NL */ count(*), sum( char_length(b.s)) from [dba.t_out] a left outer join [dba.t_long?] b on (b.s> ?:? ) and (b.k>=a.k-a.k) where (a.id< ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (index: dba.t_out.pk_t_out_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
-      SCAN (index: dba.t_long.i_long), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+      SCAN (index: dba.t_long?.i_long?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
      
 
 ===================================================
