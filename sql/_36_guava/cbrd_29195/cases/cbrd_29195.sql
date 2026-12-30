@@ -4,7 +4,7 @@
  *
  *  A scan filter computed such an operand on every row and kept its comparison off the page batch. It now computes the
  *  operand on the first row that needs it, or before the rows of a batch. The results stay the same, and an operand
- *  that fails still fails the query only when a row needs it. Each result query has a twin that compares with the
+ *  that fails still fails the query only when a row needs it. Most result queries have a twin that compares with the
  *  literal value of the operand.
  *
  *  The results and errors of Cases 1 to 15 are the same with and without the change. The traces of Cases 11, 16 and 17
@@ -218,8 +218,8 @@ deallocate prepare q;
 prepare q from 'select /*+ parallel(4) */ count(*), sum (id) from t_big where k = 100 and i > cast (cast (? as varchar (10)) as int)';
 execute q using 'x';
 deallocate prepare q;
-select /*+ no_parallel */ count(*), sum (id) from t_big where i > 51;
-select /*+ no_parallel */ count(*), sum (id) from t_big where i > 91;
+select /*+ no_parallel_scan */ count(*), sum (id) from t_big where i > 51;
+select /*+ no_parallel_scan */ count(*), sum (id) from t_big where i > 91;
 drop table t_big;
 
 evaluate 'Case 12: an inner table of a nested loop join, a correlated subquery and an index key';
@@ -335,7 +335,7 @@ execute q using 100, 0;
 execute q using 3, 20;
 execute q using 3, 0;
 deallocate prepare q;
-select /*+ no_parallel */ count(*), sum (id) from t_big where k = 3 and i > 50;
+select /*+ no_parallel_scan */ count(*), sum (id) from t_big where k = 3 and i > 50;
 drop table t_big;
 
 -- t_fixed and t_null hold 2,000 rows in 13 heap pages of 16 KB each, under the parallel heap scan threshold of 32 pages, so these scans are serial
