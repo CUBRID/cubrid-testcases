@@ -52,6 +52,7 @@ select a from t27946 where b > 0 using index i_t27946_b order by b limit 1, 2;
 evaluate 'Case 5: a view, a trigger action and the static SQL of a PL/CSQL procedure with KEYLIMIT fail, and none of them is created; result = Error:-493 twice, Error:-1360, then 0';
 drop table if exists t27946_log;
 create table t27946_log (a int);
+drop view if exists v27946;
 create view v27946 as select a from t27946 where b > 0 using index i_t27946_b keylimit 2;
 create trigger tr27946 after insert on t27946 execute insert into t27946_log select a from t27946 where b > 0 using index i_t27946_b keylimit 1;
 create or replace procedure p27946 () as
