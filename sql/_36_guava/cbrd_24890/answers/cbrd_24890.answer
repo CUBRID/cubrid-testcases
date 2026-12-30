@@ -1,0 +1,875 @@
+===================================================
+0
+===================================================
+0
+===================================================
+500
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: MIN and MAX optimized, index cola DESC, colb ASC     
+
+===================================================
+min(colb)    max(colb)    
+100     4900     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_desc_asc) (key range: [dba.minmax_tbl].cola= ?:? , key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb), max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_desc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_desc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(colb+0)    max(colb+0)    
+100     4900     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_desc_asc) (key range: [dba.minmax_tbl].cola= ?:? , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb+?), max([dba.minmax_tbl].colb+?) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_desc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_desc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 2: MAX and MIN optimized, index cola ASC, colb ASC     
+
+===================================================
+max(colb)    min(colb)    
+4900     100     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? , key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: select max([dba.minmax_tbl].colb), min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+max(colb+0)    min(colb+0)    
+4900     100     
+
+===================================================
+    
+Case 3: MIN and MAX optimized, index cola DESC, colb DESC     
+
+===================================================
+min(colb)    max(colb)    
+100     4900     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_desc_desc) (key range: [dba.minmax_tbl].cola= ?:? , key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb), max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_desc_desc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_desc_desc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(colb+0)    max(colb+0)    
+100     4900     
+
+===================================================
+    
+Case 4: MAX and MIN optimized, index cola DESC, colb ASC     
+
+===================================================
+max(colb)    min(colb)    
+4900     100     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_desc_asc) (key range: [dba.minmax_tbl].cola= ?:? , key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: select max([dba.minmax_tbl].colb), min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_desc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_desc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+max(colb+0)    min(colb+0)    
+4900     100     
+
+===================================================
+    
+Case 5: MIN and MAX optimized, index cola ASC, colb DESC     
+
+===================================================
+min(colb)    max(colb)    
+100     4900     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_desc) (key range: [dba.minmax_tbl].cola= ?:? , key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb), max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_asc_desc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_desc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(colb+0)    max(colb+0)    
+100     4900     
+
+===================================================
+    
+Case 6: MIN optimized with a range condition on colb, no index hint     
+
+===================================================
+min(colb)    
+300     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? key range: ([dba.minmax_tbl].colb> ?:? ), covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where ([dba.minmax_tbl].colb> ?:? ) and [dba.minmax_tbl].cola= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(colb+0)    
+300     
+
+===================================================
+    
+Case 7: MAX optimized with a range condition on colb, no index hint     
+
+===================================================
+max(colb)    
+300     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? key range: ([dba.minmax_tbl].colb< ?:? ), covered: true)
+
+  rewritten query: select max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where ([dba.minmax_tbl].colb< ?:? ) and [dba.minmax_tbl].cola= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+max(colb+0)    
+300     
+
+===================================================
+    
+Case 8: MIN optimized with a range condition on colb, index cola DESC, colb ASC     
+
+===================================================
+min(colb)    
+300     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_desc_asc) (key range: [dba.minmax_tbl].cola= ?:? key range: ([dba.minmax_tbl].colb> ?:? ), covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where ([dba.minmax_tbl].colb> ?:? ) and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_desc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_desc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(colb+0)    
+300     
+
+===================================================
+    
+Case 9: MAX optimized with a range condition on colb, index cola DESC, colb DESC     
+
+===================================================
+max(colb)    
+300     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_desc_desc) (key range: [dba.minmax_tbl].cola= ?:? key range: ([dba.minmax_tbl].colb< ?:? ), covered: true)
+
+  rewritten query: select max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where ([dba.minmax_tbl].colb< ?:? ) and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_desc_desc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_desc_desc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+max(colb+0)    
+300     
+
+===================================================
+    
+Case 10: not optimized with a range condition on cola     
+
+===================================================
+min(colb)    
+110     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_desc_asc) (key range: ([dba.minmax_tbl].cola> ?:? ), key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and ([dba.minmax_tbl].cola> ?:? ) using index [dba.minmax_tbl].idx_cola_colb_desc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_desc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 11: not optimized with an expression on colb     
+
+===================================================
+min(colb)    max(-colb)    
+100     -100     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_desc_asc) (key range: [dba.minmax_tbl].cola= ?:? , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb), max(-[dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_desc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_desc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 12: not optimized without a condition on cola     
+
+===================================================
+min(colb)    
+100     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.minmax_tbl)
+
+  rewritten query: select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl]
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.minmax_tbl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+    
+Case 13: MIN optimized in a correlated subquery     
+
+===================================================
+(select min(colb) from minmax_tbl where cola=a.cola)    
+100     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola=a.cola, key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: (select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola=a.cola)
+
+  SORT (order by)
+    TABLE SCAN (a)
+
+  rewritten query: select (select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola=a.cola), a.cola, a.colb from [dba.minmax_tbl] a order by ?, ? for orderby_num()<= ?:? 
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.minmax_tbl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, topnsort: true)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+(select min(colb+0) from minmax_tbl where cola=a.cola)    
+100     
+
+===================================================
+    
+Case 14: MAX optimized in a correlated subquery     
+
+===================================================
+(select max(colb) from minmax_tbl where cola=a.cola)    
+4900     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola=a.cola, key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: (select max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola=a.cola)
+
+  SORT (order by)
+    TABLE SCAN (a)
+
+  rewritten query: select (select max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola=a.cola), a.cola, a.colb from [dba.minmax_tbl] a order by ?, ? for orderby_num()<= ?:? 
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.minmax_tbl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, topnsort: true)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+(select max(colb+0) from minmax_tbl where cola=a.cola)    
+4900     
+
+===================================================
+    
+Case 15: MIN optimized in a correlated subquery with a filter on a column outside the index     
+
+===================================================
+(select min(colb) from minmax_tbl where cola=a.cola and colc like 'v1%')    
+100     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola=a.cola, key filter: [dba.minmax_tbl].colb is not null )
+
+  rewritten query: (select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola=a.cola and ([dba.minmax_tbl].colc>= ?:?  and [dba.minmax_tbl].colc< ?:? ))
+
+  SORT (order by)
+    TABLE SCAN (a)
+
+  rewritten query: select (select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola=a.cola and ([dba.minmax_tbl].colc>= ?:?  and [dba.minmax_tbl].colc< ?:? )), a.cola, a.colb from [dba.minmax_tbl] a order by ?, ? for orderby_num()<= ?:? 
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.minmax_tbl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, topnsort: true)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, min_max_only: true) (lookup time: ?, rows: ?)
+     
+
+===================================================
+(select min(colb+0) from minmax_tbl where cola=a.cola and colc like 'v1%')    
+100     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+500
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 16: not optimized on a partitioned table     
+
+===================================================
+min(colb)    max(colb)    
+100     4900     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_part.idx_part_cola_colb_asc) (key range: [dba.minmax_part].cola= ?:? , key filter: [dba.minmax_part].colb is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_part].colb), max([dba.minmax_part].colb) from [dba.minmax_part] [dba.minmax_part] where [dba.minmax_part].colb is not null  and [dba.minmax_part].cola= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_part.idx_part_cola_colb_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+           PARTITION (index: dba.minmax_part__p__pa.idx_part_cola_colb_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+           PARTITION (index: dba.minmax_part__p__pb.idx_part_cola_colb_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+           PARTITION (index: dba.minmax_part__p__pc.idx_part_cola_colb_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+           PARTITION (index: dba.minmax_part__p__pd.idx_part_cola_colb_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 17: not optimized when MIN is mixed with SUM     
+
+===================================================
+min(colb)    sum(colb)    
+100     62500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb), sum([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 18: not optimized with GROUP BY     
+
+===================================================
+cola    min(colb)    
+1     100     
+2     110     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: (([dba.minmax_tbl].cola= ?:? ) or ([dba.minmax_tbl].cola= ?:? )), covered: true)
+  group by nosort: true
+
+  rewritten query: select [dba.minmax_tbl].cola, min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where (([dba.minmax_tbl].cola= ?:? ) or ([dba.minmax_tbl].cola= ?:? )) group by [dba.minmax_tbl].cola using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 19: optimized when HAVING has only MIN of the same column     
+
+===================================================
+min(colb)    
+100     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? , key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola= ?:?  having min([dba.minmax_tbl].colb)>? using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(colb+0)    
+100     
+
+===================================================
+    
+Case 20: not optimized when HAVING has COUNT     
+
+===================================================
+min(colb)    
+100     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].cola= ?:?  having count(*)>? using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 21: MIN and MAX return NULL when no key matches     
+
+===================================================
+min(colb)    max(colb)    
+null     null     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? , key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb), max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+    
+Case 22: optimized MIN and MAX ignore NULL keys (CBRD-27058), ascending and descending colb     
+
+===================================================
+min(colb)    max(colb)    
+-5     -5     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? , key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb), max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(colb+0)    max(colb+0)    
+-5     -5     
+
+===================================================
+min(colb)    max(colb)    
+-5     -5     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_desc) (key range: [dba.minmax_tbl].cola= ?:? , key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb), max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_asc_desc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_desc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(colb+0)    max(colb+0)    
+-5     -5     
+
+===================================================
+    
+Case 23: MIN and MAX return NULL when every key is NULL     
+
+===================================================
+min(colb)    max(colb)    
+null     null     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? , key filter: [dba.minmax_tbl].colb is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb), max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 24: MIN mixed with SUM ignores NULL keys (CBRD-27058)     
+
+===================================================
+min(colb)    sum(colb)    
+-5     -5     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb), sum([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 25: MIN and MAX optimized with a filter on a column outside the index that the end keys do not pass     
+
+===================================================
+min(colb)    max(colb)    
+300     2900     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? , key filter: [dba.minmax_tbl].colb is not null )
+
+  rewritten query: select min([dba.minmax_tbl].colb), max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and ([dba.minmax_tbl].colc>= ?:?  and [dba.minmax_tbl].colc< ?:? ) and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, min_max_only: true) (lookup time: ?, rows: ?)
+     
+
+===================================================
+min(colb+0)    max(colb+0)    
+300     2900     
+
+===================================================
+    
+Case 26: not optimized with only a filter on a column outside the index     
+
+===================================================
+min(colb)    
+100     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.minmax_tbl)
+
+  rewritten query: select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and ([dba.minmax_tbl].colc>= ?:?  and [dba.minmax_tbl].colc< ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.minmax_tbl), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: interpreted data filter)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 27: MIN and MAX optimized on VARCHAR and DATE columns     
+
+===================================================
+min(cols)    max(cols)    
+apple     cherry     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_type.idx_cola_cols) (key range: [dba.minmax_type].cola= ?:? , key filter: [dba.minmax_type].cols is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_type].cols), max([dba.minmax_type].cols) from [dba.minmax_type] [dba.minmax_type] where [dba.minmax_type].cols is not null  and [dba.minmax_type].cola= ?:?  using index [dba.minmax_type].idx_cola_cols(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_type.idx_cola_cols), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min( concat(cols, ''))    max( concat(cols, ''))    
+apple     cherry     
+
+===================================================
+min(cold)    max(cold)    
+2024-12-31     2025-07-31     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_type.idx_cola_cold) (key range: [dba.minmax_type].cola= ?:? , key filter: [dba.minmax_type].cold is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_type].cold), max([dba.minmax_type].cold) from [dba.minmax_type] [dba.minmax_type] where [dba.minmax_type].cold is not null  and [dba.minmax_type].cola= ?:?  using index [dba.minmax_type].idx_cola_cold(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_type.idx_cola_cold), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(cold+0)    max(cold+0)    
+2024-12-31     2025-07-31     
+
+===================================================
+    
+Case 28: MIN and MAX optimized with bounds that are equal to a key, inclusive and exclusive     
+
+===================================================
+min(colb)    max(colb)    
+500     1500     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? key range: ([dba.minmax_tbl].colb>= ?:?  and [dba.minmax_tbl].colb<= ?:? ), covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb), max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where ([dba.minmax_tbl].colb>= ?:?  and [dba.minmax_tbl].colb<= ?:? ) and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(colb+0)    max(colb+0)    
+500     1500     
+
+===================================================
+min(colb)    max(colb)    
+700     1300     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_desc_desc) (key range: [dba.minmax_tbl].cola= ?:? key range: ([dba.minmax_tbl].colb> ?:?  and [dba.minmax_tbl].colb< ?:? ), covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb), max([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where ([dba.minmax_tbl].colb> ?:?  and [dba.minmax_tbl].colb< ?:? ) and [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_desc_desc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_desc_desc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, min_max_only: true)
+     
+
+===================================================
+min(colb+0)    max(colb+0)    
+700     1300     
+
+===================================================
+    
+Case 29: not optimized on an ENUM column     
+
+===================================================
+min(cole)    max(cole)    
+small     large     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_type.idx_cola_cole) (key range: [dba.minmax_type].cola= ?:? , key filter: [dba.minmax_type].cole is not null , covered: true)
+
+  rewritten query: select min([dba.minmax_type].cole), max([dba.minmax_type].cole) from [dba.minmax_type] [dba.minmax_type] where [dba.minmax_type].cole is not null  and [dba.minmax_type].cola= ?:?  using index [dba.minmax_type].idx_cola_cole(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_type.idx_cola_cole), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 30: not optimized with MIN of two different columns, one of which has NULL keys     
+
+===================================================
+min(colb)    min(colc)    
+-5     mix_null_1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? )
+
+  rewritten query: select min([dba.minmax_tbl].colb), min([dba.minmax_tbl].colc) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
