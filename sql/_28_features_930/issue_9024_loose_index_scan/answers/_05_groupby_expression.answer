@@ -174,32 +174,31 @@ select /*+ INDEX_LS */ min(t?.a), min(t?.b), min(t?.c), min(t?.d), min(t?.e), mi
 ===================================================
 min(a)    min(b)    min(c)    min(d)    min(e)    min(f)    min(g)    
 X     Y     0     0     0     0     0     
+x     y     1     1     1     1     1     
+X     Y     2     2     2     2     2     
+x     y     3     3     3     3     3     
+X     Y     4     4     4     4     4     
+x     y     5     5     5     5     5     
+X     Y     6     6     6     6     6     
+x     y     7     7     7     7     7     
+X     Y     8     8     8     8     8     
+x     y     9     9     9     9     9     
 X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
-X     Y     0     0     0     0     0     
+x     y     1     1     1     1     1     
+X     Y     2     2     2     2     2     
+x     y     3     3     3     3     3     
+X     Y     4     4     4     4     4     
+x     y     5     5     5     5     5     
+X     Y     6     6     6     6     6     
+x     y     7     7     7     7     7     
+X     Y     8     8     8     8     8     
+x     y     9     9     9     9     9     
 
 Query plan:
 temp(group by)
-    subplan: iscan
+    subplan: sscan
                  class: t? node[?]
-                 index: i_t?_all (covers) (loose index scan on prefix ?)
-                 filtr: term[?]
+                 sargs: term[?]
                  cost:  ? card ?
     sort:  
     cost:  ? card ?
