@@ -27,6 +27,12 @@
 ===================================================
 0
 ===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
 0
 ===================================================
 0
@@ -325,6 +331,119 @@ Trace Statistics:
     SCAN (table: dba.t_lo), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
          (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch skipped: DISTINCT, ordered or index MIN/MAX aggregate)
      
+
+===================================================
+0
+===================================================
+    
+Case 10: parameter on - a range whose two bounds have different types gets an index skip scan without a hint     
+
+===================================================
+count(*)    group_concat(id order by id)    
+40     11,12,1011,1012,2011,2012,3011,3012,4011,4012,5011,5012,6011,6012,7011,7012,8011,8012,9011,9012,10011,10012,11011,11012,12011,12012,13011,13012,14011,14012,15011,15012,16011,16012,17011,17012,18011,18012,19011,19012     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_lo.i_lo_abs) (key range: ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? ), iss: true)
+
+  rewritten query: select count(*), group_concat([dba.t_lo].id order by ?) from [dba.t_lo] [dba.t_lo] where ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_lo.i_lo_abs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(*)    group_concat(id order by id)    
+40     11,12,1011,1012,2011,2012,3011,3012,4011,4012,5011,5012,6011,6012,7011,7012,8011,8012,9011,9012,10011,10012,11011,11012,12011,12012,13011,13012,14011,14012,15011,15012,16011,16012,17011,17012,18011,18012,19011,19012     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_lo)
+
+  rewritten query: select /*+ NO_INDEX_SS */ count(*), group_concat([dba.t_lo].id order by ?) from [dba.t_lo] [dba.t_lo] where ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_lo), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch skipped: DISTINCT, ordered or index MIN/MAX aggregate)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(c)    min(id)    max(id)    
+40     380460     11     19012     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_lo.i_lo_abs) (key range: ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? ), iss: true)
+
+  rewritten query: select count(*), sum([dba.t_lo].c), min([dba.t_lo].id), max([dba.t_lo].id) from [dba.t_lo] [dba.t_lo] where ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_lo.i_lo_abs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum(c)    min(id)    max(id)    
+60     570720     11     19013     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_lo.i_lo_abs) (key range: ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? ), iss: true)
+
+  rewritten query: select count(*), sum([dba.t_lo].c), min([dba.t_lo].id), max([dba.t_lo].id) from [dba.t_lo] [dba.t_lo] where ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_lo.i_lo_abs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum(c)    min(id)    max(id)    
+60     570720     11     19013     
+
+===================================================
+0
+===================================================
+    
+Case 11: INDEX_SS on a hash partitioned table turns to reading the index in key order in each partition     
+
+===================================================
+count(*)    group_concat(id order by id)    
+20     7,1007,2007,3007,4007,5007,6007,7007,8007,9007,10007,11007,12007,13007,14007,15007,16007,17007,18007,19007     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_part.i_part_ab) (key range: [dba.t_part].b= ?:? , iss: true)
+
+  rewritten query: select /*+ INDEX_SS */ count(*), group_concat([dba.t_part].id order by ?) from [dba.t_part] [dba.t_part] where [dba.t_part].b= ?:?  using index [dba.t_part].i_part_ab(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_part.i_part_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?, sequential: true) (lookup time: ?, rows: ?)
+           PARTITION (index: dba.t_part__p__p?.i_part_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?, sequential: true) (lookup time: ?, rows: ?)
+           PARTITION (index: dba.t_part__p__p?.i_part_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?, sequential: true) (lookup time: ?, rows: ?)
+           PARTITION (index: dba.t_part__p__p?.i_part_ab), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?, sequential: true) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(*)    group_concat(id order by id)    
+20     7,1007,2007,3007,4007,5007,6007,7007,8007,9007,10007,11007,12007,13007,14007,15007,16007,17007,18007,19007     
 
 ===================================================
 0

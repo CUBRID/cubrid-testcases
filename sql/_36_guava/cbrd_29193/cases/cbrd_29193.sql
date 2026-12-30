@@ -17,8 +17,10 @@
  *    Case 7:  INDEX_SS on a leading column of many values turns to reading the index in key order
  *    Case 8:  INDEX_SS reads the inner of a nested loop join with an index skip scan
  *    Case 9:  parameter off - no index skip scan without a hint
+ *    Case 10: parameter on - a range whose two bounds have different types gets an index skip scan without a hint
+ *    Case 11: INDEX_SS on a hash partitioned table turns to reading the index in key order in each partition
  */
-drop table if exists t_lo, t_hi, t_nost, t_out;
+drop table if exists t_lo, t_hi, t_nost, t_out, t_part;
 
 -- t_lo: 4 values of a, groups of 5000 keys, 78 leaf pages with the varchar key column s
 create table t_lo (id int primary key, a int, b int, c int, s varchar(40));
@@ -39,7 +41,12 @@ create table t_out (x int);
 insert into t_out select rownum * 7 from db_class x1 limit 30;
 insert into t_out values (null);
 
-update statistics on t_lo, t_hi, t_out with fullscan;
+-- t_part: the rows of t_hi in 3 partitions, each with its own index tree of about 6000 values of a
+create table t_part (id int primary key, a int, b int, c int) partition by hash (id) partitions 3;
+insert into t_part select id, a, b, c from t_hi;
+create index i_part_ab on t_part (a, b);
+
+update statistics on t_lo, t_hi, t_out, t_part with fullscan;
 
 set system parameters 'optimizer_auto_index_skip_scan=yes';
 set trace on;
@@ -93,5 +100,28 @@ evaluate 'Case 9: parameter off - no index skip scan without a hint';
 select count(*), group_concat(id order by id) from t_lo where b = 7;
 show trace;
 
+set system parameters 'optimizer_auto_index_skip_scan=yes';
+
+evaluate 'Case 10: parameter on - a range whose two bounds have different types gets an index skip scan without a hint';
+-- b is INT, the lower bound DOUBLE and the upper bound NUMERIC: the skip scan puts each value of a into both keys by itself
+select count(*), group_concat(id order by id) from t_lo where b between 10.5e0 and 12.5;
+show trace;
+select /*+ NO_INDEX_SS */ count(*), group_concat(id order by id) from t_lo where b between 10.5e0 and 12.5;
+show trace;
+prepare q_skip from 'select count(*), sum(c), min(id), max(id) from t_lo where b between ? and ?';
+execute q_skip using 10.5e0, 12.5;
+show trace;
+execute q_skip using '11', 13.5e0;
+show trace;
+deallocate prepare q_skip;
+select /*+ NO_INDEX_SS */ count(*), sum(c), min(id), max(id) from t_lo where b between 11 and 13;
+
+set system parameters 'optimizer_auto_index_skip_scan=default';
+
+evaluate 'Case 11: INDEX_SS on a hash partitioned table turns to reading the index in key order in each partition';
+select /*+ INDEX_SS */ count(*), group_concat(id order by id) from t_part where b = 7 using index i_part_ab(+);
+show trace;
+select /*+ NO_INDEX_SS */ count(*), group_concat(id order by id) from t_part where b = 7;
+
 set trace off;
-drop table t_lo, t_hi, t_nost, t_out;
+drop table t_lo, t_hi, t_nost, t_out, t_part;
