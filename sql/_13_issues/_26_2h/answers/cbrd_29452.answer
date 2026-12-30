@@ -1,0 +1,277 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: the ON reads the preserved table and the second table of the view; result = 3 rows     
+
+===================================================
+ca    ca    ca    cd    
+1     1     1     1     
+1     1     3     1     
+2     2     2     2     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: nl-join (cross join)
+                            outer: nl-join (left outer join)
+                                       edge:  term[?]
+                                       outer: sscan
+                                                  class: ta node[?]
+                                                  cost:  ? card ?
+                                       inner: sscan
+                                                  class: tb node[?]
+                                                  sargs: term[?]
+                                                  cost:  ? card ?
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: va node[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: td node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca, tb.ca, va.ca, td.cb from ta ta left outer join tb tb on tb.ca=ta.ca inner join tc va on td.cb=ta.cb inner join td td on td.ca=va.ca order by ?, ?, ?, ?
+===================================================
+    
+Case 2: the ON reads the NULL-padded table and the second table of the view; result = 2 rows, none NULL-padded     
+
+===================================================
+ca    ca    ca    cd    
+1     1     1     1     
+1     1     3     1     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: nl-join (cross join)
+                            outer: nl-join (left outer join)
+                                       edge:  term[?]
+                                       outer: sscan
+                                                  class: ta node[?]
+                                                  cost:  ? card ?
+                                       inner: sscan
+                                                  class: tb node[?]
+                                                  sargs: term[?]
+                                                  cost:  ? card ?
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: va node[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: td node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca, tb.ca, va.ca, td.cb from ta ta left outer join tb tb on tb.ca=ta.ca inner join tc va on td.cb=tb.cb inner join td td on td.ca=va.ca order by ?, ?, ?, ?
+===================================================
+    
+Case 3: an ON with IS NULL on the NULL-padded table; result = 10 rows, 8 of them NULL-padded     
+
+===================================================
+ca    ca    ca    cd    
+1     1     1     1     
+1     1     3     1     
+3     null     1     1     
+3     null     2     2     
+3     null     3     1     
+3     null     4     4     
+4     null     1     1     
+4     null     2     2     
+4     null     3     1     
+4     null     4     4     
+
+===================================================
+    
+Case 4: the ON reads only the second table of the view; result = 4 rows     
+
+===================================================
+ca    ca    ca    cd    
+1     1     2     2     
+2     2     2     2     
+3     null     2     2     
+4     null     2     2     
+
+===================================================
+    
+Case 5: the ON compares both tables of the view and the preserved table; result = 2 rows     
+
+===================================================
+ca    ca    ca    cd    
+1     1     1     1     
+2     2     2     2     
+
+===================================================
+    
+Case 6: the ON reads the last table of a view of three tables; result = 3 rows     
+
+===================================================
+ca    ca    ca    cd    ce    
+1     1     3     1     1     
+2     2     1     1     2     
+3     null     2     2     3     
+
+===================================================
+    
+Case 7: the ON reads the second table of a comma-join view; result = 3 rows     
+
+===================================================
+ca    ca    ca    cd    
+1     1     1     1     
+1     1     3     1     
+2     2     2     2     
+
+===================================================
+    
+Case 8: an inline view in place of the view; result = 3 rows     
+
+===================================================
+ca    ca    ca    cd    
+1     1     1     1     
+1     1     3     1     
+2     2     2     2     
+
+===================================================
+    
+Case 9: two views, the ON of the second also reads the NULL-padded table; result = 4 rows     
+
+===================================================
+ca    ca    ca    ca    cd    
+1     1     1     1     1     
+1     1     1     3     1     
+1     1     3     1     1     
+1     1     3     3     1     
+
+===================================================
+    
+Case 10: the query of Case 1 with the tables of the view written in it; result = the rows of Case 1     
+
+===================================================
+ca    ca    ca    cb    
+1     1     1     1     
+1     1     3     1     
+2     2     2     2     
+
+===================================================
+    
+Case 11: a LEFT JOIN later than the view keeps the rows without a match; result = 3 rows, 2 of them with a NULL t2.ca     
+
+===================================================
+ca    ca    ca    cd    ca    
+1     1     1     1     1     
+1     1     3     1     null     
+2     2     2     2     null     
+
+===================================================
+    
+Case 12: a SEMI JOIN and an ANTI JOIN after the view; result = 1 row, then 2 rows     
+
+===================================================
+ca    ca    cd    
+1     3     1     
+
+===================================================
+ca    ca    cd    
+1     1     1     
+2     2     2     
+
+===================================================
+    
+Case 13: a RIGHT JOIN before the view; result = 2 rows, the rows of Case 2     
+
+===================================================
+ca    ca    ca    cd    
+1     1     1     1     
+1     1     3     1     
+
+===================================================
+    
+Case 14: a CROSS JOIN before the LEFT JOIN; result = 12 rows     
+
+===================================================
+ca    ca    ca    ca    cd    
+1     1     1     1     1     
+1     1     1     3     1     
+1     2     2     1     1     
+1     2     2     3     1     
+1     3     null     1     1     
+1     3     null     3     1     
+1     9     null     1     1     
+1     9     null     3     1     
+2     1     1     2     2     
+2     2     2     2     2     
+2     3     null     2     2     
+2     9     null     2     2     
+
+===================================================
+    
+Case 15: INSERT ... SELECT inserts the rows of Case 1; result = 3 rows     
+
+===================================================
+3
+===================================================
+ca    cb    
+1     1     
+1     3     
+2     2     
+
+===================================================
+    
+Case 16: MERGE updates the rows of te that match the join; result = 4 rows, 2 of them updated     
+
+===================================================
+2
+===================================================
+ca    cb    
+1     103     
+2     102     
+3     1     
+9     9     
+
+===================================================
+0
+===================================================
+0
