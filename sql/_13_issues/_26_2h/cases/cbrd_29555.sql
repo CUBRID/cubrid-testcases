@@ -7,22 +7,26 @@
  *  without the string. The fix registers no text for it, so that each EXECUTE compiles the statement.
  *
  *  Each case first runs the statement without the long string, which puts its plan into the plan cache, and then
- *  prepares and executes the statement with it. Cases 1 to 3, 5 to 7 and 10 also run the statement with the long string
- *  directly, and the EXECUTE must print the same rows. Case 11 and the bind value in WHERE of Case 8 are controls that
- *  were right before the fix.
+ *  prepares and executes the statement with it. Cases 1 to 3, 5 to 7, 10 and 11 also run the statement with the long
+ *  string directly, and the EXECUTE must print the same rows. Case 12 and the bind value in WHERE of Case 8 are controls
+ *  that were right before the fix.
  *
  *  Coverage:
  *    Case 1:  NOT IN filters the row of the long string
  *    Case 2:  a long string as the last column is in the result
- *    Case 3:  literals of 255, 256 and 257 bytes
- *    Case 4:  two statements that differ only in the long string
- *    Case 5:  count(*), CONCAT and COALESCE with a long string
+ *    Case 3:  EXECUTE with a literal of 255, 256 or 257 bytes prints the rows of the statement run directly
+ *    Case 4:  two statements that differ only in the long string each print their own rows
+ *    Case 5:  count(*), CONCAT and COALESCE with a long string print the values of the statement run directly
  *    Case 6:  a long bit string as the last column is in the result
- *    Case 7:  UNION ALL and a CTE with a long string
- *    Case 8:  a long string beside a bind value in WHERE and in the select list, executed again with other values
- *    Case 9:  a row inserted between two EXECUTEs is seen, and so is a changed table
+ *    Case 7:  UNION ALL and a CTE with a long string print the rows of the statement run directly
+ *    Case 8:  a long string beside a bind value in WHERE and in the select list prints the rows of each bind value
+ *    Case 9:  a row inserted between two EXECUTEs is seen, and EXECUTE after ALTER TABLE and CREATE INDEX prints the
+ *             same rows
  *    Case 10: a user does not see the rows that a view hides
- *    Case 11: INSERT SELECT, UPDATE, DELETE and MERGE, which each EXECUTE compiled before the fix too
+ *    Case 11: a user who lost the SELECT right on the other view does not see a row inserted after that, which the view
+ *             hides
+ *    Case 12: INSERT SELECT, UPDATE, DELETE and MERGE with a long string leave the row of the long string alone, as each
+ *             EXECUTE compiled them before the fix too
  */
 
 drop view if exists v_short, v_long;
@@ -49,7 +53,7 @@ prepare p from 'select 1, ''PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP
 execute p;
 deallocate prepare p;
 
-evaluate 'Case 3: literals of 255, 256 and 257 bytes';
+evaluate 'Case 3: EXECUTE with a literal of 255, 256 or 257 bytes prints the rows of the statement run directly';
 select id from t_long where c not in ('x', 'y') order by id;
 select id from t_long where c not in ('x', 'y', 'PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP') order by id;
 prepare p from 'select id from t_long where c not in (''x'', ''y'', ''PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP'') order by id';
@@ -62,7 +66,7 @@ prepare p from 'select id from t_long where c not in (''x'', ''y'', ''PPPPPPPPPP
 execute p;
 deallocate prepare p;
 
-evaluate 'Case 4: two statements that differ only in the long string';
+evaluate 'Case 4: two statements that differ only in the long string each print their own rows';
 select id from t_long where c not in ('x', 'y') order by id;
 prepare p1 from 'select id from t_long where c not in (''x'', ''y'', ''PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP'') order by id';
 prepare p2 from 'select id from t_long where c not in (''x'', ''y'', ''QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ'') order by id';
@@ -72,7 +76,7 @@ execute p1;
 deallocate prepare p1;
 deallocate prepare p2;
 
-evaluate 'Case 5: count(*), CONCAT and COALESCE with a long string';
+evaluate 'Case 5: count(*), CONCAT and COALESCE with a long string print the values of the statement run directly';
 select count(*) from t_long where c not in ('x', 'y');
 select count(*) from t_long where c not in ('x', 'y', 'PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP');
 prepare p from 'select count(*) from t_long where c not in (''x'', ''y'', ''PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP'')';
@@ -96,7 +100,7 @@ prepare p from 'select 2, B''101010101010101010101010101010101010101010101010101
 execute p;
 deallocate prepare p;
 
-evaluate 'Case 7: UNION ALL and a CTE with a long string';
+evaluate 'Case 7: UNION ALL and a CTE with a long string print the rows of the statement run directly';
 select id from t_long where c not in ('x', 'y') union all select id from t_long where id = 1 order by 1;
 select id from t_long where c not in ('x', 'y', 'PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP') union all select id from t_long where id = 1 order by 1;
 prepare p from 'select id from t_long where c not in (''x'', ''y'', ''PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP'') union all select id from t_long where id = 1 order by 1';
@@ -108,7 +112,7 @@ prepare p from 'with w as (select id from t_long where c not in (''x'', ''y'', '
 execute p;
 deallocate prepare p;
 
-evaluate 'Case 8: a long string beside a bind value in WHERE and in the select list, executed again with other values';
+evaluate 'Case 8: a long string beside a bind value in WHERE and in the select list prints the rows of each bind value';
 prepare s from 'select id from t_long where c not in (''x'', ''y'') and id > ? order by id';
 execute s using 3;
 prepare p from 'select id from t_long where c not in (''x'', ''y'', ''PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP'') and id > ? order by id';
@@ -125,7 +129,7 @@ execute p using 4;
 deallocate prepare s;
 deallocate prepare p;
 
-evaluate 'Case 9: a row inserted between two EXECUTEs is seen, and so is a changed table';
+evaluate 'Case 9: a row inserted between two EXECUTEs is seen, and EXECUTE after ALTER TABLE and CREATE INDEX prints the same rows';
 select id from t_long where c not in ('x', 'y') order by id;
 prepare p from 'select id from t_long where c not in (''x'', ''y'', ''PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP'') order by id';
 execute p;
@@ -151,11 +155,28 @@ prepare p from 'select v.id from dba.v_long v order by 1';
 execute p;
 deallocate prepare p;
 call login('dba', '') on class db_user;
+--+ holdcas off;
+
+evaluate 'Case 11: a user who lost the SELECT right on the other view does not see a row inserted after that, which the view hides';
+--+ holdcas on;
+call login('u_29555', '') on class db_user;
+select v.id from dba.v_short v order by 1;
+call login('dba', '') on class db_user;
+revoke select on v_short from u_29555;
+insert into t_long (id, c) values (10, 'PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP');
+call login('u_29555', '') on class db_user;
+select v.id from dba.v_short v order by 1;
+select v.id from dba.v_long v order by 1;
+prepare p from 'select v.id from dba.v_long v order by 1';
+execute p;
+deallocate prepare p;
+call login('dba', '') on class db_user;
+delete from t_long where id = 10;
 drop view v_short, v_long;
 drop user u_29555;
 --+ holdcas off;
 
-evaluate 'Case 11: INSERT SELECT, UPDATE, DELETE and MERGE';
+evaluate 'Case 12: INSERT SELECT, UPDATE, DELETE and MERGE with a long string leave the row of the long string alone';
 create table t_dml (id int primary key, c varchar(300));
 delete from t_dml;
 insert into t_dml select id, c from t_long where c not in ('x', 'y');

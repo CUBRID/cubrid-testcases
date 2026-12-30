@@ -68,7 +68,7 @@ Case 2: a long string as the last column is in the result
 0
 ===================================================
     
-Case 3: literals of 255, 256 and 257 bytes     
+Case 3: EXECUTE with a literal of 255, 256 or 257 bytes prints the rows of the statement run directly     
 
 ===================================================
 id    
@@ -130,7 +130,7 @@ id
 0
 ===================================================
     
-Case 4: two statements that differ only in the long string     
+Case 4: two statements that differ only in the long string each print their own rows     
 
 ===================================================
 id    
@@ -171,7 +171,7 @@ id
 0
 ===================================================
     
-Case 5: count(*), CONCAT and COALESCE with a long string     
+Case 5: count(*), CONCAT and COALESCE with a long string print the values of the statement run directly     
 
 ===================================================
 count(*)    
@@ -249,7 +249,7 @@ Case 6: a long bit string as the last column is in the result
 0
 ===================================================
     
-Case 7: UNION ALL and a CTE with a long string     
+Case 7: UNION ALL and a CTE with a long string print the rows of the statement run directly     
 
 ===================================================
 id    
@@ -308,7 +308,7 @@ id
 0
 ===================================================
     
-Case 8: a long string beside a bind value in WHERE and in the select list, executed again with other values     
+Case 8: a long string beside a bind value in WHERE and in the select list prints the rows of each bind value     
 
 ===================================================
 0
@@ -375,7 +375,7 @@ id    v
 0
 ===================================================
     
-Case 9: a row inserted between two EXECUTEs is seen, and so is a changed table     
+Case 9: a row inserted between two EXECUTEs is seen, and EXECUTE after ALTER TABLE and CREATE INDEX prints the same rows     
 
 ===================================================
 id    
@@ -469,12 +469,66 @@ id
 null     
 
 ===================================================
+    
+Case 11: a user who lost the SELECT right on the other view does not see a row inserted after that, which the view hides     
+
+===================================================
+    
+null     
+
+===================================================
+id    
+3     
+4     
+5     
+6     
+7     
+
+===================================================
+    
+null     
+
+===================================================
+0
+===================================================
+1
+===================================================
+    
+null     
+
+===================================================
+Error:-494
+===================================================
+id    
+4     
+5     
+6     
+7     
+
+===================================================
+0
+===================================================
+id    
+4     
+5     
+6     
+7     
+
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+1
+===================================================
 0
 ===================================================
 0
 ===================================================
     
-Case 11: INSERT SELECT, UPDATE, DELETE and MERGE     
+Case 12: INSERT SELECT, UPDATE, DELETE and MERGE with a long string leave the row of the long string alone     
 
 ===================================================
 0
