@@ -21,7 +21,11 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
 800000
+===================================================
+0
 ===================================================
 0
 ===================================================
@@ -46,7 +50,7 @@ count(*)
 
 ===================================================
     
-[1] NUMERIC key, ta.cd = 5: idx-join, outer iscan tb, inner iscan ta on i_ta_ka     
+Case 1: NUMERIC key, ta.cd = 5: idx-join, outer iscan tb, inner iscan ta on i_ta_ka     
 
 ===================================================
 count(*)    
@@ -68,7 +72,7 @@ Query stmt:
 select count(*) from ta ta, tb tb where ta.ka=tb.ka and tb.cd= ?:?  and ta.cd= ?:? 
 ===================================================
     
-[2] NUMERIC key, ta.ce = 5: idx-join, outer iscan tb, inner iscan ta on i_ta_ka     
+Case 2: NUMERIC key, ta.ce = 5: idx-join, outer iscan tb, inner iscan ta on i_ta_ka     
 
 ===================================================
 count(*)    
@@ -90,7 +94,7 @@ Query stmt:
 select count(*) from ta ta, tb tb where ta.ka=tb.ka and tb.cd= ?:?  and ta.ce= ?:? 
 ===================================================
     
-[3] DOUBLE key: idx-join, outer iscan tb, inner iscan ta on i_ta_kd     
+Case 3: DOUBLE key: idx-join, outer iscan tb, inner iscan ta on i_ta_kd     
 
 ===================================================
 count(*)    
@@ -112,7 +116,7 @@ Query stmt:
 select count(*) from ta ta, tb tb where ta.kd=tb.kd and tb.cd= ?:?  and ta.ce= ?:? 
 ===================================================
     
-[4] MONETARY key: idx-join, outer iscan tb, inner iscan ta on i_ta_km     
+Case 4: MONETARY key: idx-join, outer iscan tb, inner iscan ta on i_ta_km     
 
 ===================================================
 count(*)    
@@ -134,7 +138,7 @@ Query stmt:
 select count(*) from ta ta, tb tb where ta.km=tb.km and tb.cd= ?:?  and ta.ce= ?:? 
 ===================================================
     
-[5] BIT VARYING key: idx-join, outer iscan tb, inner iscan ta on i_ta_kb     
+Case 5: BIT VARYING key: idx-join, outer iscan tb, inner iscan ta on i_ta_kb     
 
 ===================================================
 count(*)    
@@ -156,7 +160,7 @@ Query stmt:
 select count(*) from ta ta, tb tb where ta.kb=tb.kb and tb.cd= ?:?  and ta.ce= ?:? 
 ===================================================
     
-[6] BIGINT key: idx-join, outer iscan tb, inner iscan ta on i_ta_kg     
+Case 6: BIGINT key: idx-join, outer iscan tb, inner iscan ta on i_ta_kg     
 
 ===================================================
 count(*)    
@@ -178,7 +182,7 @@ Query stmt:
 select count(*) from ta ta, tb tb where ta.kg=tb.kg and tb.cd= ?:?  and ta.ce= ?:? 
 ===================================================
     
-[7] control, constant terms: iscan ta on i_ta_ka     
+Case 7: control, constant terms: iscan ta on i_ta_ka     
 
 ===================================================
 count(*)    
@@ -192,5 +196,27 @@ iscan
     cost:  ? card ?
 Query stmt:
 select count(*) from ta ta where ta.cd= ?:?  and ta.cb= ?:?  and ta.ka= ?:? 
+===================================================
+    
+Case 8: FLOAT key: idx-join, outer iscan tb, inner iscan ta on i_ta_kf     
+
+===================================================
+count(*)    
+200     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: tb node[?]
+               index: i_tb_cd term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: ta node[?]
+               index: i_ta_kf term[?]
+               sargs: term[?]
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from ta ta, tb tb where ta.kf=tb.kf and tb.cd= ?:?  and ta.ce= ?:? 
 ===================================================
 0
