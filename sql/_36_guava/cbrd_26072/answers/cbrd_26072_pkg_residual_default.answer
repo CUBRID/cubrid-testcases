@@ -1,0 +1,183 @@
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+    
+Case 1: the catalog; result = SYS_DATETIME, (random()) x 3, (CURRENT_USER) with a CDT, 2 and 7 without one, the standalone ones alike     
+
+
+===================================================
+sp_of.pkg_of.pkg_name    sp_of.sp_name    arg_name    default_value    cdt    
+null     f26rd_cu     u     (CURRENT_USER)     1     
+null     f26rd_fold     n     2     0     
+null     f26rd_rnd     n     (random())     1     
+null     f26rd_sys     d     SYS_DATETIME     1     
+pk26rd     f_cu     u     (CURRENT_USER)     1     
+pk26rd     f_fold     n     2     0     
+pk26rd     f_lit     n     7     0     
+pk26rd     f_rnd     n     (random())     1     
+pk26rd     f_rnd_pp     n     (random())     1     
+pk26rd     f_rnd_sp     n     (random())     1     
+pk26rd     f_sys     d     SYS_DATETIME     1     
+
+
+===================================================
+    
+Case 2: calls in SQL; result = 1 1 1 1, 1 1, DBA DBA, 2 2 7, CALL DBA 2     
+
+
+===================================================
+pk26rd.f_rnd(1)<>pk26rd.f_rnd(1)    pk26rd.f_rnd_sp(1)<>pk26rd.f_rnd_sp(1)    pk26rd.f_rnd_pp(1)<>pk26rd.f_rnd_pp(1)    f26rd_rnd(1)<>f26rd_rnd(1)    
+1     1     1     1     
+
+
+===================================================
+pk26rd.f_sys(1)= SYS_DATETIME    f26rd_sys(1)= SYS_DATETIME    
+1     1     
+
+
+===================================================
+pk26rd.f_cu(1)    f26rd_cu(1)    
+DBA     DBA     
+
+
+===================================================
+pk26rd.f_fold(1)    f26rd_fold(1)    pk26rd.f_lit(1)    
+2     2     7     
+
+
+===================================================
+    
+DBA     
+
+
+===================================================
+    
+2     
+
+
+===================================================
+    
+Case 3: calls in a routine and in the package; result = differ, differ differ     
+
+
+===================================================
+w26rd()    
+differ     
+
+
+===================================================
+pk26rd.g_local()    
+differ differ     
+
+
+===================================================
+    
+Case 4: ALTER PACKAGE COMPILE and OWNER TO keep the CDTs; result = the catalog of Case 1 twice, then 1 DBA     
+
+
+===================================================
+0
+
+===================================================
+sp_of.sp_name    default_value    cdt    
+f_cu     (CURRENT_USER)     1     
+f_fold     2     0     
+f_lit     7     0     
+f_rnd     (random())     1     
+f_rnd_pp     (random())     1     
+f_rnd_sp     (random())     1     
+f_sys     SYS_DATETIME     1     
+
+
+===================================================
+0
+
+===================================================
+sp_of.sp_name    sp_of.owner.name    default_value    cdt    
+f_cu     U26RD     (CURRENT_USER)     1     
+f_fold     U26RD     2     0     
+f_lit     U26RD     7     0     
+f_rnd     U26RD     (random())     1     
+f_rnd_pp     U26RD     (random())     1     
+f_rnd_sp     U26RD     (random())     1     
+f_sys     U26RD     SYS_DATETIME     1     
+
+
+===================================================
+u26rd.pk26rd.f_rnd(1)<>u26rd.pk26rd.f_rnd(1)    u26rd.pk26rd.f_cu(1)    
+1     DBA     
+
+
+===================================================
+    
+Case 5: refused DEFAULTs; result = errors for upper, sys_time to int and uuid, for the package and the function     
+
+
+===================================================
+Error:-1461
+Package compile error: the DEFAULT of the parameter s of b: 'upper ' can not be used in DEFAULT clause.
+
+===================================================
+Error:-494
+Semantic: before ' )) return varchar as begin return s; end; '
+'upper ' can not be used in DEFAULT clause. create or replace function [dba.f26rd_bad1](a  integer, s  v...
+
+===================================================
+Error:-1461
+Package compile error: type of the default value is not compatible with the parameter type
+
+===================================================
+Error:-494
+Semantic: before ' )) return int as begin return s; end; '
+Cannot coerce (SYS_TIME) to type integer. create or replace function [dba.f26rd_bad2](a  integer, s  i...
+
+===================================================
+Error:-1461
+Package compile error: unsupported return type (code 23) of the built-in function UUID
+
+===================================================
+Error:-494
+Semantic: before ' )) return varchar as begin return s; end; '
+Unsupported argument type of stored procedure: bit create or replace function [dba.f26rd_bad3](a  integer, s  v...
+
+===================================================
+count(*)    
+0     
+
+
+===================================================
+count(*)    
+0     
+
+
+===================================================
+0
+
+===================================================
+0
+
+===================================================
+0
+
