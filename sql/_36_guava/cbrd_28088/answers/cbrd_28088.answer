@@ -17,12 +17,20 @@
 ===================================================
 120000
 ===================================================
+0
+===================================================
+120000
+===================================================
 count(*)    count(distinct ca)    
 120000     60000     
 
 ===================================================
 count(*)    count(distinct ca)    
 120000     30000     
+
+===================================================
+count(*)    count(distinct ca)    
+120000     60000     
 
 ===================================================
 count(*)    count(distinct ca)    
@@ -312,6 +320,69 @@ Trace Statistics:
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.t_argument), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
         GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge: no (the groups fold little), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+60000
+===================================================
+count(*)    sum(c)    sum(s)    sum( cast(ca as bigint)*s)    sum( cast(ca as bigint)*id)    
+60000     120000     480003     14400006001     71999999980000     
+
+===================================================
+count(*)    sum(c)    sum(s)    sum( cast(ca as bigint)*s)    sum( cast(ca as bigint)*id)    
+60000     120000     480003     14400006001     71999999980000     
+
+===================================================
+count(*)    
+60000     
+
+===================================================
+count(*)    
+60000     
+
+===================================================
+id    ca    c    s    substr(m, 1, 12)    
+1     0     2     8     group-000000     
+2     1     2     10     group-000001     
+30000     29999     2     11     group-029999     
+59999     59998     2     8     group-059998     
+60000     59999     2     10     group-059999     
+
+===================================================
+    
+Case 7: agg_hash_respect_order=yes, 2 rows a group of an int key, max () of a compressed 396-byte column, in parallel - the merge runs to the end     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+60000
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_compressed)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN PARALLEL(?) */ [dba.t_compressed].ca, count(*), sum([dba.t_compressed].cb), max([dba.t_compressed].cc) from [dba.t_compressed] [dba.t_compressed] group by [dba.t_compressed].ca
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_compressed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        GROUPBY (time: ?, hash: partial, sort: true, page: ?, ioread: ?, hash merge partitions: ? (levels: ?, sorted parts: ?) (workers: ?), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
 
 ===================================================
