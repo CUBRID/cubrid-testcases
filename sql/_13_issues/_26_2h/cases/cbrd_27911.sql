@@ -1,12 +1,12 @@
 /**
  *  This test case verifies CBRD-27911: an unqualified column of an outer query was not bound in a subquery of HAVING
- *  or ORDER BY, nor in HAVING or ORDER BY of a correlated subquery
+ *  or ORDER BY, nor in GROUP BY, HAVING or ORDER BY of a correlated subquery
  *
  *  Name binding marked every name in GROUP BY, HAVING and ORDER BY, the names in their subqueries included, as a name
  *  that may be an alias of the select list, and looked for a marked name only in the FROM of its own query. So an
  *  unqualified column of an outer query was not bound there:
  *    - in a subquery of HAVING or ORDER BY, the query failed with "System error (generate attr)"
- *    - in HAVING or ORDER BY of a correlated subquery, the query failed with "... is not defined."
+ *    - in GROUP BY, HAVING or ORDER BY of a correlated subquery, the query failed with "... is not defined."
  *    - in a static SQL of PL/CSQL, the name was taken as a PL/CSQL variable of the same name, if any, and the query
  *      gave a wrong result without an error
  *  Now the names in a subquery are not marked, and a marked name stops at the FROM of its own query only when it has
@@ -41,6 +41,10 @@
  *    Case 14: an alias of the select list in an expression of ORDER BY comes before a column of an outer query with
  *             the same name, as Case 6 checks for GROUP BY and HAVING (control, the same before the fix)
  *    Case 15: an alias of the select list that follows a subquery in ORDER BY is still resolved
+ *    Case 16: GROUP BY of a correlated subquery with an unqualified outer column gives the rows of the qualified form
+ *    Case 17: PL/CSQL static SQL: in USING of MERGE, a name in HAVING that is both a PL/CSQL variable and a column of
+ *             the MERGE target is now bound to the column, as in WHERE (behavior change of the fix), and a variable
+ *             with another name works
  */
 
 drop table if exists t_27911, u_27911;
@@ -60,7 +64,7 @@ select c, count (*) from t_27911 group by c having count (*) > (select count (*)
 select c, count (*) from t_27911 group by c having c in (select x from u_27911 where y = c * 10) order by 1;
 
 evaluate 'Case 3: Case 1 in a derived table gives the count of the qualified form';
--- Case 4 also reads t_27911 and u_27911 of this case
+-- Case 4 also reads t_27911 and u_27911 of this case, and Cases 12 and 15 read u_27911
 drop table if exists t_27911, u_27911;
 create table t_27911 (c int);
 insert into t_27911 select rownum from db_class limit 10;
@@ -192,7 +196,7 @@ select * from w_27911 where (f1, f2) in (select pk as f1, pk as f2 from t_27911 
 select pk as f1, pk as f2 from t_27911 where ci > 4 group by f1, f2 order by 1;
 
 evaluate 'Case 12: an unqualified outer column two subquery levels below HAVING binds as the qualified form does';
--- Cases 12 and 15 also read the rows of u_27911 that Case 3 inserted. Cases 13 and 14 read o_27911 and g_27911, and Case 15 reads g_27911
+-- Cases 12 and 15 also read the rows of u_27911 that Case 3 inserted. Cases 13, 14 and 16 read o_27911 and g_27911, and Cases 15 and 17 read g_27911
 drop table if exists o_27911, g_27911;
 create table o_27911 (id int, n int);
 insert into o_27911 values (1, 4), (2, 2), (3, 3);
@@ -231,6 +235,45 @@ select o.id, (select 4 - y.g as n from g_27911 y order by abs (y.g - n), y.g lim
 
 evaluate 'Case 15: an alias that follows a subquery with an unqualified outer column in ORDER BY is resolved';
 select 5 - g as k, g from g_27911 order by (select count (*) from u_27911 where x = g and y > 10), k;
+
+evaluate 'Case 16: an unqualified outer column in GROUP BY of a correlated subquery binds as the qualified form does';
+select o.id, (select max (y.g) from g_27911 y where y.g <= n group by n) c from o_27911 o order by 1;
+select o.id, (select max (y.g) from g_27911 y where y.g <= o.n group by o.n) c from o_27911 o order by 1;
+
+evaluate 'Case 17: PL/CSQL MERGE - HAVING name of a variable and a target column binds as in WHERE';
+drop table if exists mrg_27911;
+create table mrg_27911 (i int, cnt int);
+insert into mrg_27911 values (1, 7), (2, 8);
+
+create or replace procedure p_27911_mrgw (cnt int) as
+begin
+    merge into mrg_27911 a using (select g from g_27911 where g > cnt group by g) b
+    on (a.i = b.g) when matched then update set a.cnt = 100;
+end;
+
+create or replace procedure p_27911_mrg (cnt int) as
+begin
+    merge into mrg_27911 a using (select g from g_27911 group by g having count (*) > cnt) b
+    on (a.i = b.g) when matched then update set a.cnt = 100;
+end;
+
+create or replace procedure p_27911_mrgp (p_cnt int) as
+begin
+    merge into mrg_27911 a using (select g from g_27911 group by g having count (*) > p_cnt) b
+    on (a.i = b.g) when matched then update set a.cnt = 100;
+end;
+
+-- the variable (1) would select the row i = 2, and the column cnt (7 and 8) selects no row
+call p_27911_mrgw (1);
+select i, cnt from mrg_27911 order by i;
+call p_27911_mrg (1);
+select i, cnt from mrg_27911 order by i;
+call p_27911_mrgp (1);
+select i, cnt from mrg_27911 order by i;
+drop procedure p_27911_mrgw;
+drop procedure p_27911_mrg;
+drop procedure p_27911_mrgp;
+drop table mrg_27911;
 
 drop function f_27911_from, f_27911_fromw;
 drop table o_27911, g_27911;
