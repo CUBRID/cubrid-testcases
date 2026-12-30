@@ -1,7 +1,7 @@
 /**
  *  This test case verifies CBRD-26006: Scale range extension and Floating-Point NUMERIC type support
  *
- *  SUM / AVG over Float NUMERIC: accumulation, boundary overflow, AVG rounding
+ *  SUM / AVG over Float NUMERIC: accumulation, boundary overflow, and AVG returning DOUBLE
  *
  *  Coverage:
  *    Case 1:  SUM/AVG skip NULL
@@ -73,5 +73,5 @@ evaluate 'Case 4: SUM exact, no overflow (control)';
 SELECT SUM(v) FROM agg_fn WHERE id IN (1, 5);
 
 -- clean up
-DROP TABLE agg_fn;
-DROP TABLE agg_ovf;
+DROP TABLE IF EXISTS agg_fn;
+DROP TABLE IF EXISTS agg_ovf;

@@ -666,7 +666,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.px_sort_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.px_sort_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
         ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
                 (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
@@ -698,8 +698,8 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.px_sort_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, groups (est.): ?, readrows: ?, rows: ?)
+        SCAN (table: dba.px_sort_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+        GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
      
 
 ===================================================
@@ -717,11 +717,11 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.px_wide_t)
 
-  rewritten query: (select /*+ NO_HASH_AGGREGATE NO_PARALLEL_SCAN */ count(*), max([dba.px_wide_t].body) from [dba.px_wide_t] [dba.px_wide_t] group by [dba.px_wide_t].grp)
+  rewritten query: (select /*+ NO_HASH_AGGREGATE NO_PARALLEL_SCAN */ count(*), max([dba.px_wide_t].[body]) from [dba.px_wide_t] [dba.px_wide_t] group by [dba.px_wide_t].grp)
 
   TABLE SCAN (d)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.cnt), sum( char_length(d.mb)) from (select /*+ NO_HASH_AGGREGATE NO_PARALLEL_SCAN */ count(*) as [cnt], max([dba.px_wide_t].body) as [mb] from [dba.px_wide_t] [dba.px_wide_t] group by [dba.px_wide_t].grp) d (cnt, mb)
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.cnt), sum( char_length(d.mb)) from (select /*+ NO_HASH_AGGREGATE NO_PARALLEL_SCAN */ count(*) as [cnt], max([dba.px_wide_t].[body]) as [mb] from [dba.px_wide_t] [dba.px_wide_t] group by [dba.px_wide_t].grp) d (cnt, mb)
 
 
 Trace Statistics:
@@ -748,11 +748,11 @@ trace
 Query Plan:
   TABLE SCAN (dba.px_wide_t)
 
-  rewritten query: (select /*+ NO_PARALLEL_SCAN */ row_number() over (partition by ? order by ?), first_value([dba.px_wide_t].body) over (partition by ? order by ?) from [dba.px_wide_t] [dba.px_wide_t])
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ row_number() over (partition by ? order by ?), first_value([dba.px_wide_t].[body]) over (partition by ? order by ?) from [dba.px_wide_t] [dba.px_wide_t])
 
   TABLE SCAN (d)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast(d.rn as bigint)), sum( char_length(d.fb)) from (select /*+ NO_PARALLEL_SCAN */ row_number() over (partition by ? order by ?) as [rn], first_value([dba.px_wide_t].body) over (partition by ? order by ?) as [fb] from [dba.px_wide_t] [dba.px_wide_t]) d (rn, fb)
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast(d.rn as bigint)), sum( char_length(d.fb)) from (select /*+ NO_PARALLEL_SCAN */ row_number() over (partition by ? order by ?) as [rn], first_value([dba.px_wide_t].[body]) over (partition by ? order by ?) as [fb] from [dba.px_wide_t] [dba.px_wide_t]) d (rn, fb)
 
 
 Trace Statistics:
@@ -780,11 +780,11 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.px_wide_t)
 
-  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_wide_t].id, [dba.px_wide_t].grp, [dba.px_wide_t].body from [dba.px_wide_t] [dba.px_wide_t] order by ? desc , ?)
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_wide_t].id, [dba.px_wide_t].grp, [dba.px_wide_t].[body] from [dba.px_wide_t] [dba.px_wide_t] order by ? desc , ?)
 
   TABLE SCAN (d)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast((rownum) as bigint)* cast(d.id as bigint)), sum( char_length(d.body)) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_wide_t].id, [dba.px_wide_t].grp, [dba.px_wide_t].body from [dba.px_wide_t] [dba.px_wide_t] order by ? desc , ?) d (id, grp, body)
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast((rownum) as bigint)* cast(d.id as bigint)), sum( char_length(d.[body])) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_wide_t].id, [dba.px_wide_t].grp, [dba.px_wide_t].[body] from [dba.px_wide_t] [dba.px_wide_t] order by ? desc , ?) d (id, grp, [body])
 
 
 Trace Statistics:
@@ -792,7 +792,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.px_wide_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (oos time: ?, fetch: ?, ioread: ?)
+        SCAN (table: dba.px_wide_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term) (oos time: ?, fetch: ?, ioread: ?)
         ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
                 (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
@@ -1058,11 +1058,11 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.px_rnd_t)
 
-  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_rnd_t].id, [dba.px_rnd_t].body from [dba.px_rnd_t] [dba.px_rnd_t] where ([dba.px_rnd_t].id<= ?:? ) order by ? desc )
+  rewritten query: (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_rnd_t].id, [dba.px_rnd_t].[body] from [dba.px_rnd_t] [dba.px_rnd_t] where ([dba.px_rnd_t].id<= ?:? ) order by ? desc )
 
   TABLE SCAN (d)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast((rownum) as bigint)* cast(d.id as bigint)), sum( char_length(d.body)) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_rnd_t].id, [dba.px_rnd_t].body from [dba.px_rnd_t] [dba.px_rnd_t] where ([dba.px_rnd_t].id<= ?:? ) order by ? desc ) d (id, body)
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum( cast((rownum) as bigint)* cast(d.id as bigint)), sum( char_length(d.[body])) from (select /*+ NO_MERGE NO_PARALLEL_SCAN */ [dba.px_rnd_t].id, [dba.px_rnd_t].[body] from [dba.px_rnd_t] [dba.px_rnd_t] where ([dba.px_rnd_t].id<= ?:? ) order by ? desc ) d (id, [body])
 
 
 Trace Statistics:
@@ -1070,7 +1070,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.px_rnd_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (oos time: ?, fetch: ?, ioread: ?)
+        SCAN (table: dba.px_rnd_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?, last: record with out-of-row values)) (oos time: ?, fetch: ?, ioread: ?)
         ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
                 (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
      
@@ -1091,7 +1091,7 @@ Trace Statistics:
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.px_rnd_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (oos time: ?, fetch: ?, ioread: ?)
+        SCAN (table: dba.px_rnd_t), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?, last: record with out-of-row values)) (oos time: ?, fetch: ?, ioread: ?)
         ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 

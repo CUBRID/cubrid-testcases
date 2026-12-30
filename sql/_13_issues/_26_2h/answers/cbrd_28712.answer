@@ -1,0 +1,1164 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+1
+===================================================
+0
+===================================================
+1
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+3
+===================================================
+1
+===================================================
+1
+===================================================
+1
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+    
+Case 1: the flattened tables pwx, pwqx and pwax hold the rows and path values of pw, pwq and all pw     
+
+===================================================
+id    ra    
+1     1     
+3     3     
+5     5     
+7     null     
+
+===================================================
+id    rqa    
+1     1     
+3     3     
+5     null     
+5     5     
+7     null     
+
+===================================================
+id    ra    
+1     1     
+3     3     
+5     5     
+7     null     
+9     3     
+
+===================================================
+    
+Case 2: the RIGHT OUTER JOIN of the issue with an equality, an IN list and an arithmetic term on the path becomes an inner join     
+
+===================================================
+id    b    
+3     30     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw, py py where pw.id=py.id and pw.r.a= ?:?  order by ?, ?
+===================================================
+id    b    
+3     30     
+
+===================================================
+id    b    
+1     10     
+3     30     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw, py py where ((pw.r.a= ?:? ) or (pw.r.a= ?:? )) and pw.id=py.id order by ?, ?
+===================================================
+id    b    
+1     10     
+3     30     
+
+===================================================
+id    b    
+1     10     
+3     30     
+5     50     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (inner join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: py node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw, py py where py.b=pw.r.a*? and pw.id=py.id order by ?, ?
+===================================================
+id    b    
+1     10     
+3     30     
+5     50     
+
+===================================================
+    
+Case 3: other null-rejecting terms on the path turn the RIGHT OUTER JOIN into an inner join     
+
+===================================================
+id    b    
+1     10     
+3     30     
+5     50     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw, py py where pw.r.a is not null  and pw.id=py.id order by ?, ?
+===================================================
+id    b    
+1     10     
+3     30     
+5     50     
+
+===================================================
+id    b    
+1     10     
+3     30     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw, py py where (pw.r.a>= ?:?  and pw.r.a<= ?:? ) and pw.id=py.id order by ?, ?
+===================================================
+id    b    
+1     10     
+3     30     
+
+===================================================
+id    b    
+3     30     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw, py py where (pw.r.a=?) is true and pw.id=py.id order by ?, ?
+===================================================
+id    b    
+3     30     
+
+===================================================
+id    b    
+1     10     
+3     30     
+5     50     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (inner join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: py node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw, py py where pw.r.a+py.b>? and pw.id=py.id order by ?, ?
+===================================================
+id    b    
+1     10     
+3     30     
+5     50     
+
+===================================================
+id    b    
+3     30     
+5     50     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw, py py where ((pw.r.a> ?:? ) or (pw.r.a< ?:? )) and pw.id=py.id order by ?, ?
+===================================================
+id    b    
+3     30     
+5     50     
+
+===================================================
+id    b    
+1     10     
+3     30     
+5     50     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw, py py where pw.r.a=py.id and pw.id=py.id order by ?, ?
+===================================================
+id    b    
+1     10     
+3     30     
+5     50     
+
+===================================================
+    
+Case 4: LEFT OUTER JOIN mirrors of the issue queries become inner joins     
+
+===================================================
+id    b    
+3     30     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from py py, pw pw where pw.id=py.id and pw.r.a= ?:?  order by ?, ?
+===================================================
+id    b    
+3     30     
+
+===================================================
+id    b    
+1     10     
+3     30     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from py py, pw pw where ((pw.r.a= ?:? ) or (pw.r.a= ?:? )) and pw.id=py.id order by ?, ?
+===================================================
+id    b    
+1     10     
+3     30     
+
+===================================================
+id    b    
+1     10     
+3     30     
+5     50     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (inner join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: py node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from py py, pw pw where py.b=pw.r.a*? and pw.id=py.id order by ?, ?
+===================================================
+id    b    
+1     10     
+3     30     
+5     50     
+
+===================================================
+    
+Case 5: a term on a nested path r.q.a turns the outer join into an inner join     
+
+===================================================
+id    b    
+3     30     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pzq node[?] q -> pq node[?]
+                            head:  follow
+                                      edge:  pw node[?] r -> pzq node[?]
+                                      head:  sscan
+                                                class: pw node[?]
+                                                cost:  ? card ?
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pwq pw, py py where pw.id=py.id and pw.r.q.a= ?:?  order by ?, ?
+===================================================
+id    b    
+3     30     
+
+===================================================
+id    b    
+1     10     
+3     30     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pzq node[?] q -> pq node[?]
+                            head:  follow
+                                      edge:  pw node[?] r -> pzq node[?]
+                                      head:  sscan
+                                                class: pw node[?]
+                                                cost:  ? card ?
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from py py, pwq pw where ((pw.r.q.a= ?:? ) or (pw.r.q.a= ?:? )) and pw.id=py.id order by ?, ?
+===================================================
+id    b    
+1     10     
+3     30     
+
+===================================================
+    
+Case 6: a term on the path of a class hierarchy turns the outer join into an inner join     
+
+===================================================
+id    b    
+3     30     
+9     90     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from  all pw pw, py py where pw.id=py.id and pw.r.a= ?:?  order by ?, ?
+===================================================
+id    b    
+3     30     
+9     90     
+
+===================================================
+    
+Case 7: a term on the path of a derived table column turns the outer join into an inner join     
+
+===================================================
+id    b    
+3     30     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  x node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: x node[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select x.id, py.b from py py, pw x where x.id=py.id and x.r.a= ?:?  order by ?, ?
+===================================================
+id    b    
+3     30     
+
+===================================================
+    
+Case 8: over two LEFT OUTER JOINs only the join whose path the term reads becomes an inner join     
+
+===================================================
+id    b    a    
+3     30     3     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: nl-join (inner join)
+                            edge:  term[?]
+                            outer: follow
+                                       edge:  pw node[?] r -> pz node[?]
+                                       head:  sscan
+                                                 class: pw node[?]
+                                                 cost:  ? card ?
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: py node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: pz node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b, pz.a from py py inner join pw pw left outer join pz pz on pz.a=py.id where pw.id=py.id and pw.r.a= ?:?  order by ?, ?, ?
+===================================================
+id    b    a    
+3     30     3     
+
+===================================================
+id    b    a    
+1     10     1     
+3     30     3     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (inner join)
+                           edge:  term[?]
+                           outer: nl-join (left outer join)
+                                      edge:  term[?]
+                                      outer: sscan
+                                                 class: py node[?]
+                                                 cost:  ? card ?
+                                      inner: sscan
+                                                 class: pz node[?]
+                                                 sargs: term[?]
+                                                 cost:  ? card ?
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b, pz.a from py py left outer join pz pz on pz.a=py.id inner join pw pw where ((pw.r.a= ?:? ) or (pw.r.a= ?:? )) and pw.id=py.id order by ?, ?, ?
+===================================================
+id    b    a    
+1     10     1     
+3     30     3     
+
+===================================================
+    
+Case 9: terms that can be true on a null-padded row keep the RIGHT OUTER JOIN     
+
+===================================================
+id    b    
+null     90     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw right outer join py py on pw.id=py.id where (pw.r.a is null  or pw.r is null ) order by ?, ?
+===================================================
+id    b    
+null     90     
+7     70     
+
+===================================================
+id    b    
+null     90     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw right outer join py py on pw.id=py.id where coalesce(pw.r.a, ?)=? order by ?, ?
+===================================================
+id    b    
+null     90     
+7     70     
+
+===================================================
+id    b    
+null     90     
+3     30     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw right outer join py py on pw.id=py.id where nvl(pw.r.a, ?)=? order by ?, ?
+===================================================
+id    b    
+null     90     
+3     30     
+7     70     
+
+===================================================
+id    b    
+null     90     
+3     30     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw right outer join py py on pw.id=py.id where  ifnull(pw.r.a, ?)=? order by ?, ?
+===================================================
+id    b    
+null     90     
+3     30     
+7     70     
+
+===================================================
+id    b    
+null     90     
+3     30     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw right outer join py py on pw.id=py.id where ((pw.r.a= ?:? ) or (py.b= ?:? )) order by ?, ?
+===================================================
+id    b    
+null     90     
+3     30     
+
+===================================================
+id    b    
+null     90     
+1     10     
+5     50     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw right outer join py py on pw.id=py.id where  not (pw.r.a<=>?) order by ?, ?
+===================================================
+id    b    
+null     90     
+1     10     
+5     50     
+7     70     
+
+===================================================
+id    b    
+null     90     
+3     30     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw right outer join py py on pw.id=py.id where (pw.r.a=?) is not false order by ?, ?
+===================================================
+id    b    
+null     90     
+3     30     
+7     70     
+
+===================================================
+id    b    
+null     90     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw right outer join py py on pw.id=py.id where case when (pw.r.a is null  or pw.r is null ) then ? else ? end=? order by ?, ?
+===================================================
+id    b    
+null     90     
+7     70     
+
+===================================================
+id    b    
+null     90     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw right outer join py py on pw.id=py.id where decode(pw.r.a, null, ?, ?)=? order by ?, ?
+===================================================
+id    b    
+null     90     
+7     70     
+
+===================================================
+    
+Case 10: a null-safe comparison under NOT keeps the outer join for a LEFT OUTER JOIN, a nested path, a class hierarchy and a derived table     
+
+===================================================
+id    b    
+null     90     
+1     10     
+5     50     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: pw node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from py py left outer join pw pw on pw.id=py.id where  not (pw.r.a<=>?) order by ?, ?
+===================================================
+id    b    
+null     90     
+1     10     
+5     50     
+7     70     
+
+===================================================
+id    b    
+null     90     
+1     10     
+5     50     
+5     50     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pzq node[?] q -> pq node[?]
+                 head:  follow
+                           edge:  pw node[?] r -> pzq node[?]
+                           head:  nl-join (left outer join)
+                                     edge:  term[?]
+                                     outer: sscan
+                                                class: py node[?]
+                                                cost:  ? card ?
+                                     inner: sscan
+                                                class: pw node[?]
+                                                sargs: term[?]
+                                                cost:  ? card ?
+                                     cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pwq pw right outer join py py on pw.id=py.id where  not (pw.r.q.a<=>?) order by ?, ?
+===================================================
+id    b    
+null     90     
+1     10     
+5     50     
+5     50     
+7     70     
+
+===================================================
+id    b    
+1     10     
+5     50     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  pw node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: temp
+                                      order: UNORDERED
+                                      subplan: sscan
+                                                   class: pw node[?]
+                                                   cost:  ? card ?
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from  all pw pw right outer join py py on pw.id=py.id where  not (pw.r.a<=>?) order by ?, ?
+===================================================
+id    b    
+1     10     
+5     50     
+7     70     
+
+===================================================
+id    b    
+null     90     
+1     10     
+5     50     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: follow
+                 edge:  x node[?] r -> pz node[?]
+                 head:  nl-join (left outer join)
+                           edge:  term[?]
+                           outer: sscan
+                                      class: py node[?]
+                                      cost:  ? card ?
+                           inner: sscan
+                                      class: x node[?]
+                                      sargs: term[?]
+                                      cost:  ? card ?
+                           cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select x.id, py.b from py py left outer join pw x on x.id=py.id where  not (x.r.a<=>?) order by ?, ?
+===================================================
+id    b    
+null     90     
+1     10     
+5     50     
+7     70     
+
+===================================================
+    
+Case 11: a term on the path of the preserved side keeps the LEFT OUTER JOIN     
+
+===================================================
+id    b    
+3     30     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
+                                      class: pw node[?]
+                                      cost:  ? card ?
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select pw.id, py.b from pw pw left outer join py py on pw.id=py.id where pw.r.a= ?:?  order by ?, ?
+===================================================
+id    b    
+3     30     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0

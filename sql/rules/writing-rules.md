@@ -108,6 +108,8 @@ deallocate prepare q1;
 
 **Release each name that the file prepares with `deallocate prepare <name>` or `drop prepare <name>` in the same file.** Example: `prepare q1 from 'select * from t where a = ?';` and, after its last `execute q1`, `deallocate prepare q1;`.
 
+**Drop each session variable that the file sets, such as `@x`, with `drop variable` in the same file.** A session variable stays for the rest of the session, so a value that one file leaves can change the result of a file after it. The variables that files leave also add up, and once the session holds too many, a file that sets one more fails with the error `Too many session variables` (-1071). Example: `set @x = 1;` and, after its last use, `drop variable @x;`.
+
 ### Answer files
 
 **Make the answer file by running the `.sql` file in CTP and copying its whole result file, never by editing the answer file by hand, and change a `.sql` file and its answer file in the same PR.** CTP compares the whole result with the answer file as one string after it removes only CR and LF ([test perspectives](test-perspectives.md#what-sql-tcs-cannot-check)), so one space of column padding fails the run, and an editor that removes the spaces at line ends breaks the answer file the same way. Which build makes the answer file is in [Before the PR](../AGENTS.md#before-the-pr). Example: run `run cbrd_xxxxx.sql` in the interactive mode of CTP and then `cp cases/cbrd_xxxxx.result answers/cbrd_xxxxx.answer`; after a fix of a label in the `.sql` file, run it again instead of fixing the label in the answer file.

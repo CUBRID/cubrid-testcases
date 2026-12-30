@@ -1,350 +1,341 @@
--- ============================================================================
--- CBRD-26259
---
--- Two independent mechanisms, verified separately below:
---
--- A. qo_validate_index_for_sort(): a composite index may be used for
---    ORDER BY/GROUP BY skip if ANY key column (not just the leading one)
---    is proven NOT NULL, since a row is absent from the index only when
---    every key column is NULL. Also resolves CBRD-27467.
---
---    Positive (skip fires, matches control) -- PR review Test table:
---      [7]   trailing key (c3) is schema NOT NULL, unreferenced in the query -> ORDER BY skip
---      [7g]  WHERE c2 > 0 ORDER BY c1: term proves c2 NOT NULL, c1 may still be NULL
---      [7b]  same as [7], under GROUP BY skip
---
---    (An ENUM-literal-list case ("[8]"), exercising the same PT_FUNCTION
---    literal-set recognition as e0d5fc622, was tried here too, but the engine PR
---    itself already judged a dedicated TC unnecessary -- that CI regression is
---    already covered by the existing trac_344_03.sql. Dropped to avoid
---    duplicating coverage this file doesn't need.)
---
---    (A WHERE c1 = 3 ORDER BY c2 case ("[7h]") was tried here too, but gdb showed
---    qo_validate_index_for_sort() is never even called for it -- an equality term
---    on the leading key already guarantees that key is not null, through a
---    completely different, pre-existing code path, so it cannot regress from
---    anything this PR touches. Dropped as out of scope for this file.)
---
---    Negative (skip must NOT fire) -- PR review Test table:
---      [7i]  WHERE c1 = 3 OR c2 = 1 ORDER BY c1: OR breaks the NOT NULL proof
---      [7j]  GROUP BY ... WITH ROLLUP -> must NOT skip
---      [7c]  single-column index on a nullable column -> must NOT skip
---
---    Regression (CBRD-27467):
---      [7d]  same as [7b], descending index scan path
---      [7e]  same as [7], descending index scan path (separate function from [7d]'s)
---      [7f]  same schema/query as [7], but no NULLs in the data at all (regression baseline)
---
--- B. qo_check_nullable_op(): classifies whether an operator can be TRUE for
---    a NULL operand, so it must not be treated as a NOT NULL proof for
---    ORDER BY/GROUP BY skip or LEFT OUTER JOIN -> INNER JOIN reduction.
---
---    For [1]/[1b]/[1c]/[1d]/[1e]/[4]/[5]/[5b] below, the predicate is on
---    the ORDER BY/GROUP BY column itself (c1), not on a different key column:
---    qo_validate_index_attr_notnull() already walks the WHERE clause for terms
---    on that exact column without needing the multi-key extension from A, so
---    these predicates reach qo_check_nullable_op() even on a build that only has
---    the single-column (leading-key) check. A build with the misclassification
---    bug treats the predicate as a valid NOT NULL proof and wrongly skips the
---    sort, which drops the (NULL, NULL) row entirely (composite index (c1, c2)
---    excludes it from the B-tree since both key columns are NULL). A fixed
---    build classifies the predicate correctly and falls back to an explicit
---    SORT/GROUPBY, which cannot drop any row -- so these are result-level
---    regression checks, not plan-only ones.
---
---    Regression (reviewer, first pass, 2026-09-04):
---      [1]   c1 = ALL (empty subquery)
---      [1b]  c1 NOT IN (empty subquery)
---      [2]   NOT EXISTS (correlated subquery on c1), /*+ NO_UNNEST */
---      [3]   j = ALL (empty subquery), outer join
---      [3b]  j NOT IN (empty subquery), outer join
---      [3c]  NOT EXISTS (correlated on ob.j), outer join, /*+ NO_UNNEST */
---
---    ([2]/[3c]'s subquery is otherwise unnestable (single base table, no
---    aggregate/GROUP BY/LIMIT), so CBRD-26872's SEMI/ANTI JOIN unnesting
---    (qo_rewrite_exists_semi_anti()) rewrites the NOT EXISTS into an explicit
---    ANTI JOIN before either proof search runs, bypassing qo_check_nullable_op()
---    entirely and masking this PR's fix -- confirmed with gdb: without the hint,
---    the as-is and fixed builds produce identical plans/results, because the
---    function is never called either way. The /*+ NO_UNNEST */ hint on the
---    subquery's SELECT forces qo_is_unnestable_subquery() to reject it, so the
---    NOT EXISTS stays a plain correlated predicate and does reach
---    qo_check_nullable_op()'s PT_NOT(PT_EXISTS) case; with the hint, gdb confirms
---    the branch is hit and that forcing it back to its pre-fix behavior
---    reproduces the row/padding-row loss on the as-is build.)
---
---    Regression (reviewer, second pass, 2026-09-16):
---      [1c]  c1 NOT IN ? (host variable bound to {})
---      [1d]  c1 = ALL {} (empty set literal)
---      [1e]  c1 NOT IN {} (empty set literal)
---      [4]   (c1 > 0) IS NOT TRUE
---      [3d]  j <=> NULL (NULLSAFE_EQ), outer join
---
---    Regression (reviewer, exhaustive 70-predicate sweep, 2026-09-22):
---      [5]   (c1 > 0) IS UNKNOWN
---      [5b]  same as [5], under GROUP BY skip
---      [6]   j IS UNKNOWN, outer join
---      [6b]  same as [6], through an inline view
---
---    (e0d5fc622 also added a CAST-unwrap branch to qo_check_nullable_op(), for a
---    literal collection wrapped in PT_EXPR/PT_CAST by
---    pt_wrap_collection_with_cast_op(). No case is added for it: confirmed with
---    gdb that pt_wrap_collection_with_cast_op() does produce that wrapper (e.g.
---    for `date_col NOT IN ('2020-01-01', ...)`, needing an implicit cast of the
---    whole literal set), but the wrapper is flagged PT_EXPR_INFO_CAST_SHOULD_FOLD
---    and constant-folded back to a plain PT_VALUE before qo_check_nullable_op()
---    ever runs, so the CAST branch is not reached this way. A set containing a
---    host variable also does not reach it: arg2 is the PT_HOST_VAR node itself,
---    not a CAST wrapping it. A non-foldable set (e.g. containing sys_date) goes
---    through the PT_FUNCTION branch instead, not the CAST one. No construct that
---    reaches this branch with a surviving CAST node was found -- as a prior
---    session already noted for the PR's related PT_CAST handling, this looks
---    defensive-only.)
---
--- For ORDER BY/GROUP BY skip cases, each [N-control] executes the same query
--- with USING INDEX NONE. The normal query and its control must return the
--- same result, including rows whose index key contains NULL.
---
--- For outer join cases, unmatched NULL-padding rows must remain in the result;
--- the LEFT OUTER JOIN must not be incorrectly reduced to an INNER JOIN.
---
--- [7]/[7b]/[7d]/[7e]/[7f]/[7g]: traced with show trace.
--- For these A-side cases, a regression that silently stops skipping still
--- returns the right rows (it only loses the optimization, not correctness),
--- so only the trace -- not the result -- would catch it.
--- [1]/[2]/[4]/[5]/[5b]: also traced, to show directly whether the build uses an
--- index-order skip plan for these predicates; see the B note above for why a
--- regression here is result-visible too.
--- [1]/[1b]/[1c]/[1d]/[1e]/[7]/[7g]/[7e]/[7f]/[7i] add c2 as an
--- ORDER BY tiebreaker, and [2]/[4]/[5] add it to their ORDER BY c1: ORDER BY c1 alone
--- does not fully determine row order when c1 has duplicates, so an index-scan
--- plan and a plain SORT/USING INDEX NONE plan could legally disagree on tie
--- order without either being wrong.
---
--- Schema:
---   w(c1, c2, c3)  : composite index (c1, c2, c3), c1/c2 nullable, c3 schema NOT NULL
---   w0(c1, c2, c3) : same shape as w, but no NULLs in the data (regression baseline)
---   w2(c1)         : single-column index on a nullable column, no other proof available
---   t(c1, c2)      : both nullable, no schema NOT NULL -- proof comes from query terms
---   u(c1, c2)      : composite index (c1, c2), including a (NULL, NULL) row
---   v(x)           : subquery source
---   oa/ob          : LEFT OUTER JOIN test tables with unmatched oa rows
--- ============================================================================
+/**
+ *  This test case verifies CBRD-26259: ORDER BY skip with a composite index whose other key column
+ *  is NOT NULL, and the nullable operators that must not prove a column NOT NULL
+ *
+ *  A. qo_validate_index_for_sort () - a B-tree index leaves out a row only when every key column
+ *     is NULL, so the fix lets an ORDER BY or GROUP BY skip a sort when ANY key column of a plain
+ *     composite index is proven NOT NULL: by the schema (even for a key column that the query
+ *     does not reference), by an IS NOT NULL term, or by a term that rejects NULL. Before the fix
+ *     only the sorted column itself was checked. The fix also resolves CBRD-27467, the
+ *     descending scans.
+ *  B. qo_check_nullable_op () - an operator that can be TRUE for a NULL operand must prove
+ *     nothing. The fix classifies = ALL and NOT IN with a subquery or an empty set, NOT IN with
+ *     a host variable, NOT EXISTS, IS NOT, IS UNKNOWN and the NULL-safe equality as nullable, and
+ *     both the sort skip and the reduction of a LEFT OUTER JOIN to an INNER JOIN use that
+ *     classification.
+ *     Before the fix such a term proved the column NOT NULL, so an ORDER BY or GROUP BY skip
+ *     lost the row whose index key is all NULL, and a LEFT OUTER JOIN lost its padding rows.
+ *
+ *  Each ORDER BY or GROUP BY case runs its query and then the same query with USING INDEX NONE,
+ *  so the two blocks of the answer file must match, and where the case has a trace, the trace of
+ *  the first query shows whether the sort was skipped (skip order by or group by nosort). A case of part B also fails
+ *  by its rows: a wrong skip drops the row (NULL, NULL), and a wrong reduction drops the rows of
+ *  oa that have no match in ob. CTP masks the digits of a trace, so the TC checks only its
+ *  lines, and the tables, columns and indexes differ in letters.
+ *
+ *  Coverage:
+ *    Case 1:  w - the third key c is schema NOT NULL and not in the query, ORDER BY a skips the sort
+ *    Case 2:  t - WHERE b > 0 proves the second key NOT NULL, ORDER BY a skips the sort
+ *    Case 3:  w - GROUP BY a skips the sort, the NULL group stays
+ *    Case 4:  t - WHERE a = 3 OR b = 1 proves nothing, ORDER BY a keeps the sort
+ *    Case 5:  w - GROUP BY a WITH ROLLUP skips the sort (CBRD-27468), the NULL group and the total stay
+ *    Case 6:  ws - a single-column index on a nullable column, GROUP BY a keeps the NULL group
+ *    Case 7:  w - GROUP BY a DESC skips the sort through a descending scan (CBRD-27467)
+ *    Case 8:  w - ORDER BY a DESC, b DESC skips the sort through a descending scan (CBRD-27467)
+ *    Case 9:  wn - the query of Case 1 on data with no NULL skips the sort
+ *    Case 10: u - a = ALL (empty subquery) keeps the sort and the row (NULL, NULL)
+ *    Case 11: u - a NOT IN (empty subquery) keeps the row (NULL, NULL)
+ *    Case 12: u - NOT EXISTS (correlated subquery, NO_UNNEST) keeps the sort and the row (NULL, NULL)
+ *    Case 13: oa LEFT OUTER JOIN ob - ob.j = ALL (empty subquery) keeps the padding rows
+ *    Case 14: oa LEFT OUTER JOIN ob - ob.j NOT IN (empty subquery) keeps the padding rows
+ *    Case 15: oa LEFT OUTER JOIN ob - NOT EXISTS (correlated on ob.j, NO_UNNEST) keeps the padding rows
+ *    Case 16: u - a NOT IN a host variable bound to an empty set keeps the row (NULL, NULL)
+ *    Case 17: u - a = ALL of an empty set literal keeps the row (NULL, NULL)
+ *    Case 18: u - a NOT IN an empty set literal keeps the row (NULL, NULL)
+ *    Case 19: u - (a > 0) IS NOT TRUE keeps the sort and the row (NULL, NULL)
+ *    Case 20: oa LEFT OUTER JOIN ob - ob.j <=> NULL keeps the padding rows
+ *    Case 21: u - (a > 0) IS UNKNOWN keeps the sort and the row (NULL, NULL)
+ *    Case 22: u - (a > 0) IS UNKNOWN with GROUP BY a keeps the sort and both NULL rows
+ *    Case 23: oa LEFT OUTER JOIN ob - (ob.j > 0) IS UNKNOWN keeps the padding rows
+ *    Case 24: the query of Case 23 through an inline view on the inner side
+ *    Case 25: issue repro 1 - ra, the second key b is schema NOT NULL, the ROWNUM page over
+ *             ORDER BY a skips the sort
+ *    Case 26: issue repro 2 - rb, WHERE b > 0 proves the second key NOT NULL, the ROWNUM page over
+ *             ORDER BY a skips the sort
+ *    Case 27: issue repro 3 - rc, the first key a is schema NOT NULL, the ROWNUM page skips the sort
+ *             before the fix as well
+ *    Case 28: t - WHERE b IS NOT NULL proves the second key NOT NULL, ORDER BY a skips the sort
+ *    Case 29: u - (a > 0) IS TRUE and (a > 2) IS FALSE reject NULL, ORDER BY a skips the sort
+ *    Case 30: u - a NOT IN a set that is not empty rejects NULL, ORDER BY a skips the sort
+ *    Case 31: oa LEFT OUTER JOIN ob - (ob.j > 0) IS NOT TRUE keeps the padding rows
+ *    Case 32: oa LEFT OUTER JOIN ob - ob.j NOT IN an empty set literal keeps the padding rows
+ *    Case 33: oa LEFT OUTER JOIN ob - ob.j = ALL of an empty set literal keeps the padding rows
+ *    Case 34: t - WHERE b IS NOT NULL with an OR on b proves the second key only by the IS NOT NULL
+ *             term, ORDER BY a skips the sort
+ */
 
 set system parameters 'dont_reuse_heap_file=yes';
 
-drop table if exists w;
-drop table if exists w0;
-drop table if exists w2;
-drop table if exists t;
-drop table if exists u;
-drop table if exists v;
-drop table if exists oa;
-drop table if exists ob;
+drop table if exists w, wn, ws, t, u, v, oa, ob, ra, rb, rc;
 
-create table w (c1 int, c2 int, c3 int not null);
-create index i_w_c1_c2_c3 on w (c1, c2, c3);
+-- w and wn have the same shape: a and b nullable, the third key c schema NOT NULL, and wn has no NULL
+create table w (a int, b int, c int not null);
+create index i_w_abc on w (a, b, c);
 insert into w values
   (1,10,100),(1,11,101),
   (NULL,NULL,200),(NULL,21,201),(NULL,22,202),
   (2,NULL,300);
 
-create table w0 (c1 int, c2 int, c3 int not null);
-create index i_w0_c1_c2_c3 on w0 (c1, c2, c3);
-insert into w0 values (1,10,100),(1,11,101),(2,20,200),(2,21,201),(3,30,300);
+create table wn (a int, b int, c int not null);
+create index i_wn_abc on wn (a, b, c);
+insert into wn values (1,10,100),(1,11,101),(2,20,200),(2,21,201),(3,30,300);
 
-create table w2 (c1 int);
-create index i_w2_c1 on w2 (c1);
-insert into w2 values (1),(1),(NULL),(NULL),(NULL),(2);
+-- ws has a single-column index on a nullable column, so no other key can prove anything
+create table ws (a int);
+create index i_ws_a on ws (a);
+insert into ws values (1),(1),(NULL),(NULL),(NULL),(2);
 
-create table t (c1 int, c2 int);
-create index i_t_c1_c2 on t (c1, c2);
+-- t has no schema NOT NULL, so only a term of the query can prove a key NOT NULL
+create table t (a int, b int);
+create index i_t_ab on t (a, b);
 insert into t values (3,1),(3,NULL),(3,7),(NULL,5),(NULL,NULL),(2,NULL);
 
-evaluate '[7] w: trailing key c3 is schema NOT NULL and unreferenced in the query: ORDER BY skip without any IS NOT NULL; c2 added as a tiebreaker so row order is fully determined';
-set trace on;
-select c1, c2 from w order by c1, c2;
-show trace;
-set trace off;
-
-evaluate '[7-control] same query, index forced off: ground truth for [7]';
-select c1, c2 from w using index none order by c1, c2;
-
-evaluate '[7g] t: where c2 > 0 order by c1: term proves c2 NOT NULL, c1 may still be NULL, must survive skip; c2 added as a tiebreaker';
-set trace on;
-select c1, c2 from t where c2 > 0 order by c1, c2;
-show trace;
-set trace off;
-
-evaluate '[7g-control] same query, index forced off: ground truth for [7g]';
-select c1, c2 from t where c2 > 0 using index none order by c1, c2;
-
-evaluate '[7b] w: same as [7], under GROUP BY skip, NULL group must survive';
-set trace on;
-select c1, count(*) from w group by c1;
-show trace;
-set trace off;
-
-evaluate '[7b-control] same query, index forced off: ground truth for [7b]';
-select c1, count(*) from w group by c1 using index none;
-
-evaluate '[7i] t: where c1 = 3 or c2 = 1 order by c1: OR breaks the NOT NULL proof, must NOT skip; c2 added as a tiebreaker';
-select c1, c2 from t where c1 = 3 or c2 = 1 order by c1, c2;
-
-evaluate '[7i-control] same query, index forced off: ground truth for [7i]';
-select c1, c2 from t where c1 = 3 or c2 = 1 using index none order by c1, c2;
-
-evaluate '[7j] w: group by c1 with rollup: WITH ROLLUP must NOT skip';
-select c1, count(*) from w group by c1 with rollup;
-
-evaluate '[7j-control] same query, index forced off: ground truth for [7j]';
-select c1, count(*) from w group by c1 with rollup using index none;
-
-evaluate '[7c] w2: single-column index on a nullable column must NOT skip GROUP BY';
-select c1, count(*) from w2 group by c1;
-
-evaluate '[7c-control] same query, index forced off: ground truth for [7c]';
-select c1, count(*) from w2 group by c1 using index none;
-
-evaluate '[7d] w: same as [7b], descending index scan path (no extra sort node)';
-set trace on;
-select c1, count(*) from w group by c1 desc;
-show trace;
-set trace off;
-
-evaluate '[7d-control] same query, index forced off: ground truth for [7d]';
-select c1, count(*) from w group by c1 desc using index none;
-
-evaluate '[7e] w: same as [7], descending index scan path (qo_check_orderby_skip_descending, a separate function from [7d]s); c2 added as a tiebreaker so row order is fully determined';
-set trace on;
-select c1, c2 from w order by c1 desc, c2 desc;
-show trace;
-set trace off;
-
-evaluate '[7e-control] same query, index forced off: ground truth for [7e]';
-select c1, c2 from w using index none order by c1 desc, c2 desc;
-
-evaluate '[7f] w0: same query as [7], but no NULLs anywhere in the data: regression baseline; c2 added as a tiebreaker';
-set trace on;
-select c1, c2 from w0 order by c1, c2;
-show trace;
-set trace off;
-
-evaluate '[7f-control] same query, index forced off: ground truth for [7f]';
-select c1, c2 from w0 using index none order by c1, c2;
-
-create table u (c1 int, c2 int);
-create index i_u_c1_c2 on u (c1, c2);
+-- the composite index of u leaves out the row (NULL, NULL), so a wrong skip drops it
+create table u (a int, b int);
+create index i_u_ab on u (a, b);
 insert into u values (3,1),(NULL,5),(NULL,NULL),(2,NULL);
 
 create table v (x int);
 insert into v values (1),(5);
 
+-- oa has the rows 2 and 3 that match no row of ob
 create table oa (i int);
 insert into oa values (1),(2),(3);
 create table ob (i int, j int);
 insert into ob values (1, 10);
 
-evaluate '[1] c1 = all (empty subquery): (NULL,NULL) must survive ORDER BY skip; c2 added as a tiebreaker so row order is fully determined';
+-- ra, rb and rc are the three tables of the issue repro, with rows where the first key a is NULL
+create table ra (a int, b int not null);
+create index i_ra_ab on ra (a, b);
+insert into ra values (3,1),(NULL,2),(1,3),(NULL,4),(2,5);
+
+create table rb (a int, b int);
+create index i_rb_ab on rb (a, b);
+insert into rb values (3,1),(NULL,2),(1,3),(NULL,NULL),(2,-5),(4,NULL);
+
+create table rc (a int not null, b int);
+create index i_rc_ab on rc (a, b);
+insert into rc values (3,1),(5,2),(1,3),(4,NULL),(2,-5);
+
+evaluate 'Case 1: w, the third key c is schema NOT NULL and not in the query, ORDER BY a skips the sort; result = rows of the control';
 set trace on;
-select c1, c2 from u where c1 = all (select c1 from u where c1 > 1000) order by c1, c2;
+select a, b from w order by a, b;
 show trace;
 set trace off;
+select a, b from w using index none order by a, b;
 
-evaluate '[1-control] same query, index forced off: ground truth for [1]';
-select c1, c2 from u where c1 = all (select c1 from u where c1 > 1000) using index none order by c1, c2;
-
-evaluate '[1b] c1 not in (empty subquery): (NULL,NULL) must survive ORDER BY skip; c2 added as a tiebreaker';
-select c1, c2 from u where c1 not in (select c1 from u where c1 > 1000) order by c1, c2;
-
-evaluate '[1b-control] same query, index forced off: ground truth for [1b]';
-select c1, c2 from u where c1 not in (select c1 from u where c1 > 1000) using index none order by c1, c2;
-
-evaluate '[2] not exists (correlated subquery with no match against the sort column): (NULL,NULL) must survive ORDER BY skip; c2 added as a tiebreaker; NO_UNNEST keeps this a plain correlated predicate instead of being unnested into an ANTI JOIN, so it actually reaches qo_check_nullable_op()';
+evaluate 'Case 2: t, WHERE b > 0 proves the second key NOT NULL, ORDER BY a skips the sort; result = rows of the control';
 set trace on;
-select c1, c2 from u where not exists (select /*+ NO_UNNEST */ 1 from v where v.x = u.c1) order by c1, c2;
+select a, b from t where b > 0 order by a, b;
 show trace;
 set trace off;
+select a, b from t where b > 0 using index none order by a, b;
 
-evaluate '[2-control] same query, index forced off: ground truth for [2]';
-select c1, c2 from u where not exists (select /*+ NO_UNNEST */ 1 from v where v.x = u.c1) using index none order by c1, c2;
+evaluate 'Case 3: w, GROUP BY a skips the sort, the NULL group stays; result = rows of the control';
+set trace on;
+select a, count(*) from w group by a;
+show trace;
+set trace off;
+select a, count(*) from w group by a using index none;
 
-evaluate '[3] left outer join + j = all (empty subquery): padding rows must survive, join must stay outer';
+-- unlike Case 2, the OR leaves no term that rejects NULL on every row
+evaluate 'Case 4: t, WHERE a = 3 OR b = 1 proves nothing, ORDER BY a keeps the sort; result = rows of the control';
+set trace on;
+select a, b from t where a = 3 or b = 1 order by a, b;
+show trace;
+set trace off;
+select a, b from t where a = 3 or b = 1 using index none order by a, b;
+
+-- CBRD-27468 lets GROUP BY WITH ROLLUP skip the sort, and the proof of Case 3 lets it use i_w_abc
+evaluate 'Case 5: w, GROUP BY a WITH ROLLUP skips the sort, the NULL group and the total stay; result = rows of the control';
+set trace on;
+select a, count(*) from w group by a with rollup;
+show trace;
+set trace off;
+select a, count(*) from w group by a with rollup using index none;
+
+evaluate 'Case 6: ws, a single-column index on a nullable column, GROUP BY a keeps the NULL group; result = rows of the control';
+select a, count(*) from ws group by a;
+select a, count(*) from ws group by a using index none;
+
+evaluate 'Case 7: w, GROUP BY a DESC skips the sort through a descending scan; result = rows of the control';
+set trace on;
+select a, count(*) from w group by a desc;
+show trace;
+set trace off;
+select a, count(*) from w group by a desc using index none;
+
+-- qo_check_orderby_skip_descending () is another function than the one of the GROUP BY of Case 7
+evaluate 'Case 8: w, ORDER BY a DESC, b DESC skips the sort through a descending scan; result = rows of the control';
+set trace on;
+select a, b from w order by a desc, b desc;
+show trace;
+set trace off;
+select a, b from w using index none order by a desc, b desc;
+
+evaluate 'Case 9: wn, the query of Case 1 on data with no NULL skips the sort; result = rows of the control';
+set trace on;
+select a, b from wn order by a, b;
+show trace;
+set trace off;
+select a, b from wn using index none order by a, b;
+
+-- Case 10 to 12, 16 to 19, 21 and 22 put the nullable term on the sorted column a, which the check before
+-- the fix already read, so a build that takes the term for a NOT NULL proof skips the sort and drops the row (NULL, NULL).
+-- Case 13 to 15, 20, 23, 24 and 31 to 33 put it on ob.j of a LEFT OUTER JOIN, and a build that takes it for a proof
+-- reduces the join to an INNER JOIN and drops the padding rows
+evaluate 'Case 10: u, a = ALL (empty subquery) keeps the sort and the row (NULL, NULL); result = rows of the control';
+set trace on;
+select a, b from u where a = all (select a from u where a > 1000) order by a, b;
+show trace;
+set trace off;
+select a, b from u where a = all (select a from u where a > 1000) using index none order by a, b;
+
+evaluate 'Case 11: u, a NOT IN (empty subquery) keeps the row (NULL, NULL); result = rows of the control';
+select a, b from u where a not in (select a from u where a > 1000) order by a, b;
+select a, b from u where a not in (select a from u where a > 1000) using index none order by a, b;
+
+-- without NO_UNNEST the NOT EXISTS becomes an ANTI JOIN (CBRD-26872) and never reaches qo_check_nullable_op ()
+evaluate 'Case 12: u, NOT EXISTS (correlated subquery) keeps the sort and the row (NULL, NULL); result = rows of the control';
+set trace on;
+select a, b from u where not exists (select /*+ NO_UNNEST */ 1 from v where v.x = u.a) order by a, b;
+show trace;
+set trace off;
+select a, b from u where not exists (select /*+ NO_UNNEST */ 1 from v where v.x = u.a) using index none order by a, b;
+
+evaluate 'Case 13: oa LEFT OUTER JOIN ob, ob.j = ALL (empty subquery) keeps the padding rows 2 and 3';
 select oa.i, ob.i, ob.j from oa left outer join ob on oa.i = ob.i
 where ob.j = all (select x from v where x > 1000) order by oa.i;
 
-evaluate '[3b] left outer join + j not in (empty subquery): padding rows must survive, join must stay outer';
+evaluate 'Case 14: oa LEFT OUTER JOIN ob, ob.j NOT IN (empty subquery) keeps the padding rows 2 and 3';
 select oa.i, ob.i, ob.j from oa left outer join ob on oa.i = ob.i
 where ob.j not in (select x from v where x > 1000) order by oa.i;
 
-evaluate '[3c] left outer join + not exists (correlated on ob.j): padding rows must survive, join must stay outer; NO_UNNEST keeps this a plain correlated predicate instead of being unnested into an ANTI JOIN, so it actually reaches qo_check_nullable_op()';
+evaluate 'Case 15: oa LEFT OUTER JOIN ob, NOT EXISTS (correlated on ob.j) keeps the padding rows 2 and 3';
 select oa.i, ob.i, ob.j from oa left outer join ob on oa.i = ob.i
 where not exists (select /*+ NO_UNNEST */ 1 from v where v.x = ob.j) order by oa.i;
 
-evaluate '[1c] c1 not in ? (host variable bound to an empty set): (NULL,NULL) must survive ORDER BY skip; c2 added as a tiebreaker';
-prepare stmt_1c from 'select c1, c2 from u where c1 not in ? order by c1, c2';
-execute stmt_1c using {};
+evaluate 'Case 16: u, a NOT IN a host variable bound to an empty set keeps the row (NULL, NULL); result = rows of the control';
+prepare st_hv from 'select a, b from u where a not in ? order by a, b';
+execute st_hv using {};
+deallocate prepare st_hv;
+prepare st_hv_ctl from 'select a, b from u where a not in ? using index none order by a, b';
+execute st_hv_ctl using {};
+deallocate prepare st_hv_ctl;
 
-evaluate '[1c-control] same query, index forced off: ground truth for [1c]';
-prepare stmt_1c_ctrl from 'select c1, c2 from u where c1 not in ? using index none order by c1, c2';
-execute stmt_1c_ctrl using {};
+evaluate 'Case 17: u, a = ALL of an empty set literal keeps the row (NULL, NULL); result = rows of the control';
+select a, b from u where a = all {} order by a, b;
+select a, b from u where a = all {} using index none order by a, b;
 
-evaluate '[1d] c1 = all {} (empty set literal, not a subquery): (NULL,NULL) must survive ORDER BY skip; c2 added as a tiebreaker';
-select c1, c2 from u where c1 = all {} order by c1, c2;
+evaluate 'Case 18: u, a NOT IN an empty set literal keeps the row (NULL, NULL); result = rows of the control';
+select a, b from u where a not in {} order by a, b;
+select a, b from u where a not in {} using index none order by a, b;
 
-evaluate '[1d-control] same query, index forced off: ground truth for [1d]';
-select c1, c2 from u where c1 = all {} using index none order by c1, c2;
-
-evaluate '[1e] c1 not in {} (empty set literal, not a subquery): (NULL,NULL) must survive ORDER BY skip; c2 added as a tiebreaker';
-select c1, c2 from u where c1 not in {} order by c1, c2;
-
-evaluate '[1e-control] same query, index forced off: ground truth for [1e]';
-select c1, c2 from u where c1 not in {} using index none order by c1, c2;
-
-evaluate '[4] (c1 > 0) is not true: (NULL,NULL) must survive ORDER BY skip; c2 added as a tiebreaker';
+evaluate 'Case 19: u, (a > 0) IS NOT TRUE keeps the sort and the row (NULL, NULL); result = rows of the control';
 set trace on;
-select c1, c2 from u where (c1 > 0) is not true order by c1, c2;
+select a, b from u where (a > 0) is not true order by a, b;
 show trace;
 set trace off;
+select a, b from u where (a > 0) is not true using index none order by a, b;
 
-evaluate '[4-control] same query, index forced off: ground truth for [4]';
-select c1, c2 from u where (c1 > 0) is not true using index none order by c1, c2;
-
-evaluate '[3d] left outer join + j <=> null (NULLSAFE_EQ): padding rows must survive, join must stay outer';
+evaluate 'Case 20: oa LEFT OUTER JOIN ob, ob.j <=> NULL keeps the padding rows 2 and 3';
 select oa.i, ob.i, ob.j from oa left outer join ob on oa.i = ob.i
 where ob.j <=> null order by oa.i;
 
-evaluate '[5] (c1 > 0) is unknown: (NULL,NULL) must survive ORDER BY skip; c2 added as a tiebreaker';
+evaluate 'Case 21: u, (a > 0) IS UNKNOWN keeps the sort and the row (NULL, NULL); result = rows of the control';
 set trace on;
-select c1, c2 from u where (c1 > 0) is unknown order by c1, c2;
+select a, b from u where (a > 0) is unknown order by a, b;
 show trace;
 set trace off;
+select a, b from u where (a > 0) is unknown using index none order by a, b;
 
-evaluate '[5-control] same query, index forced off: ground truth for [5]';
-select c1, c2 from u where (c1 > 0) is unknown using index none order by c1, c2;
-
-evaluate '[5b] (c1 > 0) is unknown, group by c1: NULL group must survive GROUP BY skip';
+evaluate 'Case 22: u, (a > 0) IS UNKNOWN with GROUP BY a keeps the sort and both NULL rows; result = rows of the control';
 set trace on;
-select c1, count(*) from u where (c1 > 0) is unknown group by c1;
+select a, count(*) from u where (a > 0) is unknown group by a;
 show trace;
 set trace off;
+select a, count(*) from u where (a > 0) is unknown group by a using index none;
 
-evaluate '[5b-control] same query, index forced off: ground truth for [5b]';
-select c1, count(*) from u where (c1 > 0) is unknown group by c1 using index none;
-
-evaluate '[6] left outer join + j is unknown: padding rows must survive, join must stay outer';
+evaluate 'Case 23: oa LEFT OUTER JOIN ob, (ob.j > 0) IS UNKNOWN keeps the padding rows 2 and 3';
 select oa.i, ob.i, ob.j from oa left outer join ob on oa.i = ob.i
 where (ob.j > 0) is unknown order by oa.i;
 
-evaluate '[6b] same as [6], through an inline view on the inner side';
+evaluate 'Case 24: the query of Case 23 through an inline view on the inner side keeps the padding rows 2 and 3';
 select oa.i, d.i, d.j from oa left outer join (select i, j from ob) d on oa.i = d.i
 where (d.j > 0) is unknown order by oa.i;
 
-drop table if exists w;
-drop table if exists w0;
-drop table if exists w2;
-drop table if exists t;
-drop table if exists u;
-drop table if exists v;
-drop table if exists oa;
-drop table if exists ob;
+-- Case 25 to 27 are the three queries of the issue repro, a ROWNUM page over an ORDER BY in an inline view,
+-- with the data above and the recompile hint of the repro, and each is followed by the same page read with USING INDEX NONE
+evaluate 'Case 25: issue repro 1, ra, the second key b is schema NOT NULL, the ROWNUM page over ORDER BY a skips the sort; result = rows of the control';
+set trace on;
+select /*+ recompile */ * from (select rownum rn, s.* from (select aa.a from ra aa order by aa.a) s) z where rn >= 0 + 1 and rn <= 0 + 10;
+show trace;
+set trace off;
+select /*+ recompile */ * from (select rownum rn, s.* from (select aa.a from ra aa using index none order by aa.a) s) z where rn >= 0 + 1 and rn <= 0 + 10;
+
+evaluate 'Case 26: issue repro 2, rb, WHERE b > 0 proves the second key NOT NULL, the ROWNUM page over ORDER BY a skips the sort; result = rows of the control';
+set trace on;
+select /*+ recompile */ * from (select rownum rn, s.* from (select aa.a from rb aa where b > 0 order by aa.a) s) z where rn >= 0 + 1 and rn <= 0 + 10;
+show trace;
+set trace off;
+select /*+ recompile */ * from (select rownum rn, s.* from (select aa.a from rb aa where b > 0 using index none order by aa.a) s) z where rn >= 0 + 1 and rn <= 0 + 10;
+
+-- the first key of rc is schema NOT NULL, so Case 27 skips the sort before the fix as well, as the issue says
+evaluate 'Case 27: issue repro 3, rc, the first key a is schema NOT NULL, the ROWNUM page skips the sort; result = rows of the control';
+set trace on;
+select /*+ recompile */ * from (select rownum rn, s.* from (select aa.a from rc aa where b > 0 order by aa.a) s) z where rn >= 0 + 1 and rn <= 0 + 10;
+show trace;
+set trace off;
+select /*+ recompile */ * from (select rownum rn, s.* from (select aa.a from rc aa where b > 0 using index none order by aa.a) s) z where rn >= 0 + 1 and rn <= 0 + 10;
+
+-- the IS NOT NULL term on the second key also rejects NULL, so the check of Case 2 proves b as well,
+-- and Case 34 adds an OR on b so that only the IS NOT NULL check proves it
+evaluate 'Case 28: t, WHERE b IS NOT NULL proves the second key NOT NULL, ORDER BY a skips the sort; result = rows of the control';
+set trace on;
+select a, b from t where b is not null order by a, b;
+show trace;
+set trace off;
+select a, b from t where b is not null using index none order by a, b;
+
+-- Case 29 is the positive control of Case 19 and 21, and Case 30 of Case 18: the same operators where NULL can never make the term true
+evaluate 'Case 29: u, (a > 0) IS TRUE and (a > 2) IS FALSE reject NULL, ORDER BY a skips the sort; result = rows of the controls';
+set trace on;
+select a, b from u where (a > 0) is true order by a, b;
+show trace;
+select a, b from u where (a > 2) is false order by a, b;
+show trace;
+set trace off;
+select a, b from u where (a > 0) is true using index none order by a, b;
+select a, b from u where (a > 2) is false using index none order by a, b;
+
+-- a set of one element is rewritten to a <> term, so Case 30 uses two elements to keep the NOT IN term
+evaluate 'Case 30: u, a NOT IN a set that is not empty rejects NULL, ORDER BY a skips the sort; result = rows of the control';
+set trace on;
+select a, b from u where a not in {5, 6} order by a, b;
+show trace;
+set trace off;
+select a, b from u where a not in {5, 6} using index none order by a, b;
+
+evaluate 'Case 31: oa LEFT OUTER JOIN ob, (ob.j > 0) IS NOT TRUE keeps the padding rows 2 and 3';
+select oa.i, ob.i, ob.j from oa left outer join ob on oa.i = ob.i
+where (ob.j > 0) is not true order by oa.i;
+
+evaluate 'Case 32: oa LEFT OUTER JOIN ob, ob.j NOT IN an empty set literal keeps the padding rows 2 and 3';
+select oa.i, ob.i, ob.j from oa left outer join ob on oa.i = ob.i
+where ob.j not in {} order by oa.i;
+
+evaluate 'Case 33: oa LEFT OUTER JOIN ob, ob.j = ALL of an empty set literal keeps the padding rows 2 and 3';
+select oa.i, ob.i, ob.j from oa left outer join ob on oa.i = ob.i
+where ob.j = all {} order by oa.i;
+
+-- unlike Case 28, the OR on b keeps the check of Case 2 from proving b, so only the IS NOT NULL term proves the second key
+evaluate 'Case 34: t, WHERE b IS NOT NULL with an OR on b proves the second key only by the IS NOT NULL term, ORDER BY a skips the sort; result = rows of the control';
+set trace on;
+select a, b from t where b is not null and (b = 5 or a = 3) order by a, b;
+show trace;
+set trace off;
+select a, b from t where b is not null and (b = 5 or a = 3) using index none order by a, b;
+
+drop table if exists w, wn, ws, t, u, v, oa, ob, ra, rb, rc;
+
+set system parameters 'dont_reuse_heap_file=default';

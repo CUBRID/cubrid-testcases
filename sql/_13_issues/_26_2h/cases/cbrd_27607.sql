@@ -10,7 +10,9 @@
  *  the client and in a column DEFAULT. The fix makes CURRENT_DATE only read the clock and
  *  makes UNIX_TIMESTAMP() use the epoch value of the statement clock.
  *
- *  The server time zone is Asia/Seoul, and the session uses -11:00, 20 hours behind it.
+ *  The server time zone of the test environment is Asia/Seoul, and the session uses -11:00,
+ *  20 hours behind it. Case 16 and the end of the file set the session back to the default
+ *  time zone, which is the time zone of the server whatever it is.
  *  A statement runs on the client with the INSERT_EXECUTION_MODE(0) hint, on a table with
  *  a trigger, or as SET of a session variable. Clock values change from run to run, so each
  *  case prints the difference between a stored value and the clock of the server right
@@ -33,6 +35,8 @@
  *    Case 14: UNIX_TIMESTAMP with an argument still reads it in the session time zone
  *    Case 15: a session in the +14:00 time zone, ahead of the server, gets the statement time
  *    Case 16: a session in the server time zone is unchanged
+ *    Case 17: the DEFAULTs of view columns left out of INSERT ... SELECT and INSERT ... VALUES are
+ *             the statement time in a client INSERT (the server INSERT ... SELECT is the control)
  */
 
 --+ holdcas on;
@@ -158,7 +162,8 @@ select id, cast(round((u - unix_timestamp()) / 3600.0) as int) as hours from t_d
 
 
 evaluate 'Case 16: a session in the server time zone is unchanged; result = 0 hours';
-set time zone 'Asia/Seoul';
+set system parameters 'timezone=default';
+select if (sessiontimezone() = dbtimezone(), 'server time zone', sessiontimezone()) as session_tz;
 insert /*+ insert_execution_mode(0) */ into t_cd values (161, current_date, sys_datetime);
 insert /*+ insert_execution_mode(0) */ into t_ux values (162, current_date, unix_timestamp());
 insert /*+ insert_execution_mode(0) */ into t_ux values (163, null, unix_timestamp());
@@ -170,10 +175,33 @@ select id, cast(round((u - unix_timestamp()) / 3600.0) as int) as hours from t_d
 select cast(round((@u_27607 - unix_timestamp()) / 3600.0) as int) as hours;
 
 
-set time zone 'Asia/Seoul';
+-- a client INSERT on a view gives the left-out view columns their DEFAULTs on the client
+-- id 171 and 173 run on the server and were already right before the fix (control); id 172, 174 and 175 run on the client
+-- id 175 is INSERT ... VALUES: the DEFAULTs become values of its row, apart from the INSERT ... SELECT path
+evaluate 'Case 17: the DEFAULTs of view columns left out of INSERT ... SELECT and INSERT ... VALUES are the statement time in server and client INSERTs; result = 0 hours';
+drop view if exists v_vu, v_vd;
+drop table if exists t_vu, t_vd;
+-- dont_reuse_oid: a view on a REUSE_OID table cannot be updated, and these INSERTs go through views
+create table t_vu (id int, u int default unix_timestamp()) dont_reuse_oid;
+create view v_vu as select id, u from t_vu;
+create table t_vd (id int, d date default current_date, v datetime default sys_datetime) dont_reuse_oid;
+create view v_vd as select id, d, v from t_vd;
+set time zone '-11:00';
+insert into v_vu (id) select 171 from db_root;
+insert /*+ insert_execution_mode(0) */ into v_vu (id) select 172 from db_root;
+insert into v_vd (id) select 173 from db_root;
+insert /*+ insert_execution_mode(0) */ into v_vd (id) select 174 from db_root;
+insert /*+ insert_execution_mode(0) */ into v_vd (id) values (175);
+select id, cast(round((u - unix_timestamp()) / 3600.0) as int) as hours from t_vu order by id;
+select id, cast(round((v - sys_datetime) / 3600000.0) as int) as hours from t_vd order by id;
+
+
+set system parameters 'timezone=default';
 drop trigger trg_27607;
 drop trigger trg_27607_def;
 drop table t_cd, t_cur, t_rows, t_trg, t_trg_log, t_ux, t_def, t_dtrg, t_arg;
+drop view v_vu, v_vd;
+drop table t_vu, t_vd;
 drop variable @d_27607, @t_27607, @u_27607, @a_27607;
 
 --+ holdcas off;

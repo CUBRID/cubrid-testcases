@@ -123,10 +123,6 @@ SELECT 999999.999999 + CAST(0.00000001 AS DOUBLE);
 SELECT 999999999999999999999999999999999999999e+214, CAST(999999999999999999999999999999999999999e+214 AS NUMERIC);
 SELECT 9.99999999999999e+253, CAST(9.99999999999999e+253 AS NUMERIC);
 
--- 9.99e254 is a valid DOUBLE (prints fine), only the NUMERIC cast overflows (error)
-SELECT 9.99999999999999e+254;
-SELECT CAST(9.99999999999999e+254 AS NUMERIC);
-
 evaluate 'Case 7: Overflow (error)';
 -- ------------------------------------------------------------
 -- Overflow on NUMERIC range (true overflow) (error)
@@ -136,6 +132,10 @@ SELECT CAST(1e+254 AS NUMERIC);
 
 -- 40-digit mantissa + 214 zeros => effectively pushes beyond max => expect error
 SELECT CAST(9999999999999999999999999999999999999999e+214 AS NUMERIC);
+
+-- 9.99e254 is a valid DOUBLE (prints fine), only the NUMERIC cast overflows (error)
+SELECT 9.99999999999999e+254;
+SELECT CAST(9.99999999999999e+254 AS NUMERIC);
 
 evaluate 'Case 8: DOUBLE literal out-of-range (error)';
 -- ------------------------------------------------------------

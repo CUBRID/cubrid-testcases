@@ -12,7 +12,7 @@
  *    Case 6:  numeric, numeric
  *    Case 7:  Equality index scan and index-ordered retrieval on a NUMERIC key
  *    Case 8:  Index scan on Float NUMERIC keys at extreme magnitudes
- *    Case 9:  Index probe does not round the search key to the column scale
+ *    Case 9:  Index probe finds the stored key and does not round the search key to the column scale
  */
 
 -- ===========================================================================
@@ -102,11 +102,14 @@ DROP TABLE IF EXISTS tb;
 -- ===========================================================================
 -- Section 4: Index probe does not round the search key to the column scale
 -- ===========================================================================
-evaluate 'Case 9: Index probe does not round the search key to the column scale';
+evaluate 'Case 9: Index probe finds the stored key and does not round the search key to the column scale';
 DROP TABLE IF EXISTS tc;
 CREATE TABLE tc (cola NUMERIC(4,0), colb INT);
 CREATE INDEX idx_tc ON tc(cola, colb);
 INSERT INTO tc VALUES (1234, 1);
+-- the stored key 1234 is found by the same probe, by an equal value of another scale as well
+SELECT * FROM tc WHERE cola = 1234;
+SELECT * FROM tc WHERE cola = 1234.000;
 -- rounding applies only when storing a value, not when comparing
 -- so the search key 1234.4 stays 1234.4 and does not match the stored 1234
 SELECT * FROM tc WHERE cola = 1234.4;

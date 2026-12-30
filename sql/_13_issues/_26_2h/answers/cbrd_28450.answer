@@ -905,7 +905,7 @@ pw_a    pw_ra    py_a    py_b
 
 ===================================================
     
-Case 11: IN and scalar subqueries over the path keep the null-padded rows, and USE_MERGE raises no error and gets a left outer nested loop     
+Case 11: IN and scalar subqueries over the path keep the null-padded rows, and pw.r.a IN a subquery rejects them so USE_HASH and USE_MERGE get an inner join and raise no error     
 
 ===================================================
 pw_a    pw_ra    py_a    py_b    
@@ -971,29 +971,27 @@ Query stmt:
 Query plan:
 temp(order by)
     subplan: nl-join (cross join)
-                 outer: nl-join (left outer join)
-                            outer: sscan
-                                       class: py node[?]
-                                       cost:  ? card ?
-                            inner: follow
+                 outer: hash-join (inner join)
+                            edge:  term[?]
+                            outer: follow
                                        edge:  pw node[?] r -> pz node[?]
                                        head:  sscan
                                                  class: pw node[?]
-                                                 sargs: term[?]
                                                  cost:  ? card ?
                                        cost:  ? card ?
-                            during:term[?]
+                            inner: sscan
+                                       class: av? node[?]
+                                       cost:  ? card ?
                             cost:  ? card ?
                  inner: sscan
-                            class: av? node[?]
+                            class: py node[?]
                             sargs: term[?]
                             cost:  ? card ?
-                 sargs: term[?]
                  cost:  ? card ?
     sort:  ? asc, ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
-select /*+ USE_HASH */ pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>?, (select distinct td.a from td td) av? (av_?) where pw.r.a=av?.av_? order by ?, ?, ?, ?
+select /*+ USE_HASH */ pw.a, pw.r.a, py.a, py.b from pw pw, py py, (select distinct td.a from td td) av? (av_?) where pw.r.a=av?.av_? and py.a<>? order by ?, ?, ?, ?
 ===================================================
 pw_a    pw_ra    py_a    py_b    
 5     3     1     1     
@@ -1019,29 +1017,36 @@ Query stmt:
 Query plan:
 temp(order by)
     subplan: nl-join (cross join)
-                 outer: nl-join (left outer join)
-                            outer: sscan
-                                       class: py node[?]
-                                       cost:  ? card ?
-                            inner: follow
-                                       edge:  pw node[?] r -> pz node[?]
-                                       head:  sscan
-                                                 class: pw node[?]
-                                                 sargs: term[?]
-                                                 cost:  ? card ?
-                                       cost:  ? card ?
-                            during:term[?]
+                 outer: temp
+                            order: av_?[?]
+                            subplan: m-join (inner join)
+                                         edge:  term[?]
+                                         outer: temp
+                                                    order: a[?]
+                                                    subplan: follow
+                                                                 edge:  pw node[?] r -> pz node[?]
+                                                                 head:  sscan
+                                                                           class: pw node[?]
+                                                                           cost:  ? card ?
+                                                                 cost:  ? card ?
+                                                    cost:  ? card ?
+                                         inner: temp
+                                                    order: av_?[?]
+                                                    subplan: sscan
+                                                                 class: av? node[?]
+                                                                 cost:  ? card ?
+                                                    cost:  ? card ?
+                                         cost:  ? card ?
                             cost:  ? card ?
                  inner: sscan
-                            class: av? node[?]
+                            class: py node[?]
                             sargs: term[?]
                             cost:  ? card ?
-                 sargs: term[?]
                  cost:  ? card ?
     sort:  ? asc, ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
-select /*+ USE_MERGE */ pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>?, (select distinct td.a from td td) av? (av_?) where pw.r.a=av?.av_? order by ?, ?, ?, ?
+select /*+ USE_MERGE */ pw.a, pw.r.a, py.a, py.b from pw pw, py py, (select distinct td.a from td td) av? (av_?) where pw.r.a=av?.av_? and py.a<>? order by ?, ?, ?, ?
 ===================================================
 pw_a    pw_ra    py_a    py_b    
 5     3     1     1     
@@ -1219,24 +1224,23 @@ pw_a    pw_ra    py_a    py_b
 
 Query plan:
 temp(order by)
-    subplan: follow
-                 edge:  pw node[?] r -> pz node[?]
-                 head:  nl-join (left outer join)
-                           outer: sscan
-                                      class: py node[?]
-                                      cost:  ? card ?
-                           inner: sscan
+    subplan: nl-join (inner join)
+                 edge:  term[?]
+                 outer: follow
+                            edge:  pw node[?] r -> pz node[?]
+                            head:  sscan
                                       class: pw node[?]
-                                      sargs: term[?]
                                       cost:  ? card ?
-                           during:term[?]
-                           cost:  ? card ?
-                 sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: py node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
                  cost:  ? card ?
     sort:  ? asc, ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
-select pw.a, pw.r.a, py.a, py.b from pw pw right outer join py py on py.a<>? where py.b=pw.r.a+? order by ?, ?, ?, ?
+select pw.a, pw.r.a, py.a, py.b from pw pw, py py where py.b=pw.r.a+? and py.a<>? order by ?, ?, ?, ?
 ===================================================
 pw_a    pw_ra    py_a    py_b    
 1     1     4     3     

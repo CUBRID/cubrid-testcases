@@ -36,7 +36,7 @@ MC: wait until C1 ready;
 C2: create unique index i on t1(a) with online parallel 15;
 MC: wait until C2 blocked;
 
-C3: insert into t1 values (10);
+C3: insert into t1 values (10), (11);
 MC: wait until C3 blocked;
 
 C4: update t1 set a = -10 where a = 1;

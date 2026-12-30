@@ -13,7 +13,7 @@
  *    Case 7:  SHORT + DOUBLE => DOUBLE
  *    Case 8:  SHORT + high-precision Float NUMERIC preserves full precision
  *    Case 9:  SHORT with -, *, / and NUMERIC, and SHORT / SHORT integer division
- *    Case 10:  SHORT + SHORT overflow behavior
+ *    Case 10:  SHORT + SHORT overflow behavior (error)
  */
 
 -- ===========================================================================
@@ -63,6 +63,6 @@ SELECT CAST(1 AS SHORT) / CAST(3 AS NUMERIC),
 SELECT CAST(1 AS SHORT) / CAST(3 AS SHORT),
        TYPEOF(CAST(1 AS SHORT) / CAST(3 AS SHORT));
 
-evaluate 'Case 10: SHORT + SHORT overflow behavior';
+evaluate 'Case 10: SHORT + SHORT overflow behavior (error)';
 SELECT CAST(32767 AS SHORT) + CAST(1 AS SHORT),
        TYPEOF(CAST(32767 AS SHORT) + CAST(1 AS SHORT));
