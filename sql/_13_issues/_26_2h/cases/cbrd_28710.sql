@@ -8,6 +8,8 @@
  *  The other is a top-level SELECT that reads only the view and returns its rows as they are, so the client gets the
  *  rows in the order of the view. Where nothing orders the list, as for a UNION ALL of plain table scans, such a SELECT
  *  scans it in parallel.
+ *  A branch of a UNION ALL that sorts by an expression its select list does not have is read by a block that drops the
+ *  sort column. Where the rows of the UNION ALL go to the client, that block scans the sorted list serially.
  *  Any other block, such as an INSERT SELECT, COUNT and SUM, or a view that only forwards the rows, scans the list in
  *  parallel, and its row order is not fixed.
  *  An analytic function OVER () has no sort key, and a parallel sort of its rows loses their order. It sorts serially
@@ -17,7 +19,7 @@
  *  Cases 1 to 9, 24, 25 and 27 print the row count and an order-sensitive value, the sum of ROWNUM times a or id, or
  *  the sum of the ids that ROWNUM or LIMIT takes. Column a and id make the sort order unique. The same value from a
  *  PARALLEL(1) twin follows.
- *  Cases 28, 29 and 32 print a few rows from the whole range of an ordered list with no ORDER BY of their own, because
+ *  Cases 28, 29, 32 and 33 print a few rows from the whole range of an ordered list with no ORDER BY of their own, because
  *  the order in which the rows come back is what they check.
  *  The hash tables of the joins stay in memory, because a join that spills reorders its rows in a serial run as well.
  *  The other cases print values that no row order changes, and traces that show which scans run in parallel.
@@ -55,6 +57,8 @@
  *    Case 30: INSERT SELECT from the UNION ALL view of Case 28 scans its list in parallel and stores the same rows
  *    Case 31: a top-level SELECT over a UNION ALL with no ORDER BY, read as a derived table and as a CTE, scans its list in parallel
  *    Case 32: a top-level SELECT over the UNION ALL of Case 31 with an ORDER BY in one branch returns the rows of the branch in that order, and scans its list serially
+ *    Case 33: a UNION ALL branch that sorts by an expression missing from its select list, read as a derived table and as a CTE, returns its rows in that order, and the block that drops the sort column scans the sorted list serially
+ *    Case 34: INSERT SELECT from the UNION ALL of Case 33 scans the sorted list in parallel and stores the same rows
  */
 
 drop table if exists px_ord, px_res, px_key, px_drv, px_dkey;
@@ -370,6 +374,27 @@ set trace on;
 select /*+ recompile NO_PUSH_PRED */ x.a, x.id from ((select a, id, b from px_ord order by a, id) union all select a, id + 100000, b from px_ord) x where mod(x.id, 1000) = 0 and x.id <= 20000;
 show trace;
 set trace off;
+
+-- the filter passes rows of the sorted branch only
+evaluate 'Case 33: a UNION ALL branch that sorts by an expression missing from its select list, read as a derived table and as a CTE, returns its rows in that order, and the block that drops the sort column scans the sorted list serially';
+set trace on;
+select /*+ recompile NO_PUSH_PRED */ x.a, x.id from ((select a, id, b from px_ord order by a + 0, id) union all select a, id + 100000, b from px_ord) x where mod(x.id, 1000) = 0 and x.id <= 20000;
+show trace;
+with x (a, id, b) as (select a, id + 100000, b from px_ord union all (select a, id, b from px_ord order by a + 0, id))
+select /*+ recompile NO_PUSH_PRED */ x.a, x.id from x where mod(x.id, 1000) = 0 and x.id <= 20000;
+show trace;
+set trace off;
+
+evaluate 'Case 34: INSERT SELECT from the UNION ALL of Case 33 scans the sorted list in parallel and stores the same rows';
+truncate table px_res;
+set trace on;
+insert into px_res (a, b) select /*+ recompile */ x.a, x.b from ((select a, id, b from px_ord order by a + 0, id) union all select a, id + 100000, b from px_ord) x;
+show trace;
+set trace off;
+select count(*), count(distinct k), sum(cast(a as bigint)), count(b) from px_res;
+truncate table px_res;
+insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ x.a, x.b from ((select a, id, b from px_ord order by a + 0, id) union all select a, id + 100000, b from px_ord) x;
+select count(*), count(distinct k), sum(cast(a as bigint)), count(b) from px_res;
 
 drop variable @s, @n;
 drop view px_vord;

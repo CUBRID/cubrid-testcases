@@ -1853,6 +1853,208 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+    
+Case 33: a UNION ALL branch that sorts by an expression missing from its select list, read as a derived table and as a CTE, returns its rows in that order, and the block that drops the sort column scans the sorted list serially     
+
+===================================================
+0
+===================================================
+a    id    
+199     16000     
+6387     11000     
+12575     6000     
+18763     1000     
+18962     17000     
+25150     12000     
+31338     7000     
+37526     2000     
+37725     18000     
+43913     13000     
+50101     8000     
+56289     3000     
+56488     19000     
+62676     14000     
+68864     9000     
+75052     4000     
+75251     20000     
+81439     15000     
+87627     10000     
+93815     5000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b, [dba.px_ord].a+? from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (d?)
+
+  rewritten query: select d?.a_?, d?.a_?, d?.a_? from (select [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b, [dba.px_ord].a+? from [dba.px_ord] [dba.px_ord] order by ?, ?) d? (a_?, a_?, a_?, a_?)
+
+  TABLE SCAN (dba.px_ord)
+
+  rewritten query: select [dba.px_ord].a, [dba.px_ord].id+?, [dba.px_ord].b from [dba.px_ord] [dba.px_ord]
+
+  TABLE SCAN (x)
+
+  rewritten query: select /*+ NO_PUSH_PRED */ x.a, x.id from (select d?.a_?, d?.a_?, d?.a_? from (select [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b, [dba.px_ord].a+? from [dba.px_ord] [dba.px_ord] order by ?, ?) d? (a_?, a_?, a_?, a_?) union all select [dba.px_ord].a, [dba.px_ord].id+?, [dba.px_ord].b from [dba.px_ord] [dba.px_ord]) x (a, id, b) where  mod(x.id, ?)=? and (x.id<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                      (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+a    id    
+199     16000     
+6387     11000     
+12575     6000     
+18763     1000     
+18962     17000     
+25150     12000     
+31338     7000     
+37526     2000     
+37725     18000     
+43913     13000     
+50101     8000     
+56289     3000     
+56488     19000     
+62676     14000     
+68864     9000     
+75052     4000     
+75251     20000     
+81439     15000     
+87627     10000     
+93815     5000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.px_ord)
+
+  rewritten query: select [dba.px_ord].a, [dba.px_ord].id+?, [dba.px_ord].b from [dba.px_ord] [dba.px_ord]
+
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b, [dba.px_ord].a+? from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (d?)
+
+  rewritten query: select d?.a_?, d?.a_?, d?.a_? from (select [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b, [dba.px_ord].a+? from [dba.px_ord] [dba.px_ord] order by ?, ?) d? (a_?, a_?, a_?, a_?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select /*+ NO_PUSH_PRED */ x.a, x.id from (select [dba.px_ord].a, [dba.px_ord].id+?, [dba.px_ord].b from [dba.px_ord] [dba.px_ord] union all select d?.a_?, d?.a_?, d?.a_? from (select [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b, [dba.px_ord].a+? from [dba.px_ord] [dba.px_ord] order by ?, ?) d? (a_?, a_?, a_?, a_?)) x (a, id, b) where  mod(x.id, ?)=? and (x.id<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                      (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 34: INSERT SELECT from the UNION ALL of Case 33 scans the sorted list in parallel and stores the same rows     
+
+===================================================
+0
+===================================================
+0
+===================================================
+40000
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.px_ord)
+
+  rewritten query: (select [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b, [dba.px_ord].a+? from [dba.px_ord] [dba.px_ord] order by ?, ?)
+
+  TABLE SCAN (d?)
+
+  rewritten query: select d?.a_?, d?.a_?, d?.a_? from (select [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b, [dba.px_ord].a+? from [dba.px_ord] [dba.px_ord] order by ?, ?) d? (a_?, a_?, a_?, a_?)
+
+  TABLE SCAN (dba.px_ord)
+
+  rewritten query: select [dba.px_ord].a, [dba.px_ord].id+?, [dba.px_ord].b from [dba.px_ord] [dba.px_ord]
+
+  TABLE SCAN (x)
+
+  rewritten query: select x.a, x.b from (select d?.a_?, d?.a_?, d?.a_? from (select [dba.px_ord].a, [dba.px_ord].id, [dba.px_ord].b, [dba.px_ord].a+? from [dba.px_ord] [dba.px_ord] order by ?, ?) d? (a_?, a_?, a_?, a_?) union all select [dba.px_ord].a, [dba.px_ord].id+?, [dba.px_ord].b from [dba.px_ord] [dba.px_ord]) x (a, id, b)
+
+
+Trace Statistics:
+  INSERT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+          UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, temp time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list)
+              SUBQUERY (uncorrelated)
+                SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+                  SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                       (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+                  ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                          (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+0
+===================================================
+count(*)    count(distinct k)    sum( cast(a as bigint))    count(b)    
+40000     40000     2000010098     40000     
+
+===================================================
+0
+===================================================
+40000
+===================================================
+count(*)    count(distinct k)    sum( cast(a as bigint))    count(b)    
+40000     40000     2000010098     40000     
+
+===================================================
 0
 ===================================================
 0
