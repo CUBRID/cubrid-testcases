@@ -15,6 +15,10 @@
  *  shares only the columns whose equal values are the same bytes. For an EUC-KR string that depends on the value:
  *  only spaces and zero bytes are equal in different bytes.
  *
+ *  The leaves of Case 11 and 12 share a leading column of 1,536 characters. Written back to every key, it does not fit
+ *  in the two halves of a leaf that holds many short keys. Such a leaf has to split before its restored keys take more
+ *  than two pages, and at a key that lets it add a fence key when it already holds more than that.
+ *
  *  The tables of Case 1 to 5 first take short keys in ascending order, which leaves compressed leaves, and then
  *  other keys between them in a fixed mixed order. The cases compare the index with the heap.
  *
@@ -29,6 +33,8 @@
  *    Case 8: DOUBLE as the leading column - the index returns the values of the heap
  *    Case 9: BIT VARYING as the leading column - the index returns the values of the heap
  *    Case 10: EUC-KR values that differ only in the kind of space - the index returns the values of the heap
+ *    Case 11: long shared leading column, long keys and use_btree_fence_key=no - a scan returns the rows of the heap
+ *    Case 12: long shared leading column, long keys and use_btree_fence_key=no - a lookup finds each row
  */
 
 drop table if exists t_28758;
@@ -177,3 +183,47 @@ insert into t_28758_euckr
 select hex (a) as v, count (*), sum (id) from t_28758_euckr where a >= '' group by hex (a) using index i_t_28758_euckr(+) order by 1;
 select hex (a) as v, count (*), sum (id) from t_28758_euckr group by hex (a) using index none order by 1;
 drop table t_28758_euckr;
+
+drop table if exists t_28758, t_28758_part;
+create table t_28758 (id int, a varchar(4000), b int, s varchar(4000));
+create index i_t_28758 on t_28758 (a, b, s);
+
+-- one row: a is the shared leading column of 1,536 characters, and l of 2,560 characters makes a key longer than an eighth
+-- of a page of 16K (2,048 bytes), too long for a fence key
+set system parameters 'group_concat_max_len=4000';
+create table t_28758_part as select
+  (select group_concat (sha2 (cast (n as varchar), 512) order by 1 separator '') from (select rownum as n from db_class limit 12) y) as a,
+  (select group_concat (sha2 (cast (n as varchar), 512) order by 1 separator '') from (select rownum + 100 as n from db_class limit 20) y) as l;
+set system parameters 'group_concat_max_len=default';
+
+-- 3,000 short keys, then a long key after every 10th of them. The short keys take about 65 leaf pages of 16K, 46 keys
+-- in each. A key takes about 1,680 bytes with a written back, so that the restored keys of such a leaf take more than
+-- four pages, past the two pages that a split makes
+insert into t_28758
+  select r * 2, p.a, r * 2, sha2 (cast (r as varchar), 512)
+  from (select rownum as r from db_class c1, db_class c2, db_class c3 limit 3000) x, t_28758_part p
+  order by md5 (cast (r as varchar));
+insert into t_28758
+  select r * 20 + 1, p.a, r * 20 + 1, p.l
+  from (select rownum as r from db_class c1, db_class c2 limit 299) x, t_28758_part p
+  order by md5 (cast (r as varchar));
+
+-- 2,700 short keys between the others. The leaves are compressed before the parameter changes, and a leaf whose restored
+-- keys take more than two pages has to look for a split point that adds a fence key
+set system parameters 'use_btree_fence_key=no';
+insert into t_28758
+  select r * 2 + 1, p.a, r * 2 + 1, sha2 (cast (r as varchar), 512)
+  from (select rownum as r from db_class c1, db_class c2, db_class c3 limit 3000) x, t_28758_part p
+  where mod (r, 10) <> 0
+  order by md5 (cast (r + 7 as varchar));
+set system parameters 'use_btree_fence_key=default';
+
+evaluate 'Case 11: long shared leading column, a scan through the index returns the rows of the heap';
+select count (*), sum (id), sum (cast (crc32 (s) as bigint)) from t_28758 where a >= '' using index i_t_28758(+);
+select count (*), sum (id), sum (cast (crc32 (s) as bigint)) from t_28758 using index none;
+
+evaluate 'Case 12: long shared leading column, a lookup through the index finds each row; result = 5999';
+select /*+ ordered use_nl */ count (*) from t_28758 h, t_28758 i where i.a = h.a and i.b = h.b and i.s = h.s using index h.none, i.i_t_28758(+);
+
+drop table t_28758_part;
+drop table t_28758;
