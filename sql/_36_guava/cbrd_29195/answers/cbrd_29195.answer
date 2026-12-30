@@ -490,9 +490,26 @@ count(*)    sum(id)
 ===================================================
 0
 ===================================================
+0
+===================================================
 count(*)    sum(id)    
 35440     36375160     
 
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_big].id) from [dba.t_big] [dba.t_big] where ([dba.t_big].i> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
 ===================================================
 count(*)    sum(id)    
 5920     6197200     
@@ -1118,6 +1135,48 @@ Trace Statistics:
 0
 ===================================================
 count(*)    
+1047     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*) from [dba.t_fixed] [dba.t_fixed] where (([dba.t_fixed].k= ?:? ) or ([dba.t_fixed].i> ?:? +?))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+2000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*) from [dba.t_fixed] [dba.t_fixed] where (([dba.t_fixed].k>= ?:? ) or ([dba.t_fixed].i>?/ ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
 886     
 
 ===================================================
@@ -1147,6 +1206,14 @@ count(*)
 ===================================================
 count(*)    
 1460     
+
+===================================================
+count(*)    
+2000     
+
+===================================================
+count(*)    
+1047     
 
 ===================================================
 count(*)    

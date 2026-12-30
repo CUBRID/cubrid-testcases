@@ -10,8 +10,8 @@
  *  The results and errors of Cases 1 to 15 are the same with and without the change. The traces of Cases 11, 16 and 17
  *  show the change itself. CTP masks the digits of a trace, so these cases check its words: "batch pages" when the page
  *  batch ran the filter, "batch skipped" with a reason when the scan ran it row by row, and "last" with a reason when
- *  the batch handed pages back to the row path. The first trace of Case 11, the first one of Case 16 and the traces of
- *  Case 18 are controls, the same with and without the change.
+ *  the batch handed pages back to the row path. The first and the last trace of Case 11, the first one of Case 16 and
+ *  the traces of Case 18 are controls, the same with and without the change.
  *
  *  Coverage:
  *    Case 1:  an INTEGER column compared with an addition, a multiplication and a cast of a host variable, executed
@@ -27,14 +27,14 @@
  *    Case 9:  an execution after a failed one computes the operand from its own value
  *    Case 10:  one prepared statement executed with values of different types
  *    Case 11:  a parallel scan, executed again with another value and after a failed execution; its trace shows the
- *              workers and the page batch
+ *              workers and the page batch, and the trace of its serial twin shows no workers
  *    Case 12:  the filter of an inner table of a nested loop join, of a correlated subquery and of an index key
  *    Case 13:  a NUMERIC column and BIGINT values up to the ends of their range
  *    Case 14:  a NUMERIC column and an operand of 39 and 40 digits, positive and negative, next to a term that rejects most rows
  *    Case 15:  an operand that fails next to a term that no row or only some rows pass, under OR, repeated in the output
  *              list, in an inner table and in a parallel scan, executed again with a value that does not fail
  *    Case 16:  the trace of a scan whose one term compares a column with an operand of host variables shows the page
- *              batch, also when the operand fails and no row needs it
+ *              batch, also when the operand fails and no row needs it, and when the term is an OR
  *    Case 17:  the trace of a scan whose operand is a NUMERIC of 39 or 40 digits shows no page handed back to the row path
  *    Case 18:  the trace shows no page batch for a term with a column on each side, for a VARCHAR column
  *              compared with nested casts, and for an operand that reads the cardinality of an index under a lock
@@ -218,7 +218,11 @@ deallocate prepare q;
 prepare q from 'select /*+ parallel(4) */ count(*), sum (id) from t_big where k = 100 and i > cast (cast (? as varchar (10)) as int)';
 execute q using 'x';
 deallocate prepare q;
+-- the trace shows that the hint takes effect: it has no line of parallel workers
+set trace on;
 select /*+ no_parallel_scan */ count(*), sum (id) from t_big where i > 51;
+show trace;
+set trace off;
 select /*+ no_parallel_scan */ count(*), sum (id) from t_big where i > 91;
 drop table t_big;
 
@@ -329,6 +333,7 @@ execute q using 0, 20;
 execute q using 0, 0;
 deallocate prepare q;
 select /*+ ordered use_nl(t_in) */ count(*), sum (t_in.id) from t_fixed t_out, t_fixed t_in where t_out.id <= 5 and t_in.k = t_out.k and t_in.i > 50;
+-- the same t_big as in Case 11, whose traces show that parallel(4) and no_parallel_scan take effect
 create table t_big as select t.id, t.i, t.k, t.s from t_fixed t, (select rownum from t_fixed limit 40) c;
 prepare q from 'select /*+ parallel(4) */ count(*), sum (id) from t_big where k = ? and i > 1000 / ?';
 execute q using 100, 0;
@@ -391,6 +396,15 @@ prepare q from 'select count(*) from t_null where i > 500 / ?';
 execute q using 0;
 show trace;
 deallocate prepare q;
+-- an OR reaches the page batch by a path of its own; the operand of the second one fails, and k >= 0 is true on every row
+prepare q from 'select count(*) from t_fixed where k = 3 or i > ? + 1';
+execute q using 50;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where k >= 0 or i > 1000 / ?';
+execute q using 0;
+show trace;
+deallocate prepare q;
 set trace off;
 -- the twins with the literal values, each value once; no n lies between the quotient 3.33... and 3.34
 select count(*) from t_fixed where i > 51;
@@ -402,6 +416,8 @@ select count(*) from t_fixed where dt > date '2024-03-01';
 select count(*) from t_fixed where n > 7.5;
 select count(*) from t_fixed where n > 3.34;
 select count(*) from t_fixed where n < 5000000000000001;
+select count(*) from t_fixed where k = 3 or i > 51;
+select count(*) from t_fixed where k >= 0;
 
 evaluate 'Case 17: a NUMERIC operand of 39 or 40 digits hands no page back to the row path';
 set trace on;
