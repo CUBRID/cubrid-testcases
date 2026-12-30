@@ -21,6 +21,7 @@
  *    Case 11: the same when HAVING itself assigns another variable
  *    Case 12: a term that reads a variable that WHERE assigns gives the same groups with an index and without
  *    Case 13: the same for a variable that the select list assigns
+ *    Case 14: the same for a variable that ORDER BY assigns
  */
 
 drop table if exists t_hav;
@@ -96,6 +97,14 @@ set @v_cnt = 0;
 select c_grp, @v_cnt := @v_cnt + 1 from t_hav where c_grp > 0 group by c_grp having @v_cnt < 2;
 set @v_cnt = 0;
 select c_grp, @v_cnt := @v_cnt + 1 from t_hav where c_grp > 0 group by c_grp having @v_cnt < 2 using index none;
+
+evaluate 'Case 14: a term that reads a variable that ORDER BY assigns; groups 1 and 2 with an index and without';
+set @v_cnt = 0;
+select c_grp from t_hav where c_grp > 0 group by c_grp having @v_cnt < 2 order by (@v_cnt := @v_cnt + 1);
+select @v_cnt;
+set @v_cnt = 0;
+select c_grp from t_hav where c_grp > 0 group by c_grp having @v_cnt < 2 using index none order by (@v_cnt := @v_cnt + 1);
+select @v_cnt;
 
 drop variable @v_cnt, @v_key;
 drop table if exists t_hav;
