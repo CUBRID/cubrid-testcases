@@ -8,13 +8,14 @@
  *  Each query is followed by a twin with NO_SORT_LIMIT, which must return the same rows.
  *
  *  Coverage:
- *  1    analytic functions that read every row: COUNT, NTILE, LEAD, inside an expression after a subquery
+ *  1    analytic functions that read rows after the current one: COUNT, NTILE, LEAD, LAG with a negative offset,
+ *       COUNT inside an expression after a subquery
  *  2    ROW_NUMBER in another order than the ORDER BY
  *  3    a composite foreign key joined on one column, the other column is nullable
  *  4    ORDER BY a column of the inner side of a LEFT JOIN, joined to its primary key table
  *  5    case 4 with a RIGHT JOIN
  *  6    ROWNUM range in WHERE
- *  7    ROW_NUMBER, RANK and DENSE_RANK in the order of the ORDER BY keep the SORT-LIMIT plan
+ *  7    ROW_NUMBER, RANK, DENSE_RANK, LAG and FIRST_VALUE in the order of the ORDER BY keep the SORT-LIMIT plan
  *  8    a rank per partition keeps the SORT-LIMIT plan
  *  9    LEFT JOIN and a foreign key whose columns are all NOT NULL keep the SORT-LIMIT plan
  */
@@ -40,13 +41,15 @@ insert into line select id, 31 - id from item;
 update statistics on item, note, parent, child, unit, line;
 
 
-evaluate 'Case 1: analytic functions that read every row; expect the same values as with NO_SORT_LIMIT';
+evaluate 'Case 1: analytic functions that read rows after the current one; expect the same values as with NO_SORT_LIMIT';
 select /*+ recompile */ item.id, note.txt, count (*) over () cnt from item left join note on item.id = note.item_id order by item.id limit 3;
 select /*+ recompile no_sort_limit */ item.id, note.txt, count (*) over () cnt from item left join note on item.id = note.item_id order by item.id limit 3;
 select /*+ recompile */ item.id, note.txt, ntile (10) over (order by item.id) tile from item left join note on item.id = note.item_id order by item.id limit 4;
 select /*+ recompile no_sort_limit */ item.id, note.txt, ntile (10) over (order by item.id) tile from item left join note on item.id = note.item_id order by item.id limit 4;
 select /*+ recompile */ item.id, note.txt, lead (item.id) over (order by item.id) nxt from item left join note on item.id = note.item_id order by item.id limit 3;
 select /*+ recompile no_sort_limit */ item.id, note.txt, lead (item.id) over (order by item.id) nxt from item left join note on item.id = note.item_id order by item.id limit 3;
+select /*+ recompile */ item.id, note.txt, lag (item.id, -2) over (order by item.id) nxt from item left join note on item.id = note.item_id order by item.id limit 3;
+select /*+ recompile no_sort_limit */ item.id, note.txt, lag (item.id, -2) over (order by item.id) nxt from item left join note on item.id = note.item_id order by item.id limit 3;
 select /*+ recompile */ item.id, note.txt, (select max (id) from unit) top, 1 + count (*) over () cnt from item left join note on item.id = note.item_id order by item.id limit 3;
 select /*+ recompile no_sort_limit */ item.id, note.txt, (select max (id) from unit) top, 1 + count (*) over () cnt from item left join note on item.id = note.item_id order by item.id limit 3;
 
@@ -77,13 +80,16 @@ select /*+ recompile */ 'row' r, unit.name is not null has_unit from line, unit 
 select /*+ recompile no_sort_limit */ 'row' r, unit.name is not null has_unit from line, unit where line.unit_id = unit.id and rownum between 5 and 20 order by line.id for orderby_num () <= 3;
 
 
-evaluate 'Case 7: ranks in the order of the ORDER BY; expect temp(sort limit) in the plans and the same rows as with NO_SORT_LIMIT';
+evaluate 'Case 7: functions that read only the rows before, in the order of the ORDER BY; expect temp(sort limit) in the plans and the same rows as with NO_SORT_LIMIT';
 --@queryplan
 select /*+ recompile */ item.id, note.txt, row_number () over (order by item.id) rn from item left join note on item.id = note.item_id order by item.id limit 3;
 select /*+ recompile no_sort_limit */ item.id, note.txt, row_number () over (order by item.id) rn from item left join note on item.id = note.item_id order by item.id limit 3;
 --@queryplan
 select /*+ recompile */ item.grp, item.id, note.txt, rank () over (order by item.grp) rnk, dense_rank () over (order by item.grp) drnk from item left join note on item.id = note.item_id order by item.grp, item.id limit 12;
 select /*+ recompile no_sort_limit */ item.grp, item.id, note.txt, rank () over (order by item.grp) rnk, dense_rank () over (order by item.grp) drnk from item left join note on item.id = note.item_id order by item.grp, item.id limit 12;
+--@queryplan
+select /*+ recompile */ item.id, note.txt, lag (item.id) over (order by item.id) prv, first_value (item.id) over (order by item.id) fst from item left join note on item.id = note.item_id order by item.id limit 3;
+select /*+ recompile no_sort_limit */ item.id, note.txt, lag (item.id) over (order by item.id) prv, first_value (item.id) over (order by item.id) fst from item left join note on item.id = note.item_id order by item.id limit 3;
 
 
 evaluate 'Case 8: a rank per partition; expect temp(sort limit) in the plan and the same rows as with NO_SORT_LIMIT';
