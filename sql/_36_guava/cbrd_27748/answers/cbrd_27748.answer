@@ -619,6 +619,95 @@ r
 ===================================================
 0
 ===================================================
+    
+Case 25: a join whose outer scan has a data filter under a sort limit, ORDER BY ... LIMIT 3 gives 3 rows     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+3000
+===================================================
+0
+===================================================
+ka    w    
+3     300     
+4     400     
+5     500     
+
+Query plan:
+idx-join (left outer join)
+    outer: iscan
+               class: tc_la node[?]
+               index: i_tc_la_ka_kb 
+               sargs: term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: tc_lb node[?]
+               index: pk_tc_lb_k term[?]
+               cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_SORT_LIMIT */ tc_la.ka, tc_lb.w, tc_la.kb from tc_la tc_la left outer join tc_lb tc_lb on tc_la.ka=tc_lb.k where (tc_la.f< ?:? ) order by ?, ? for orderby_num()<= ?:? 
+/* ---> skip ORDER BY */
+===================================================
+ka    w    
+3     300     
+4     400     
+5     500     
+
+Query plan:
+idx-join (left outer join)
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: tc_la node[?]
+                            index: i_tc_la_ka_kb 
+                            sargs: term[?]
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: tc_lb node[?]
+               index: pk_tc_lb_k term[?]
+               cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select tc_la.ka, tc_lb.w, tc_la.kb from tc_la tc_la left outer join tc_lb tc_lb on tc_la.ka=tc_lb.k where (tc_la.f< ?:? ) order by ?, ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 26: LIMIT ? OFFSET ? and LIMIT ?, ? bound to strings 1 and 3 by the driver read numbers (row 4, rows 2 to 4)     
+
+===================================================
+r    
+4     
+
+===================================================
+r    
+4     
+
+===================================================
+r    
+2,3,4     
+
+===================================================
+r    
+2,3,4     
+
+===================================================
+0
+===================================================
+0
+===================================================
 0
 ===================================================
 0

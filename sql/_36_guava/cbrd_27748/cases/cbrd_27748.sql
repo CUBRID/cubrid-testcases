@@ -9,11 +9,14 @@
  *  keeps all rows or none, a string LIMIT operand is a number, and an overflow of the offset + count
  *  a LIMIT builds reads to the last row.
  *
- *  Each case runs the sequential path first (tc_s without an index, an integer bind, or
+ *  Each case runs the sequential path first (tc_s without an index, an integer bind, no_sort_limit or
  *  no_parallel_scan) and then the optimized path on the same rows, whose result must be the same.
+ *  Cases 13 and 24 and the DELETE with LIMIT ? + ? of Case 23 run the optimized path only: the
+ *  sequential path of their LIMIT forms is in Cases 4, 5 and 10 and in the UPDATE of Case 23.
  *  The plan or the trace of an optimized query shows the path it takes: the index scan of Case 1
- *  (a plan prints no key limit), the top-N sort of Case 7, the sort limit of Case 11, the skipped
- *  GROUP BY of Case 12, the parallel workers of Case 18 and the multi range optimization of Case 21.
+ *  (a plan prints no key limit), the top-N sort of Case 7, the skipped ORDER BY of Case 11, the skipped
+ *  GROUP BY of Case 12, the parallel workers of Case 18, the multi range optimization of Case 21 and
+ *  the sort limit of Case 25.
  *  CTP masks the digits of a plan and a trace.
  *
  *  A ROWNUM predicate becomes a key limit only when it has an upper bound. Case 16 has a lower bound
@@ -39,16 +42,20 @@
  *    Case 16: rownum >= 2.4 reads from ceil (rows 3 to 6)
  *    Case 17: rownum <= -1e30 below BIGINT gives no row
  *    Case 18: a parallel heap scan with rownum <= 5 keeps 5 rows
- *    Case 19: a lower bound with an upper bound in a key limit: rownum >= 2.4 reads from ceil and
- *             rownum > 2.5 reads floor (rows 3 to 5), and rownum between 1.5 and 3.5 reads rows 2 and 3
- *    Case 20: LIMIT offset, count bound to 1.5 and 1.5 adds them before it reads floor (rows 2 and 3)
- *    Case 21: FOR ORDERBY_NUM () < 2.4 in a multi range optimization reads ceil - 1 (2 rows)
- *    Case 22: a NULL bound of LIMIT or ORDERBY_NUM () in a sort gives no row without an error, in a
- *             SELECT and in an UPDATE
- *    Case 23: UPDATE and DELETE with LIMIT bound to 2.5 read floor (2 rows), and with LIMIT bound to the
- *             sum of strings 1 and 1 read 2 rows
- *    Case 24: PL/CSQL static SQL LIMIT a + b with VARCHAR variables 1 and 1 reads 2 rows, and LIMIT a
- *             with a NUMERIC variable 2.5 reads floor (2 rows)
+ *    Case 19: a lower bound with an upper bound in a key limit: rownum >= 2.4 reads from ceil,
+ *             rownum > 2.5 reads floor, and rownum between 1.5 and 3.5 reads both
+ *    Case 20: LIMIT offset, count bound to 1.5 and 1.5 adds them before it reads floor
+ *    Case 21: FOR ORDERBY_NUM () < 2.4 in a multi range optimization reads ceil - 1
+ *    Case 22: a NULL bound of LIMIT or ORDERBY_NUM () in a sort raises no error, in a SELECT and in
+ *             an UPDATE
+ *    Case 23: UPDATE and DELETE with LIMIT bound to 2.5 read floor, and with LIMIT bound to the sum
+ *             of strings 1 and 1 add them as numbers
+ *    Case 24: PL/CSQL static SQL LIMIT a + b with VARCHAR variables 1 and 1 adds them as numbers, and
+ *             LIMIT a with a NUMERIC variable 2.5 reads floor
+ *    Case 25: a join whose outer scan has a data filter under a sort limit, ORDER BY with LIMIT keeps
+ *             the rows of the plan without the sort limit
+ *    Case 26: LIMIT ? OFFSET ? and LIMIT ?, ? without ORDER BY, bound to strings by the driver, read
+ *             them as numbers
  */
 
 --+ holdcas on;
@@ -220,7 +227,7 @@ create index i_tc_mro_a_b on tc_mro (a, b);
 update statistics on tc_mro with fullscan;
 select nvl (group_concat (b order by b), '-') r from (select b from tc_mro where a + 0 in (1, 2, 3) order by b) t where rownum < 2.4;
 --@queryplan
-select /*+ recompile */ b from tc_mro where a in (1, 2, 3) order by b for orderby_num () < 2.4;
+select b from tc_mro where a in (1, 2, 3) order by b for orderby_num () < 2.4;
 
 -- The sequential twin of Case 22 is the LIMIT without ORDER BY, which has no sort
 evaluate 'Case 22: a NULL bound of LIMIT or ORDERBY_NUM () in a sort gives no row without an error, in a SELECT and in an UPDATE';
@@ -249,7 +256,7 @@ insert into tc_dk select i, v from tc_s;
 prepare uh23 from 'update tc_dh set v = 0 limit ?';
 execute uh23 using 2.5;
 select count (*) c from tc_dh where v = 0;
-prepare uk23 from 'update tc_dk set v = 0 where i > 0 limit ?';
+prepare uk23 from 'update tc_dk set v = 0 where i > 0 using index pk_tc_dk limit ?';
 execute uk23 using 2.5;
 select nvl (group_concat (i order by i), '-') r from tc_dk where v = 0;
 update tc_dk set v = i;
@@ -262,10 +269,10 @@ select nvl (group_concat (i order by i), '-') r from tc_dk where v = 0;
 prepare dh23 from 'delete from tc_dh limit ?';
 execute dh23 using 2.5;
 select count (*) c from tc_dh;
-prepare dk23 from 'delete from tc_dk where i > 0 limit ?';
+prepare dk23 from 'delete from tc_dk where i > 0 using index pk_tc_dk limit ?';
 execute dk23 using 2.5;
 select nvl (group_concat (i order by i), '-') r from tc_dk;
-prepare ds23 from 'delete from tc_dk where i > 0 limit ? + ?';
+prepare ds23 from 'delete from tc_dk where i > 0 using index pk_tc_dk limit ? + ?';
 execute ds23 using '1', '1';
 select nvl (group_concat (i order by i), '-') r from tc_dk;
 deallocate prepare uh23;
@@ -279,7 +286,7 @@ evaluate 'Case 24: PL/CSQL static SQL LIMIT a + b with VARCHAR variables 1 and 1
 create or replace function tc_lim_sum (a varchar, b varchar) return varchar as
   r varchar := '';
 begin
-  for x in (select i from tc_k where i > 0 order by i limit a + b) loop
+  for x in (select i from tc_k where i > 0 using index pk_tc_k order by i limit a + b) loop
     r := r || x.i || ',';
   end loop;
   return r;
@@ -289,7 +296,7 @@ drop function tc_lim_sum;
 create or replace function tc_lim_num (a numeric) return varchar as
   r varchar := '';
 begin
-  for x in (select i from tc_k where i > 0 order by i limit a) loop
+  for x in (select i from tc_k where i > 0 using index pk_tc_k order by i limit a) loop
     r := r || x.i || ',';
   end loop;
   return r;
@@ -297,6 +304,33 @@ end;
 select tc_lim_num (2.5) r from db_root;
 drop function tc_lim_num;
 
+evaluate 'Case 25: a join whose outer scan has a data filter under a sort limit, ORDER BY ... LIMIT 3 gives 3 rows';
+drop table if exists tc_lb;
+drop table if exists tc_la;
+create table tc_la (ka int not null, kb int, f int);
+create index i_tc_la_ka_kb on tc_la (ka, kb);
+create table tc_lb (k int primary key, w int);
+insert into tc_la select rownum, rownum, 3001 - rownum from db_class a, db_class b, db_class c limit 3000;
+insert into tc_lb select rownum, rownum * 100 from db_class a, db_class b, db_class c limit 3000;
+update statistics on tc_la, tc_lb with fullscan;
+--@queryplan
+select /*+ no_sort_limit */ tc_la.ka, tc_lb.w from tc_la left outer join tc_lb on tc_la.ka = tc_lb.k where tc_la.f < 2999 order by tc_la.ka, tc_la.kb limit 3;
+--@queryplan
+select tc_la.ka, tc_lb.w from tc_la left outer join tc_lb on tc_la.ka = tc_lb.k where tc_la.f < 2999 order by tc_la.ka, tc_la.kb limit 3;
+
+-- The sequential twin of Case 26 binds integers
+evaluate 'Case 26: LIMIT ? OFFSET ? and LIMIT ?, ? bound to strings 1 and 3 by the driver read numbers (row 4, rows 2 to 4)';
+$int, $1, $int, $3
+select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 order by i limit ? offset ?) t;
+$varchar, $1, $varchar, $3
+select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 order by i limit ? offset ?) t;
+$int, $1, $int, $3
+select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 using index pk_tc_k limit ?, ?) t;
+$varchar, $1, $varchar, $3
+select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 using index pk_tc_k limit ?, ?) t;
+
+drop table tc_la;
+drop table tc_lb;
 drop table tc_dk;
 drop table tc_dh;
 drop table tc_mro;
