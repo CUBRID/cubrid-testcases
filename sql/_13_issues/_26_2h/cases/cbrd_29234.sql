@@ -3,7 +3,8 @@
 -- sorts most of its records into a few groups of equal keys. Results, the duplicates kept and the order of
 -- the records of equal keys must be as before, over every path: normalized keys of few or of many values, a large
 -- group of one key in a large sort buffer put in slot order without a heap sort, and long runs that arrive in order
--- kept and merged with the other records.
+-- kept and merged with the other records. Keys whose normalized keys cannot order the records (a common prefix
+-- longer than they are read to, or a later key they do not hold) give the same results too.
 
 DROP TABLE IF EXISTS t29234;
 CREATE TABLE t29234 (id INT PRIMARY KEY, k10 INT NOT NULL, k3 INT NOT NULL, k1000 INT NOT NULL, v10 VARCHAR(20) NOT NULL,
@@ -92,6 +93,32 @@ SELECT a5k, id FROM t29234d ORDER BY a5k, id LIMIT 4;
 SELECT m10k, id FROM t29234d ORDER BY m10k DESC, id LIMIT 4;
 SELECT v5k, id FROM t29234d ORDER BY v5k DESC, id DESC LIMIT 4;
 DROP TABLE t29234d;
+
+-- keys whose normalized keys cannot order the records: a common prefix longer than a normalized key is read to
+-- (the comparator sorts that run, and each run is looked at anew: short keys before and after the long ones sort
+-- on normalized keys), a prefix that ends where the reading ends, and a key the normalized key does not hold (BIT)
+-- after a key of few values (the records of equal normalized keys are compared from that key on)
+CREATE TABLE t29234e (id INT PRIMARY KEY, pc VARCHAR(320) NOT NULL, p245 VARCHAR(320), g VARCHAR(10) NOT NULL, b BIT(32) NOT NULL, bn INT NOT NULL);
+INSERT INTO t29234e SELECT ROWNUM,
+       CASE WHEN ROWNUM > 30000 AND ROWNUM <= 90000 THEN REPEAT('x', 300) ELSE 'k' END || LPAD(CAST(MOD(CAST(ROWNUM AS BIGINT) * 7919, 100003) AS VARCHAR), 6, '0'),
+       CASE WHEN ROWNUM <= 20000 THEN REPEAT('x', 245) || LPAD(CAST(MOD(CAST(ROWNUM AS BIGINT) * 7919, 100003) AS VARCHAR), 6, '0') END,
+       'g' || CAST(MOD(ROWNUM, 16) AS VARCHAR),
+       CAST(LPAD(HEX(MOD(ROWNUM * 7919, 301)), 8, '0') AS BIT(32)), MOD(ROWNUM * 7919, 301)
+  FROM db_attribute x, db_attribute y, db_class z LIMIT 130000;
+SELECT COUNT(*) AS cnt, COUNT(p245) AS c245 FROM t29234e;
+SELECT COUNT(DISTINCT pc) AS pc, COUNT(DISTINCT p245) AS p245, COUNT(DISTINCT b) AS b FROM t29234e;
+SELECT COUNT(*) AS cnt, SUM(CAST(rn AS BIGINT) * id) AS s FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY pc, id) rn FROM t29234e) d;
+SELECT COUNT(*) AS cnt, SUM(CAST(rn AS BIGINT) * id) AS s FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY pc DESC, id) rn FROM t29234e) d;
+SELECT COUNT(*) AS cnt, SUM(CAST(rn AS BIGINT) * id) AS s FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY p245, id) rn FROM t29234e WHERE id <= 20000) d;
+SELECT COUNT(*) AS cnt, SUM(CAST(rn AS BIGINT) * id) AS s FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY g, b DESC, id) rn FROM t29234e) d;
+SELECT /*+ NO_HASH_AGGREGATE */ COUNT(*) AS cnt, SUM(c) AS sc, MAX(c) AS maxc, SUM(s) AS ss FROM (SELECT g, b, COUNT(*) c, SUM(CAST(id AS BIGINT)) s FROM t29234e GROUP BY g, b) d;
+SELECT /*+ NO_HASH_AGGREGATE */ g, MIN(bn) AS bn, COUNT(*) AS cnt, MIN(id) AS minid FROM t29234e GROUP BY g, b ORDER BY g DESC, b DESC LIMIT 3;
+SELECT COUNT(*) AS cnt FROM (SELECT DISTINCT g, b FROM t29234e) d;
+SELECT COUNT(*) AS cnt FROM (SELECT DISTINCT pc FROM t29234e) d;
+SELECT LENGTH(pc) AS len, RIGHT(pc, 6) AS tail, id FROM t29234e ORDER BY pc, id LIMIT 4;
+SELECT LENGTH(pc) AS len, RIGHT(pc, 6) AS tail, id FROM t29234e ORDER BY pc DESC, id DESC LIMIT 4;
+SELECT g, bn, id FROM t29234e ORDER BY g, b, id LIMIT 4;
+DROP TABLE t29234e;
 
 -- a sort buffer that holds every record: a key of 500 values sorts on normalized keys, and each group of 600 equal keys is put in slot order
 SET SYSTEM PARAMETERS 'sort_buffer_size=64M';
