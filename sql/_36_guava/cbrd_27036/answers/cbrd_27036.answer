@@ -17,6 +17,10 @@
 ===================================================
 0
 ===================================================
+    
+Case 1: an equality on v, ns drives the join     
+
+===================================================
 count(*)    
 0     
 
@@ -35,6 +39,10 @@ Trace Statistics:
     SCAN (index: dba.ns.i_ns_v), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
       SCAN (index: dba.sm.pk_sm_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
      
+
+===================================================
+    
+Case 2: a LIKE with a leading %, sm drives the join     
 
 ===================================================
 count(*)    
@@ -57,6 +65,10 @@ Trace Statistics:
      
 
 ===================================================
+    
+Case 3: a prefix and a middle %, sm drives the join     
+
+===================================================
 count(*)    
 10     
 
@@ -69,6 +81,122 @@ Query Plan:
     INDEX SCAN (a.pk_ns_id) (key range: a.id=b.id)
 
   rewritten query: select count(*) from [dba.ns] a, [dba.sm] b where a.v like  ?:?  and (a.v>= ?:?  and a.v< ?:? ) and a.id=b.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.sm), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.ns.pk_ns_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 4: a prefix and a literal after %, sm drives the join     
+
+===================================================
+count(*)    
+10     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (b)
+    INDEX SCAN (a.pk_ns_id) (key range: a.id=b.id)
+
+  rewritten query: select count(*) from [dba.ns] a, [dba.sm] b where a.v like  ?:?  and (a.v>= ?:?  and a.v< ?:? ) and a.id=b.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.sm), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.ns.pk_ns_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 5: a prefix and _, sm drives the join     
+
+===================================================
+count(*)    
+10     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (b)
+    INDEX SCAN (a.pk_ns_id) (key range: a.id=b.id)
+
+  rewritten query: select count(*) from [dba.ns] a, [dba.sm] b where a.v like  ?:?  and (a.v>= ?:?  and a.v< ?:? ) and a.id=b.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.sm), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.ns.pk_ns_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 6: a pure prefix, sm drives the join     
+
+===================================================
+count(*)    
+10     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (b)
+    INDEX SCAN (a.pk_ns_id) (key range: a.id=b.id)
+
+  rewritten query: select count(*) from [dba.ns] a, [dba.sm] b where (a.v>= ?:?  and a.v< ?:? ) and a.id=b.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.sm), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.ns.pk_ns_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 7: user bounds that do not narrow the prefix range, in both orders; sm drives the join each time     
+
+===================================================
+count(*)    
+10     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (b)
+    INDEX SCAN (a.pk_ns_id) (key range: a.id=b.id)
+
+  rewritten query: select count(*) from [dba.ns] a, [dba.sm] b where a.v like  ?:?  and (a.v>= ?:?  and a.v< ?:? ) and a.id=b.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.sm), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.ns.pk_ns_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(*)    
+10     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    TABLE SCAN (b)
+    INDEX SCAN (a.pk_ns_id) (key range: a.id=b.id)
+
+  rewritten query: select count(*) from [dba.ns] a, [dba.sm] b where (a.v>= ?:?  and a.v< ?:? ) and a.v like  ?:?  and a.id=b.id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -108,12 +236,56 @@ Query Plan:
     TABLE SCAN (b)
     INDEX SCAN (a.pk_ns_id) (key range: a.id=b.id)
 
-  rewritten query: select count(*) from [dba.ns] a, [dba.sm] b where a.v like  ?:?  and (a.v>= ?:?  and a.v< ?:? ) and a.id=b.id
+  rewritten query: select count(*) from [dba.ns] a, [dba.sm] b where (a.v>= ?:?  and a.v< ?:? ) and a.v like  ?:?  and a.id=b.id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.sm), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
       SCAN (index: dba.ns.pk_ns_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+Case 8: user bounds that narrow the prefix range, in both orders; ns drives the join through i_ns_v each time     
+
+===================================================
+count(*)    
+2     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    INDEX SCAN (a.i_ns_v) (key range: (a.v>= ?:?  and a.v< ?:? ), key filter: a.v like  ?:? )
+    INDEX SCAN (b.pk_sm_id) (key range: a.id=b.id, covered: true)
+
+  rewritten query: select count(*) from [dba.ns] a, [dba.sm] b where a.v like  ?:?  and (a.v>= ?:?  and a.v< ?:? ) and a.id=b.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ns.i_ns_v), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      SCAN (index: dba.sm.pk_sm_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+     
+
+===================================================
+count(*)    
+2     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    INDEX SCAN (a.i_ns_v) (key range: (a.v>= ?:?  and a.v< ?:? ), key filter: a.v like  ?:? )
+    INDEX SCAN (b.pk_sm_id) (key range: a.id=b.id, covered: true)
+
+  rewritten query: select count(*) from [dba.ns] a, [dba.sm] b where (a.v>= ?:?  and a.v< ?:? ) and a.v like  ?:?  and a.id=b.id
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.ns.i_ns_v), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      SCAN (index: dba.sm.pk_sm_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
      
 
 ===================================================
