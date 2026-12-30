@@ -1,7 +1,8 @@
 /**
- *  This test case verifies CBRD-27579 rule 1 for the scenario of CBRD-27603: COMMIT in a stored function that a
- *  SELECT invokes for each row freed the temporary pages of the running SELECT, so a debug server stopped at an
- *  assert and a release server ended the SELECT with an internal error on a deallocated page.
+ *  This test case verifies CBRD-27579 rule 1, and rule 2 in Case 1, for the scenario of CBRD-27603: COMMIT in a
+ *  stored function that a SELECT invokes for each row freed the temporary pages of the running SELECT, so a
+ *  debug server stopped at an assert and a release server ended the SELECT with an internal error on a
+ *  deallocated page.
  *
  *  CBRD-27603 has no fix of its own: CBRD-27579 refuses the COMMIT before it reaches the server, so the SELECT
  *  ends with that refusal, the server keeps its temporary pages, and the queries after it run as usual.
@@ -21,10 +22,13 @@
  *    Case 7: a query whose rows do not reach the COMMIT returns its rows
  *    Case 8: after the refusals nothing is written, and a sort of the 500 rows returns every row
  *    Case 9: a function that commits in the WHERE of an UPDATE is refused, and updates no row
+ *    Case 10: INSERT ... SELECT whose SELECT result also grows past the memory buffer is refused the same
+ *             way, and inserts no row
  */
 
 drop table if exists big_t;
 drop table if exists audit_t;
+drop table if exists ins_t;
 
 -- 500 rows, each with a CHAR (200) column in the result: about 100 KB at the row 490. The result stays in
 -- memory up to temp_file_memory_size_in_pages (default 4) pages of 16 KB, 64 KB in all, and only after that
@@ -33,6 +37,7 @@ drop table if exists audit_t;
 create table big_t (a int, b int, pad char (200));
 insert into big_t with recursive cte (n) as (select 1 union all select n + 1 from cte where n < 200) select rownum, rownum, 'padpadpadpad' from cte c1, cte c2 limit 500;
 create table audit_t (id int, note varchar (100));
+create table ins_t (a int, pad char (200));
 
 create or replace function f_insert_commit (x int) return int as
 begin
@@ -93,6 +98,11 @@ evaluate 'Case 9: a function that commits in the WHERE of an UPDATE is refused, 
 update big_t set pad = 'x' where f_commit (a) = 490;
 select count (*) from big_t where pad = 'x';
 
+
+evaluate 'Case 10: INSERT ... SELECT whose SELECT result also grows past the memory buffer is refused, and inserts no row';
+insert into ins_t select f_commit (a), pad from big_t where b >= 0;
+select count (*) from ins_t;
+
 --+ server-message off
 
 drop function f_insert_commit;
@@ -101,3 +111,4 @@ drop function f_rollback;
 drop function f_exec;
 drop table big_t;
 drop table audit_t;
+drop table ins_t;
