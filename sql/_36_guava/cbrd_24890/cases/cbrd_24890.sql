@@ -37,6 +37,7 @@
  *    Case 27: MIN and MAX optimized on VARCHAR and DATE columns
  *    Case 28: MIN and MAX optimized with bounds that are equal to a key, inclusive and exclusive
  *    Case 29: not optimized on an ENUM column
+ *    Case 30: not optimized with MIN of two different columns, one of which has NULL keys
  */
 
 drop table if exists minmax_tbl;
@@ -73,9 +74,11 @@ select /*+ recompile */ min(colb), max(colb)
   from minmax_tbl FORCE INDEX (idx_cola_colb_desc_asc)
  where cola = 1;
 show trace;
-select min(colb + 0), max(colb + 0)
+-- the trace of this one shows that the query on the expression does not use the scan; the later ones have no trace
+select /*+ recompile */ min(colb + 0), max(colb + 0)
   from minmax_tbl FORCE INDEX (idx_cola_colb_desc_asc)
  where cola = 1;
+show trace;
 
 evaluate 'Case 2: MAX and MIN optimized, index cola ASC, colb ASC';
 select /*+ recompile */ max(colb), min(colb)
@@ -167,9 +170,10 @@ select max(colb + 0)
 -- Not optimizable: colb is not in order, or MIN/MAX is not on the column itself
 -- ============================================================================
 
+-- in this index neither end of the range has the smallest colb, so a scan that stopped there would return another value
 evaluate 'Case 10: not optimized with a range condition on cola';
-select /*+ recompile index(minmax_tbl idx_cola_colb_asc_asc) */ min(colb)
-  from minmax_tbl
+select /*+ recompile */ min(colb)
+  from minmax_tbl FORCE INDEX (idx_cola_colb_desc_asc)
  where cola > 1;
 show trace;
 
@@ -251,11 +255,11 @@ create table minmax_part (
   colb int,
   colc varchar(100)
 )
-partition by range (cola) (
-  partition pa values less than (6),
-  partition pb values less than (11),
-  partition pc values less than (16),
-  partition pd values less than (21)
+partition by range (colb) (
+  partition pa values less than (1300),
+  partition pb values less than (2500),
+  partition pc values less than (3700),
+  partition pd values less than maxvalue
 );
 
 insert into minmax_part
@@ -271,6 +275,7 @@ create index idx_part_cola_colb_desc on minmax_part(cola desc, colb desc);
 
 set trace on;
 
+-- every partition has rows of cola = 1, so a scan that stopped in one partition would return another MIN or MAX
 evaluate 'Case 16: not optimized on a partitioned table';
 select /*+ recompile */ min(colb), max(colb)
   from minmax_part
@@ -321,13 +326,14 @@ show trace;
 -- MIN/MAX queries with NULL results and NULL values
 -- ============================================================================
 
+-- Cases 21 and 23 have the plan of Case 22, but the trace marks the scan only when it found a row for each aggregate
 evaluate 'Case 21: MIN and MAX return NULL when no key matches';
 select /*+ recompile */ min(colb), max(colb)
   from minmax_tbl FORCE INDEX (idx_cola_colb_asc_asc)
  where cola = 999;
 show trace;
 
--- Cases 22 to 24 read these rows: cola 30 has only NULL in colb, cola 31 has NULL and one value
+-- Cases 22 to 24 and Case 30 read these rows: cola 30 has only NULL in colb, cola 31 has NULL and one value
 insert into minmax_tbl values (30, null, 'null_only_1');
 insert into minmax_tbl values (30, null, 'null_only_2');
 insert into minmax_tbl values (31, null, 'mix_null_1');
@@ -429,7 +435,7 @@ select min(cold + 0), max(cold + 0)
   from minmax_type FORCE INDEX (idx_cola_cold)
  where cola = 1;
 
--- unlike Cases 6 to 9, each bound is a value that colb has for cola = 1
+-- unlike Cases 6 and 8, each bound is a value that colb has for cola = 1, and each query has both bounds
 evaluate 'Case 28: MIN and MAX optimized with bounds that are equal to a key, inclusive and exclusive';
 select /*+ recompile */ min(colb), max(colb)
   from minmax_tbl FORCE INDEX (idx_cola_colb_asc_asc)
@@ -454,6 +460,13 @@ evaluate 'Case 29: not optimized on an ENUM column';
 select /*+ recompile */ min(cole), max(cole)
   from minmax_type FORCE INDEX (idx_cola_cole)
  where cola = 1;
+show trace;
+
+-- cola 31 has rows with NULL in colb: a filter that removes them for MIN(colb) would change MIN(colc)
+evaluate 'Case 30: not optimized with MIN of two different columns, one of which has NULL keys';
+select /*+ recompile */ min(colb), min(colc)
+  from minmax_tbl FORCE INDEX (idx_cola_colb_asc_asc)
+ where cola = 31;
 show trace;
 
 set trace off;

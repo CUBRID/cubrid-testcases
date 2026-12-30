@@ -40,6 +40,19 @@ min(colb+0)    max(colb+0)
 100     4900     
 
 ===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_desc_asc) (key range: [dba.minmax_tbl].cola= ?:? , covered: true)
+
+  rewritten query: select min([dba.minmax_tbl].colb+?), max([dba.minmax_tbl].colb+?) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_desc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_desc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
     
 Case 2: MAX and MIN optimized, index cola ASC, colb ASC     
 
@@ -251,13 +264,13 @@ min(colb)
 trace    
 
 Query Plan:
-  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: ([dba.minmax_tbl].cola> ?:? ), key filter: [dba.minmax_tbl].colb is not null , covered: true)
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_desc_asc) (key range: ([dba.minmax_tbl].cola> ?:? ), key filter: [dba.minmax_tbl].colb is not null , covered: true)
 
-  rewritten query: select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and ([dba.minmax_tbl].cola> ?:? )
+  rewritten query: select min([dba.minmax_tbl].colb) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].colb is not null  and ([dba.minmax_tbl].cola> ?:? ) using index [dba.minmax_tbl].idx_cola_colb_desc_asc(+)
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_desc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
      
 
 ===================================================
@@ -441,6 +454,9 @@ Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (index: dba.minmax_part.idx_part_cola_colb_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
            PARTITION (index: dba.minmax_part__p__pa.idx_part_cola_colb_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+           PARTITION (index: dba.minmax_part__p__pb.idx_part_cola_colb_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+           PARTITION (index: dba.minmax_part__p__pc.idx_part_cola_colb_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+           PARTITION (index: dba.minmax_part__p__pd.idx_part_cola_colb_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
      
 
 ===================================================
@@ -826,6 +842,27 @@ Query Plan:
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (index: dba.minmax_type.idx_cola_cole), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+    
+Case 30: not optimized with MIN of two different columns, one of which has NULL keys     
+
+===================================================
+min(colb)    min(colc)    
+-5     mix_null_1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.minmax_tbl.idx_cola_colb_asc_asc) (key range: [dba.minmax_tbl].cola= ?:? )
+
+  rewritten query: select min([dba.minmax_tbl].colb), min([dba.minmax_tbl].colc) from [dba.minmax_tbl] [dba.minmax_tbl] where [dba.minmax_tbl].cola= ?:?  using index [dba.minmax_tbl].idx_cola_colb_asc_asc(+)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.minmax_tbl.idx_cola_colb_asc_asc), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
      
 
 ===================================================
