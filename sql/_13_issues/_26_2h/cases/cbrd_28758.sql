@@ -11,7 +11,9 @@
  *
  *  The shared leading columns were also found by the comparison of the column, so a case-insensitive column
  *  shared values that differ in case. A key then came back with the value of the fence key, which can be stored
- *  in more bytes than its own. The fix shares only the columns whose equal values are always the same bytes.
+ *  in more bytes than its own. NUMERIC, DOUBLE, BIT VARYING and EUC-KR strings have such values too. The fix
+ *  shares only the columns whose equal values are the same bytes. For an EUC-KR string that depends on the value:
+ *  only spaces and zero bytes are equal in different bytes.
  *
  *  The tables of Case 1 to 5 first take short keys in ascending order, which leaves compressed leaves, and then
  *  other keys between them in a fixed mixed order. The cases compare the index with the heap.
@@ -23,6 +25,10 @@
  *    Case 4: use_btree_fence_key=no - a scan through the index returns the rows of the heap
  *    Case 5: use_btree_fence_key=no - a lookup through the index finds each row
  *    Case 6: values that differ only in case in the leading column - a delete through the index deletes every row
+ *    Case 7: NUMERIC without a precision as the leading column - the index returns the values of the heap
+ *    Case 8: DOUBLE as the leading column - the index returns the values of the heap
+ *    Case 9: BIT VARYING as the leading column - the index returns the values of the heap
+ *    Case 10: EUC-KR values that differ only in the kind of space - the index returns the values of the heap
  */
 
 drop table if exists t_28758;
@@ -116,3 +122,62 @@ delete from t_28758 where a >= '' using index i_t_28758(+);
 select count (*) from t_28758 using index none;
 
 drop table t_28758;
+
+-- equal values of the leading column that are stored in different bytes: 1.5 and 1.50, 0 and -0, B'1' and B'100', and in
+-- EUC-KR a space of one byte and a space of two bytes
+-- 3,000 keys with an s of 128 characters are more than 384,000 bytes, past one leaf page of 16K (16,384 bytes), so that the
+-- inner leaves lie between two fence keys that share the leading column
+drop table if exists t_28758_numeric;
+create table t_28758_numeric (a numeric, s varchar(200), id int);
+create index i_t_28758_numeric on t_28758_numeric (a, s, id);
+insert into t_28758_numeric
+  select case mod (r, 2) when 0 then 1.5 else 1.50 end, sha2 (cast (r as varchar), 512), r
+  from (select rownum as r from db_class c1, db_class c2, db_class c3 limit 3000) x
+  order by md5 (cast (r as varchar));
+
+evaluate 'Case 7: NUMERIC without a precision as the leading column, the index returns the values of the heap';
+select cast (a as varchar) as v, count (*), sum (id) from t_28758_numeric where a >= 0 group by cast (a as varchar) using index i_t_28758_numeric(+) order by 1;
+select cast (a as varchar) as v, count (*), sum (id) from t_28758_numeric group by cast (a as varchar) using index none order by 1;
+drop table t_28758_numeric;
+
+drop table if exists t_28758_double;
+create table t_28758_double (a double, s varchar(200), id int);
+create index i_t_28758_double on t_28758_double (a, s, id);
+insert into t_28758_double
+  select case mod (r, 2) when 0 then 0 else cast ('-0' as double) end, sha2 (cast (r as varchar), 512), r
+  from (select rownum as r from db_class c1, db_class c2, db_class c3 limit 3000) x
+  order by md5 (cast (r as varchar));
+
+evaluate 'Case 8: DOUBLE as the leading column, the index returns the values of the heap';
+select cast (a as varchar) as v, count (*), sum (id) from t_28758_double where a >= 0 group by cast (a as varchar) using index i_t_28758_double(+) order by 1;
+select cast (a as varchar) as v, count (*), sum (id) from t_28758_double group by cast (a as varchar) using index none order by 1;
+drop table t_28758_double;
+
+drop table if exists t_28758_varbit;
+create table t_28758_varbit (a bit varying(100), s varchar(200), id int);
+create index i_t_28758_varbit on t_28758_varbit (a, s, id);
+insert into t_28758_varbit
+  select case mod (r, 2) when 0 then B'1' else B'100' end, sha2 (cast (r as varchar), 512), r
+  from (select rownum as r from db_class c1, db_class c2, db_class c3 limit 3000) x
+  order by md5 (cast (r as varchar));
+
+evaluate 'Case 9: BIT VARYING as the leading column, the index returns the values of the heap';
+select bit_length (a) as v, count (*), sum (id) from t_28758_varbit where a >= B'0' group by bit_length (a) using index i_t_28758_varbit(+) order by 1;
+select bit_length (a) as v, count (*), sum (id) from t_28758_varbit group by bit_length (a) using index none order by 1;
+drop table t_28758_varbit;
+
+-- 3,000 rows without a space sort before the 3,000 rows with one, so that some leaves share the first value and others
+-- the second one
+drop table if exists t_28758_euckr;
+create table t_28758_euckr (a varchar(100) charset euckr collate euckr_bin, s varchar(200), id int);
+create index i_t_28758_euckr on t_28758_euckr (a, s, id);
+insert into t_28758_euckr
+  select case when r <= 3000 then _euckr'busan' when mod (r, 2) = 0 then _euckr'seoul' || chr (32 using euckr) || _euckr'city'
+              else _euckr'seoul' || chr (41377 using euckr) || _euckr'city' end, sha2 (cast (r as varchar), 512), r
+  from (select rownum as r from db_class c1, db_class c2, db_class c3 limit 6000) x
+  order by md5 (cast (r as varchar));
+
+evaluate 'Case 10: EUC-KR values that differ only in the kind of space in the leading column, the index returns the values of the heap';
+select hex (a) as v, count (*), sum (id) from t_28758_euckr where a >= '' group by hex (a) using index i_t_28758_euckr(+) order by 1;
+select hex (a) as v, count (*), sum (id) from t_28758_euckr group by hex (a) using index none order by 1;
+drop table t_28758_euckr;
