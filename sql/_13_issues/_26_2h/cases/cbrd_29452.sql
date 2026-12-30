@@ -4,12 +4,12 @@
  *
  *  A view of an INNER JOIN or a comma join is merged into the query, and the ON clause of the join with the view stays
  *  on the first table of the view. Without the fix, an ON clause that reads a later table of the view fails with
- *  Outer join query optimization failed in two cases: it also reads a table that an earlier outer join NULL-pads, or a
- *  LEFT JOIN is right before the view and no join condition of the ON clause connects the first table of the view to
- *  an earlier table. The fix leaves the later tables out of the tables that must be joined before the first table of
- *  the view.
- *  Each case prints the rows that its query defines, and Case 1 and Case 2 also print the plan. Case 10 writes the
- *  tables of the view in the query and gives the same rows with no view to merge.
+ *  Outer join query optimization failed in two cases:
+ *    - it also reads a table that an earlier outer join NULL-pads.
+ *    - a LEFT JOIN is right before the view, and no join condition of the ON clause connects the first table of the
+ *      view to an earlier table.
+ *  The fix takes the later tables out of the tables that must be joined before the first table of the view.
+ *  Each case prints the rows that its query defines, and Case 1 and Case 2 also print the plan.
  *
  *  Coverage:
  *    Case 1:   the ON reads the preserved table of the LEFT JOIN and the second table of the view
@@ -22,7 +22,8 @@
  *    Case 8:   an inline view in place of the view
  *    Case 9:   two views, each with an ON that reads the second table of its view, and the second ON also reads the
  *              NULL-padded table
- *    Case 10:  the query of Case 1 with the tables of the view written in it gives the rows of Case 1
+ *    Case 10:  the query of Case 1 with the tables of the view written in it, so with no view to merge, gives the rows
+ *              of Case 1
  *    Case 11:  a LEFT JOIN later than the view keeps the rows without a match
  *    Case 12:  a SEMI JOIN and an ANTI JOIN after the view split the rows of Case 1
  *    Case 13:  a RIGHT JOIN before the view in place of the LEFT JOIN gives the rows of Case 2
@@ -33,8 +34,9 @@
 DROP VIEW IF EXISTS va, vb, vc;
 DROP TABLE IF EXISTS ta, tb, tc, td, te, tf;
 
--- ta.cb holds a NULL, so an equality on it drops that row, and tb has no row for some ta.ca, so the LEFT JOIN
--- NULL-pads them; td has two rows with the same cb, so a join on td.cb gives one row of ta twice
+-- ta: one cb is NULL, so an equality on cb drops that row
+-- tb: it has no row for some ta.ca, so the LEFT JOIN NULL-pads them
+-- td: two rows have the same cb, so a join on td.cb gives one row of ta twice
 CREATE TABLE ta (ca INT, cb INT);
 INSERT INTO ta VALUES (1, 1), (2, 2), (3, 3), (4, NULL);
 CREATE TABLE tb (ca INT, cb INT);
