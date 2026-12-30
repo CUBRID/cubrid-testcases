@@ -1,0 +1,254 @@
+===================================================
+0
+===================================================
+0
+===================================================
+7
+===================================================
+0
+===================================================
+0
+===================================================
+7
+===================================================
+0
+===================================================
+0
+===================================================
+7
+===================================================
+0
+===================================================
+0
+===================================================
+7
+===================================================
+    
+Case 1: ROW_NUMBER, RANK and DENSE_RANK; result = the numbers follow the column     
+
+===================================================
+s    rn    
+abca     1     
+abca     2     
+abcz     3     
+abcz     4     
+abd     5     
+abda     6     
+abdb     7     
+
+===================================================
+id    s    r    dr    
+2     abca     1     1     
+7     abca     1     1     
+1     abcz     3     2     
+5     abcz     3     2     
+3     abd     5     3     
+6     abda     6     4     
+4     abdb     7     5     
+
+===================================================
+    
+Case 2: a running SUM and LAG; result = values of the rows before in the order of the column     
+
+===================================================
+id    s    total    
+2     abca     66     
+7     abca     66     
+1     abcz     83     
+5     abcz     83     
+3     abd     87     
+6     abda     119     
+4     abdb     127     
+
+===================================================
+s    prev    
+abca     null     
+abca     abca     
+abcz     abca     
+abcz     abcz     
+abd     abcz     
+abda     abd     
+abdb     abda     
+
+===================================================
+    
+Case 3: PARTITION BY the column; result = 2 rows for abca and abcz, 1 row for the others     
+
+===================================================
+id    s    cnt    
+2     abca     2     
+7     abca     2     
+1     abcz     2     
+5     abcz     2     
+3     abd     1     
+6     abda     1     
+4     abdb     1     
+
+===================================================
+id    s    rn    
+2     abca     2     
+7     abca     1     
+1     abcz     2     
+5     abcz     1     
+3     abd     1     
+6     abda     1     
+4     abdb     1     
+
+===================================================
+    
+Case 4: a descending prefix length index and USE_DESC_IDX; result = abdb first     
+
+===================================================
+s    rn    
+abdb     1     
+abda     2     
+abd     3     
+abcz     4     
+abcz     5     
+abca     6     
+abca     7     
+
+===================================================
+s    rn    
+abdb     1     
+abda     2     
+abd     3     
+abcz     4     
+abcz     5     
+abca     6     
+abca     7     
+
+===================================================
+    
+Case 5: the first rows of a numbered derived table; result = abca, abca, abcz     
+
+===================================================
+s    rn    
+abca     1     
+abca     2     
+abcz     3     
+
+===================================================
+    
+Case 6: a join whose outer table is read through the index; result = the numbers follow the column     
+
+===================================================
+s    rn    
+abca     1     
+abca     2     
+abcz     3     
+abcz     4     
+abd     5     
+abda     6     
+abdb     7     
+
+===================================================
+    
+Case 7: no index name, with rows of NULL; result = the numbers follow the column     
+
+===================================================
+2
+===================================================
+s    rn    
+abca     1     
+abca     2     
+abcz     3     
+abcz     4     
+abd     5     
+abda     6     
+abdb     7     
+
+===================================================
+s    rn    
+null     1     
+null     2     
+abca     3     
+abca     4     
+abcz     5     
+abcz     6     
+abd     7     
+abda     8     
+abdb     9     
+
+===================================================
+    
+Case 8: a prepared statement; result = abca first, then abd first     
+
+===================================================
+0
+===================================================
+s    rn    
+abca     1     
+abca     2     
+abcz     3     
+abcz     4     
+abd     5     
+abda     6     
+abdb     7     
+
+===================================================
+s    rn    
+abd     1     
+abda     2     
+abdb     3     
+
+===================================================
+0
+===================================================
+    
+Case 9: an index on the whole column still skips the sort, a prefix length index does not     
+
+===================================================
+0
+===================================================
+s    rn    
+abca     1     
+abca     2     
+abcz     3     
+abcz     4     
+abd     5     
+abda     6     
+abdb     7     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_full.i_full_s) (key range: ([dba.t_full].s> ?:? ), covered: true)
+
+  rewritten query: select [dba.t_full].s, row_number() over (order by ?) from [dba.t_full] [dba.t_full] where ([dba.t_full].s> ?:? ) using index [dba.t_full].i_full_s
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_full.i_full_s), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+s    rn    
+abca     1     
+abca     2     
+abcz     3     
+abcz     4     
+abd     5     
+abda     6     
+abdb     7     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_pfx.i_pfx_s) (key range: ([dba.t_pfx].s> ?:? ))
+
+  rewritten query: select [dba.t_pfx].s, row_number() over (order by ?) from [dba.t_pfx] [dba.t_pfx] where ([dba.t_pfx].s> ?:? ) using index [dba.t_pfx].i_pfx_s
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_pfx.i_pfx_s), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ANALYTIC #? (time: ?, sort: true, page: ?, ioread: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
