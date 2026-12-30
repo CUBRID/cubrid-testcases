@@ -3,7 +3,9 @@
  *
  *  Type checking turns COLLATE on an ENUM into a CAST to a string. The XASL left that CAST out unless its argument
  *  was a column or a CAST, so the ENUM value that a function returned was read as a string: a debug server stopped at
- *  an assert and a release server returned a broken string. The CAST stays now for every ENUM argument.
+ *  an assert and a release server returned a broken string. The CAST stays now for every ENUM argument that COLLATE
+ *  turns into a string. A comparison with COLLATE keeps the ENUM type of its operand, and that CAST only labels the
+ *  value as before.
  *
  *  Coverage:
  *    Case 1: MAX and MIN of an ENUM column with COLLATE return the string of the element
@@ -12,6 +14,7 @@
  *    Case 4: CREATE TABLE AS SELECT and INSERT SELECT store the string
  *    Case 5: a NULL result stays NULL
  *    Case 6: the forms that were right return the same values
+ *    Case 7: a comparison with COLLATE over an ENUM operand and a constant that is no element returns rows as before
  */
 
 drop table if exists t_en_coll, t_en_ctas;
@@ -48,6 +51,14 @@ evaluate 'Case 6: the forms that were right';
 select cast (max (e) as varchar) collate utf8_en_ci as c1, max (e collate utf8_en_ci) as c2 from t_en_coll;
 select id, e collate utf8_en_ci as c1, coalesce (e, e) collate utf8_en_ci as c2, nvl (e, 'x') collate utf8_en_ci as c3 from t_en_coll order by id;
 select mx collate utf8_en_ci as c1 from (select max (e) as mx from t_en_coll) d;
+
+
+evaluate 'Case 7: a comparison with COLLATE and a constant that is no element; result = no row, then id = 1, 2, then id = 1, then no row';
+select id from t_en_coll where (e = 'q') collate utf8_en_ci order by id;
+select id from t_en_coll where (e <> 'q') collate utf8_en_ci order by id;
+select id from t_en_coll where (e in ('q', 'x')) collate utf8_en_ci order by id;
+select max (e) as mx from t_en_coll having (max (e) = 'q') collate utf8_en_ci;
+select id, max (e) collate utf8_en_ci as mx from t_en_coll group by id order by id;
 
 
 drop table if exists t_en_coll, t_en_ctas;
