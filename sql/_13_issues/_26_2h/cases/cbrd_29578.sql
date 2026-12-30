@@ -5,6 +5,8 @@
  *  numbered again, so that a condition is applied at its own join. Without the fix, only SELECT was numbered again. In
  *  UPDATE and DELETE a condition of an ON clause was then applied to the whole join or at another join, and the
  *  statement changed too few rows or set a wrong value.
+ *  The ON clause that a NATURAL JOIN stands for gets its number at the same place, so UPDATE and DELETE with an outer
+ *  NATURAL JOIN were wrong without a view as well.
  *  The fix numbers UPDATE and DELETE in the same way. Each case runs a statement, prints the rows of the tables that it
  *  changes, and rolls back.
  *
@@ -26,6 +28,7 @@
  *    Case 15:  a LEFT JOIN before a view whose second table is read by the ON clause, which fails with an error
  *              without the fix
  *    Case 16:  SELECT with the joins of Case 1 and Case 4 reads the rows that they change
+ *    Case 17:  a NATURAL LEFT JOIN and a NATURAL RIGHT JOIN without a view
  */
 DROP VIEW IF EXISTS va, vb, vc, vd;
 DROP TABLE IF EXISTS ta, tb, tc, td, te, tf;
@@ -150,6 +153,14 @@ ROLLBACK;
 evaluate 'Case 16: SELECT with the joins of Case 1 and Case 4; result = 2 rows, then 3 rows';
 SELECT ta.ca, tb.ca FROM ta INNER JOIN va ON va.ca = ta.ca INNER JOIN td ON td.ca = ta.ca LEFT JOIN tb ON tb.ca = va.ca AND tb.ca = 3 ORDER BY 1;
 SELECT ta.ca, tb.ca FROM vb INNER JOIN ta ON ta.ca = vb.ca LEFT JOIN tb ON tb.ca = ta.ca ORDER BY 1;
+ROLLBACK;
+
+evaluate 'Case 17: UPDATE with a NATURAL LEFT JOIN, then DELETE with a NATURAL RIGHT JOIN; result = 101, 100, 100, then 1 row is left';
+UPDATE ta NATURAL LEFT JOIN tb SET ta.cb = NVL (tb.cb, 0) + 100;
+SELECT ca, cb FROM ta ORDER BY 1;
+ROLLBACK;
+DELETE ta FROM tb NATURAL RIGHT JOIN ta WHERE tb.ca IS NULL;
+SELECT ca, cb FROM ta ORDER BY 1;
 ROLLBACK;
 
 autocommit on;
