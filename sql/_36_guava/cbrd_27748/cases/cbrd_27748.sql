@@ -16,8 +16,9 @@
  *  GROUP BY of Case 12, the parallel workers of Case 18 and the multi range optimization of Case 21.
  *  CTP masks the digits of a plan and a trace.
  *
- *  A ROWNUM predicate becomes a key limit only when it has an upper bound, so Cases 16 and 19 give the
- *  lower bound an upper one. A build without the fix passes Cases 3, 17 and 18 and fails the others.
+ *  A ROWNUM predicate becomes a key limit only when it has an upper bound. Case 16 has a lower bound
+ *  only, which every path compares row by row, so Case 19 gives the lower bound an upper one.
+ *  A build without the fix passes Cases 3, 16, 17 and 18 and fails the others.
  *
  *  Coverage:
  *    Case 1:  rownum <= 2.5 reads floor (2 rows)
@@ -35,11 +36,11 @@
  *    Case 13: PL/CSQL static SQL LIMIT a, b with VARCHAR variables 2 and 2 reads rows 3 and 4
  *    Case 14: rownum <= a FLOAT 2.5 reads floor (2 rows)
  *    Case 15: rownum < a DOUBLE 2.4 reads ceil - 1 (2 rows)
- *    Case 16: rownum >= 2.4 and rownum <= 5 reads the lower bound from ceil (rows 3 to 5)
+ *    Case 16: rownum >= 2.4 reads from ceil (rows 3 to 6)
  *    Case 17: rownum <= -1e30 below BIGINT gives no row
  *    Case 18: a parallel heap scan with rownum <= 5 keeps 5 rows
- *    Case 19: rownum > 2.5 with an upper bound reads floor (rows 3 to 5), and rownum between 1.5 and 3.5
- *             reads rows 2 and 3
+ *    Case 19: a lower bound with an upper bound in a key limit: rownum >= 2.4 reads from ceil and
+ *             rownum > 2.5 reads floor (rows 3 to 5), and rownum between 1.5 and 3.5 reads rows 2 and 3
  *    Case 20: LIMIT offset, count bound to 1.5 and 1.5 adds them before it reads floor (rows 2 and 3)
  *    Case 21: FOR ORDERBY_NUM () < 2.4 in a multi range optimization reads ceil - 1 (2 rows)
  *    Case 22: a NULL bound of LIMIT or ORDERBY_NUM () in a sort gives no row without an error, in a
@@ -174,9 +175,9 @@ evaluate 'Case 15: rownum < a DOUBLE 2.4 reads ceil - 1 (2 rows)';
 select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum < 2.4e0) t;
 select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 and rownum < 2.4e0 using index pk_tc_k) t;
 
-evaluate 'Case 16: rownum >= 2.4 and rownum <= 5 reads the lower bound from ceil (rows 3 to 5)';
-select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum >= 2.4 and rownum <= 5) t;
-select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 and rownum >= 2.4 and rownum <= 5 using index pk_tc_k) t;
+evaluate 'Case 16: rownum >= 2.4 reads from ceil (rows 3 to 6)';
+select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum >= 2.4) t;
+select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 and rownum >= 2.4 using index pk_tc_k) t;
 
 evaluate 'Case 17: rownum <= -1e30, a bound below BIGINT gives no row';
 select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum <= -1e30) t;
@@ -195,7 +196,9 @@ select count (*) c, max (rn) m from (select /*+ recompile parallel (4) */ rownum
 show trace;
 set trace off;
 
-evaluate 'Case 19: rownum > 2.5 with an upper bound reads floor (rows 3 to 5), rownum between 1.5 and 3.5 reads rows 2 and 3';
+evaluate 'Case 19: a lower bound with an upper bound, rownum >= 2.4 and rownum > 2.5 read rows 3 to 5, rownum between 1.5 and 3.5 reads rows 2 and 3';
+select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum >= 2.4 and rownum <= 5) t;
+select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 and rownum >= 2.4 and rownum <= 5 using index pk_tc_k) t;
 select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum > 2.5 and rownum <= 5) t;
 select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 and rownum > 2.5 and rownum <= 5 using index pk_tc_k) t;
 select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum between 1.5 and 3.5) t;
@@ -220,7 +223,7 @@ select nvl (group_concat (b order by b), '-') r from (select b from tc_mro where
 select /*+ recompile */ b from tc_mro where a in (1, 2, 3) order by b for orderby_num () < 2.4;
 
 -- The sequential twin of Case 22 is the LIMIT without ORDER BY, which has no sort
-evaluate 'Case 22: a NULL bound of LIMIT or ORDERBY_NUM () in a sort gives no row without an error';
+evaluate 'Case 22: a NULL bound of LIMIT or ORDERBY_NUM () in a sort gives no row without an error, in a SELECT and in an UPDATE';
 prepare s22 from 'select count (*) c from (select i, v from tc_s limit ?) t';
 execute s22 using null;
 prepare o22 from 'select count (*) c from (select i, v from tc_s order by v limit ?) t';
@@ -235,7 +238,7 @@ deallocate prepare o22;
 deallocate prepare n22;
 deallocate prepare u22;
 
--- tc_dh has no index and tc_dk has a primary key. The sequential twin of LIMIT ? + ? binds integers
+-- tc_dh has no index and tc_dk has a primary key. The sequential twin of the UPDATE with LIMIT ? + ? binds integers
 evaluate 'Case 23: UPDATE and DELETE with LIMIT ? bound to 2.5 (2 rows) and LIMIT ? + ? bound to strings 1 and 1 (2 rows)';
 drop table if exists tc_dh;
 drop table if exists tc_dk;

@@ -336,15 +336,15 @@ r
 
 ===================================================
     
-Case 16: rownum >= 2.4 and rownum <= 5 reads the lower bound from ceil (rows 3 to 5)     
+Case 16: rownum >= 2.4 reads from ceil (rows 3 to 6)     
 
 ===================================================
 r    
-3,4,5     
+3,4,5,6     
 
 ===================================================
 r    
-3,4,5     
+3,4,5,6     
 
 ===================================================
     
@@ -398,7 +398,15 @@ Trace Statistics:
 0
 ===================================================
     
-Case 19: rownum > 2.5 with an upper bound reads floor (rows 3 to 5), rownum between 1.5 and 3.5 reads rows 2 and 3     
+Case 19: a lower bound with an upper bound, rownum >= 2.4 and rownum > 2.5 read rows 3 to 5, rownum between 1.5 and 3.5 reads rows 2 and 3     
+
+===================================================
+r    
+3,4,5     
+
+===================================================
+r    
+3,4,5     
 
 ===================================================
 r    
@@ -468,7 +476,7 @@ Query stmt:
 select tc_mro.b from tc_mro tc_mro where ((tc_mro.a= ?:? ) or (tc_mro.a= ?:? ) or (tc_mro.a= ?:? )) order by ? for orderby_num()< ?:? 
 ===================================================
     
-Case 22: a NULL bound of LIMIT or ORDERBY_NUM () in a sort gives no row without an error     
+Case 22: a NULL bound of LIMIT or ORDERBY_NUM () in a sort gives no row without an error, in a SELECT and in an UPDATE     
 
 ===================================================
 0
