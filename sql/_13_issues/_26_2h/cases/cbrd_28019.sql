@@ -73,6 +73,8 @@
  *             reported as for the twin
  *    Case 36: EXISTS, NOT EXISTS, IN, NOT IN and = ANY over a set operation folded in a correlated subquery - the
  *             predicate takes the operand back, which it counts only the rows of
+ *    Case 37: DIFFERENCE with an empty right operand removes the duplicates of the left operand, and COUNT (*) over
+ *             a derived table of a UNION, an EXCEPT or a DIFFERENCE that folds counts the rows without duplicates
  */
 drop view if exists v_28019_w;
 drop view if exists v_28019_a;
@@ -430,6 +432,20 @@ select count (*) from t_dup o where o.a not in (select i.a + 1 from t_dup i wher
 select count (*) from t_dup o where o.a not in (select i.a + 1 from t_dup i where i.a = o.a - 1 union select a from t_dup where a < -1000);
 select count (*) from t_dup o where o.a = any (select i.a + 1 from t_dup i where i.a = o.a - 1 union select a from t_dup where 1 = 0);
 select count (*) from t_dup o where o.a = any (select i.a + 1 from t_dup i where i.a = o.a - 1 union select a from t_dup where a < -1000);
+
+-- the forms of CBRD-28223, a duplicate of this issue: DIFFERENCE is the other name of EXCEPT, and COUNT (*) reads
+-- no column of the derived table, so it counts the rows of the folded operand as they come
+evaluate 'Case 37: DIFFERENCE and COUNT (*) over a derived table of a set operation that folds; result = 1, 2, 3 each, then 3 each';
+select a from t_dup difference select a from t_dup where 1 = 0 order by 1;
+select a from t_dup difference select a from t_dup where a < -1000 order by 1;
+select count (*) from (select a from t_dup union select a from t_dup where 1 = 0) dt;
+select count (*) from (select a from t_dup union select a from t_dup where a < -1000) dt;
+select count (*) from (select a from t_dup where 1 = 0 union select a from t_dup) dt;
+select count (*) from (select a from t_dup where a < -1000 union select a from t_dup) dt;
+select count (*) from (select a from t_dup except select a from t_dup where 1 = 0) dt;
+select count (*) from (select a from t_dup except select a from t_dup where a < -1000) dt;
+select count (*) from (select a from t_dup difference select a from t_dup where 1 = 0) dt;
+select count (*) from (select a from t_dup difference select a from t_dup where a < -1000) dt;
 
 drop variable v_28019;
 drop table t, t_dup, t_ob, t_ci, t_bin;
