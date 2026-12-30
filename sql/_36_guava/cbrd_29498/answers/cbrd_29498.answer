@@ -1,0 +1,117 @@
+===================================================
+0
+===================================================
+0
+===================================================
+10000
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: t_key joined by an expression that repeats its rows 30 times - MEMOIZE under t_inner     
+
+===================================================
+count(*)    sum(i.v)    
+3000     151500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (m)
+      INDEX SCAN (o.pk_t_key_id) (key range: o.id= mod(m.v, ?)+?)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.u_val)
+
+  rewritten query: select /*+ ORDERED USE_NL(o, i) */ count(*), sum(i.v) from [dba.t_drv] m, [dba.t_key] o, [dba.t_inner] i where o.id= mod(m.v, ?)+? and i.k=o.u_val
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_drv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_key.pk_t_key_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 2: the same rows joined by a column - MEMOIZE under t_inner     
+
+===================================================
+count(*)    sum(i.v)    
+3000     151500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (m)
+      INDEX SCAN (o.pk_t_key_id) (key range: o.id=m.w)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.u_val)
+
+  rewritten query: select /*+ ORDERED USE_NL(o, i) */ count(*), sum(i.v) from [dba.t_drv] m, [dba.t_key] o, [dba.t_inner] i where o.id=m.w and i.k=o.u_val
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_drv), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_key.pk_t_key_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+      MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+Case 3: t_key joined by an expression of the primary key of the other table - MEMOIZE under t_inner     
+
+===================================================
+count(*)    sum(i.v)    
+3000     151500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (m)
+      INDEX SCAN (o.pk_t_key_id) (key range: o.id= mod(m.v, ?)+?)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.u_val)
+
+  rewritten query: select /*+ ORDERED USE_NL(o, i) */ count(*), sum(i.v) from [dba.t_drv_pk] m, [dba.t_key] o, [dba.t_inner] i where o.id= mod(m.v, ?)+? and i.k=o.u_val
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_drv_pk), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_key.pk_t_key_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
