@@ -10,14 +10,14 @@
  *  does not answer. Now the inline view is not merged into an UPDATE or DELETE with a WITH clause, as with a SELECT.
  *
  *  The SELECT that an UPDATE or DELETE is run with shares the WITH clause of the statement. When the inline view is
- *  not merged, the translation of that SELECT makes a new SELECT and freed the old one with the WITH clause of the
- *  statement. Cases 11 and 13 hit that before the fix (an inline view with an aggregate is never merged); the fix also
- *  covers it, since Cases 1-5, 9 and 14 now take that path.
+ *  not merged, the translation of that SELECT made a new SELECT and freed the old one with the WITH clause of the
+ *  statement. The UPDATE of Case 11 and the DELETE of Case 13 hit that before the fix (an inline view with an aggregate
+ *  is never merged); the fix also covers it, since Cases 1-5, 9 and 14 now take that path.
  *
  *  Whether a freed node is reused before it is read decides whether it crashes, so Cases 1-5, 9 and 14 crashed on a
  *  debug build before the fix, but a case may pass by luck on another build. The UPDATE of Case 11 and Case 13 stopped
  *  at an assert in do_prepare_update () and do_prepare_delete (), so only a debug build shows them. Cases 6, 7, 8, 10
- *  and 12 are controls: the same before and after the fix.
+ *  and 12 and the DELETE of Case 11 are controls: the same before and after the fix.
  *
  *  Coverage:
  *    Case 1:  the issue: a multi-table UPDATE with a WITH clause and a two-level inline view whose two subqueries read
@@ -33,15 +33,15 @@
  *             (control: as before the fix)
  *    Case 9:  a multi-table UPDATE of an updatable view joined with the inline view of Case 2, run by the client
  *             (crashed before the fix)
- *    Case 10: a multi-table UPDATE without a WITH clause and with a USE_MERGE hint (control: the same result before
- *             the fix)
+ *    Case 10: a multi-table UPDATE without a WITH clause and with a USE_MERGE hint without arguments, which the old
+ *             check did not take for a WITH clause (control: the same before the fix)
  *    Case 11: a multi-table UPDATE of an updatable view joined with an aggregate inline view that reads the CTE
- *             (crashed before the fix), and a DELETE of that view with the same subqueries in its WHERE (control: as
- *             before the fix)
+ *             (before the fix: an assert, on a debug build only), and a DELETE of that view with the same subqueries in
+ *             its WHERE (control: as before the fix)
  *    Case 12: UPDATE and DELETE of a view with an expression column, with a WITH clause that is kept (a CTE read twice,
  *             a MATERIALIZE hint, a recursive CTE): the view is still merged, so SET x = n becomes v = n - 1
  *             (control: as before the fix)
- *    Case 13: the UPDATE of Case 11 as a multi-table DELETE (crashed before the fix in the preparation of the DELETE)
+ *    Case 13: the UPDATE of Case 11 as a multi-table DELETE (before the fix: an assert, on a debug build only)
  *    Case 14: Case 9 as a multi-table DELETE (crashed before the fix)
  */
 
