@@ -92,7 +92,8 @@ select /*+ recompile */ o.id, i.val from t_outer o left join t_inner i on o.id =
 select /*+ recompile no_sort_limit */ o.id, i.val from t_outer o left join t_inner i on o.id = i.id where o.id in (3, 25, 7, 11) order by o.id limit 2;
 
 -- Cases 9 to 12: the key ranges are on the second index column, and an index skip scan repeats them for each value of
--- the first one. INDEX_SS is needed because the optimizer picks no index skip scan by default.
+-- the first one. INDEX_SS is needed because the optimizer picks no index skip scan by default. The twins use
+-- NO_INDEX_SS: with INDEX_SS and NO_SORT_LIMIT, those of Cases 9 to 11 return wrong rows, a defect outside this fix.
 evaluate 'Case 9: an IN list under an index skip scan returns the first rows for a descending second ORDER BY column; result = (0, 8), (0, 4), (1, 21)';
 --@queryplan
 select /*+ recompile index_ss(o) */ o.grp, o.seq, i.val from t_outer o left join t_inner i on o.id = i.id where o.seq in (4, 8, 17, 21) using index o.i_outer_grp_desc_seq(+) order by o.grp, o.seq desc limit 3;
