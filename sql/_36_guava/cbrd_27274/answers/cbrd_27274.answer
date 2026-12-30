@@ -17,6 +17,24 @@
 ===================================================
 0
 ===================================================
+12000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+12000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
 0
 ===================================================
 count(*)    count(distinct c)    count(distinct s)    
@@ -28,7 +46,7 @@ count(*)    count(distinct c)
 
 ===================================================
     
-[1] c >= 7 matches every row -> sscan     
+Case 1: c >= 7 matches every row -> sscan     
 
 ===================================================
 count(pad)    
@@ -43,7 +61,7 @@ Query stmt:
 select count(t_eq.pad) from t_eq t_eq where (t_eq.c>= ?:? )
 ===================================================
     
-[2] c < 7 matches no row -> iscan ix_eq_c     
+Case 2: c < 7 matches no row -> iscan ix_eq_c     
 
 ===================================================
 count(pad)    
@@ -58,7 +76,7 @@ Query stmt:
 select count(t_eq.pad) from t_eq t_eq where (t_eq.c< ?:? )
 ===================================================
     
-[3] c between 7 and 7 matches every row -> sscan     
+Case 3: c between 7 and 7 matches every row -> sscan     
 
 ===================================================
 count(pad)    
@@ -73,7 +91,7 @@ Query stmt:
 select count(t_eq.pad) from t_eq t_eq where (t_eq.c>= ?:?  and t_eq.c<= ?:? )
 ===================================================
     
-[4] controls: c > 7 -> iscan, c <= 7 -> sscan, c = 7 -> sscan     
+Case 4: controls: c > 7 -> iscan, c <= 7 -> sscan, c = 7 -> sscan     
 
 ===================================================
 count(pad)    
@@ -110,7 +128,7 @@ Query stmt:
 select count(t_eq.pad) from t_eq t_eq where t_eq.c= ?:? 
 ===================================================
     
-[5] string column: s >= '1' -> sscan, s < '1' -> iscan ix_eq_s     
+Case 5: string column: s >= '1' -> sscan, s < '1' -> iscan ix_eq_s     
 
 ===================================================
 count(pad)    
@@ -136,7 +154,7 @@ Query stmt:
 select count(t_eq.pad) from t_eq t_eq where (t_eq.s< ?:? )
 ===================================================
     
-[6] fully sampled table keeps the value as an MCV: c >= 7 -> sscan, c < 7 -> iscan (unchanged by the fix)     
+Case 6: fully sampled table keeps the value as an MCV: c >= 7 -> sscan, c < 7 -> iscan (unchanged by the fix)     
 
 ===================================================
 count(pad)    
@@ -160,5 +178,105 @@ iscan
     cost:  ? card ?
 Query stmt:
 select count(t_eq_small.pad) from t_eq_small t_eq_small where (t_eq_small.c< ?:? )
+===================================================
+    
+Case 7: the constant written first: 7 <= c -> sscan, 7 > c -> iscan ix_eq_c     
+
+===================================================
+count(pad)    
+12000     
+
+Query plan:
+sscan
+    class: t_eq node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_eq.pad) from t_eq t_eq where (t_eq.c>= ?:? )
+===================================================
+count(pad)    
+0     
+
+Query plan:
+iscan
+    class: t_eq node[?]
+    index: ix_eq_c term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_eq.pad) from t_eq t_eq where (t_eq.c< ?:? )
+===================================================
+    
+Case 8: DATE and NUMERIC columns: >= the value -> sscan, < the value -> iscan     
+
+===================================================
+count(pad)    
+12000     
+
+Query plan:
+sscan
+    class: t_eq_d node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_eq_d.pad) from t_eq_d t_eq_d where (t_eq_d.d>= ?:? )
+===================================================
+count(pad)    
+0     
+
+Query plan:
+iscan
+    class: t_eq_d node[?]
+    index: ix_eq_d term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_eq_d.pad) from t_eq_d t_eq_d where (t_eq_d.d< ?:? )
+===================================================
+count(pad)    
+12000     
+
+Query plan:
+sscan
+    class: t_eq_d node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_eq_d.pad) from t_eq_d t_eq_d where (t_eq_d.n>= ?:? )
+===================================================
+count(pad)    
+0     
+
+Query plan:
+iscan
+    class: t_eq_d node[?]
+    index: ix_eq_n term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_eq_d.pad) from t_eq_d t_eq_d where (t_eq_d.n< ?:? )
+===================================================
+    
+Case 9: a bucket of two distinct values with endpoint 7: c >= 7 -> sscan, c < 3 -> iscan ix_two_c     
+
+===================================================
+count(pad)    
+6000     
+
+Query plan:
+sscan
+    class: t_two node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_two.pad) from t_two t_two where (t_two.c>= ?:? )
+===================================================
+count(pad)    
+0     
+
+Query plan:
+iscan
+    class: t_two node[?]
+    index: ix_two_c term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t_two.pad) from t_two t_two where (t_two.c< ?:? )
 ===================================================
 0
