@@ -109,12 +109,12 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_varchar_a), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.t_varchar_a), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
       SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
           RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
-          SCAN (table: dba.t_varchar_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.t_varchar_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
     ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
@@ -177,8 +177,8 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_varchar_a), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    SCAN (table: dba.t_varchar_a), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    GROUPBY (time: ?, hash: true, sort: false, batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
     ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
@@ -377,7 +377,7 @@ Query Plan:
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_varchar_part), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-           PARTITION (table: dba.t_varchar_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_varchar_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: unsupported shared value type)
      
 
 ===================================================
@@ -467,7 +467,7 @@ Trace Statistics:
     ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (table: dba.t_varchar_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SCAN (table: dba.t_varchar_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================

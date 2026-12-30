@@ -30,7 +30,7 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_oos), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (oos time: ?, fetch: ?, ioread: ?)
+    SCAN (table: dba.t_oos), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?, last: record with out-of-row values)) (oos time: ?, fetch: ?, ioread: ?)
      
 
 ===================================================
@@ -47,7 +47,7 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_oos), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.t_oos), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?, last: record with out-of-row values))
      
 
 ===================================================
@@ -64,7 +64,7 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_plain), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.t_plain), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
 ===================================================
@@ -101,9 +101,9 @@ Query Plan:
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_part), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (oos time: ?, fetch: ?, ioread: ?)
-           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (oos time: ?, fetch: ?, ioread: ?)
-           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (oos time: ?, fetch: ?, ioread: ?)
+    SCAN (table: dba.t_part), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?)) (oos time: ?, fetch: ?, ioread: ?)
+           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?, last: record with out-of-row values)) (oos time: ?, fetch: ?, ioread: ?)
+           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?, last: record with out-of-row values)) (oos time: ?, fetch: ?, ioread: ?)
      
 
 ===================================================
@@ -128,7 +128,10 @@ trace
           "fetch": ?,
           "ioread": ?,
           "readrows": ?,
-          "rows": ?
+          "rows": ?,
+          "batch_pages": ?,
+          "batch_pages_rowpath": ?,
+          "batch_rowpath_last": "record with out-of-row values"
         },
         "oos": {
           "time": ?,
@@ -160,7 +163,10 @@ trace
           "fetch": ?,
           "ioread": ?,
           "readrows": ?,
-          "rows": ?
+          "rows": ?,
+          "batch_pages": ?,
+          "batch_pages_rowpath": ?,
+          "batch_rowpath_last": "record with out-of-row values"
         }
       }
     }

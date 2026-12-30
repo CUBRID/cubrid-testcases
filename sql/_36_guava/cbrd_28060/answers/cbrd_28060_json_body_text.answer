@@ -32,16 +32,16 @@ Query Plan:
       TABLE SCAN (dba.t_json_a)
       TABLE SCAN (dba.t_json_b)
 
-  rewritten query: select /*+ USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_json_a].id, [dba.t_json_b].id from [dba.t_json_a] [dba.t_json_a], [dba.t_json_b] [dba.t_json_b] where [dba.t_json_a].body=[dba.t_json_b].body and ([dba.t_json_a].id<[dba.t_json_b].id) order by ?, ?
+  rewritten query: select /*+ USE_HASH NO_PARALLEL_SUBQUERY NO_PARALLEL_HASH_JOIN */ [dba.t_json_a].id, [dba.t_json_b].id from [dba.t_json_a] [dba.t_json_a], [dba.t_json_b] [dba.t_json_b] where [dba.t_json_a].[body]=[dba.t_json_b].[body] and ([dba.t_json_a].id<[dba.t_json_b].id) order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_json_a), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SCAN (table: dba.t_json_a), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
       SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
       SUBQUERY (uncorrelated)
         HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
           RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
-          SCAN (table: dba.t_json_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SCAN (table: dba.t_json_b), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
     ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 
@@ -70,12 +70,12 @@ Query Plan:
     SORT (group by)
       TABLE SCAN (dba.t_json_a)
 
-  rewritten query: select min([dba.t_json_a].id), count(*) from [dba.t_json_a] [dba.t_json_a] group by [dba.t_json_a].body order by ?, ?
+  rewritten query: select min([dba.t_json_a].id), count(*) from [dba.t_json_a] [dba.t_json_a] group by [dba.t_json_a].[body] order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (table: dba.t_json_a), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-    GROUPBY (time: ?, hash: true, sort: false, readrows: ?, rows: ?)
+    SCAN (table: dba.t_json_a), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    GROUPBY (time: ?, hash: true, sort: false, batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
     ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 

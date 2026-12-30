@@ -30,11 +30,17 @@
  *    Case 12: a CTE with NEXT_VALUE read twice in a row gives one value per row of it
  *    Case 13: an UPDATE joined with a derived table puts one generated key into two columns of a row
  *    Case 14: an aggregate over a derived table with NEXT_VALUE in a scalar subquery reads one value per row of it
+ *    Case 15: a DELETE joined with a derived table matches one generated key with two columns of a row
+ *    Case 16: a filter on a UNION ALL derived table with NEXT_VALUE only in its second operand sees the value that the row returns
+ *    Case 17: a GROUP BY on a generated key groups and aggregates one value per row
+ *    Case 18: a correlated scalar subquery that reads a generated key reads the value that the row returns
+ *    Case 19: a derived table with NEXT_VALUE inner joined with another table on another column gives one value per row
  */
 
 drop view if exists v_gen;
 drop table if exists t_src, t_orders, t_keys, t_left, t_right, t_n1, t_n2, t_staging, t_dup, t_upd;
 drop serial if exists s_gen;
+drop table if exists t_del;
 
 create table t_src (c int);
 insert into t_src values (1), (2), (3);
@@ -57,6 +63,9 @@ create table t_dup (c int);
 insert into t_dup values (4), (4), (5), (5), (3), (3);
 create table t_upd (id int primary key, v1 int, v2 int);
 insert into t_upd (id) values (1), (2), (3);
+-- the row (1, 2) has a different value in its two columns, so that a DELETE which matches one generated key with both columns keeps it
+create table t_del (id int, id2 int);
+insert into t_del values (1, 1), (2, 2), (3, 3), (1, 2);
 
 evaluate 'Case 1: a generated key put into two columns of a row keeps one value; result = (1, ORD-1) (2, ORD-2) (3, ORD-3)';
 create serial s_gen start with 1 nocache;
@@ -219,4 +228,60 @@ select (select /*+ NO_PUSH_PRED */ max (v) + min (v) from (select /*+ NO_MERGE *
 select s_gen.current_value from db_root;
 drop serial s_gen;
 
+-- the DELETE has no term on the derived table alone to push, so its twin takes only the NO_MERGE hint
+evaluate 'Case 15: a DELETE joined with a derived table matches one generated key with two columns of a row; result = (1, 2) left and serial 3';
+create serial s_gen start with 1 nocache;
+delete t_del from t_del, (select s_gen.next_value v from t_src) x where t_del.id = x.v and t_del.id2 = x.v + 0;
+select id, id2 from t_del order by 1, 2;
+select s_gen.current_value from db_root;
+delete from t_del;
+insert into t_del values (1, 1), (2, 2), (3, 3), (1, 2);
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+delete t_del from t_del, (select /*+ NO_MERGE */ s_gen.next_value v from t_src) x where t_del.id = x.v and t_del.id2 = x.v + 0;
+select id, id2 from t_del order by 1, 2;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+evaluate 'Case 16: a filter on a UNION ALL derived table with NEXT_VALUE only in its second operand sees the value that the row returns; result = (2, 2) (3, 3) (11, 11) (12, 12) (13, 13) and serial 3';
+create serial s_gen start with 1 nocache;
+select x.v, x.v + 0 v_again from (select c + 10 v from t_src union all select s_gen.next_value v from t_src) x where x.v > 1 order by 1;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+select /*+ NO_PUSH_PRED */ x.v, x.v + 0 v_again from (select /*+ NO_MERGE */ c + 10 v from t_src union all select /*+ NO_MERGE */ s_gen.next_value v from t_src) x where x.v > 1 order by 1;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+evaluate 'Case 17: a GROUP BY on a generated key groups and aggregates one value per row; result = (1, 1, 1) (2, 1, 2) (3, 1, 3)';
+create serial s_gen start with 1 nocache;
+select x.v, count (*) cnt, max (x.v + 0) v_again from (select s_gen.next_value v, c from t_src) x group by x.v order by 1;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+select /*+ NO_PUSH_PRED */ x.v, count (*) cnt, max (x.v + 0) v_again from (select /*+ NO_MERGE */ s_gen.next_value v, c from t_src) x group by x.v order by 1;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+evaluate 'Case 18: a correlated scalar subquery that reads a generated key reads the value that the row returns; result = (1, 10) (2, 20) (3, 30)';
+create serial s_gen start with 1 nocache;
+select x.v, (select x.v * 10 from db_root) v_times_10 from (select s_gen.next_value v, c from t_src) x order by 1;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+select /*+ NO_PUSH_PRED */ x.v, (select x.v * 10 from db_root) v_times_10 from (select /*+ NO_MERGE */ s_gen.next_value v, c from t_src) x order by 1;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
+evaluate 'Case 19: a derived table with NEXT_VALUE inner joined with another table on another column gives one value per row; result = (1, 100) (2, 200) (3, 300)';
+create serial s_gen start with 1 nocache;
+select x.v, x.v * 100 v_times_100 from (select s_gen.next_value v, c from t_src) x, t_left where t_left.c1 = x.c order by 1;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+create serial s_gen start with 1 nocache;
+select /*+ NO_PUSH_PRED */ x.v, x.v * 100 v_times_100 from (select /*+ NO_MERGE */ s_gen.next_value v, c from t_src) x, t_left where t_left.c1 = x.c order by 1;
+select s_gen.current_value from db_root;
+drop serial s_gen;
+
 drop table t_src, t_orders, t_keys, t_left, t_right, t_n1, t_n2, t_staging, t_dup, t_upd;
+drop table t_del;
