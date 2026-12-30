@@ -3,10 +3,11 @@
  *
  *  Each partition has a list of the foreign keys that reference its primary key. Before the fix, the list of a
  *  partition did not have the self-referencing foreign keys of the partition itself and of the partitions after
- *  it, so an UPDATE or a DELETE of a parent row did not find the children there. DROP TABLE counted the foreign
- *  keys of the partitions as references of other tables, and dropping the foreign key called itself without end.
+ *  it, so an UPDATE or a DELETE of a parent row did not find the children there. DROP TABLE and TRUNCATE counted
+ *  the foreign keys of the partitions as references of other tables, and dropping the foreign key called itself without end.
  *  The fix registers the foreign keys in every list after all partitions exist, and handles the foreign keys of
- *  the table and its partitions as those of one table when the table or the foreign key is dropped.
+ *  the table and its partitions as those of one table when the table or the foreign key is dropped, and when the
+ *  table is truncated.
  *  The rows printed after each statement show that a refused statement changed nothing. The table without
  *  partitions in Case 1 runs the same statements as the partitioned table, so the two results must match.
  *
@@ -23,10 +24,12 @@
  *    Case 10: DROP TABLE of a table that only its own foreign key references - the table and its partitions are dropped
  *    Case 11: DROP TABLE ... CASCADE CONSTRAINTS - the table and its partitions are dropped
  *    Case 12: DROP TABLE of a table that another table references too - refused, and dropped after the other table
+ *    Case 13: TRUNCATE of a table that only its own foreign key references - the rows are deleted, and the foreign key still works
+ *    Case 14: TRUNCATE of a table that another table references too - refused, and truncated after the other table is dropped
  */
 
 drop table if exists f29411_same, f29411_plain, f29411_cross, f29411_casc, f29411_addp, f29411_two, f29411_col, f29411_rb;
-drop table if exists f29411_alone, f29411_cons, f29411_ext_c, f29411_ext;
+drop table if exists f29411_alone, f29411_cons, f29411_ext_c, f29411_ext, f29411_trunc, f29411_trext_c, f29411_trext;
 
 evaluate 'Case 1: the child is in the partition of its parent - UPDATE and DELETE of the parent are refused as on a table without partitions';
 create table f29411_same (id int primary key, up int, constraint fk_same foreign key (up) references f29411_same (id))
@@ -157,4 +160,34 @@ drop table f29411_ext_c;
 drop table f29411_ext;
 select count(*) from db_class where class_name like 'f29411_ext%';
 
-drop table if exists f29411_same, f29411_plain, f29411_cross, f29411_casc, f29411_addp, f29411_two, f29411_col, f29411_rb;
+evaluate 'Case 13: TRUNCATE of a table that only its own foreign key references - the rows are deleted, and the foreign key still works';
+create table f29411_trunc (id int primary key, up int, constraint fk_trunc foreign key (up) references f29411_trunc (id))
+  partition by range (id) (partition p0 values less than (10), partition p1 values less than (20));
+insert into f29411_trunc values (1, null), (2, 1), (11, 1);
+truncate table f29411_trunc;
+select id, up from f29411_trunc order by id;
+insert into f29411_trunc values (3, null), (12, null), (4, 12), (13, 3);
+truncate table f29411_trunc cascade;
+select id, up from f29411_trunc order by id;
+-- each parent has its child in the other partition
+insert into f29411_trunc values (5, null), (14, null), (6, 14), (15, 5);
+delete from f29411_trunc where id = 5;
+delete from f29411_trunc where id = 14;
+insert into f29411_trunc values (7, 99);
+select id, up from f29411_trunc order by id;
+
+evaluate 'Case 14: TRUNCATE of a table that another table references too - refused, and truncated after the other table is dropped';
+create table f29411_trext (id int primary key, up int, constraint fk_trext foreign key (up) references f29411_trext (id))
+  partition by range (id) (partition p0 values less than (10), partition p1 values less than (20));
+create table f29411_trext_c (id int primary key, pid int, constraint fk_trext_c foreign key (pid) references f29411_trext (id));
+insert into f29411_trext values (1, null), (2, 1), (11, 1);
+insert into f29411_trext_c values (100, 11);
+truncate table f29411_trext;
+truncate table f29411_trext cascade;
+select id, up from f29411_trext order by id;
+select id, pid from f29411_trext_c order by id;
+drop table f29411_trext_c;
+truncate table f29411_trext;
+select id, up from f29411_trext order by id;
+
+drop table if exists f29411_same, f29411_plain, f29411_cross, f29411_casc, f29411_addp, f29411_two, f29411_col, f29411_rb, f29411_trunc, f29411_trext;
