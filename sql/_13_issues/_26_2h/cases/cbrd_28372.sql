@@ -26,8 +26,7 @@
  *    Case 8:  WITH CHECK OPTION on b IN (a, a + 9) checks each row in both orders
  *    Case 9:  PRIOR v after a subquery in an expression reads the parent row
  *    Case 10: json_array (a, ROWNUM) numbers the rows in both orders
- *    Case 11: IN (b, ROWNUM) in WHERE is accepted in both orders
- *    Case 11: known wrong result, CBRD-28830 (open)
+ *    Case 11: IN (b, ROWNUM) in WHERE, a number and a column in one term, is rejected in both orders
  *    Case 12: IN of a subquery and INST_NUM () in WHERE is accepted in both orders
  *    Case 13: ORDERBY_NUM () after a subquery column numbers the rows
  *    Case 14: GROUPBY_NUM () after a subquery in HAVING with ROLLUP is rejected in both orders
@@ -176,7 +175,7 @@ insert into tr values (3, 1), (1, 2), (2, 3), (3, 4);
 select json_array (a, rownum) from tr where a > 0 using index i_tr_ab order by 1;
 select json_array (rownum, a) from tr where a > 0 using index i_tr_ab order by 1;
 
-evaluate 'Case 11: 2 IN (b, ROWNUM) in WHERE is accepted in both orders';
+evaluate 'Case 11: 2 IN (b, ROWNUM) in WHERE is rejected in both orders; error -494 is expected';
 select a from tr where a > 0 and 2 in (b, rownum) using index i_tr_ab order by 1;
 select a from tr where a > 0 and 2 in (rownum, b) using index i_tr_ab order by 1;
 
