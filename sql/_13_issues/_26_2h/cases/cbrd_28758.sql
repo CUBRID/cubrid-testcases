@@ -232,6 +232,7 @@ drop table t_28758_part;
 drop table t_28758;
 
 -- 1,500 rows for each value: about 200,000 bytes, so that some leaves share -1.5, others 0 and -0, 2.5 or the two NaNs
+evaluate 'Case 13: DOUBLE values with 0, -0 and NaN among them, the index returns the values of the heap';
 drop table if exists t_28758_floating;
 create table t_28758_floating (a double, b float, s varchar(200), id int);
 create index i_t_28758_double on t_28758_floating (a, s, id);
@@ -241,8 +242,6 @@ insert into t_28758_floating
   from (select rownum as r, elt (mod (rownum, 6) + 1, '-1.5', '0', '-0', '2.5', 'nan', '-nan') as v
         from db_class c1, db_class c2, db_class c3 limit 9000) x
   order by md5 (cast (r as varchar));
-
-evaluate 'Case 13: DOUBLE values with 0, -0 and NaN among them, the index returns the values of the heap';
 select cast (a as varchar) as v, count (*), sum (id) from t_28758_floating where a >= -2 group by cast (a as varchar) using index i_t_28758_double(+) order by 1;
 select cast (a as varchar) as v, count (*), sum (id) from t_28758_floating group by cast (a as varchar) using index none order by 1;
 
