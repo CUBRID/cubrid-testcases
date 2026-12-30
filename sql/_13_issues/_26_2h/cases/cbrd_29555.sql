@@ -158,13 +158,17 @@ call login('dba', '') on class db_user;
 --+ holdcas off;
 
 evaluate 'Case 11: a user who lost the SELECT right on the other view does not see a row inserted after that, which the view hides';
+-- Case 10 left the user u_29555, the views v_short and v_long, and the SELECT right of u_29555 on both views.
+-- This case uses them and drops them at its end.
 --+ holdcas on;
 call login('u_29555', '') on class db_user;
 select v.id from dba.v_short v order by 1;
 call login('dba', '') on class db_user;
 revoke select on v_short from u_29555;
+-- Case 9 added the column d to t_long, so the columns are named.
 insert into t_long (id, c) values (10, 'PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP');
 call login('u_29555', '') on class db_user;
+-- Expected error -494: u_29555 no longer has the SELECT right on v_short.
 select v.id from dba.v_short v order by 1;
 select v.id from dba.v_long v order by 1;
 prepare p from 'select v.id from dba.v_long v order by 1';
