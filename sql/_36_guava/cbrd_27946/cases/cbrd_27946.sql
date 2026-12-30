@@ -11,6 +11,11 @@
  *    Case 2:  UPDATE and DELETE with KEYLIMIT are syntax errors and change no row
  *    Case 3:  keylimit names a table, a column and an index
  *    Case 4:  the same SELECT without KEYLIMIT runs, with LIMIT n and LIMIT m, n
+ *    Case 5:  a view, a trigger action and the static SQL of a PL/CSQL procedure with KEYLIMIT fail, and none of
+ *             them is created
+ *
+ *  A view, a trigger or a procedure with KEYLIMIT that an older version made comes to this version through unloaddb
+ *  and loaddb. That load is checked in the shell testcase cbrd_27946.
  */
 
 drop table if exists t27946;
@@ -42,5 +47,21 @@ drop table keylimit;
 evaluate 'Case 4: the same SELECT without KEYLIMIT runs, with LIMIT n and LIMIT m, n; result = 1 2, then 2 3';
 select a from t27946 where b > 0 using index i_t27946_b order by b limit 2;
 select a from t27946 where b > 0 using index i_t27946_b order by b limit 1, 2;
+
+
+evaluate 'Case 5: a view, a trigger action and the static SQL of a PL/CSQL procedure with KEYLIMIT fail, and none of them is created; result = Error:-493 twice, Error:-1360, then 0';
+drop table if exists t27946_log;
+create table t27946_log (a int);
+create view v27946 as select a from t27946 where b > 0 using index i_t27946_b keylimit 2;
+create trigger tr27946 after insert on t27946 execute insert into t27946_log select a from t27946 where b > 0 using index i_t27946_b keylimit 1;
+create or replace procedure p27946 () as
+  n int;
+begin
+  select count (*) into n from t27946 where b > 0 using index i_t27946_b keylimit 1, 2;
+end;
+select (select count (*) from db_class where class_name = 'v27946')
+     + (select count (*) from db_trigger where trigger_name = 'tr27946')
+     + (select count (*) from db_stored_procedure where sp_name = 'p27946') as created;
+drop table t27946_log;
 
 drop table t27946;
