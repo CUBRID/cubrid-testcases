@@ -15,9 +15,12 @@
  *    Case 5: a NULL result stays NULL
  *    Case 6: the forms that were right return the same values
  *    Case 7: a comparison with COLLATE over an ENUM operand and a constant that is no element returns rows as before
+ *    Case 8: two COLLATEs on an ENUM, one of them in a view, store the string of the element
+ *    Case 9: COLLATE on a CAST to ENUM is the key of an index
  */
 
-drop table if exists t_en_coll, t_en_ctas;
+drop view if exists v_en_coll;
+drop table if exists t_en_coll, t_en_ctas, t_en_two, t_en_key;
 create table t_en_coll (id int, e enum ('x', 'y'));
 insert into t_en_coll values (1, 'x'), (2, 'y');
 
@@ -61,4 +64,22 @@ select max (e) as mx from t_en_coll having (max (e) = 'q') collate utf8_en_ci;
 select id, max (e) collate utf8_en_ci as mx from t_en_coll group by id order by id;
 
 
-drop table if exists t_en_coll, t_en_ctas;
+evaluate 'Case 8: two COLLATEs on an ENUM; result = x and y with length 1, then y with length 1';
+create view v_en_coll as select id, e collate utf8_en_ci as c from t_en_coll;
+create table t_en_two (id int, c varchar (10) collate utf8_bin);
+insert into t_en_two select id, c collate utf8_bin from v_en_coll;
+select id, c, length (c) as len from t_en_two order by id;
+drop table t_en_two;
+create table t_en_two as select (max (e) collate utf8_en_ci) collate utf8_bin as c from t_en_coll;
+select c, length (c) as len from t_en_two;
+
+
+evaluate 'Case 9: COLLATE on a CAST to ENUM as the key of an index; result = 1 x, 2 y';
+create table t_en_key (s varchar (10));
+create index i_en_key on t_en_key (s);
+insert into t_en_key values ('x'), ('y');
+select /*+ ordered */ o.id, i.s from t_en_coll o, t_en_key i where i.s = cast (o.e as enum ('x', 'y')) collate utf8_bin using index i_en_key (+) order by o.id;
+
+
+drop view if exists v_en_coll;
+drop table if exists t_en_coll, t_en_ctas, t_en_two, t_en_key;
