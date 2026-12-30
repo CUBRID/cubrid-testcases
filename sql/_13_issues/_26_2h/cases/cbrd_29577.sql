@@ -1,0 +1,184 @@
+/**
+ *  This test case verifies CBRD-29577: the join elimination keeps an old plan and drops the row locks of FOR UPDATE
+ *
+ *  A LEFT JOIN with a table that has a unique key on the join column, and an INNER JOIN of a foreign key with its
+ *  primary key, are removed from the query. Without the fix:
+ *    - the plan of the LEFT JOIN does not depend on the removed table, so a prepared statement keeps the plan after the
+ *      unique index is dropped and misses the duplicate rows.
+ *    - the table is removed also when FOR UPDATE must lock its rows.
+ *  The cases of the first group execute a prepared statement before and after the DDL. The cases of the second group
+ *  print the plan, which shows whether the table is read.
+ *
+ *  Coverage:
+ *    Case 1:   DROP INDEX, then duplicate rows
+ *    Case 2:   the NO_ELIMINATE_JOIN twin of Case 1 gives the same rows
+ *    Case 3:   two removed tables, and the index of the second one is dropped
+ *    Case 4:   one table removed twice
+ *    Case 5:   a partitioned table
+ *    Case 6:   a primary key, dropped with ALTER TABLE
+ *    Case 7:   the join in a view
+ *    Case 8:   the join in a scalar subquery
+ *    Case 9:   the join in a CTE
+ *    Case 10:  a synonym of the removed table
+ *    Case 11:  the removed table is dropped, and the statement fails with an error
+ *    Case 12:  the removed table is created again without the index
+ *    Case 13:  without FOR UPDATE the LEFT JOIN is removed
+ *    Case 14:  FOR UPDATE keeps the LEFT JOIN
+ *    Case 15:  FOR UPDATE OF the right table keeps the LEFT JOIN
+ *    Case 16:  FOR UPDATE OF the left table only, and the LEFT JOIN is removed
+ *    Case 17:  without FOR UPDATE the join with the primary key is removed
+ *    Case 18:  FOR UPDATE keeps the join with the primary key
+ *    Case 19:  FOR UPDATE OF the table with the foreign key only, and the join is removed
+ *    Case 20:  FOR UPDATE keeps the LEFT JOIN inside a derived table
+ *    Case 21:  FOR UPDATE keeps the join with the primary key inside a view that is not merged
+ *    Case 22:  FOR UPDATE OF another table, and the LEFT JOIN inside the derived table is removed
+ */
+DROP VIEW IF EXISTS va, vb;
+DROP SYNONYM IF EXISTS sb;
+DROP TABLE IF EXISTS te, ta, tb, tc, td, tf;
+
+-- ta has a row without a match, so an INNER JOIN in place of the LEFT JOIN would show
+CREATE TABLE ta (ca INT PRIMARY KEY, cb INT);
+INSERT INTO ta VALUES (1, 10), (2, 20), (3, 30);
+CREATE TABLE tb (ca INT, cb INT);
+CREATE UNIQUE INDEX i_tb_ca ON tb (ca);
+INSERT INTO tb VALUES (1, 1), (2, 2);
+CREATE TABLE tc (ca INT, cb INT);
+CREATE UNIQUE INDEX i_tc_ca ON tc (ca);
+INSERT INTO tc VALUES (1, 1), (2, 2);
+CREATE TABLE td (ca INT, cb INT) PARTITION BY HASH (ca) PARTITIONS 3;
+CREATE UNIQUE INDEX i_td_ca ON td (ca);
+INSERT INTO td VALUES (1, 1), (2, 2);
+CREATE TABLE tf (ca INT PRIMARY KEY, cb INT);
+INSERT INTO tf VALUES (1, 1), (2, 2);
+CREATE TABLE te (ca INT PRIMARY KEY, cb INT, FOREIGN KEY (cb) REFERENCES ta (ca));
+INSERT INTO te VALUES (1, 1), (2, 2), (3, NULL);
+CREATE SYNONYM sb FOR tb;
+CREATE VIEW va AS SELECT ta.ca, ta.cb FROM ta LEFT JOIN tb ON ta.ca = tb.ca;
+-- the LIMIT keeps the view from being merged into the query
+CREATE VIEW vb AS SELECT te.ca FROM te INNER JOIN ta ON te.cb = ta.ca ORDER BY te.ca LIMIT 10;
+
+PREPARE p_index FROM 'SELECT ta.ca, ta.cb FROM ta LEFT JOIN tb ON ta.ca = tb.ca ORDER BY 1';
+PREPARE p_kept FROM 'SELECT /*+ NO_ELIMINATE_JOIN */ ta.ca, ta.cb FROM ta LEFT JOIN tb ON ta.ca = tb.ca ORDER BY 1';
+PREPARE p_two FROM 'SELECT ta.ca, ta.cb FROM ta LEFT JOIN tc ON ta.ca = tc.ca LEFT JOIN tb ON ta.ca = tb.ca ORDER BY 1';
+PREPARE p_twice FROM 'SELECT ta.ca, ta.cb FROM ta LEFT JOIN tb x ON ta.ca = x.ca LEFT JOIN tb y ON ta.cb = y.ca ORDER BY 1';
+PREPARE p_partition FROM 'SELECT ta.ca, ta.cb FROM ta LEFT JOIN td ON ta.ca = td.ca ORDER BY 1';
+PREPARE p_primary FROM 'SELECT ta.ca, ta.cb FROM ta LEFT JOIN tf ON ta.ca = tf.ca ORDER BY 1';
+PREPARE p_view FROM 'SELECT ca, cb FROM va ORDER BY 1';
+PREPARE p_subquery FROM 'SELECT te.ca, (SELECT COUNT(*) FROM ta LEFT JOIN tb ON ta.ca = tb.ca WHERE ta.ca = te.ca) FROM te ORDER BY 1';
+PREPARE p_cte FROM 'WITH c AS (SELECT ta.ca, ta.cb FROM ta LEFT JOIN tb ON ta.ca = tb.ca) SELECT ca, cb FROM c ORDER BY 1';
+PREPARE p_synonym FROM 'SELECT ta.ca, ta.cb FROM ta LEFT JOIN sb ON ta.ca = sb.ca ORDER BY 1';
+
+evaluate 'Before the DDL: every statement gives one row for each row of ta';
+EXECUTE p_index;
+EXECUTE p_kept;
+EXECUTE p_two;
+EXECUTE p_twice;
+EXECUTE p_partition;
+EXECUTE p_primary;
+EXECUTE p_view;
+EXECUTE p_subquery;
+EXECUTE p_cte;
+EXECUTE p_synonym;
+
+DROP INDEX i_tb_ca ON tb;
+INSERT INTO tb VALUES (1, 11), (1, 12);
+DROP INDEX i_td_ca ON td;
+INSERT INTO td VALUES (1, 11), (1, 12);
+ALTER TABLE tf DROP PRIMARY KEY;
+INSERT INTO tf VALUES (1, 11), (1, 12);
+
+evaluate 'Case 1: DROP INDEX, then duplicate rows; result = 5 rows, 3 of them with ca = 1';
+EXECUTE p_index;
+
+evaluate 'Case 2: the NO_ELIMINATE_JOIN twin gives the rows of Case 1';
+EXECUTE p_kept;
+
+evaluate 'Case 3: two removed tables, the index of the second one is dropped; result = 5 rows';
+EXECUTE p_two;
+
+evaluate 'Case 4: one table removed twice; result = 5 rows';
+EXECUTE p_twice;
+
+evaluate 'Case 5: a partitioned table; result = 5 rows';
+EXECUTE p_partition;
+
+evaluate 'Case 6: a primary key, dropped with ALTER TABLE; result = 5 rows';
+EXECUTE p_primary;
+
+evaluate 'Case 7: the join in a view; result = 5 rows';
+EXECUTE p_view;
+
+evaluate 'Case 8: the join in a scalar subquery; result = 3 for ca = 1';
+EXECUTE p_subquery;
+
+evaluate 'Case 9: the join in a CTE; result = 5 rows';
+EXECUTE p_cte;
+
+evaluate 'Case 10: a synonym of the removed table; result = 5 rows';
+EXECUTE p_synonym;
+
+evaluate 'Case 11: the removed table is dropped, and the statement fails with an error';
+DROP VIEW va;
+DROP TABLE tb;
+EXECUTE p_index;
+
+evaluate 'Case 12: the removed table is created again without the index; result = 4 rows, 2 of them with ca = 2';
+CREATE TABLE tb (ca INT, cb INT);
+INSERT INTO tb VALUES (2, 1), (2, 2);
+EXECUTE p_index;
+
+DEALLOCATE PREPARE p_index;
+DEALLOCATE PREPARE p_kept;
+DEALLOCATE PREPARE p_two;
+DEALLOCATE PREPARE p_twice;
+DEALLOCATE PREPARE p_partition;
+DEALLOCATE PREPARE p_primary;
+DEALLOCATE PREPARE p_view;
+DEALLOCATE PREPARE p_subquery;
+DEALLOCATE PREPARE p_cte;
+DEALLOCATE PREPARE p_synonym;
+
+evaluate 'Case 13: without FOR UPDATE the LEFT JOIN is removed';
+--@queryplan
+SELECT /*+ RECOMPILE */ ta.ca, ta.cb FROM ta LEFT JOIN tc ON ta.ca = tc.ca ORDER BY 1;
+
+evaluate 'Case 14: FOR UPDATE keeps the LEFT JOIN';
+--@queryplan
+SELECT /*+ RECOMPILE */ ta.ca, ta.cb FROM ta LEFT JOIN tc ON ta.ca = tc.ca ORDER BY 1 FOR UPDATE;
+
+evaluate 'Case 15: FOR UPDATE OF the right table keeps the LEFT JOIN';
+--@queryplan
+SELECT /*+ RECOMPILE */ ta.ca, ta.cb FROM ta LEFT JOIN tc ON ta.ca = tc.ca ORDER BY 1 FOR UPDATE OF tc;
+
+evaluate 'Case 16: FOR UPDATE OF the left table only, and the LEFT JOIN is removed';
+--@queryplan
+SELECT /*+ RECOMPILE */ ta.ca, ta.cb FROM ta LEFT JOIN tc ON ta.ca = tc.ca ORDER BY 1 FOR UPDATE OF ta;
+
+evaluate 'Case 17: without FOR UPDATE the join with the primary key is removed';
+--@queryplan
+SELECT /*+ RECOMPILE */ te.ca, te.cb FROM te INNER JOIN ta ON te.cb = ta.ca ORDER BY 1;
+
+evaluate 'Case 18: FOR UPDATE keeps the join with the primary key';
+--@queryplan
+SELECT /*+ RECOMPILE */ te.ca, te.cb FROM te INNER JOIN ta ON te.cb = ta.ca ORDER BY 1 FOR UPDATE;
+
+evaluate 'Case 19: FOR UPDATE OF the table with the foreign key only, and the join is removed';
+--@queryplan
+SELECT /*+ RECOMPILE */ te.ca, te.cb FROM te INNER JOIN ta ON te.cb = ta.ca ORDER BY 1 FOR UPDATE OF te;
+
+evaluate 'Case 20: FOR UPDATE keeps the LEFT JOIN inside a derived table';
+--@queryplan
+SELECT /*+ RECOMPILE */ x.ca FROM (SELECT ta.ca FROM ta LEFT JOIN tc ON ta.ca = tc.ca) x ORDER BY 1 FOR UPDATE;
+
+evaluate 'Case 21: FOR UPDATE keeps the join with the primary key inside a view that is not merged';
+--@queryplan
+SELECT /*+ RECOMPILE */ ca FROM vb ORDER BY 1 FOR UPDATE;
+
+evaluate 'Case 22: FOR UPDATE OF another table, and the LEFT JOIN inside the derived table is removed';
+--@queryplan
+SELECT /*+ RECOMPILE */ te.ca FROM te, (SELECT ta.ca FROM ta LEFT JOIN tc ON ta.ca = tc.ca LIMIT 10) x WHERE te.ca = x.ca ORDER BY 1 FOR UPDATE OF te;
+
+DROP VIEW vb;
+DROP SYNONYM sb;
+DROP TABLE te, ta, tb, tc, td, tf;
