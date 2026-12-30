@@ -44,4 +44,32 @@ t3_c1    t4_c1
 2     null     
 
 ===================================================
+    
+Case 4: the SEMI JOIN behind the RIGHT OUTER JOIN rejects the rows filled with NULL; only the t3 row that matches a t1 row is returned     
+
+===================================================
+t3_c1    t1_c1    
+1     1     
+
+===================================================
+    
+Case 5: COUNT (*) over the queries of Cases 1 and 3 counts the rows of the same joins with the SEMI JOIN side materialized first     
+
+===================================================
+count(*)    
+2     
+
+===================================================
+count(*)    
+2     
+
+===================================================
+count(*)    
+2     
+
+===================================================
+count(*)    
+2     
+
+===================================================
 0
