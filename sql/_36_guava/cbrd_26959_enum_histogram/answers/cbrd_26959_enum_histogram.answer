@@ -13,6 +13,10 @@
 ===================================================
 0
 ===================================================
+    
+Case 1: the red probe with the histogram; result = 9900 by the sequential scan     
+
+===================================================
 count(col_b)    
 9900     
 
@@ -32,6 +36,10 @@ sscan
 Query stmt:
 select count(tenum.col_b) from tenum tenum where tenum.col_a= ?:? 
 ===================================================
+    
+Case 2: the blue probe with the histogram; result = 50 by the index scan     
+
+===================================================
 count(col_b)    
 50     
 
@@ -50,5 +58,211 @@ iscan
     cost:  ? card ?
 Query stmt:
 select count(te.col_b) from tenum te where te.col_a= ?:? 
+===================================================
+    
+Case 3: WITH NO HISTOGRAM keeps the histogram; result = 9900 by the sequential scan     
+
+===================================================
+0
+===================================================
+count(col_b)    
+9900     
+
+Join graph segments (f indicates final):
+seg[0]: [0]
+seg[1]: col_b[0] (f)
+seg[2]: col_a[0]
+Join graph nodes:
+node[0]: dba.tenum t3(10000/25) (sargs 0) (loc 0)
+Join graph terms:
+term[0]: t3.col_a='red' (sel ?) (sarg term) (not-join eligible) (indexable col_a[0]) (loc 0)
+Query plan:
+sscan
+    class: t? node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t?.col_b) from tenum t? where t?.col_a= ?:? 
+===================================================
+    
+Case 4: WITH DROP HISTOGRAM drops the histogram, WITH NO HISTOGRAM does not collect it; result = 9900 by the index scan twice     
+
+===================================================
+0
+===================================================
+count(col_b)    
+9900     
+
+Join graph segments (f indicates final):
+seg[0]: [0]
+seg[1]: col_b[0] (f)
+seg[2]: col_a[0]
+Join graph nodes:
+node[0]: dba.tenum t4(10000/25) (sargs 0) (loc 0)
+Join graph terms:
+term[0]: t4.col_a='red' (sel ?) (sarg term) (not-join eligible) (indexable col_a[0]) (loc 0)
+Query plan:
+iscan
+    class: t? node[?]
+    index: i_tenum_cola term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(t?.col_b) from tenum t? where t?.col_a= ?:? 
+===================================================
+0
+===================================================
+count(col_b)    
+9900     
+
+Join graph segments (f indicates final):
+seg[0]: [0]
+seg[1]: col_b[0] (f)
+seg[2]: col_a[0]
+Join graph nodes:
+node[0]: dba.tenum t4(10000/25) (sargs 0) (loc 0)
+Join graph terms:
+term[0]: t4.col_a='red' (sel ?) (sarg term) (not-join eligible) (indexable col_a[0]) (loc 0)
+Query plan:
+iscan
+    class: t? node[?]
+    index: i_tenum_cola term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(t?.col_b) from tenum t? where t?.col_a= ?:? 
+===================================================
+    
+Case 5: UPDATE STATISTICS without an option collects the histogram; result = 9900 by the sequential scan     
+
+===================================================
+0
+===================================================
+count(col_b)    
+9900     
+
+Join graph segments (f indicates final):
+seg[0]: [0]
+seg[1]: col_b[0] (f)
+seg[2]: col_a[0]
+Join graph nodes:
+node[0]: dba.tenum t5(10000/25) (sargs 0) (loc 0)
+Join graph terms:
+term[0]: t5.col_a='red' (sel ?) (sarg term) (not-join eligible) (indexable col_a[0]) (loc 0)
+Query plan:
+sscan
+    class: t? node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(t?.col_b) from tenum t? where t?.col_a= ?:? 
+===================================================
+    
+Case 6: an ALTER that adds an ENUM member discards the histogram; result = 9900 by the index scan     
+
+===================================================
+0
+===================================================
+count(col_b)    
+9900     
+
+Join graph segments (f indicates final):
+seg[0]: [0]
+seg[1]: col_b[0] (f)
+seg[2]: col_a[0]
+Join graph nodes:
+node[0]: dba.tenum t6(10000/25) (sargs 0) (loc 0)
+Join graph terms:
+term[0]: t6.col_a='red' (sel ?) (sarg term) (not-join eligible) (indexable col_a[0]) (loc 0)
+Query plan:
+iscan
+    class: t? node[?]
+    index: i_tenum_cola term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(t?.col_b) from tenum t? where t?.col_a= ?:? 
+===================================================
+0
+===================================================
+9900
+===================================================
+50
+===================================================
+50
+===================================================
+0
+===================================================
+    
+Case 7: a skewed MONETARY column; result = 9900 by the index scan, then 9900 by the sequential scan and 50 by the index scan     
+
+===================================================
+0
+===================================================
+count(col_b)    
+9900     
+
+Join graph segments (f indicates final):
+seg[0]: [0]
+seg[1]: col_b[0] (f)
+seg[2]: col_a[0]
+Join graph nodes:
+node[0]: dba.tmon m1(10000/29) (sargs 0) (loc 0)
+Join graph terms:
+term[0]: m1.col_a=10.5 (sel ?) (sarg term) (not-join eligible) (indexable col_a[0]) (loc 0)
+Query plan:
+iscan
+    class: m? node[?]
+    index: i_tmon_cola term[?] (bitmap heap scan)
+    cost:  ? card ?
+Query stmt:
+select count(m?.col_b) from tmon m? where m?.col_a= ?:? 
+===================================================
+0
+===================================================
+count(col_b)    
+9900     
+
+Join graph segments (f indicates final):
+seg[0]: [0]
+seg[1]: col_b[0] (f)
+seg[2]: col_a[0]
+Join graph nodes:
+node[0]: dba.tmon m2(10000/29) (sargs 0) (loc 0)
+Join graph terms:
+term[0]: m2.col_a=10.5 (sel ?) (sarg term) (not-join eligible) (indexable col_a[0]) (loc 0)
+Query plan:
+sscan
+    class: m? node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(m?.col_b) from tmon m? where m?.col_a= ?:? 
+===================================================
+count(col_b)    
+50     
+
+Join graph segments (f indicates final):
+seg[0]: [0]
+seg[1]: col_b[0] (f)
+seg[2]: col_a[0]
+Join graph nodes:
+node[0]: dba.tmon m3(10000/29) (sargs 0) (loc 0)
+Join graph terms:
+term[0]: m3.col_a=20.25 (sel ?) (sarg term) (not-join eligible) (indexable col_a[0]) (loc 0)
+Query plan:
+iscan
+    class: m? node[?]
+    index: i_tmon_cola term[?]
+    cost:  ? card ?
+Query stmt:
+select count(m?.col_b) from tmon m? where m?.col_a= ?:? 
+===================================================
+    
+Case 8: the removed ANALYZE TABLE and SHOW HISTOGRAM statements fail with a syntax error     
+
+===================================================
+Error:-493
+===================================================
+Error:-493
+===================================================
+Error:-493
 ===================================================
 0
