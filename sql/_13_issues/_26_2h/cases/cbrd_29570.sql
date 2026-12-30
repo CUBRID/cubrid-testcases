@@ -6,8 +6,8 @@
  *  read twice. A CTE is not inlined when it is read twice, has the MATERIALIZE hint, or is recursive.
  *  The check for a nested WITH clause ran again on the statement after the view translation, where the WITH clause
  *  of the view is below the definition of the CTE. The fix checks each WITH clause once, in the statement as written.
- *  Each case prints the count and the sum of its rows, and the same query over a table that holds the rows of the
- *  view prints the same line.
+ *  Case 1 to Case 11 print the count and the sum of their rows. In Case 2 to Case 8 each query is followed by the same
+ *  query over a table that holds the rows of the view, which prints the same line.
  *
  *  Coverage:
  *    Case 1:   the views read without a CTE and through a CTE that is inlined, which worked before the fix
@@ -92,13 +92,15 @@ SELECT COUNT(*) n, SUM (g) s FROM t29570;
 WITH o AS (SELECT k FROM v29570_keep) DELETE FROM t29570 WHERE k IN (SELECT k FROM o) AND k >= (SELECT MAX (k) FROM o);
 SELECT COUNT(*) n, SUM (g) s FROM t29570;
 
-evaluate 'Case 12: a WITH clause written inside the definition of a CTE; result = five errors, and 4 rows are left';
+-- Case 11 left 4 rows in t29570. No statement of Case 12 runs, so the rows and the catalog stay as they are.
+evaluate 'Case 12: a WITH clause written inside the definition of a CTE; result = five errors, 4 rows are left, and no view is made';
 WITH o AS (WITH i AS (SELECT k FROM t29570) SELECT k FROM i) SELECT COUNT(*) n FROM o;
 WITH o AS (SELECT k FROM (WITH i AS (SELECT k FROM t29570) SELECT k FROM i) d) SELECT COUNT(*) n FROM o o1, o o2;
 WITH o AS (SELECT k FROM v29570_keep), p AS (SELECT k FROM (WITH i AS (SELECT k FROM t29570) SELECT k FROM i) d) SELECT COUNT(*) n FROM o o1, o o2, p;
 CREATE VIEW v29570_bad AS WITH o AS (WITH i AS (SELECT k FROM t29570) SELECT k FROM i) SELECT k FROM o;
 WITH o AS (WITH i AS (SELECT k FROM v29570_keep) SELECT k FROM i) DELETE FROM t29570 WHERE k IN (SELECT k FROM o);
 SELECT COUNT(*) n FROM t29570;
+SELECT COUNT(*) n FROM db_class WHERE class_name = 'v29570_bad';
 
 DROP VIEW v29570_keep, v29570_rec, v29570_two, v29570_over, v29570_out;
 DROP TABLE t29570, t29570_keep, t29570_rec, t29570_two;
