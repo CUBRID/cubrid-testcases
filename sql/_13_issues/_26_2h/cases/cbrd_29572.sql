@@ -5,7 +5,8 @@
  *  The optimizer took the two tables for joined by the whole foreign key, because the only term between them was the
  *  dummy term of the outer join, which it skipped. The inner table then had only a SORT-LIMIT plan, which cannot be
  *  the inner of a nested loop join, and the query ended with an error that says the outer join could not be optimized.
- *  Each query here is followed by the same query with the NO_SORT_LIMIT hint, and the two must give the same rows.
+ *  Each query of Case 1 to Case 4 is followed by the same query with the NO_SORT_LIMIT hint, and the two must give
+ *  the same rows. The cases check the rows and not the plans.
  *  The select list reads the primary key of the outer table as a product with zero, so that the rows do not depend
  *  on which outer row comes first.
  *
