@@ -33,6 +33,12 @@
 ===================================================
 0
 ===================================================
+20000
+===================================================
+0
+===================================================
+0
+===================================================
     
 Case 1: a BETWEEN on ca; the two counts are equal     
 
@@ -203,6 +209,33 @@ Case 12: DELETE; the rows of ta that are left are the 2000 rows less the count o
 ===================================================
 count(*)    
 1889     
+
+===================================================
+    
+Case 13: an IN on three columns and an equality with a subquery; the index terms of the plan are the IN alone, the subquery is in filtr, and the two counts are equal     
+
+===================================================
+count(*)    
+8     
+
+Query plan:
+sscan
+    class: td node[?]
+    cost:  ? card ?
+Query stmt:
+(select min(td.ca) from td td)
+Query plan:
+iscan
+    class: te node[?]
+    index: i_ca_cb_cd term[?]
+    filtr: term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select count(*) from te te where (({te.ca, te.cb, te.cc}={?, ?, ?}) or ({te.ca, te.cb, te.cc}={?, ?, ?}) or ({te.ca, te.cb, te.cc}={?, ?, ?})) and te.cb=(select min(td.ca) from td td)
+===================================================
+count(*)    
+8     
 
 ===================================================
 0

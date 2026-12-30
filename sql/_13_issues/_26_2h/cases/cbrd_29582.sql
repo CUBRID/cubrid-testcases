@@ -4,7 +4,7 @@
  *  An IN on (ca, cb) gives the key range of both columns of the index (cb, ca). Without the fix, the optimizer also made
  *  a plan of that index with only the condition on ca, and a query that ran with this plan applied neither the IN nor
  *  the condition on ca. The fix keeps the IN in the key range.
- *  Each SELECT of Case 1 to Case 10 is followed by its twin with USING INDEX NONE, which reads no index.
+ *  Each SELECT of Case 1 to Case 10 and of Case 13 is followed by its twin with USING INDEX NONE, which reads no index.
  *
  *  Coverage:
  *    Case 1:   a BETWEEN on ca
@@ -19,8 +19,9 @@
  *    Case 10:  the condition of CONNECT BY
  *    Case 11:  UPDATE changes only the rows that match
  *    Case 12:  DELETE removes only the rows that match
+ *    Case 13:  the plan of an IN on three columns and an equality with a subquery on one of them
  */
-DROP TABLE IF EXISTS ta, tb, tc, td;
+DROP TABLE IF EXISTS ta, tb, tc, td, te;
 
 CREATE TABLE ta (ca INT, cb INT, cc INT);
 INSERT INTO ta SELECT MOD (ROWNUM, 4), MOD (ROWNUM * 13, 9), MOD (ROWNUM * 7, 100) FROM db_class a, db_class b, db_class c LIMIT 2000;
@@ -40,7 +41,11 @@ CREATE INDEX i_cb_ca ON tc (cb, ca);
 
 CREATE TABLE td (ca INT);
 INSERT INTO td VALUES (1), (2), (3);
-UPDATE STATISTICS ON ta, tb, tc, td WITH FULLSCAN;
+
+CREATE TABLE te (ca INT, cb INT, cc INT, cd INT);
+INSERT INTO te SELECT MOD (ROWNUM, 10), MOD (ROWNUM / 10, 50), MOD (ROWNUM / 500, 5), ROWNUM FROM db_class a, db_class b, db_class c LIMIT 20000;
+CREATE INDEX i_ca_cb_cd ON te (ca, cb, cd);
+UPDATE STATISTICS ON ta, tb, tc, td, te WITH FULLSCAN;
 
 evaluate 'Case 1: a BETWEEN on ca; the two counts are equal';
 SELECT COUNT (*) FROM ta WHERE ca BETWEEN 0 AND 2 AND (ca, cb) IN ((0, 1), (1, 6)) AND cc <> 2;
@@ -101,4 +106,10 @@ evaluate 'Case 12: DELETE; the rows of ta that are left are the 2000 rows less t
 DELETE FROM ta WHERE ca BETWEEN 0 AND 2 AND (ca, cb) IN ((0, 1), (1, 6)) AND cc <> 2;
 SELECT COUNT (*) FROM ta;
 
-DROP TABLE ta, tb, tc, td;
+-- a key range of ca from the IN and cb from the subquery reads rows that the IN then drops, because cc is not in the index
+evaluate 'Case 13: an IN on three columns and an equality with a subquery; the index terms of the plan are the IN alone, the subquery is in filtr, and the two counts are equal';
+--@queryplan
+SELECT /*+ RECOMPILE */ COUNT (*) FROM te WHERE (ca, cb, cc) IN ((1, 1, 1), (2, 12, 2), (3, 13, 3)) AND cb = (SELECT MIN (ca) FROM td);
+SELECT /*+ RECOMPILE */ COUNT (*) FROM te WHERE (ca, cb, cc) IN ((1, 1, 1), (2, 12, 2), (3, 13, 3)) AND cb = (SELECT MIN (ca) FROM td) USING INDEX NONE;
+
+DROP TABLE ta, tb, tc, td, te;
