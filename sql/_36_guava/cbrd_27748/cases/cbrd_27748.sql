@@ -13,7 +13,11 @@
  *  no_parallel_scan) and then the optimized path on the same rows, whose result must be the same.
  *  The plan or the trace of an optimized query shows the path it takes: the index scan of Case 1
  *  (a plan prints no key limit), the top-N sort of Case 7, the sort limit of Case 11, the skipped
- *  GROUP BY of Case 12 and the parallel workers of Case 18. CTP masks the digits of a plan and a trace.
+ *  GROUP BY of Case 12, the parallel workers of Case 18 and the multi range optimization of Case 21.
+ *  CTP masks the digits of a plan and a trace.
+ *
+ *  A ROWNUM predicate becomes a key limit only when it has an upper bound, so Cases 16 and 19 give the
+ *  lower bound an upper one. A build without the fix passes Cases 3, 17 and 18 and fails the others.
  *
  *  Coverage:
  *    Case 1:  rownum <= 2.5 reads floor (2 rows)
@@ -31,9 +35,19 @@
  *    Case 13: PL/CSQL static SQL LIMIT a, b with VARCHAR variables 2 and 2 reads rows 3 and 4
  *    Case 14: rownum <= a FLOAT 2.5 reads floor (2 rows)
  *    Case 15: rownum < a DOUBLE 2.4 reads ceil - 1 (2 rows)
- *    Case 16: rownum >= 2.4 reads from ceil (rows 3 to 6)
+ *    Case 16: rownum >= 2.4 and rownum <= 5 reads the lower bound from ceil (rows 3 to 5)
  *    Case 17: rownum <= -1e30 below BIGINT gives no row
  *    Case 18: a parallel heap scan with rownum <= 5 keeps 5 rows
+ *    Case 19: rownum > 2.5 with an upper bound reads floor (rows 3 to 5), and rownum between 1.5 and 3.5
+ *             reads rows 2 and 3
+ *    Case 20: LIMIT offset, count bound to 1.5 and 1.5 adds them before it reads floor (rows 2 and 3)
+ *    Case 21: FOR ORDERBY_NUM () < 2.4 in a multi range optimization reads ceil - 1 (2 rows)
+ *    Case 22: a NULL bound of LIMIT or ORDERBY_NUM () in a sort gives no row without an error, in a
+ *             SELECT and in an UPDATE
+ *    Case 23: UPDATE and DELETE with LIMIT bound to 2.5 read floor (2 rows), and with LIMIT bound to the
+ *             sum of strings 1 and 1 read 2 rows
+ *    Case 24: PL/CSQL static SQL LIMIT a + b with VARCHAR variables 1 and 1 reads 2 rows, and LIMIT a
+ *             with a NUMERIC variable 2.5 reads floor (2 rows)
  */
 
 --+ holdcas on;
@@ -160,9 +174,9 @@ evaluate 'Case 15: rownum < a DOUBLE 2.4 reads ceil - 1 (2 rows)';
 select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum < 2.4e0) t;
 select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 and rownum < 2.4e0 using index pk_tc_k) t;
 
-evaluate 'Case 16: rownum >= 2.4 reads from ceil (rows 3 to 6)';
-select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum >= 2.4) t;
-select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 and rownum >= 2.4 using index pk_tc_k) t;
+evaluate 'Case 16: rownum >= 2.4 and rownum <= 5 reads the lower bound from ceil (rows 3 to 5)';
+select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum >= 2.4 and rownum <= 5) t;
+select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 and rownum >= 2.4 and rownum <= 5 using index pk_tc_k) t;
 
 evaluate 'Case 17: rownum <= -1e30, a bound below BIGINT gives no row';
 select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum <= -1e30) t;
@@ -181,6 +195,108 @@ select count (*) c, max (rn) m from (select /*+ recompile parallel (4) */ rownum
 show trace;
 set trace off;
 
+evaluate 'Case 19: rownum > 2.5 with an upper bound reads floor (rows 3 to 5), rownum between 1.5 and 3.5 reads rows 2 and 3';
+select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum > 2.5 and rownum <= 5) t;
+select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 and rownum > 2.5 and rownum <= 5 using index pk_tc_k) t;
+select nvl (group_concat (i order by i), '-') r from (select i from tc_s where rownum between 1.5 and 3.5) t;
+select nvl (group_concat (i order by i), '-') r from (select i from tc_k where i > 0 and rownum between 1.5 and 3.5 using index pk_tc_k) t;
+
+evaluate 'Case 20: LIMIT ?, ? bound to 1.5 and 1.5, offset + count is added before floor (rows 2, 3)';
+prepare s20 from 'select nvl (group_concat (i order by i), ''-'') r from (select i from tc_s limit ?, ?) t';
+execute s20 using 1.5, 1.5;
+prepare k20 from 'select nvl (group_concat (i order by i), ''-'') r from (select i from tc_k where i > 0 using index pk_tc_k limit ?, ?) t';
+execute k20 using 1.5, 1.5;
+deallocate prepare s20;
+deallocate prepare k20;
+
+evaluate 'Case 21: FOR ORDERBY_NUM () < 2.4, a multi range optimization reads 2.4 as ceil - 1 (2 rows)';
+drop table if exists tc_mro;
+create table tc_mro (a int, b int);
+insert into tc_mro select mod (rownum, 5), rownum from db_class x, db_class y limit 1000;
+create index i_tc_mro_a_b on tc_mro (a, b);
+update statistics on tc_mro with fullscan;
+select nvl (group_concat (b order by b), '-') r from (select b from tc_mro where a + 0 in (1, 2, 3) order by b) t where rownum < 2.4;
+--@queryplan
+select /*+ recompile */ b from tc_mro where a in (1, 2, 3) order by b for orderby_num () < 2.4;
+
+-- The sequential twin of Case 22 is the LIMIT without ORDER BY, which has no sort
+evaluate 'Case 22: a NULL bound of LIMIT or ORDERBY_NUM () in a sort gives no row without an error';
+prepare s22 from 'select count (*) c from (select i, v from tc_s limit ?) t';
+execute s22 using null;
+prepare o22 from 'select count (*) c from (select i, v from tc_s order by v limit ?) t';
+execute o22 using null;
+prepare n22 from 'select count (*) c from (select i, v from tc_s order by v for orderby_num () < ?) t';
+execute n22 using null;
+prepare u22 from 'update tc_s set v = v + 100 order by i limit ?';
+execute u22 using null;
+select count (*) c from tc_s where v > 100;
+deallocate prepare s22;
+deallocate prepare o22;
+deallocate prepare n22;
+deallocate prepare u22;
+
+-- tc_dh has no index and tc_dk has a primary key. The sequential twin of LIMIT ? + ? binds integers
+evaluate 'Case 23: UPDATE and DELETE with LIMIT ? bound to 2.5 (2 rows) and LIMIT ? + ? bound to strings 1 and 1 (2 rows)';
+drop table if exists tc_dh;
+drop table if exists tc_dk;
+create table tc_dh (i int, v int);
+insert into tc_dh select i, v from tc_s;
+create table tc_dk (i int, v int, constraint pk_tc_dk primary key (i));
+insert into tc_dk select i, v from tc_s;
+prepare uh23 from 'update tc_dh set v = 0 limit ?';
+execute uh23 using 2.5;
+select count (*) c from tc_dh where v = 0;
+prepare uk23 from 'update tc_dk set v = 0 where i > 0 limit ?';
+execute uk23 using 2.5;
+select nvl (group_concat (i order by i), '-') r from tc_dk where v = 0;
+update tc_dk set v = i;
+prepare us23 from 'update tc_dk set v = 0 order by i limit ? + ?';
+execute us23 using 1, 1;
+select nvl (group_concat (i order by i), '-') r from tc_dk where v = 0;
+update tc_dk set v = i;
+execute us23 using '1', '1';
+select nvl (group_concat (i order by i), '-') r from tc_dk where v = 0;
+prepare dh23 from 'delete from tc_dh limit ?';
+execute dh23 using 2.5;
+select count (*) c from tc_dh;
+prepare dk23 from 'delete from tc_dk where i > 0 limit ?';
+execute dk23 using 2.5;
+select nvl (group_concat (i order by i), '-') r from tc_dk;
+prepare ds23 from 'delete from tc_dk where i > 0 limit ? + ?';
+execute ds23 using '1', '1';
+select nvl (group_concat (i order by i), '-') r from tc_dk;
+deallocate prepare uh23;
+deallocate prepare uk23;
+deallocate prepare us23;
+deallocate prepare dh23;
+deallocate prepare dk23;
+deallocate prepare ds23;
+
+evaluate 'Case 24: PL/CSQL static SQL LIMIT a + b with VARCHAR variables 1 and 1 (rows 1, 2), LIMIT a with a NUMERIC variable 2.5 (rows 1, 2)';
+create or replace function tc_lim_sum (a varchar, b varchar) return varchar as
+  r varchar := '';
+begin
+  for x in (select i from tc_k where i > 0 order by i limit a + b) loop
+    r := r || x.i || ',';
+  end loop;
+  return r;
+end;
+select tc_lim_sum ('1', '1') r from db_root;
+drop function tc_lim_sum;
+create or replace function tc_lim_num (a numeric) return varchar as
+  r varchar := '';
+begin
+  for x in (select i from tc_k where i > 0 order by i limit a) loop
+    r := r || x.i || ',';
+  end loop;
+  return r;
+end;
+select tc_lim_num (2.5) r from db_root;
+drop function tc_lim_num;
+
+drop table tc_dk;
+drop table tc_dh;
+drop table tc_mro;
 drop table tc_px;
 drop table tc_g;
 drop table tc_ja;
