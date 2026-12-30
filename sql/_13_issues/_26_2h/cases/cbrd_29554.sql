@@ -26,37 +26,37 @@ update statistics on t_sl_a with fullscan;
 update statistics on t_sl_b with fullscan;
 
 
-evaluate 'Case 1: ASC NULLS LAST with LIMIT: k = 5, 2, 3';
+evaluate 'Case 1: ASC NULLS LAST with LIMIT; result = k = 5, 2, 3';
 select a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x asc nulls last, a.k limit 3;
 select /*+ no_sort_limit */ a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x asc nulls last, a.k limit 3;
 
 
-evaluate 'Case 2: DESC NULLS FIRST with LIMIT: k = 1, 4, 6';
+evaluate 'Case 2: DESC NULLS FIRST with LIMIT; result = k = 1, 4, 6';
 select a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x desc nulls first, a.k limit 3;
 select /*+ no_sort_limit */ a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x desc nulls first, a.k limit 3;
 
 
-evaluate 'Case 3: LIMIT with an offset: k = 2, 3';
+evaluate 'Case 3: LIMIT with an offset; result = k = 2, 3';
 select a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x asc nulls last, a.k limit 1, 2;
 select /*+ no_sort_limit */ a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x asc nulls last, a.k limit 1, 2;
 
 
-evaluate 'Case 4: FOR ORDERBY_NUM (): k = 5, 2, 3';
+evaluate 'Case 4: FOR ORDERBY_NUM (); result = k = 5, 2, 3';
 select a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x asc nulls last, a.k for orderby_num () <= 3;
 select /*+ no_sort_limit */ a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x asc nulls last, a.k for orderby_num () <= 3;
 
 
-evaluate 'Case 5: NULLS LAST on the second sort column: k = 5, 2, 3';
+evaluate 'Case 5: NULLS LAST on the second sort column; result = k = 5, 2, 3';
 select a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.w, a.x asc nulls last, a.k limit 3;
 select /*+ no_sort_limit */ a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.w, a.x asc nulls last, a.k limit 3;
 
 
-evaluate 'Case 6: the sort column is not in the select list: k = 5, 2, 3';
+evaluate 'Case 6: the sort column is not in the select list; result = k = 5, 2, 3';
 select a.k from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x asc nulls last, a.k limit 3;
 select /*+ no_sort_limit */ a.k from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x asc nulls last, a.k limit 3;
 
 
-evaluate 'Case 7: the default NULL order written out: k = 1, 4, 5 and k = 6, 3, 2';
+evaluate 'Case 7: the default NULL order written out; result = k = 1, 4, 5 and k = 6, 3, 2';
 select a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x asc nulls first, a.k limit 3;
 select /*+ no_sort_limit */ a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x asc nulls first, a.k limit 3;
 select a.k, a.x from t_sl_a a left outer join t_sl_b b on b.y = a.k order by a.x desc nulls last, a.k limit 3;
