@@ -330,12 +330,18 @@ json_array(rownum, a)
 
 ===================================================
     
-Case 11: 2 IN (b, ROWNUM) in WHERE is rejected in both orders; error -494 is expected     
+Case 11: 2 IN (b, ROWNUM) in WHERE gives the rows 1 (b = 2) and 2 (ROWNUM = 2 in the order of the index) in both orders     
 
 ===================================================
-Error:-494
+a    
+1     
+2     
+
 ===================================================
-Error:-494
+a    
+1     
+2     
+
 ===================================================
     
 Case 12: 1 IN ((SELECT 1), INST_NUM ()) in WHERE is accepted in both orders     
