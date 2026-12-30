@@ -7,6 +7,12 @@
  *  that fails still fails the query only when a row needs it. Each result query has a twin that compares with the
  *  literal value of the operand.
  *
+ *  The results and errors of Cases 1 to 15 are the same with and without the change. The traces of Cases 11, 16 and 17
+ *  show the change itself. CTP masks the digits of a trace, so these cases check its words: "batch pages" when the page
+ *  batch ran the filter, "batch skipped" with a reason when the scan ran it row by row, and "last" with a reason when
+ *  the batch handed pages back to the row path. The first trace of Case 11, the first one of Case 16 and the traces of
+ *  Case 18 are controls, the same with and without the change.
+ *
  *  Coverage:
  *    Case 1:  an INTEGER column compared with an addition, a multiplication and a cast of a host variable, executed
  *             again with other values
@@ -20,12 +26,18 @@
  *             none when no row reaches it
  *    Case 9:  an execution after a failed one computes the operand from its own value
  *    Case 10:  one prepared statement executed with values of different types
- *    Case 11:  a parallel scan, executed again with another value and after a failed execution
+ *    Case 11:  a parallel scan, executed again with another value and after a failed execution; its trace shows the
+ *              workers and the page batch
  *    Case 12:  the filter of an inner table of a nested loop join, of a correlated subquery and of an index key
  *    Case 13:  a NUMERIC column and BIGINT values up to the ends of their range
  *    Case 14:  a NUMERIC column and an operand of 39 and 40 digits, positive and negative, next to a term that rejects most rows
  *    Case 15:  an operand that fails next to a term that no row or only some rows pass, under OR, repeated in the output
  *              list, in an inner table and in a parallel scan, executed again with a value that does not fail
+ *    Case 16:  the trace of a scan whose one term compares a column with an operand of host variables shows the page
+ *              batch, also when the operand fails and no row needs it
+ *    Case 17:  the trace of a scan whose operand is a NUMERIC of 39 or 40 digits shows no page handed back to the row path
+ *    Case 18:  the trace shows no page batch for a term with a column on each side, for a VARCHAR column
+ *              compared with nested casts, and for an operand that reads the cardinality of an index under a lock
  */
 
 drop table if exists t_fixed, t_empty, t_null, t_big, t_wide, t_digits;
@@ -179,12 +191,25 @@ deallocate prepare q;
 select count(*), sum (id), min (i) from t_fixed where i > 51.5;
 
 -- the hint gives a scan workers only when the table has enough pages, so this case reads a larger copy of the rows
+-- t_big: 80,000 rows in 265 heap pages of 16 KB, past the parallel heap scan threshold of 32 pages under CTP
 evaluate 'Case 11: a parallel scan, executed again with another value and after a failed execution';
 create table t_big as select t.id, t.i, t.k, t.s from t_fixed t, (select rownum from t_fixed limit 40) c;
 prepare q from 'select /*+ parallel(4) */ count(*), sum (id) from t_big where i > ? + 1';
 execute q using 50;
 execute q using 90;
 deallocate prepare q;
+-- the same statement with the trace: its plan is cached by the executions above, so the trace has no "Query Plan" part
+set trace on;
+prepare q from 'select /*+ parallel(4) */ count(*), sum (id) from t_big where i > ? + 1';
+execute q using 90;
+show trace;
+deallocate prepare q;
+-- count(*) alone, for the reason that Case 16 gives
+prepare q from 'select /*+ parallel(4) */ count(*) from t_big where i > ? + 1';
+execute q using 90;
+show trace;
+deallocate prepare q;
+set trace off;
 prepare q from 'select /*+ parallel(4) */ count(*), sum (id) from t_big where i > cast (cast (? as varchar (10)) as int)';
 execute q using '51';
 execute q using 'x';
@@ -312,5 +337,104 @@ execute q using 3, 0;
 deallocate prepare q;
 select /*+ no_parallel */ count(*), sum (id) from t_big where k = 3 and i > 50;
 drop table t_big;
+
+-- t_fixed and t_null hold 2,000 rows in 13 heap pages of 16 KB each, under the parallel heap scan threshold of 32 pages, so these scans are serial
+-- the select list is count(*) alone: next to sum (id) the page batch read id before the change as well, and ran the term per row inside the batch
+-- the first statement compares with a plain host variable, which the page batch took before the change as well
+evaluate 'Case 16: a scan whose one term compares a column with an operand of host variables runs on the page batch';
+set trace on;
+prepare q from 'select count(*) from t_fixed where i > ?';
+execute q using 51;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where i > ? + 1';
+execute q using 50;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where ? + 2 < i';
+execute q using 50;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where i > ? * 2';
+execute q using 25;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where i > cast (cast (? as varchar (10)) as int)';
+execute q using '51';
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where b > cast (? as bigint) + 1';
+execute q using 50000;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where d < cast (? as double) * 2';
+execute q using 3.5;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where dt > cast (cast (? as varchar (20)) as date)';
+execute q using '2024-03-01';
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where n > ? * 1.5';
+execute q using 5;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where n > ? / 3.0';
+execute q using 10;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where n < cast (? as bigint) + 1';
+execute q using 5000000000000000;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_null where i > 500 / ?';
+execute q using 0;
+show trace;
+deallocate prepare q;
+set trace off;
+-- the twins with the literal values, each value once; no n lies between the quotient 3.33... and 3.34
+select count(*) from t_fixed where i > 51;
+select count(*) from t_fixed where i > 52;
+select count(*) from t_fixed where i > 50;
+select count(*) from t_fixed where b > 50001;
+select count(*) from t_fixed where d < 7;
+select count(*) from t_fixed where dt > date '2024-03-01';
+select count(*) from t_fixed where n > 7.5;
+select count(*) from t_fixed where n > 3.34;
+select count(*) from t_fixed where n < 5000000000000001;
+
+evaluate 'Case 17: a NUMERIC operand of 39 or 40 digits hands no page back to the row path';
+set trace on;
+prepare q from 'select count(*), sum (id) from t_fixed where n > ? / 3.0';
+execute q using 10;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*), sum (id) from t_fixed where n > ? * (10.0 / 110)';
+execute q using 55;
+show trace;
+deallocate prepare q;
+set trace off;
+select count(*), sum (id) from t_fixed where n > 3.34;
+select count(*), sum (id) from t_fixed where n > 5;
+
+evaluate 'Case 18: a column on each side, a VARCHAR column with nested casts and an operand that takes a lock stay off the page batch';
+set trace on;
+prepare q from 'select count(*) from t_fixed where i > 50 + ? - k';
+execute q using 1;
+show trace;
+deallocate prepare q;
+prepare q from 'select count(*) from t_fixed where s = cast (cast (? as varchar (10)) as varchar (20))';
+execute q using 's051';
+show trace;
+deallocate prepare q;
+-- the value is far above any cardinality of the key, so the operand is negative whether the index has statistics or not
+prepare q from 'select count(*) from t_fixed where i > index_cardinality (''t_fixed'', ''pk_t_fixed_id'', 0) - ?';
+execute q using 100000;
+show trace;
+deallocate prepare q;
+set trace off;
+select count(*) from t_fixed where i + k > 51;
+select count(*) from t_fixed where s = 's051';
+select count(*) from t_fixed where i > -1;
 
 drop table t_fixed, t_empty, t_null;
