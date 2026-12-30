@@ -13,8 +13,8 @@
  *    Case 2:  the correlated operand first, empty for the first outer row, keeps the rows of the other operand
  *    Case 3:  a UNION ALL that is a scalar subquery keeps the rows of its uncorrelated operand
  *    Case 4:  an operand that reads a CTE of the subquery keeps its rows
- *    Case 5:  a UNION ALL on the probe side of a hash join keeps the rows of its uncorrelated operand
- *    Case 6:  a UNION ALL on the build side of a hash join keeps the rows of its uncorrelated operand
+ *    Case 5:  a UNION ALL on the outer side of a hash join keeps the rows of its uncorrelated operand
+ *    Case 6:  a UNION ALL on the inner side of a hash join keeps the rows of its uncorrelated operand
  *    Case 7:  a UNION ALL of three operands keeps the rows of its uncorrelated operands
  *    Case 8:  an operand that reads only a query two levels out keeps its rows for each row in between
  *    Case 9:  a UNION ALL in the predicate of a CONNECT BY keeps the rows of its operands for each row
@@ -48,13 +48,13 @@ select o.k, (select max(k) from t29114_a union all select k from t29114_b where 
 evaluate 'Case 4: an operand that reads a CTE of the subquery keeps its rows; result = 7, 8, 9';
 select o.k, (with c as (select k from t29114_a) select sum(w.k) from (select k from c union all select k from t29114_b where t29114_b.k = o.k) w) as s from t29114_o o order by o.k;
 
-evaluate 'Case 5: a UNION ALL on the probe side of a hash join keeps its rows; result = 7, 8, 9';
+evaluate 'Case 5: a UNION ALL on the outer side of a hash join keeps its rows; result = 7, 8, 9';
 --@queryplan
 select o.k, (select /*+ use_hash */ sum(w.k) from (select k from t29114_a union all select k from t29114_b where t29114_b.k = o.k) w, t29114_m m where w.k = m.k) as s from t29114_o o order by o.k;
 -- the same query without the hash join
 select o.k, (select sum(w.k) from (select k from t29114_a union all select k from t29114_b where t29114_b.k = o.k) w, t29114_m m where w.k = m.k) as s from t29114_o o order by o.k;
 
-evaluate 'Case 6: a UNION ALL on the build side of a hash join keeps its rows; result = 7, 8, 9';
+evaluate 'Case 6: a UNION ALL on the inner side of a hash join keeps its rows; result = 7, 8, 9';
 --@queryplan
 select o.k, (select /*+ use_hash ordered */ sum(w.k) from t29114_m m, (select k from t29114_a union all select k from t29114_b where t29114_b.k = o.k) w where w.k = m.k) as s from t29114_o o order by o.k;
 
