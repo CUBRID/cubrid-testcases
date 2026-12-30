@@ -15,9 +15,12 @@
  *    Case 6:  a CHAR column with a NOT NULL constraint
  *    Case 7:  MAX through a prepared statement
  *    Case 8:  an index on the whole column still reads only the ends of the range (min_max_only in the trace)
+ *    Case 9:  rows with NULL and with an empty string
+ *    Case 10: a range without rows and a table without rows
+ *    Case 11: a multibyte string
  */
 
-drop table if exists t_pfx, t_desc, t_char, t_full;
+drop table if exists t_pfx, t_desc, t_char, t_full, t_utf8;
 
 create table t_pfx (s varchar(20));
 insert into t_pfx values ('abcz'), ('abca'), ('abcm'), ('abd'), ('abdb'), ('abda');
@@ -71,4 +74,24 @@ select min(s), max(s) from t_pfx use index (i_pfx_s) where s > 'a';
 show trace;
 set trace off;
 
-drop table t_pfx, t_desc, t_char, t_full;
+evaluate 'Case 9: rows with NULL and with an empty string; result = (empty, abdb), (empty, abcz), (empty, abdb), (abca, abdb), (NULL, NULL)';
+insert into t_pfx values (null), (null), ('');
+insert into t_desc values (null), (null), ('');
+select min(s), char_length(min(s)), max(s) from t_pfx use index (i_pfx_s) where s < 'b';
+select min(s), char_length(min(s)), max(s) from t_pfx use index (i_pfx_s) where s < 'abd';
+select min(s), char_length(min(s)), max(s) from t_desc use index (i_desc_s) where s < 'b';
+select min(s), max(s) from t_pfx use index (i_pfx_s) where s >= 'abc' and s < 'abe';
+select min(s), max(s) from t_pfx use index (i_pfx_s) where s is null;
+
+evaluate 'Case 10: a range without rows and a table without rows; result = (NULL, NULL), (NULL, NULL)';
+select min(s), max(s) from t_pfx use index (i_pfx_s) where s > 'b';
+delete from t_pfx;
+select min(s), max(s) from t_pfx use index (i_pfx_s) where s > 'a';
+
+evaluate 'Case 11: a multibyte string; result = the 2nd and the 4th row inserted';
+create table t_utf8 (s varchar(20) charset utf8);
+insert into t_utf8 values (_utf8'가나다라'), (_utf8'가나다가'), (_utf8'가나라'), (_utf8'가나라마');
+create index i_utf8_s on t_utf8 (s(3));
+select min(s), max(s) from t_utf8 use index (i_utf8_s) where s > _utf8'가';
+
+drop table t_pfx, t_desc, t_char, t_full, t_utf8;
