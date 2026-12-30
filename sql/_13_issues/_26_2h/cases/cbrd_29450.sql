@@ -8,6 +8,8 @@
  *  the ORDER BY columns have different directions.
  *  Under a merge join written as RIGHT JOIN the scan also read each range in ascending order. The fix sets its
  *  direction from the ORDER BY.
+ *  With index_scan_in_oid_order=yes the scan returned the rows in the order they are stored. The fix keeps the
+ *  parameter from a scan that replaces the sort.
  *
  *  Each case prints the plan of its query, and a twin of the query follows it: the same query with NO_SORT_LIMIT, or
  *  with NO_INDEX_SS in the cases of the index skip scan. Case 7 runs one prepared statement with two sets of values.
@@ -30,6 +32,10 @@
  *    Case 14: an IN list under a merge join written as RIGHT JOIN returns the highest keys
  *    Case 15: an ascending ORDER BY under a merge join written as RIGHT JOIN returns the lowest keys
  *    Case 16: an IN list under a hash join returns the highest keys
+ *    Case 17: one range with index_scan_in_oid_order=yes returns the highest keys in ORDER BY order
+ *    Case 18: LIMIT with an offset and index_scan_in_oid_order=yes skips the highest key
+ *    Case 19: ranges joined by OR with index_scan_in_oid_order=yes return the highest keys in ORDER BY order
+ *    Case 20: an inline view with index_scan_in_oid_order=yes returns the highest keys in ORDER BY order
  */
 drop table if exists t_outer, t_inner;
 
@@ -139,5 +145,29 @@ evaluate 'Case 16: an IN list under a hash join returns the highest keys; result
 --@queryplan
 select /*+ recompile use_hash */ o.id, i.val from t_outer o left join t_inner i on o.id = i.id where o.id in (3, 25, 7, 11) order by o.id desc limit 3;
 select /*+ recompile use_hash no_sort_limit */ o.id, i.val from t_outer o left join t_inner i on o.id = i.id where o.id in (3, 25, 7, 11) order by o.id desc limit 3;
+
+-- Cases 17 to 20: the rows are stored in ascending order of code, so a scan in the stored order differs from one in the
+-- order of the descending index.
+set system parameters 'index_scan_in_oid_order=yes';
+evaluate 'Case 17: one range with index_scan_in_oid_order=yes returns the highest keys in ORDER BY order; result = 140, 139, 138';
+--@queryplan
+select /*+ recompile */ o.code, i.val from t_outer o left join t_inner i on o.id = i.id where o.code > 100 order by o.code desc limit 3;
+select /*+ recompile no_sort_limit */ o.code, i.val from t_outer o left join t_inner i on o.id = i.id where o.code > 100 order by o.code desc limit 3;
+
+evaluate 'Case 18: LIMIT with an offset and index_scan_in_oid_order=yes skips the highest key; result = 139, 138';
+--@queryplan
+select /*+ recompile */ o.code, i.val from t_outer o left join t_inner i on o.id = i.id where o.code > 100 order by o.code desc limit 1, 2;
+select /*+ recompile no_sort_limit */ o.code, i.val from t_outer o left join t_inner i on o.id = i.id where o.code > 100 order by o.code desc limit 1, 2;
+
+evaluate 'Case 19: ranges joined by OR with index_scan_in_oid_order=yes return the highest keys in ORDER BY order; result = 112, 111, 110';
+--@queryplan
+select /*+ recompile */ o.code, i.val from t_outer o left join t_inner i on o.id = i.id where o.code between 102 and 103 or o.code between 108 and 112 order by o.code desc limit 3;
+select /*+ recompile no_sort_limit */ o.code, i.val from t_outer o left join t_inner i on o.id = i.id where o.code between 102 and 103 or o.code between 108 and 112 order by o.code desc limit 3;
+
+evaluate 'Case 20: an inline view with index_scan_in_oid_order=yes returns the highest keys in ORDER BY order; result = 140, 139, 138';
+--@queryplan
+select rownum, x.code, x.val from (select /*+ recompile */ o.code, i.val from t_outer o left join t_inner i on o.id = i.id where o.code > 100 order by o.code desc limit 3) x order by 1;
+select rownum, x.code, x.val from (select /*+ recompile no_sort_limit */ o.code, i.val from t_outer o left join t_inner i on o.id = i.id where o.code > 100 order by o.code desc limit 3) x order by 1;
+set system parameters 'index_scan_in_oid_order=default';
 
 drop table if exists t_outer, t_inner;

@@ -633,3 +633,146 @@ id    val
 
 ===================================================
 0
+===================================================
+    
+Case 17: one range with index_scan_in_oid_order=yes returns the highest keys in ORDER BY order; result = 140, 139, 138     
+
+===================================================
+code    val    
+140     null     
+139     null     
+138     null     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_code_desc term[?]
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.code, i.val from t_outer o left outer join t_inner i on o.id=i.id where (o.code> ?:? ) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+code    val    
+140     null     
+139     null     
+138     null     
+
+===================================================
+    
+Case 18: LIMIT with an offset and index_scan_in_oid_order=yes skips the highest key; result = 139, 138     
+
+===================================================
+code    val    
+139     null     
+138     null     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_code_desc term[?]
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.code, i.val from t_outer o left outer join t_inner i on o.id=i.id where (o.code> ?:? ) order by ? desc  for orderby_num()> ?:?  and orderby_num()<= ?:? 
+===================================================
+code    val    
+139     null     
+138     null     
+
+===================================================
+    
+Case 19: ranges joined by OR with index_scan_in_oid_order=yes return the highest keys in ORDER BY order; result = 112, 111, 110     
+
+===================================================
+code    val    
+112     120     
+111     110     
+110     100     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_code_desc term[?]
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.code, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.code>= ?:?  and o.code<= ?:? ) or (o.code>= ?:?  and o.code<= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+code    val    
+112     120     
+111     110     
+110     100     
+
+===================================================
+    
+Case 20: an inline view with index_scan_in_oid_order=yes returns the highest keys in ORDER BY order; result = 140, 139, 138     
+
+===================================================
+rownum    code    val    
+1     140     null     
+2     139     null     
+3     138     null     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_code_desc term[?]
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select o.code, i.val from t_outer o left outer join t_inner i on o.id=i.id where (o.code> ?:? ) order by ? desc  for orderby_num()<= ?:? )
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: x node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select rownum, x.code, x.val from (select o.code, i.val from t_outer o left outer join t_inner i on o.id=i.id where (o.code> ?:? ) order by ? desc  for orderby_num()<= ?:? ) x (code, val) order by ?
+===================================================
+rownum    code    val    
+1     140     null     
+2     139     null     
+3     138     null     
+
+===================================================
+0
+===================================================
+0
