@@ -445,7 +445,7 @@ trace
 Query Plan:
   NESTED LOOPS (left outer join)
     SORT (limit)
-      INDEX SCAN (o.i_outer_grp_seq) (key range: ((o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? )), desc_index: true)
+      INDEX SCAN (o.i_outer_grp_seq) (key range: ((o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? )), desc_index: true, iss: true)
     TABLE SCAN (i)
 
   rewritten query: select /*+ INDEX_SS(o) */ o.grp, o.seq, i.val from [dba.t_outer] o left outer join [dba.t_inner] i on o.id=i.id where ((o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? )) using index o.i_outer_grp_seq(+) order by ? desc , ? desc  for orderby_num()<= ?:? 
@@ -456,7 +456,7 @@ Trace Statistics:
       SCAN (table: dba.t_inner), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-        SCAN (index: dba.t_outer.i_outer_grp_seq), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.t_outer.i_outer_grp_seq), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?) (lookup time: ?, rows: ?)
         ORDERBY (time: ?, skipsort: true)
      
 
