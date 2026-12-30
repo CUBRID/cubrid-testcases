@@ -243,6 +243,71 @@ id    v    w
 1     0     0     
 
 ===================================================
+1
+===================================================
+    
+Case 15: Case 10 with arguments in the USE_MERGE hint, the inline view is merged; id 2 -> 3, 5     
+
+===================================================
+2
+===================================================
+1
+Query plan:
+temp(group by)
+    subplan: nl-join (cross join)
+                 outer: iscan
+                            class: g node[?]
+                            index: pk_g_?_id term[?] (covers)
+                            cost:  ? card ?
+                 inner: sscan
+                            class: d node[?]
+                            sargs: term[?] AND term[?] AND term[?]
+                            cost:  ? card ?
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE(g, d) NO_HASH_AGGREGATE */ g,class g,d.x as [g.v],(d.k+d.x) as [g.w] from g_? g, t_? d where ( ?:? = ?:? ) and (d.k= ?:? ) and (g.id= ?:? ) and d.x= ?:?  and (g.id=d.k) group by g
+===================================================
+id    v    w    
+1     0     0     
+2     3     5     
+
+===================================================
+    
+Case 16: UPDATE of a view with an expression column, without WITH and with arguments in the USE_MERGE hint; id 1 -> 4     
+
+===================================================
+0
+===================================================
+1
+===================================================
+id    v    w    
+1     4     0     
+2     0     0     
+
+===================================================
+    
+Case 17: DELETE of a view with an expression column, without WITH and with LIMIT, the view is merged; id 1 deleted     
+
+===================================================
+1
+Query plan:
+iscan
+    class: x_? node[?]
+    index: pk_h_?_id term[?] (covers)
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select x_?,class x_? from h_? x_? where (inst_num()<= ?:? ) and (x_?.id= ?:? )
+===================================================
+id    v    w    
+2     0     0     
+
+===================================================
+0
+===================================================
 0
 ===================================================
 0
