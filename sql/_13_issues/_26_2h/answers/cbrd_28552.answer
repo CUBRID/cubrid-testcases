@@ -78,7 +78,7 @@ Query Plan:
         SORT (temp)
           TABLE SCAN (o)
         SORT (distinct)
-          INDEX SCAN (i.i_t_?_i) (key range: i.b= ?:? , covered: true)
+          INDEX SCAN (i.i_t_?_i) (key range: i.b= ?:? , covered: true, iss: true)
 
   rewritten query: select /*+ INDEX_SS USE_MERGE */ o.a, count(*) from [dba.t_?_o] o semi join [dba.t_?_i] i on i.b= ?:?  and o.a=i.a group by o.a
 
@@ -91,7 +91,7 @@ Trace Statistics:
           SCAN (table: dba.t_?_o), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
           ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
         SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-          SCAN (index: dba.t_?_i.i_t_?_i), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+          SCAN (index: dba.t_?_i.i_t_?_i), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
           ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
      
 

@@ -15,14 +15,6 @@
 ===================================================
 16384
 ===================================================
-32768
-===================================================
-65536
-===================================================
-131072
-===================================================
-262144
-===================================================
 0
 ===================================================
 0
@@ -73,9 +65,9 @@ Case 2: Descending large-partition rows; result = NO_PARALLEL_SCAN
 
 ===================================================
 id    v    
-563144     563144     
-563143     563143     
-563142     563142     
+317384     317384     
+317383     317383     
+317382     317382     
 
 ===================================================
 trace    
@@ -100,9 +92,9 @@ Trace Statistics:
 
 ===================================================
 id    v    
-563144     563144     
-563143     563143     
-563142     563142     
+317384     317384     
+317383     317383     
+317382     317382     
 
 ===================================================
     
@@ -432,5 +424,151 @@ id    v
 1001     1001     
 1002     1002     
 
+===================================================
+1
+===================================================
+0
+===================================================
+    
+Case 12: Derived table keeps the serial row; result = NO_PARALLEL_SCAN     
+
+===================================================
+id    v    
+300001     -2     
+1     -1     
+1001     1001     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_chain)
+
+  rewritten query: (select [dba.t_chain].id, [dba.t_chain].v from [dba.t_chain] [dba.t_chain] order by ?, ? for orderby_num()<= ?:? )
+
+  SORT (order by)
+    TABLE SCAN (x)
+
+  rewritten query: select x.id, x.v from (select [dba.t_chain].id, [dba.t_chain].v from [dba.t_chain] [dba.t_chain] order by ?, ? for orderby_num()<= ?:? ) x (id, v) order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_chain), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, topnsort: true, gather: mergeable list) (batch skipped: no vectorizable filter term)
+               PARTITION (table: dba.t_chain__p__p_first), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+               PARTITION (table: dba.t_chain__p__p_large), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               PARTITION (table: dba.t_chain__p__p_middle), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+               PARTITION (table: dba.t_chain__p__p_last), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+id    v    
+300001     -2     
+1     -1     
+1001     1001     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_chain)
+
+  rewritten query: (select /*+ NO_PARALLEL_SCAN */ [dba.t_chain].id, [dba.t_chain].v from [dba.t_chain] [dba.t_chain] order by ?, ? for orderby_num()<= ?:? )
+
+  SORT (order by)
+    TABLE SCAN (x)
+
+  rewritten query: select x.id, x.v from (select /*+ NO_PARALLEL_SCAN */ [dba.t_chain].id, [dba.t_chain].v from [dba.t_chain] [dba.t_chain] order by ?, ? for orderby_num()<= ?:? ) x (id, v) order by ?, ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_chain), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+               PARTITION (table: dba.t_chain__p__p_first), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+               PARTITION (table: dba.t_chain__p__p_large), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+               PARTITION (table: dba.t_chain__p__p_middle), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+               PARTITION (table: dba.t_chain__p__p_last), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+        ORDERBY (time: ?, topnsort: true)
+     
+
+===================================================
+    
+Case 13: LIMIT bound by EXECUTE USING keeps the serial row; result = NO_PARALLEL_SCAN     
+
+===================================================
+0
+===================================================
+id    v    
+300001     -2     
+1     -1     
+1001     1001     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_chain)
+
+  rewritten query: select [dba.t_chain].id, [dba.t_chain].v from [dba.t_chain] [dba.t_chain] order by ?, ? for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_chain), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, topnsort: true, gather: mergeable list) (batch skipped: no vectorizable filter term)
+           PARTITION (table: dba.t_chain__p__p_first), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+           PARTITION (table: dba.t_chain__p__p_large), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_chain__p__p_middle), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+           PARTITION (table: dba.t_chain__p__p_last), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+            (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+id    v    
+300001     -2     
+1     -1     
+1001     1001     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (dba.t_chain)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_chain].id, [dba.t_chain].v from [dba.t_chain] [dba.t_chain] order by ?, ? for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_chain), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_chain__p__p_first), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+           PARTITION (table: dba.t_chain__p__p_large), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+           PARTITION (table: dba.t_chain__p__p_middle), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+           PARTITION (table: dba.t_chain__p__p_last), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+    ORDERBY (time: ?, topnsort: true)
+     
+
+===================================================
+0
+===================================================
+0
 ===================================================
 0
