@@ -1,0 +1,362 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+30
+===================================================
+5
+===================================================
+0
+===================================================
+0
+===================================================
+30
+===================================================
+2
+===================================================
+20
+===================================================
+0
+===================================================
+0
+===================================================
+30
+===================================================
+30
+===================================================
+0
+===================================================
+    
+Case 1: analytic functions that read every row; expect the same values as with NO_SORT_LIMIT     
+
+===================================================
+id    txt    cnt    
+1     null     30     
+2     null     30     
+3     null     30     
+
+===================================================
+id    txt    cnt    
+1     null     30     
+2     null     30     
+3     null     30     
+
+===================================================
+id    txt    tile    
+1     null     1     
+2     null     1     
+3     null     1     
+4     null     2     
+
+===================================================
+id    txt    tile    
+1     null     1     
+2     null     1     
+3     null     1     
+4     null     2     
+
+===================================================
+id    txt    nxt    
+1     null     2     
+2     null     3     
+3     null     4     
+
+===================================================
+id    txt    nxt    
+1     null     2     
+2     null     3     
+3     null     4     
+
+===================================================
+id    txt    top    cnt    
+1     null     30     31     
+2     null     30     31     
+3     null     30     31     
+
+===================================================
+id    txt    top    cnt    
+1     null     30     31     
+2     null     30     31     
+3     null     30     31     
+
+===================================================
+    
+Case 2: ROW_NUMBER in another order than the ORDER BY; expect the same values as with NO_SORT_LIMIT     
+
+===================================================
+id    txt    rn    
+30     n5     30     
+29     n4     29     
+28     n3     28     
+
+===================================================
+id    txt    rn    
+30     n5     30     
+29     n4     29     
+28     n3     28     
+
+===================================================
+    
+Case 3: a composite foreign key with a nullable column, joined on the other column; expect the same rows as with NO_SORT_LIMIT     
+
+===================================================
+id    pa    
+3     1     
+4     2     
+
+===================================================
+id    pa    
+3     1     
+4     2     
+
+===================================================
+    
+Case 4: ORDER BY the inner side of a LEFT JOIN; expect the same rows as with NO_SORT_LIMIT     
+
+===================================================
+id    id    name    
+28     1     u3     
+29     2     u2     
+
+===================================================
+id    id    name    
+28     1     u3     
+29     2     u2     
+
+===================================================
+    
+Case 5: case 4 with a RIGHT JOIN; expect the same rows as with NO_SORT_LIMIT     
+
+===================================================
+id    id    name    
+28     1     u3     
+29     2     u2     
+
+===================================================
+id    id    name    
+28     1     u3     
+29     2     u2     
+
+===================================================
+    
+Case 6: ROWNUM range in WHERE; expect as many rows as with NO_SORT_LIMIT     
+
+===================================================
+r    has_unit    
+row     1     
+row     1     
+row     1     
+
+===================================================
+r    has_unit    
+row     1     
+row     1     
+row     1     
+
+===================================================
+    
+Case 7: ranks in the order of the ORDER BY; expect temp(sort limit) in the plans and the same rows as with NO_SORT_LIMIT     
+
+===================================================
+id    txt    rn    
+1     null     1     
+2     null     2     
+3     null     3     
+
+Query plan:
+temp(order by)
+    subplan: idx-join (left outer join)
+                 outer: temp(sort limit)
+                            subplan: iscan
+                                         class: item node[?]
+                                         index: pk_item_id (covers)
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: iscan
+                            class: note node[?]
+                            index: pk_note_item_id term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? asc nulls first)
+           func[?]: row_number partition by () order by (? asc nulls first)
+Query stmt:
+select item.id, note.txt, row_number() over (order by ?) from item item left outer join note note on item.id=note.item_id order by ? for orderby_num()<= ?:? 
+===================================================
+id    txt    rn    
+1     null     1     
+2     null     2     
+3     null     3     
+
+===================================================
+grp    id    txt    rnk    drnk    
+0     3     null     1     1     
+0     6     null     1     1     
+0     9     null     1     1     
+0     12     null     1     1     
+0     15     null     1     1     
+0     18     null     1     1     
+0     21     null     1     1     
+0     24     null     1     1     
+0     27     n2     1     1     
+0     30     n5     1     1     
+1     1     null     11     2     
+1     4     null     11     2     
+
+Query plan:
+temp(order by)
+    subplan: idx-join (left outer join)
+                 outer: temp(sort limit)
+                            subplan: sscan
+                                         class: item node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: iscan
+                            class: note node[?]
+                            index: pk_note_item_id term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? asc nulls first)
+           func[?]: dense_rank partition by () order by (? asc nulls first)
+           func[?]: rank partition by () order by (? asc nulls first)
+Query stmt:
+select item.grp, item.id, note.txt, rank() over (order by ?), dense_rank() over (order by ?) from item item left outer join note note on item.id=note.item_id order by ?, ? for orderby_num()<= ?:? 
+===================================================
+grp    id    txt    rnk    drnk    
+0     3     null     1     1     
+0     6     null     1     1     
+0     9     null     1     1     
+0     12     null     1     1     
+0     15     null     1     1     
+0     18     null     1     1     
+0     21     null     1     1     
+0     24     null     1     1     
+0     27     n2     1     1     
+0     30     n5     1     1     
+1     1     null     11     2     
+1     4     null     11     2     
+
+===================================================
+    
+Case 8: a rank per partition; expect temp(sort limit) in the plan and the same rows as with NO_SORT_LIMIT     
+
+===================================================
+grp    id    txt    rn    
+0     3     null     1     
+0     6     null     2     
+0     9     null     3     
+0     12     null     4     
+0     15     null     5     
+0     18     null     6     
+0     21     null     7     
+0     24     null     8     
+0     27     n2     9     
+0     30     n5     10     
+1     1     null     1     
+1     4     null     2     
+
+Query plan:
+temp(order by)
+    subplan: idx-join (left outer join)
+                 outer: temp(sort limit)
+                            subplan: sscan
+                                         class: item node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: iscan
+                            class: note node[?]
+                            index: pk_note_item_id term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Analytic functions:
+    run[?]: sort with key (? asc nulls first, ? asc nulls first)
+           func[?]: row_number partition by (? asc nulls first) order by (? asc nulls first)
+Query stmt:
+select item.grp, item.id, note.txt, row_number() over (partition by ? order by ?) from item item left outer join note note on item.id=note.item_id order by ?, ? for orderby_num()<= ?:? 
+===================================================
+grp    id    txt    rn    
+0     3     null     1     
+0     6     null     2     
+0     9     null     3     
+0     12     null     4     
+0     15     null     5     
+0     18     null     6     
+0     21     null     7     
+0     24     null     8     
+0     27     n2     9     
+0     30     n5     10     
+1     1     null     1     
+1     4     null     2     
+
+===================================================
+    
+Case 9: LEFT JOIN and a NOT NULL foreign key; expect temp(sort limit) in the plans and the same rows as with NO_SORT_LIMIT     
+
+===================================================
+id    txt    
+1     null     
+2     null     
+3     null     
+
+Query plan:
+idx-join (left outer join)
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: item node[?]
+                            index: pk_item_id (covers)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: note node[?]
+               index: pk_note_item_id term[?]
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select item.id, note.txt from item item left outer join note note on item.id=note.item_id order by ? for orderby_num()<= ?:? 
+===================================================
+id    txt    
+1     null     
+2     null     
+3     null     
+
+===================================================
+id    name    
+1     u30     
+2     u29     
+3     u28     
+
+Query plan:
+idx-join (inner join)
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: line node[?]
+                            index: pk_line_id 
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: unit node[?]
+               index: pk_unit_id term[?]
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select line.id, unit.[name] from line line, unit unit where line.unit_id=unit.id order by ? for orderby_num()<= ?:? 
+===================================================
+id    name    
+1     u30     
+2     u29     
+3     u28     
+
+===================================================
+0
