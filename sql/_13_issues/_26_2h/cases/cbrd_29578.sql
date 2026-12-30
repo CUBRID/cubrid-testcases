@@ -28,7 +28,8 @@
  *    Case 15:  a LEFT JOIN before a view whose second table is read by the ON clause, which fails with an error
  *              without the fix
  *    Case 16:  SELECT with the joins of Case 1 and Case 4 reads the rows that they change
- *    Case 17:  a NATURAL LEFT JOIN and a NATURAL RIGHT JOIN without a view
+ *    Case 17:  UPDATE with a NATURAL LEFT JOIN and a NATURAL RIGHT JOIN without a view
+ *    Case 18:  DELETE with a NATURAL LEFT JOIN and a NATURAL RIGHT JOIN without a view
  */
 DROP VIEW IF EXISTS va, vb, vc, vd;
 DROP TABLE IF EXISTS ta, tb, tc, td, te, tf;
@@ -155,8 +156,16 @@ SELECT ta.ca, tb.ca FROM ta INNER JOIN va ON va.ca = ta.ca INNER JOIN td ON td.c
 SELECT ta.ca, tb.ca FROM vb INNER JOIN ta ON ta.ca = vb.ca LEFT JOIN tb ON tb.ca = ta.ca ORDER BY 1;
 ROLLBACK;
 
-evaluate 'Case 17: UPDATE with a NATURAL LEFT JOIN, then DELETE with a NATURAL RIGHT JOIN; result = 101, 100, 100, then 1 row is left';
+evaluate 'Case 17: UPDATE with a NATURAL LEFT JOIN, then with a NATURAL RIGHT JOIN; result = 101, 100, 100 after each';
 UPDATE ta NATURAL LEFT JOIN tb SET ta.cb = NVL (tb.cb, 0) + 100;
+SELECT ca, cb FROM ta ORDER BY 1;
+ROLLBACK;
+UPDATE tb NATURAL RIGHT JOIN ta SET ta.cb = NVL (tb.cb, 0) + 100;
+SELECT ca, cb FROM ta ORDER BY 1;
+ROLLBACK;
+
+evaluate 'Case 18: DELETE with a NATURAL LEFT JOIN, then with a NATURAL RIGHT JOIN and a WHERE clause; result = no row is left, then 1 row is left';
+DELETE ta FROM ta NATURAL LEFT JOIN tb;
 SELECT ca, cb FROM ta ORDER BY 1;
 ROLLBACK;
 DELETE ta FROM tb NATURAL RIGHT JOIN ta WHERE tb.ca IS NULL;
