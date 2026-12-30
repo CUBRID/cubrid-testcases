@@ -1,11 +1,10 @@
 /**
  *  This test case verifies CBRD-29552: an aggregate query without GROUP BY failed with a system error when its ORDER BY had an aggregate function that is not in the select list and it had a LIMIT
  *
- *  Such a query has one row, and the semantic check removes its ORDER BY. It removed columns and expressions and
- *  left functions. With a LIMIT the aggregates move to a derived table, and the function left in ORDER BY had nothing
- *  to read there. The functions are removed now, so each query returns its one row. A function that is the only
- *  aggregate of the query stays: without it the query is no aggregate query, and a view made from it would return
- *  every row of the table.
+ *  Such a query has one row. With a LIMIT its aggregate functions move to a derived table. The functions of the
+ *  select list moved, and the function of ORDER BY stayed with nothing to read. The functions of ORDER BY move
+ *  with the others now, so the derived table is an aggregate query also when ORDER BY has the only aggregate
+ *  function, and the query that reads its one row has no ORDER BY.
  *
  *  Coverage:
  *    Case 1: ORDER BY an aggregate function that is not in the select list, with LIMIT
@@ -14,9 +13,10 @@
  *    Case 4: the forms that returned the row before return the same row and column name
  *    Case 5: with GROUP BY the ORDER BY stays and sorts the groups
  *    Case 6: the only aggregate function of a query is in ORDER BY - the query and a view made from it return one row
+ *    Case 7: the query of Case 6 with LIMIT, and the queries of Case 1 and Case 7 as a derived table and as a view
  */
 
-drop view if exists v_ob_agg, v_ob_cnt;
+drop view if exists v_ob_agg, v_ob_cnt, v_ob_lim, v_ob_lim2;
 drop table if exists t_ob_agg, t_ob_ctas;
 create table t_ob_agg (a int, b int);
 insert into t_ob_agg values (1, 10), (2, 20), (2, 30);
@@ -60,5 +60,16 @@ create view v_ob_cnt as select count (*) n from t_ob_agg order by sum (b);
 select n from v_ob_cnt;
 
 
-drop view if exists v_ob_agg, v_ob_cnt;
+evaluate 'Case 7: the only aggregate function is in ORDER BY, with LIMIT; result = one row each, cnt = 1, n = 3';
+select 1 x from t_ob_agg order by sum (b) limit 1;
+select 1 x from t_ob_agg order by sum (b) limit 2;
+select count (*) cnt from (select 1 x from t_ob_agg order by sum (b) limit 2) d;
+select count (*) cnt from (select count (*) n from t_ob_agg order by sum (b) limit 1) d;
+create view v_ob_lim as select count (*) n from t_ob_agg order by sum (b) limit 1;
+select count (*) cnt from v_ob_lim;
+create view v_ob_lim2 as select 1 x from t_ob_agg order by sum (b) limit 2;
+select count (*) cnt from v_ob_lim2;
+
+
+drop view if exists v_ob_agg, v_ob_cnt, v_ob_lim, v_ob_lim2;
 drop table if exists t_ob_agg, t_ob_ctas;
