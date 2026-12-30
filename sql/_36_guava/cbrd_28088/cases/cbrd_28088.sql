@@ -57,6 +57,8 @@ create table t_argument (ca int, cb int, cc varchar(400));
 insert into t_argument select cast(substr(ca, 7, 6) as int), cb, ca from t_wide;
 
 -- The rows of t_argument with 396 bytes that compress to a few tens of bytes in the lists.
+-- 120,000 rows of 59 bytes: 529 heap pages. The merge of Case 7 takes workers when the list of the rows left to it is
+-- past the parallel sort threshold, which is 2 pages under CTP.
 create table t_compressed (ca int, cb int, cc varchar(400));
 insert into t_compressed select ca, cb, rpad(substr(cc, 1, 12), 396, '-') from t_argument;
 select count(*), count(distinct ca) from t_few;
