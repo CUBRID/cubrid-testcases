@@ -226,11 +226,13 @@ INSERT INTO t_rt_json VALUES (17, '{"name": "n17", "tags": ["c"], "v": 17}');
 SELECT id, JSON_EXTRACT(j, '$.name'), JSON_EXTRACT(j, '$.tags'), JSON_EXTRACT(j, '$.v') FROM t_rt_json ORDER BY id;
 
 evaluate 'Case 10: A session variable that is assigned for each row keeps its value and its type';
+SET @n = 0;
 SELECT COUNT(@n := id), SUM(@n) FROM t_rt_main;
 SELECT @n, TYPEOF(@n);
 SELECT COUNT(@d := CAST(id AS NUMERIC(20, 5)) / 8) FROM t_rt_main;
 SELECT @d, TYPEOF(@d);
 -- longer and shorter strings one after the other
+SET @s = '';
 SELECT COUNT(@s := REPEAT('x', MOD(id * 7, 50) + 1)), SUM(CHAR_LENGTH(@s)) FROM t_rt_main;
 SET @s = 'abcdefgh';
 SET @s = SUBSTR(@s, 3);
