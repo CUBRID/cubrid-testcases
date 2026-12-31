@@ -2121,11 +2121,11 @@ Trace Statistics:
 0
 ===================================================
     
-Case 12: NOT EXISTS over a PRIMARY KEY and over a NOT NULL UNIQUE key stays an ANTI JOIN; result = 500 each, as the twin     
+Case 12: NOT EXISTS over a PRIMARY KEY and over a NOT NULL UNIQUE key stays an ANTI JOIN; result = 500, 170200, 5300 on the PRIMARY KEY and 500, 175250, 5250 on the UNIQUE key, as the twins     
 
 ===================================================
-count(*)    
-500     
+count(*)    sum(t_k.id)    sum(t_k.k)    
+500     170200     5300     
 
 Query plan:
 idx-join (anti join)
@@ -2138,7 +2138,7 @@ idx-join (anti join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ PARALLEL(?) */ count(*) from t_k t_k anti join t_kp t_kp on t_kp.id=t_k.id
+select /*+ PARALLEL(?) */ count(*), sum(t_k.id), sum(t_k.k) from t_k t_k anti join t_kp t_kp on t_kp.id=t_k.id
 ===================================================
 trace    
 
@@ -2147,17 +2147,17 @@ Query Plan:
     TABLE SCAN (dba.t_k)
     INDEX SCAN (dba.t_kp.pk_t_kp_id) (key range: [dba.t_kp].id=[dba.t_k].id, covered: true)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*) from [dba.t_k] [dba.t_k] anti join [dba.t_kp] [dba.t_kp] on [dba.t_kp].id=[dba.t_k].id
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_k].id), sum([dba.t_k].k) from [dba.t_k] [dba.t_k] anti join [dba.t_kp] [dba.t_kp] on [dba.t_kp].id=[dba.t_k].id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_k), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      SCAN (index: dba.t_kp.pk_t_kp_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+      SCAN (index: dba.t_kp.pk_t_kp_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
      
 
 ===================================================
-count(*)    
-500     
+count(*)    sum(t_k.id)    sum(t_k.k)    
+500     170200     5300     
 
 Query plan:
 iscan
@@ -2174,10 +2174,31 @@ sscan
     subqs: ?
     cost:  ? card ?
 Query stmt:
-select /*+ PARALLEL(?) */ count(*) from t_k t_k where  not  exists (select /*+ NO_UNNEST */ ? from t_kp t_kp where (t_kp.id=t_k.id) and inst_num()<= ?:? )
+select /*+ PARALLEL(?) */ count(*), sum(t_k.id), sum(t_k.k) from t_k t_k where  not  exists (select /*+ NO_UNNEST */ ? from t_kp t_kp where (t_kp.id=t_k.id) and inst_num()<= ?:? )
 ===================================================
-count(*)    
-500     
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_kp.pk_t_kp_id) (key range: ([dba.t_kp].id=[dba.t_k].id), covered: true)
+
+  rewritten query: (select /*+ NO_UNNEST */ ? from [dba.t_kp] [dba.t_kp] where ([dba.t_kp].id=[dba.t_k].id) and inst_num()<= ?:? )
+
+  TABLE SCAN (dba.t_k)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_k].id), sum([dba.t_k].k) from [dba.t_k] [dba.t_k] where  not  exists (select /*+ NO_UNNEST */ ? from [dba.t_kp] [dba.t_kp] where ([dba.t_kp].id=[dba.t_k].id) and inst_num()<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_k), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_kp.pk_t_kp_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
+
+===================================================
+count(*)    sum(t_k.id)    sum(t_k.k)    
+500     175250     5250     
 
 Query plan:
 idx-join (anti join)
@@ -2190,7 +2211,7 @@ idx-join (anti join)
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ PARALLEL(?) */ count(*) from t_k t_k anti join t_kp t_kp on t_kp.u=t_k.id
+select /*+ PARALLEL(?) */ count(*), sum(t_k.id), sum(t_k.k) from t_k t_k anti join t_kp t_kp on t_kp.u=t_k.id
 ===================================================
 trace    
 
@@ -2199,17 +2220,17 @@ Query Plan:
     TABLE SCAN (dba.t_k)
     INDEX SCAN (dba.t_kp.u_t_kp_u) (key range: [dba.t_kp].u=[dba.t_k].id, covered: true)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*) from [dba.t_k] [dba.t_k] anti join [dba.t_kp] [dba.t_kp] on [dba.t_kp].u=[dba.t_k].id
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_k].id), sum([dba.t_k].k) from [dba.t_k] [dba.t_k] anti join [dba.t_kp] [dba.t_kp] on [dba.t_kp].u=[dba.t_k].id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_k), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      SCAN (index: dba.t_kp.u_t_kp_u), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+      SCAN (index: dba.t_kp.u_t_kp_u), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
      
 
 ===================================================
-count(*)    
-500     
+count(*)    sum(t_k.id)    sum(t_k.k)    
+500     175250     5250     
 
 Query plan:
 iscan
@@ -2226,14 +2247,35 @@ sscan
     subqs: ?
     cost:  ? card ?
 Query stmt:
-select /*+ PARALLEL(?) */ count(*) from t_k t_k where  not  exists (select /*+ NO_UNNEST */ ? from t_kp t_kp where (t_kp.u=t_k.id) and inst_num()<= ?:? )
+select /*+ PARALLEL(?) */ count(*), sum(t_k.id), sum(t_k.k) from t_k t_k where  not  exists (select /*+ NO_UNNEST */ ? from t_kp t_kp where (t_kp.u=t_k.id) and inst_num()<= ?:? )
 ===================================================
-    
-Case 13: no INNER JOIN on a UNIQUE key that allows NULL, the SEMI JOIN stays; result = 90, as the twin     
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_kp.u_t_kp_u) (key range: ([dba.t_kp].u=[dba.t_k].id), covered: true)
+
+  rewritten query: (select /*+ NO_UNNEST */ ? from [dba.t_kp] [dba.t_kp] where ([dba.t_kp].u=[dba.t_k].id) and inst_num()<= ?:? )
+
+  TABLE SCAN (dba.t_k)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_k].id), sum([dba.t_k].k) from [dba.t_k] [dba.t_k] where  not  exists (select /*+ NO_UNNEST */ ? from [dba.t_kp] [dba.t_kp] where ([dba.t_kp].u=[dba.t_k].id) and inst_num()<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_k), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_kp.u_t_kp_u), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
 
 ===================================================
-count(*)    
-90     
+    
+Case 13: no INNER JOIN on a UNIQUE key that allows NULL, the SEMI JOIN stays; result = 90, 4500, 990, as the twin     
+
+===================================================
+count(*)    sum(t_k.id)    sum(t_k.k)    
+90     4500     990     
 
 Query plan:
 idx-join (inner join)
@@ -2244,11 +2286,11 @@ idx-join (inner join)
                cost:  ? card ?
     inner: iscan
                class: t_k node[?]
-               index: pk_t_k_id term[?] (covers)
+               index: pk_t_k_id term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ PARALLEL(?) */ count(*) from t_k t_k semi join t_kn t_kn on t_kn.u=t_k.id
+select /*+ PARALLEL(?) */ count(*), sum(t_k.id), sum(t_k.k) from t_k t_k semi join t_kn t_kn on t_kn.u=t_k.id
 ===================================================
 trace    
 
@@ -2256,14 +2298,14 @@ Query Plan:
   NESTED LOOPS (inner join)
     SORT (distinct)
       TABLE SCAN (dba.t_kn)
-    INDEX SCAN (dba.t_k.pk_t_k_id) (key range: [dba.t_kn].u=[dba.t_k].id, covered: true)
+    INDEX SCAN (dba.t_k.pk_t_k_id) (key range: [dba.t_kn].u=[dba.t_k].id)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*) from [dba.t_k] [dba.t_k] semi join [dba.t_kn] [dba.t_kn] on [dba.t_kn].u=[dba.t_k].id
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_k].id), sum([dba.t_k].k) from [dba.t_k] [dba.t_k] semi join [dba.t_kn] [dba.t_kn] on [dba.t_kn].u=[dba.t_k].id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      SCAN (index: dba.t_k.pk_t_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+      SCAN (index: dba.t_k.pk_t_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.t_kn), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
@@ -2271,8 +2313,8 @@ Trace Statistics:
      
 
 ===================================================
-count(*)    
-90     
+count(*)    sum(t_k.id)    sum(t_k.k)    
+90     4500     990     
 
 Query plan:
 iscan
@@ -2289,14 +2331,35 @@ sscan
     subqs: ?
     cost:  ? card ?
 Query stmt:
-select /*+ PARALLEL(?) */ count(*) from t_k t_k where  exists (select /*+ NO_UNNEST */ ? from t_kn t_kn where (t_kn.u=t_k.id) and inst_num()<= ?:? )
+select /*+ PARALLEL(?) */ count(*), sum(t_k.id), sum(t_k.k) from t_k t_k where  exists (select /*+ NO_UNNEST */ ? from t_kn t_kn where (t_kn.u=t_k.id) and inst_num()<= ?:? )
 ===================================================
-    
-Case 14: an INNER JOIN on the NOT NULL UNIQUE key, then a SEMI JOIN once the constraint is dropped; result = 100 each, as the twin     
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_kn.u_t_kn_u) (key range: ([dba.t_kn].u=[dba.t_k].id), covered: true)
+
+  rewritten query: (select /*+ NO_UNNEST */ ? from [dba.t_kn] [dba.t_kn] where ([dba.t_kn].u=[dba.t_k].id) and inst_num()<= ?:? )
+
+  TABLE SCAN (dba.t_k)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_k].id), sum([dba.t_k].k) from [dba.t_k] [dba.t_k] where  exists (select /*+ NO_UNNEST */ ? from [dba.t_kn] [dba.t_kn] where ([dba.t_kn].u=[dba.t_k].id) and inst_num()<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_k), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_kn.u_t_kn_u), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+     
 
 ===================================================
-count(*)    
-100     
+    
+Case 14: an INNER JOIN on the NOT NULL UNIQUE key, then a SEMI JOIN once the constraint is dropped; result = 100, 5050, 1050 each, as the twin     
+
+===================================================
+count(*)    sum(t_k.id)    sum(t_k.k)    
+100     5050     1050     
 
 Query plan:
 idx-join (inner join)
@@ -2305,32 +2368,32 @@ idx-join (inner join)
                cost:  ? card ?
     inner: iscan
                class: t_k node[?]
-               index: pk_t_k_id term[?] (covers)
+               index: pk_t_k_id term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ PARALLEL(?) */ count(*) from t_k t_k, t_kp t_kp where t_kp.u=t_k.id
+select /*+ PARALLEL(?) */ count(*), sum(t_k.id), sum(t_k.k) from t_k t_k, t_kp t_kp where t_kp.u=t_k.id
 ===================================================
 trace    
 
 Query Plan:
   NESTED LOOPS (inner join)
     TABLE SCAN (dba.t_kp)
-    INDEX SCAN (dba.t_k.pk_t_k_id) (key range: [dba.t_kp].u=[dba.t_k].id, covered: true)
+    INDEX SCAN (dba.t_k.pk_t_k_id) (key range: [dba.t_kp].u=[dba.t_k].id)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*) from [dba.t_k] [dba.t_k], [dba.t_kp] [dba.t_kp] where [dba.t_kp].u=[dba.t_k].id
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_k].id), sum([dba.t_k].k) from [dba.t_k] [dba.t_k], [dba.t_kp] [dba.t_kp] where [dba.t_kp].u=[dba.t_k].id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (table: dba.t_kp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      SCAN (index: dba.t_k.pk_t_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+      SCAN (index: dba.t_k.pk_t_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
      
 
 ===================================================
 0
 ===================================================
-count(*)    
-100     
+count(*)    sum(t_k.id)    sum(t_k.k)    
+100     5050     1050     
 
 Query plan:
 idx-join (inner join)
@@ -2341,11 +2404,11 @@ idx-join (inner join)
                cost:  ? card ?
     inner: iscan
                class: t_k node[?]
-               index: pk_t_k_id term[?] (covers)
+               index: pk_t_k_id term[?]
                cost:  ? card ?
     cost:  ? card ?
 Query stmt:
-select /*+ PARALLEL(?) */ count(*) from t_k t_k semi join t_kp t_kp on t_kp.u=t_k.id
+select /*+ PARALLEL(?) */ count(*), sum(t_k.id), sum(t_k.k) from t_k t_k semi join t_kp t_kp on t_kp.u=t_k.id
 ===================================================
 trace    
 
@@ -2353,14 +2416,14 @@ Query Plan:
   NESTED LOOPS (inner join)
     SORT (distinct)
       TABLE SCAN (dba.t_kp)
-    INDEX SCAN (dba.t_k.pk_t_k_id) (key range: [dba.t_kp].u=[dba.t_k].id, covered: true)
+    INDEX SCAN (dba.t_k.pk_t_k_id) (key range: [dba.t_kp].u=[dba.t_k].id)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*) from [dba.t_k] [dba.t_k] semi join [dba.t_kp] [dba.t_kp] on [dba.t_kp].u=[dba.t_k].id
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_k].id), sum([dba.t_k].k) from [dba.t_k] [dba.t_k] semi join [dba.t_kp] [dba.t_kp] on [dba.t_kp].u=[dba.t_k].id
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
     SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
-      SCAN (index: dba.t_k.pk_t_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+      SCAN (index: dba.t_k.pk_t_k_id), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
     SUBQUERY (uncorrelated)
       SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
         SCAN (table: dba.t_kp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
@@ -2368,8 +2431,8 @@ Trace Statistics:
      
 
 ===================================================
-count(*)    
-100     
+count(*)    sum(t_k.id)    sum(t_k.k)    
+100     5050     1050     
 
 Query plan:
 sscan
@@ -2385,7 +2448,28 @@ sscan
     subqs: ?
     cost:  ? card ?
 Query stmt:
-select /*+ PARALLEL(?) */ count(*) from t_k t_k where  exists (select /*+ NO_UNNEST */ ? from t_kp t_kp where (t_kp.u=t_k.id) and inst_num()<= ?:? )
+select /*+ PARALLEL(?) */ count(*), sum(t_k.id), sum(t_k.k) from t_k t_k where  exists (select /*+ NO_UNNEST */ ? from t_kp t_kp where (t_kp.u=t_k.id) and inst_num()<= ?:? )
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_kp)
+
+  rewritten query: (select /*+ NO_UNNEST */ ? from [dba.t_kp] [dba.t_kp] where ([dba.t_kp].u=[dba.t_k].id) and inst_num()<= ?:? )
+
+  TABLE SCAN (dba.t_k)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_k].id), sum([dba.t_k].k) from [dba.t_k] [dba.t_k] where  exists (select /*+ NO_UNNEST */ ? from [dba.t_kp] [dba.t_kp] where ([dba.t_kp].u=[dba.t_k].id) and inst_num()<= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_k), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (correlated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_kp), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
 ===================================================
 0
 ===================================================

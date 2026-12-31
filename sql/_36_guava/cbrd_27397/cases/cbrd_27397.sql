@@ -287,26 +287,30 @@ insert into t_kn select rownum * 2, case when mod(rownum, 10) = 0 then null else
 update statistics on t_k, t_kp, t_kn with fullscan;
 set trace on;
 
-evaluate 'Case 12: NOT EXISTS over a PRIMARY KEY and over a NOT NULL UNIQUE key stays an ANTI JOIN; result = 500 each, as the twin';
-select /*+ recompile parallel(0) */ count(*) from t_k where not exists (select 1 from t_kp where t_kp.id = t_k.id);
+evaluate 'Case 12: NOT EXISTS over a PRIMARY KEY and over a NOT NULL UNIQUE key stays an ANTI JOIN; result = 500, 170200, 5300 on the PRIMARY KEY and 500, 175250, 5250 on the UNIQUE key, as the twins';
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where not exists (select 1 from t_kp where t_kp.id = t_k.id);
 show trace;
-select /*+ recompile parallel(0) */ count(*) from t_k where not exists (select /*+ NO_UNNEST */ 1 from t_kp where t_kp.id = t_k.id);
-select /*+ recompile parallel(0) */ count(*) from t_k where not exists (select 1 from t_kp where t_kp.u = t_k.id);
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where not exists (select /*+ NO_UNNEST */ 1 from t_kp where t_kp.id = t_k.id);
 show trace;
-select /*+ recompile parallel(0) */ count(*) from t_k where not exists (select /*+ NO_UNNEST */ 1 from t_kp where t_kp.u = t_k.id);
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where not exists (select 1 from t_kp where t_kp.u = t_k.id);
+show trace;
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where not exists (select /*+ NO_UNNEST */ 1 from t_kp where t_kp.u = t_k.id);
+show trace;
 
-evaluate 'Case 13: no INNER JOIN on a UNIQUE key that allows NULL, the SEMI JOIN stays; result = 90, as the twin';
-select /*+ recompile parallel(0) */ count(*) from t_k where exists (select 1 from t_kn where t_kn.u = t_k.id);
+evaluate 'Case 13: no INNER JOIN on a UNIQUE key that allows NULL, the SEMI JOIN stays; result = 90, 4500, 990, as the twin';
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where exists (select 1 from t_kn where t_kn.u = t_k.id);
 show trace;
-select /*+ recompile parallel(0) */ count(*) from t_k where exists (select /*+ NO_UNNEST */ 1 from t_kn where t_kn.u = t_k.id);
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where exists (select /*+ NO_UNNEST */ 1 from t_kn where t_kn.u = t_k.id);
+show trace;
 
-evaluate 'Case 14: an INNER JOIN on the NOT NULL UNIQUE key, then a SEMI JOIN once the constraint is dropped; result = 100 each, as the twin';
-select /*+ recompile parallel(0) */ count(*) from t_k where exists (select 1 from t_kp where t_kp.u = t_k.id);
+evaluate 'Case 14: an INNER JOIN on the NOT NULL UNIQUE key, then a SEMI JOIN once the constraint is dropped; result = 100, 5050, 1050 each, as the twin';
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where exists (select 1 from t_kp where t_kp.u = t_k.id);
 show trace;
 alter table t_kp drop constraint u_t_kp_u;
-select /*+ recompile parallel(0) */ count(*) from t_k where exists (select 1 from t_kp where t_kp.u = t_k.id);
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where exists (select 1 from t_kp where t_kp.u = t_k.id);
 show trace;
-select /*+ recompile parallel(0) */ count(*) from t_k where exists (select /*+ NO_UNNEST */ 1 from t_kp where t_kp.u = t_k.id);
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where exists (select /*+ NO_UNNEST */ 1 from t_kp where t_kp.u = t_k.id);
+show trace;
 
 set trace off;
 
