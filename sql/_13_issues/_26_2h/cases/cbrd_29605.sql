@@ -6,6 +6,8 @@
  *  result came from the first and the second argument, so a longer third argument did not fit in it. The fix takes
  *  the length from the second and the third argument. When their type is not the type of the result, the result has no
  *  fixed length, because the digits of a number are not the characters that its text needs.
+ *  SESSIONTIMEZONE and DBTIMEZONE now declare that their result has no fixed length. Without it their length read as
+ *  zero, which IF already took for its result.
  *
  *  In t_str, t_bit and t_num the row 1 has NULL in the first argument and the row 2 does not, so that each query
  *  returns the third argument for one row and the second argument for the other.
@@ -22,6 +24,7 @@
  *    Case 9:  INSERT SELECT and UPDATE store a longer third argument whole
  *    Case 10: a view and CREATE TABLE AS SELECT take the length of the longer of the second and the third argument
  *    Case 11: a PL/CSQL function returns a longer third argument whole
+ *    Case 12: NVL2 and IF return the name of the session time zone whole beside a shorter string
  */
 
 drop view if exists v_len;
@@ -117,6 +120,14 @@ begin
   return v_ret;
 end;
 select id, f_nvl2 (id) as c from t_str order by id;
+
+evaluate 'Case 12: NVL2 and IF return the name of the session time zone whole beside a shorter string';
+set timezone 'Asia/Seoul';
+select id, nvl2 (var_short, sessiontimezone (), var_short) as nvl2_second, nvl2 (var_short, var_short, sessiontimezone ()) as nvl2_third,
+  if (var_short is null, sessiontimezone (), var_short) as if_second
+from t_str
+order by id;
+set timezone 'default';
 
 drop function f_nvl2;
 drop view v_len;
