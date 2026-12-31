@@ -8,10 +8,10 @@
  *  the user u29060 and logs in as it, so its cases are apart from those of cbrd_29060.sql.
  *  t29060_uvr belongs to u29060 and runs with the rights of its owner, so the CALL text in it names a
  *  procedure of u29060. Each call writes into dba.t29060_log, and a SELECT prints the rows. The last
- *  call of Case 2, 3 and 4 runs after a COMMIT, as the reference. The number in brackets is the case
+ *  call of Case 2 to 6 runs after a COMMIT, as the reference. The number in brackets is the case
  *  number of the test plan of the issue, U11 is the case of the self review of the engine PR, G1 is the
- *  case of the review of the GRANT path, and the objects of a case carry it in their names. Case 4
- *  creates the user u29060b as well.
+ *  case of the review of the GRANT path, T1 is the case of the review of ALTER PACKAGE, and the
+ *  objects of a case carry it in their names. Case 4 creates the user u29060b as well.
  *
  *  Coverage:
  *    Case 1:  [118] u29060 redefines its own procedure from IN to OUT - its second USING call is
@@ -27,6 +27,8 @@
  *    Case 5:  [G1] the CALL of an OUT procedure of dba fails for want of EXECUTE, and a GRANT of
  *             EXECUTE in the same transaction comes before the call again - that call is refused and
  *             does not run the procedure
+ *    Case 6:  [T1] ALTER PACKAGE OWNER TO gives a package with an IN procedure to u29060 - the call
+ *             that found no package before now runs its procedure
  */
 
 drop table if exists t29060_log;
@@ -131,6 +133,21 @@ select tag, v, msg from t29060_log order by seq;
 delete from t29060_log;
 commit;
 
+evaluate 'Case 6: [T1] ALTER PACKAGE OWNER TO gives a package to u29060 - the call that found no package before now runs its procedure';
+-- The body names dba.t29060_log, because OWNER TO compiles the body again for the new owner
+create or replace package t29060_pkt1 as procedure p (a IN int); end;
+create or replace package body t29060_pkt1 as procedure p (a IN int) as begin insert into dba.t29060_log (tag, v) values ('ran:in', a); end; end;
+commit;
+call u29060.t29060_uvr ('call t29060_pkt1.p(?)');
+alter package t29060_pkt1 owner to u29060;
+call u29060.t29060_uvr ('call t29060_pkt1.p(?)');
+commit;
+call u29060.t29060_uvr ('call t29060_pkt1.p(?)');
+commit;
+select tag, v, msg from t29060_log order by seq;
+delete from t29060_log;
+commit;
+
 autocommit on;
 
 drop trigger t29060_au11_1;
@@ -141,6 +158,7 @@ drop procedure u29060.t29060_pu11;
 drop procedure u29060b.t29060_pu11;
 drop user u29060b;
 drop procedure t29060_pg1;
+drop package u29060.t29060_pkt1;
 drop procedure u29060.t29060_p118;
 drop procedure u29060.t29060_p119;
 drop procedure u29060.t29060_p120;
