@@ -1,0 +1,177 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+100000
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+3000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+NOT EXISTS before the inner, near-unique key - expect: no MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+2880     144000     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (anti join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.i_sel_k) (key range: s.k=o.id, covered: true)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o anti join [dba.t_sel] s on s.k=o.id, [dba.t_inner] i where i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_sel.i_sel_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+EXISTS before the inner, near-unique key - expect: no MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+90     4500     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (semi join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.i_sel_k) (key range: s.k=o.id, covered: true)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL NO_USE_HASH PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o semi join [dba.t_sel] s on s.k=o.id, [dba.t_inner] i where i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_sel.i_sel_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+    
+NOT EXISTS before the inner, repeating key - expect: MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+96300     4815000     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (anti join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.i_sel_k) (key range: s.k=o.id, covered: true)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.rep)
+
+  rewritten query: select /*+ ORDERED USE_NL PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o anti join [dba.t_sel] s on s.k=o.id, [dba.t_inner] i where i.k=o.rep
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_sel.i_sel_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+    
+NOT EXISTS on a unique key, near-unique key - expect: no MEMOIZE     
+
+===================================================
+count(*)    sum(i.v)    
+2880     144000     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (anti join)
+      TABLE SCAN (o)
+      INDEX SCAN (s.pk_t_pk_k) (key range: s.k=o.id, covered: true)
+    INDEX SCAN (i.i_inner_k) (key range: i.k=o.near_uniq)
+
+  rewritten query: select /*+ ORDERED USE_NL PARALLEL(?) */ count(*), sum(i.v) from [dba.t_outer] o anti join [dba.t_pk] s on s.k=o.id, [dba.t_inner] i where i.k=o.near_uniq
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_outer), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.t_pk.pk_t_pk_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.t_inner.i_inner_k), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+results with memoize enabled and disabled     
+
+===================================================
+count(*)    sum(i.v)    
+2880     144000     
+
+===================================================
+count(*)    sum(i.v)    
+96300     4815000     
+
+===================================================
+0
+===================================================
+count(*)    sum(i.v)    
+2880     144000     
+
+===================================================
+count(*)    sum(i.v)    
+96300     4815000     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
