@@ -20,8 +20,8 @@
  *  hi xor lo in 0..1023, FLOAT below 1), each the first column of an index
  *  padded with cc CHAR (120) so that the index exceeds the sampling threshold.
  *  cd = 5 is 400 rows, ce = 5 is 40,000 rows. tb has the same keys with
- *  cd = 5 for 200 rows. Every result count is 200 (1 for Case 7) before and
- *  after the fix.
+ *  cd = 5 for 200 rows. The fix changes the plans only, the result counts are
+ *  the same before and after it.
  *
  *  Coverage:
  *    Case 1: NUMERIC key, ta.cd = 5, idx-join, outer tb, inner ta
@@ -38,6 +38,9 @@
  */
 drop table if exists ta, tb;
 
+-- 800,000 rows, 11,941 heap pages. Each key index (key, cb, cc CHAR (120)) has 7,694
+-- to 8,082 leaf pages, past the 5,000-page threshold above which UPDATE STATISTICS
+-- without FULLSCAN estimates the pkeys from a key sample, the path of the bug
 create table ta (ka numeric (10, 0), kd double, km monetary, kb bit varying (32), kg bigint,
                  cb int, cc char (120), cd int, ce int, kf float);
 insert into ta
