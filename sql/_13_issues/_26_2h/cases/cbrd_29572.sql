@@ -16,6 +16,8 @@
  *    Case 3:  RIGHT OUTER JOIN
  *    Case 4:  an ON clause that is only a constant, true and false
  *    Case 5:  an ON clause that reads both tables, and an inner join by the foreign key, give what they gave before
+ *    Case 6:  the ordered table is on the side whose rows are all kept, LEFT and RIGHT OUTER JOIN. The plan still cuts
+ *             that table by the LIMIT before the join, and the rows are the same as with the hint
  */
 
 drop table if exists c, p;
@@ -47,5 +49,13 @@ select /*+ NO_SORT_LIMIT */ c.c3, p.c0 * 0 z from p left outer join c on 1 = 0 o
 evaluate 'Case 5: an ON clause that reads both tables, and an inner join by the foreign key; result = 2 2 and 1 1, then 20 2';
 select c.c3, p.c0 from p left outer join c on c.c3 = p.c0 order by c.c3 desc limit 2;
 select c.c0, p.c0 from c inner join p on c.c3 = p.c0 order by c.c0 desc limit 1;
+
+evaluate 'Case 6: the ordered table is on the kept side, with a sort limit under the join in both plans; result = 2 2 twice, then 2 2 2 twice';
+--@queryplan
+select /*+ RECOMPILE */ c.c3, p.c0 * 0 z from c left outer join p on c.c2 like c.c2 order by c.c3 desc limit 2;
+select /*+ NO_SORT_LIMIT */ c.c3, p.c0 * 0 z from c left outer join p on c.c2 like c.c2 order by c.c3 desc limit 2;
+--@queryplan
+select /*+ RECOMPILE */ c.c3, p.c0 * 0 z from p right outer join c on c.c2 like c.c2 order by c.c3 desc limit 3;
+select /*+ NO_SORT_LIMIT */ c.c3, p.c0 * 0 z from p right outer join c on c.c2 like c.c2 order by c.c3 desc limit 3;
 
 drop table c, p;

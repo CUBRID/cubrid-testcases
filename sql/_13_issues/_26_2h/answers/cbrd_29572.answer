@@ -106,4 +106,66 @@ c0    c0
 20     2     
 
 ===================================================
+    
+Case 6: the ordered table is on the kept side, with a sort limit under the join in both plans; result = 2 2 twice, then 2 2 2 twice     
+
+===================================================
+c3    z    
+2     0     
+2     0     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 outer: temp(sort limit)
+                            subplan: sscan
+                                         class: c node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: p node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select c.c?, p.c?*? from c c left outer join p p on c.c? like c.c? order by ? desc  for orderby_num()<= ?:? 
+===================================================
+c3    z    
+2     0     
+2     0     
+
+===================================================
+c3    z    
+2     0     
+2     0     
+2     0     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 outer: temp(sort limit)
+                            subplan: sscan
+                                         class: c node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: p node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select c.c?, p.c?*? from p p right outer join c c on c.c? like c.c? order by ? desc  for orderby_num()<= ?:? 
+===================================================
+c3    z    
+2     0     
+2     0     
+2     0     
+
+===================================================
 0
