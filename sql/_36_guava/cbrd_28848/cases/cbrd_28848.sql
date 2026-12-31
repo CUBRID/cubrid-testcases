@@ -185,6 +185,11 @@ SET SYSTEM PARAMETERS 'work_memory_target=3G';
 SET SYSTEM PARAMETERS 'work_memory_limit=2G';
 SET SYSTEM PARAMETERS 'work_memory_limit=default';
 
+evaluate 'Case 7: JSON pointer paths exclude trailing NUL in object keys';
+SELECT JSON_SEARCH('{"a":"abc"}', 'one', 'abc', NULL, '/a');
+SELECT JSON_CONTAINS_PATH('{"a":1}', 'all', '/a', '$.*');
+SELECT * FROM JSON_TABLE('{"a":{"b":7}}', '$' COLUMNS (x INT PATH '/a/b')) t;
+
 -- Cleanup
 SET SYSTEM PARAMETERS 'work_memory_target=default';
 SET SYSTEM PARAMETERS 'work_memory_limit=default';
