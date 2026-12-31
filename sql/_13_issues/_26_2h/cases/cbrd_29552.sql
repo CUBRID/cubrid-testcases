@@ -14,9 +14,11 @@
  *    Case 5: with GROUP BY the ORDER BY stays and sorts the groups
  *    Case 6: the only aggregate function of a query is in ORDER BY - the query and a view made from it return one row
  *    Case 7: the query of Case 6 with LIMIT, and the queries of Case 1 and Case 7 as a derived table and as a view
+ *    Case 8: a position beside the function stays, and a position out of the select list is an error
+ *    Case 9: a view with ORDER BY and FOR ORDERBY_NUM () can be read - ORDER BY an aggregate function, a column, an expression, and both
  */
 
-drop view if exists v_ob_agg, v_ob_cnt, v_ob_lim, v_ob_lim2;
+drop view if exists v_ob_agg, v_ob_cnt, v_ob_lim, v_ob_lim2, v_ob_for1, v_ob_for2, v_ob_for3, v_ob_for4, v_ob_for5, v_ob_for6;
 drop table if exists t_ob_agg, t_ob_ctas;
 create table t_ob_agg (a int, b int);
 insert into t_ob_agg values (1, 10), (2, 20), (2, 30);
@@ -64,12 +66,32 @@ evaluate 'Case 7: the only aggregate function is in ORDER BY, with LIMIT; result
 select 1 x from t_ob_agg order by sum (b) limit 1;
 select 1 x from t_ob_agg order by sum (b) limit 2;
 select count (*) cnt from (select 1 x from t_ob_agg order by sum (b) limit 2) d;
-select count (*) cnt from (select count (*) n from t_ob_agg order by sum (b) limit 1) d;
-create view v_ob_lim as select count (*) n from t_ob_agg order by sum (b) limit 1;
-select count (*) cnt from v_ob_lim;
+select n from (select count (*) n from t_ob_agg order by sum (b) limit 1) d;
+create view v_ob_lim (n) as select count (*) from t_ob_agg order by sum (b) limit 1;
+select n from v_ob_lim;
 create view v_ob_lim2 as select 1 x from t_ob_agg order by sum (b) limit 2;
 select count (*) cnt from v_ob_lim2;
 
 
-drop view if exists v_ob_agg, v_ob_cnt, v_ob_lim, v_ob_lim2;
+evaluate 'Case 8: a position in ORDER BY stays and its range is checked; result = n = 3, then an error';
+select count (*) n from t_ob_agg order by 1, sum (b) limit 1;
+select count (*) n from t_ob_agg order by sum (b), 2 limit 1;
+
+
+evaluate 'Case 9: views with FOR ORDERBY_NUM (); result = n = 3, m = 30, n = 3, n = 3, n = 3, no row';
+create view v_ob_for1 as select count (*) n from t_ob_agg order by sum (b) for orderby_num () <= 1;
+select n from v_ob_for1;
+create view v_ob_for2 as select max (b) m, count (*) n from t_ob_agg order by sum (b) for orderby_num () = 1;
+select m from v_ob_for2;
+create view v_ob_for3 as select count (*) n from t_ob_agg order by a for orderby_num () <= 1;
+select n from v_ob_for3;
+create view v_ob_for4 as select count (*) n from t_ob_agg order by a + 1 for orderby_num () <= 1;
+select n from v_ob_for4;
+create view v_ob_for5 as select count (*) n from t_ob_agg order by a, sum (b) for orderby_num () <= 1;
+select n from v_ob_for5;
+create view v_ob_for6 as select count (*) n from t_ob_agg order by a for orderby_num () = 2;
+select n from v_ob_for6;
+
+
+drop view if exists v_ob_agg, v_ob_cnt, v_ob_lim, v_ob_lim2, v_ob_for1, v_ob_for2, v_ob_for3, v_ob_for4, v_ob_for5, v_ob_for6;
 drop table if exists t_ob_agg, t_ob_ctas;
