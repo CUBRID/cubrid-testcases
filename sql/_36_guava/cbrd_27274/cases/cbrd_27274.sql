@@ -57,26 +57,33 @@
  */
 drop table if exists t_eq, t_eq_small, t_eq_d, t_two;
 
+-- 12,000 rows, 121 heap pages: past the 10,000-row reservoir of the statistics,
+-- so the MCV criterion runs
 create table t_eq (c int, s varchar(10), pad varchar(100));
 insert into t_eq select 7, '1', lpad ('x', 100, 'x') from db_root connect by level <= 12000;
 create index ix_eq_c on t_eq (c);
 create index ix_eq_s on t_eq (s);
 
+-- 5,000 rows: below the 10,000-row reservoir, so the table is sampled completely
 create table t_eq_small (c int, pad varchar(100));
 insert into t_eq_small select 7, lpad ('x', 100, 'x') from db_root connect by level <= 5000;
 create index ix_eq_small_c on t_eq_small (c);
 
+-- 12,000 rows, 125 heap pages: past the 10,000-row reservoir, as t_eq
 create table t_eq_d (d date, n numeric (10, 2), pad varchar(100));
 insert into t_eq_d select date '2026-01-01', 7.50, lpad ('x', 100, 'x') from db_root connect by level <= 12000;
 create index ix_eq_d on t_eq_d (d);
 create index ix_eq_n on t_eq_d (n);
 
+-- 12,000 rows, 113 heap pages: past the 10,000-row reservoir, so the MCV criterion
+-- runs, and neither value passes it, each holding half of the rows (not above 1/NDV)
 create table t_two (c int, pad varchar(100));
 insert into t_two select case when level <= 6000 then 3 else 7 end, lpad ('x', 100, 'x') from db_root connect by level <= 12000;
 create index ix_two_c on t_two (c);
 
--- 1 bucket: 10,000-row reservoir < 12,000 rows, so the MCV criterion runs and
--- rejects the single value, it becomes the single bucket's endpoint.
+-- 1 bucket: the single value of t_eq and t_eq_d is rejected as an MCV and becomes
+-- the endpoint of the single bucket, the two values of t_two share one bucket with
+-- endpoint 7, and t_eq_small keeps its value as an MCV.
 update statistics on t_eq with fullscan, 1 buckets;
 update statistics on t_eq_small with fullscan, 1 buckets;
 update statistics on t_eq_d with fullscan, 1 buckets;
