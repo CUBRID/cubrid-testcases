@@ -41,8 +41,164 @@
 Case 1: ROWNUM and a column of the join in one term; result = memoize off = a derived table that numbers the rows, 57 and 15 for the first two     
 
 ===================================================
+0
+===================================================
 count(*)    
 57     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (z)
+      INDEX SCAN (o.i_many_nu) (key range: z.nu=o.nu, covered: true)
+    INDEX SCAN (i.i_many_nu) (key range: o.nu=i.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*) from [dba.c_one] z, [dba.c_many] o, [dba.c_many] i where z.nu=o.nu and o.nu=i.nu and (case when i.nn>=? then rownum else  cast(? as bigint) end)<=? using index i.i_many_nu, o.i_many_nu
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.c_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.c_many.i_many_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.c_many.i_many_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+count(*)    
+15     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (s.pk_c_sub_pk) (key range: s.pk=i.pk, covered: true)
+
+  rewritten query: (select count(*) from [dba.c_sub] s where s.pk=i.pk)
+
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (z)
+      INDEX SCAN (o.i_many_nu) (key range: z.nu=o.nu, covered: true)
+    INDEX SCAN (i.i_many_nu) (key range: o.nu=i.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*) from [dba.c_one] z, [dba.c_many] o, [dba.c_many] i where z.nu=o.nu and o.nu=i.nu and (case when i.nn>=(select count(*) from [dba.c_sub] s where s.pk=i.pk)- cast(? as bigint) then rownum else  cast(? as bigint) end)<=? using index i.i_many_nu, o.i_many_nu
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.c_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.c_many.i_many_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.c_many.i_many_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+        SUBQUERY (correlated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (index: dba.c_sub.pk_c_sub_pk), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+            SUBQUERY_CACHE (hit: ?, miss: ?, size: ?, status: enabled)
+     
+
+===================================================
+count(*)    
+50     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (z)
+      INDEX SCAN (o.i_many_nu) (key range: z.nu=o.nu)
+    INDEX SCAN (i.i_many_nu) (key range: o.nu=i.nu, covered: true)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*) from [dba.c_one] z, [dba.c_many] o, [dba.c_many] i where z.nu=o.nu and o.nu=i.nu and (case when o.nn>=? then inst_num() else  cast(? as bigint) end)<=? using index i.i_many_nu, o.i_many_nu
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.c_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.c_many.i_many_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        SCAN (index: dba.c_many.i_many_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+count(*)    
+99     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (z)
+      INDEX SCAN (o.i_many_nu) (key range: z.nu=o.nu, covered: true)
+    INDEX SCAN (i.i_many_nu) (key range: o.nu=i.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*) from [dba.c_one] z, [dba.c_many] o, [dba.c_many] i where z.nu=o.nu and o.nu=i.nu and (i.pk<=(case when rownum<=? then ? else ? end)) using index i.i_many_nu, o.i_many_nu
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.c_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.c_many.i_many_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.c_many.i_many_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+count(*)    
+23     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (z)
+      INDEX SCAN (o.i_many_nu) (key range: z.nu=o.nu, covered: true)
+    INDEX SCAN (i.i_many_nu) (key range: o.nu=i.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*) from [dba.c_one] z, [dba.c_many] o, [dba.c_many] i where z.nu=o.nu and o.nu=i.nu and ((i.pk>=rownum) or (i.nn= ?:? )) using index i.i_many_nu, o.i_many_nu
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.c_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.c_many.i_many_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.c_many.i_many_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+        MEMOIZE (time: ?, hit: ?, miss: ?, size: ?KB, enabled: true)
+     
+
+===================================================
+count(*)    
+6     
+
+===================================================
+0
+===================================================
+count(*)    
+57     
+
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (inner join)
+    NESTED LOOPS (inner join)
+      TABLE SCAN (z)
+      INDEX SCAN (o.i_many_nu) (key range: z.nu=o.nu, covered: true)
+    INDEX SCAN (i.i_many_nu) (key range: o.nu=i.nu)
+
+  rewritten query: select /*+ ORDERED USE_NL */ count(*) from [dba.c_one] z, [dba.c_many] o, [dba.c_many] i where z.nu=o.nu and o.nu=i.nu and (case when i.nn>=? then rownum else  cast(? as bigint) end)<=? using index i.i_many_nu, o.i_many_nu
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.c_one), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (index: dba.c_many.i_many_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+        SCAN (index: dba.c_many.i_many_nu), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
 
 ===================================================
 count(*)    
@@ -90,34 +246,6 @@ count(*)
 count(*)    
 6     
 
-===================================================
-0
-===================================================
-count(*)    
-57     
-
-===================================================
-count(*)    
-15     
-
-===================================================
-count(*)    
-50     
-
-===================================================
-count(*)    
-99     
-
-===================================================
-count(*)    
-23     
-
-===================================================
-count(*)    
-6     
-
-===================================================
-0
 ===================================================
     
 Case 2: ROWNUM without a column keeps memoize; result = memoize off     

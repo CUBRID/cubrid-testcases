@@ -62,14 +62,22 @@ update statistics on c_one, c_many, c_sub, c_key, c_doc, c_num, c_ref with fulls
 
 
 evaluate 'Case 1: ROWNUM and a column of the join in one term; result = memoize off = a derived table that numbers the rows, 57 and 15 for the first two';
+set trace on;
+-- each join of three tables shows MEMOIZE; the last query has one outer row, so memoize has nothing to keep
 select /*+ recompile use_nl ordered */ count (*) from c_one z, c_many o, c_many i where z.nu = o.nu and o.nu = i.nu and (case when i.nn >= 5 then rownum else 0 end) <= 15 using index o.i_many_nu, i.i_many_nu;
+show trace;
 select /*+ recompile use_nl ordered */ count (*) from c_one z, c_many o, c_many i where z.nu = o.nu and o.nu = i.nu and (case when i.nn >= (select count (*) from c_sub s where s.pk = i.pk) - 1 then rownum else 0 end) <= 15 using index o.i_many_nu, i.i_many_nu;
+show trace;
 select /*+ recompile use_nl ordered */ count (*) from c_one z, c_many o, c_many i where z.nu = o.nu and o.nu = i.nu and (case when o.nn >= 5 then inst_num () else 0 end) <= 15 using index o.i_many_nu, i.i_many_nu;
+show trace;
 select /*+ recompile use_nl ordered */ count (*) from c_one z, c_many o, c_many i where z.nu = o.nu and o.nu = i.nu and i.pk <= (case when rownum <= 5 then 12 else 40 end) using index o.i_many_nu, i.i_many_nu;
+show trace;
 select /*+ recompile use_nl ordered */ count (*) from c_one z, c_many o, c_many i where z.nu = o.nu and o.nu = i.nu and (rownum <= i.pk or i.nn = 3) using index o.i_many_nu, i.i_many_nu;
+show trace;
 select /*+ recompile use_nl ordered */ count (*) from c_one z left join c_many i on z.nu = i.nu where (case when i.nn >= 5 then rownum else 0 end) <= 3;
 set system parameters 'memoize_memory_limit=0';
 select /*+ recompile use_nl ordered */ count (*) from c_one z, c_many o, c_many i where z.nu = o.nu and o.nu = i.nu and (case when i.nn >= 5 then rownum else 0 end) <= 15 using index o.i_many_nu, i.i_many_nu;
+show trace;
 select /*+ recompile use_nl ordered */ count (*) from c_one z, c_many o, c_many i where z.nu = o.nu and o.nu = i.nu and (case when i.nn >= (select count (*) from c_sub s where s.pk = i.pk) - 1 then rownum else 0 end) <= 15 using index o.i_many_nu, i.i_many_nu;
 select /*+ recompile use_nl ordered */ count (*) from c_one z, c_many o, c_many i where z.nu = o.nu and o.nu = i.nu and (case when o.nn >= 5 then inst_num () else 0 end) <= 15 using index o.i_many_nu, i.i_many_nu;
 select /*+ recompile use_nl ordered */ count (*) from c_one z, c_many o, c_many i where z.nu = o.nu and o.nu = i.nu and i.pk <= (case when rownum <= 5 then 12 else 40 end) using index o.i_many_nu, i.i_many_nu;
@@ -82,8 +90,6 @@ select count (*) from (select /*+ recompile use_nl ordered */ i.pk i_pk, i.nn i_
 select count (*) from (select /*+ recompile use_nl ordered */ i.pk i_pk, i.nn i_nn, o.nn o_nn, rownum rn from c_one z, c_many o, c_many i where z.nu = o.nu and o.nu = i.nu using index o.i_many_nu, i.i_many_nu) v where i_pk <= (case when rn <= 5 then 12 else 40 end);
 select count (*) from (select /*+ recompile use_nl ordered */ i.pk i_pk, i.nn i_nn, o.nn o_nn, rownum rn from c_one z, c_many o, c_many i where z.nu = o.nu and o.nu = i.nu using index o.i_many_nu, i.i_many_nu) v where (rn <= i_pk or i_nn = 3);
 select count (*) from (select /*+ recompile use_nl ordered */ i.nn i_nn, rownum rn from c_one z left join c_many i on z.nu = i.nu) v where (case when i_nn >= 5 then rn else 0 end) <= 3;
-
-set trace on;
 
 
 evaluate 'Case 2: ROWNUM without a column keeps memoize; result = memoize off';
