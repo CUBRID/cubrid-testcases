@@ -11,6 +11,10 @@
  *    Case 3:  AUTO policy repeated nested CTE query with empty join result
  *    Case 4:  AUTO policy repeated nested CTE query with matching join rows
  *    Case 5:  A sort with a PARALLEL hint under a tight work_memory_target gives the right count
+ *    Case 6:  Range and relation checks of work_memory_target and work_memory_limit
+ *    Case 7:  JSON pointer paths exclude the trailing NUL of an object key
+ *    Case 8:  Regular expressions over 400000 characters with both engines (a debug server stopped with cppstd)
+ *    Case 9:  A JSON column with a schema takes the valid rows and refuses the others
  */
 
 DROP VIEW IF EXISTS v_rt_3, v_rt_2, v_rt_1;
@@ -190,7 +194,38 @@ SELECT JSON_SEARCH('{"a":"abc"}', 'one', 'abc', NULL, '/a');
 SELECT JSON_CONTAINS_PATH('{"a":1}', 'all', '/a', '$.*');
 SELECT * FROM JSON_TABLE('{"a":{"b":7}}', '$' COLUMNS (x INT PATH '/a/b')) t;
 
+evaluate 'Case 8: Regular expressions over 400000 characters with both engines';
+-- the text comes from a column, so the server and not the client runs the function
+CREATE TABLE t_rt_text (s VARCHAR(10));
+INSERT INTO t_rt_text VALUES ('ab');
+
+SET SYSTEM PARAMETERS 'regexp_engine=cppstd';
+SELECT REGEXP_COUNT(REPEAT(s, 200000), 'b'), REGEXP_INSTR(REPEAT(s, 200000), 'b', 399999) FROM t_rt_text;
+SELECT CHAR_LENGTH(REGEXP_REPLACE(REPEAT(s, 200000), 'b', '')), REGEXP_SUBSTR(REPEAT(s, 200000), 'b', 399999) FROM t_rt_text;
+SELECT COUNT(*) FROM t_rt_text WHERE REPEAT(s, 200000) REGEXP 'b$';
+
+SET SYSTEM PARAMETERS 'regexp_engine=re2';
+SELECT REGEXP_COUNT(REPEAT(s, 200000), 'b'), REGEXP_INSTR(REPEAT(s, 200000), 'b', 399999) FROM t_rt_text;
+SELECT CHAR_LENGTH(REGEXP_REPLACE(REPEAT(s, 200000), 'b', '')), REGEXP_SUBSTR(REPEAT(s, 200000), 'b', 399999) FROM t_rt_text;
+SELECT COUNT(*) FROM t_rt_text WHERE REPEAT(s, 200000) REGEXP 'b$';
+SET SYSTEM PARAMETERS 'regexp_engine=default';
+
+evaluate 'Case 9: A JSON column with a schema takes the valid rows and refuses the others';
+CREATE TABLE t_rt_json (id INT, j JSON('{"type": "object", "required": ["name", "tags", "v"], "properties": {"name": {"type": "string", "pattern": "^n[0-9]+$"}, "tags": {"type": "array", "uniqueItems": true, "items": {"enum": ["a", "b", "c"]}}, "v": {"anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]}}}'));
+INSERT INTO t_rt_json SELECT x, CONCAT('{"name": "n', x, '", "tags": ["a", "b"], "v": ', x, '}') FROM t_rt_seed;
+INSERT INTO t_rt_json VALUES (11, '{"name": "n11", "tags": [], "v": null}');
+-- each of these breaks one keyword of the schema: pattern, uniqueItems, enum, anyOf, required
+INSERT INTO t_rt_json VALUES (12, '{"name": "x12", "tags": [], "v": 1}');
+INSERT INTO t_rt_json VALUES (13, '{"name": "n13", "tags": ["a", "a"], "v": 1}');
+INSERT INTO t_rt_json VALUES (14, '{"name": "n14", "tags": ["d"], "v": 1}');
+INSERT INTO t_rt_json VALUES (15, '{"name": "n15", "tags": [], "v": -1}');
+INSERT INTO t_rt_json VALUES (16, '{"name": "n16", "tags": []}');
+-- a row that is valid again after the refused ones
+INSERT INTO t_rt_json VALUES (17, '{"name": "n17", "tags": ["c"], "v": 17}');
+SELECT id, JSON_EXTRACT(j, '$.name'), JSON_EXTRACT(j, '$.tags'), JSON_EXTRACT(j, '$.v') FROM t_rt_json ORDER BY id;
+
 -- Cleanup
+DROP TABLE t_rt_json, t_rt_text;
 SET SYSTEM PARAMETERS 'work_memory_target=default';
 SET SYSTEM PARAMETERS 'work_memory_limit=default';
 SET SYSTEM PARAMETERS 'work_memory_policy=default';
