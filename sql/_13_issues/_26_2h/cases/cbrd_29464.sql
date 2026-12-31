@@ -286,7 +286,7 @@ select /*+ recompile ordered use_nl */ n.id, r.v from c_num n, c_ref r where n.b
 select /*+ recompile ordered use_nl */ n.id, r.v from c_num n, c_ref r where n.id <= 6 and (n.b = r.a (+) and (n.id = 3 or (r.v (+) = 9 and if (rownum = 2, 1, 0) = 1))) using index n.none order by n.id;
 
 
-evaluate 'Case 20: a mixed condition with an analytic function only in ORDER BY is refused; result = twelve errors, then 1, 2, 3, 5 twice, then 3 rows';
+evaluate 'Case 20: a mixed condition with an analytic function only in ORDER BY is refused; result = twelve errors, then 1, 2, 3, 5 twice, then 3 rows, then 1 to 4 with 6 and 1 to 3 with 6';
 select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by row_number () over (order by id);
 select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by 0 - row_number () over (order by id);
 select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by case when rank () over (order by id) > 3 then 0 else 1 end, id;
@@ -304,6 +304,9 @@ select id from (select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or i
 select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) using index none order by (select max (x) from (select row_number () over (order by a) x from c_ref) q), id;
 -- ROWNUM without a column is still permitted
 select count (*) from (select /*+ no_merge */ id from c_num where rownum <= 3 order by row_number () over (order by id)) v;
+-- LEVEL and ROWNUM of a subquery are no values of the row
+select id, count (*) over () c from c_num where id <= 6 and rownum <= (select max (level) from c_sub start with pk = 1 connect by prior pk = pk - 1) using index none;
+select id, count (*) over () c from c_num where id <= 6 and rownum <= (select max (case when rownum <= 3 then rownum else 0 end) from c_sub) using index none;
 
 
 evaluate 'Case 21: a mixed condition in a hierarchical query with an analytic function is refused; result = seven errors, then 1, 2, 3, 5 with 1 to 4, then 2 and 3';
