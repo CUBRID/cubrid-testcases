@@ -33,12 +33,16 @@
 ===================================================
 0
 ===================================================
+20000
+===================================================
+0
+===================================================
 0
 ===================================================
 0
 ===================================================
     
-Case 1: parameter on - a leading column of few values gets an index skip scan without a hint     
+Case 1: a leading column of few values gets an index skip scan without a hint     
 
 ===================================================
 count(*)    group_concat(id order by id)    
@@ -77,7 +81,7 @@ Trace Statistics:
 
 ===================================================
     
-Case 2: parameter on - a key list of 4 values gets an index skip scan, one of 20 values does not     
+Case 2: a key list of 4 values gets an index skip scan, one of 20 values does not     
 
 ===================================================
 count(*)    sum(c)    min(id)    max(id)    
@@ -134,7 +138,7 @@ Trace Statistics:
 
 ===================================================
     
-Case 3: parameter on - a leading column of many values gets no index skip scan     
+Case 3: a leading column of many values gets no index skip scan     
 
 ===================================================
 count(*)    group_concat(id order by id)    
@@ -156,7 +160,7 @@ Trace Statistics:
 
 ===================================================
     
-Case 4: parameter on - NO_INDEX_SS keeps the index skip scan out     
+Case 4: NO_INDEX_SS keeps the index skip scan out     
 
 ===================================================
 count(*)    group_concat(id order by id)    
@@ -173,7 +177,7 @@ Trace Statistics:
 
 ===================================================
     
-Case 5: parameter on - an index without statistics gets no index skip scan unless INDEX_SS asks for it     
+Case 5: an index without statistics gets no index skip scan unless INDEX_SS asks for it     
 
 ===================================================
 count(*)    group_concat(id order by id)    
@@ -212,7 +216,7 @@ Trace Statistics:
 
 ===================================================
     
-Case 6: parameter on - the inner of a nested loop join is an index skip scan, with a null outer value     
+Case 6: the inner of a nested loop join is an index skip scan without a hint, with a null outer value     
 
 ===================================================
 count(*)    sum(t_lo.c)    min(t_lo.id)    max(t_lo.id)    
@@ -259,8 +263,6 @@ Trace Statistics:
           SCAN (table: dba.t_out), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
      
 
-===================================================
-0
 ===================================================
     
 Case 7: INDEX_SS on a leading column of many values turns to reading the index in key order     
@@ -312,8 +314,10 @@ Trace Statistics:
 
 ===================================================
     
-Case 9: parameter off - no index skip scan without a hint     
+Case 9: optimizer_auto_index_skip_scan=no - no index skip scan without a hint, and one again after the default is back     
 
+===================================================
+0
 ===================================================
 count(*)    group_concat(id order by id)    
 20     7,1007,2007,3007,4007,5007,6007,7007,8007,9007,10007,11007,12007,13007,14007,15007,16007,17007,18007,19007     
@@ -335,8 +339,20 @@ Trace Statistics:
 ===================================================
 0
 ===================================================
+count(*)    group_concat(id order by id)    
+20     7,1007,2007,3007,4007,5007,6007,7007,8007,9007,10007,11007,12007,13007,14007,15007,16007,17007,18007,19007     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_lo.i_lo_abs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
     
-Case 10: parameter on - a range whose two bounds have different types gets an index skip scan without a hint     
+Case 10: a range whose two bounds have different types gets an index skip scan without a hint     
 
 ===================================================
 count(*)    group_concat(id order by id)    
@@ -416,8 +432,6 @@ count(*)    sum(c)    min(id)    max(id)
 60     570720     11     19013     
 
 ===================================================
-0
-===================================================
     
 Case 11: INDEX_SS on a hash partitioned table turns to reading the index in key order in each partition     
 
@@ -444,6 +458,303 @@ Trace Statistics:
 ===================================================
 count(*)    group_concat(id order by id)    
 20     7,1007,2007,3007,4007,5007,6007,7007,8007,9007,10007,11007,12007,13007,14007,15007,16007,17007,18007,19007     
+
+===================================================
+    
+Case 12: an index skip scan without a hint skips GROUP BY, covering and not covering the aggregates     
+
+===================================================
+a    b    count(*)    count(distinct s)    min(s)    max(s)    
+0     8     20     20     12f73080e04ce0d8e95defb577ebc3f4     ef8446f35513a8d6aa2308357a268a7e     
+1     9     20     20     27bf6226213cf288dfbf62ffc02bad4f     f1981e4bd8a0d6d8462016d2fc6276b3     
+3     7     20     20     11084aaf0a5fc9561425a254a219f6f6     ffcdeffa3829f4a633ea0b404e2b4a0a     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_lo.i_lo_abs) (key range: ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? ), covered: true, iss: true)
+  group by nosort: true
+
+  rewritten query: select [dba.t_lo].a, [dba.t_lo].b, count(*), count(distinct [dba.t_lo].s), min([dba.t_lo].s), max([dba.t_lo].s) from [dba.t_lo] [dba.t_lo] where ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? ) group by [dba.t_lo].a, [dba.t_lo].b
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_lo.i_lo_abs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+a    b    count(*)    count(distinct s)    min(s)    max(s)    
+0     8     20     20     12f73080e04ce0d8e95defb577ebc3f4     ef8446f35513a8d6aa2308357a268a7e     
+1     9     20     20     27bf6226213cf288dfbf62ffc02bad4f     f1981e4bd8a0d6d8462016d2fc6276b3     
+3     7     20     20     11084aaf0a5fc9561425a254a219f6f6     ffcdeffa3829f4a633ea0b404e2b4a0a     
+
+===================================================
+a    b    sum(c)    sum(distinct c)    avg(c)    count(c)    round(stddev_pop(c), 2)    round(var_samp(c), 2)    
+0     8     190160     190160     9508.0     20     5766.28     3.5E7     
+1     9     190180     190180     9509.0     20     5766.28     3.5E7     
+3     7     190140     190140     9507.0     20     5766.28     3.5E7     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_lo.i_lo_abs) (key range: ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? ), iss: true)
+  group by nosort: true
+
+  rewritten query: select [dba.t_lo].a, [dba.t_lo].b, sum([dba.t_lo].c), sum(distinct [dba.t_lo].c), avg([dba.t_lo].c), count([dba.t_lo].c),  round(stddev_pop([dba.t_lo].c), ?),  round(var_samp([dba.t_lo].c), ?) from [dba.t_lo] [dba.t_lo] where ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? ) group by [dba.t_lo].a, [dba.t_lo].b
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_lo.i_lo_abs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?) (lookup time: ?, rows: ?)
+    GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+a    b    sum(c)    sum(distinct c)    avg(c)    count(c)    round(stddev_pop(c), 2)    round(var_samp(c), 2)    
+0     8     190160     190160     9508.0     20     5766.28     3.5E7     
+1     9     190180     190180     9509.0     20     5766.28     3.5E7     
+3     7     190140     190140     9507.0     20     5766.28     3.5E7     
+
+===================================================
+    
+Case 13: an index skip scan without a hint skips ORDER BY over two ranges and with a key filter, null leading values in both directions     
+
+===================================================
+group_concat( concat(a, ':', b, ':', k))    
+1:5:1194,1:5:16b5,1:5:1d64,1:5:2387,1:5:3a61,1:5:4fa0,1:5:50c1,1:5:5229,1:5:6872,1:5:6eb8,1:5:777f,1:5:7930,1:5:aa62,1:5:b0a4,1:5:b164,1:5:d472,1:5:e4da,1:5:f23b,1:5:f4ad,1:5:f514,1:445:09ba,1:445:35c5,1:445:3b7c,1:445:4198,1:445:571a,1:445:5807,1:445:5913,1:445:67f7,1:445:9759,1:445:9ed9,1:445:b265,1:445:bad1,1:445:bdc3,1:445:c4f2,1:445:dc33,1:445:e3d1,1:445:e3ed,1:445:e9dc,1:445:efb5,1:445:f744,2:6:0048,2:6:0305,2:6:1679,2:6:19b1,2:6:2c27,2:6:4a7a,2:6:4ac2,2:6:5f26,2:6:671d,2:6:76a2,2:6:7fb1,2:6:831d,2:6:91ba,2:6:9239,2:6:9246,2:6:a56b,2:6:c1f7,2:6:e2a0,2:6:ea5a,2:6:ef12,2:446:0887,2:446:0cf9,2:446:0d55,2:446:1a00,2:446:1a5b,2:446:1d8c,2:446:2f4f,2:446:3d3d,2:446:4c79,2:446:5b4a,2:446:6a9a,2:446:6ec3,2:446:78db,2:446:85b4,2:446:8fb2,2:446:9c9b,2:446:b633,2:446:c3bf,2:446:ea6d,2:446:eec9     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_lo.i_lo_abs) (key range: (([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? ) or ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? )), covered: true, iss: true)
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_lo].a, [dba.t_lo].b,  substr([dba.t_lo].s, ?, ?), [dba.t_lo].s from [dba.t_lo] [dba.t_lo] where (([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? ) or ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? )) order by ?, ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select group_concat( concat( cast(x.a as varchar), ':',  cast(x.b as varchar), ':', x.k)) from (select /*+ NO_MERGE */ [dba.t_lo].a, [dba.t_lo].b,  substr([dba.t_lo].s, ?, ?) as [k], [dba.t_lo].s from [dba.t_lo] [dba.t_lo] where (([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? ) or ([dba.t_lo].b>= ?:?  and [dba.t_lo].b<= ?:? )) order by ?, ?, ?) x (a, b, k, ha_?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_lo.i_lo_abs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+     
+
+===================================================
+group_concat( concat(a, ':', b, ':', k))    
+1:5:1194,1:5:16b5,1:5:1d64,1:5:2387,1:5:3a61,1:5:4fa0,1:5:50c1,1:5:5229,1:5:6872,1:5:6eb8,1:5:777f,1:5:7930,1:5:aa62,1:5:b0a4,1:5:b164,1:5:d472,1:5:e4da,1:5:f23b,1:5:f4ad,1:5:f514,1:445:09ba,1:445:35c5,1:445:3b7c,1:445:4198,1:445:571a,1:445:5807,1:445:5913,1:445:67f7,1:445:9759,1:445:9ed9,1:445:b265,1:445:bad1,1:445:bdc3,1:445:c4f2,1:445:dc33,1:445:e3d1,1:445:e3ed,1:445:e9dc,1:445:efb5,1:445:f744,2:6:0048,2:6:0305,2:6:1679,2:6:19b1,2:6:2c27,2:6:4a7a,2:6:4ac2,2:6:5f26,2:6:671d,2:6:76a2,2:6:7fb1,2:6:831d,2:6:91ba,2:6:9239,2:6:9246,2:6:a56b,2:6:c1f7,2:6:e2a0,2:6:ea5a,2:6:ef12,2:446:0887,2:446:0cf9,2:446:0d55,2:446:1a00,2:446:1a5b,2:446:1d8c,2:446:2f4f,2:446:3d3d,2:446:4c79,2:446:5b4a,2:446:6a9a,2:446:6ec3,2:446:78db,2:446:85b4,2:446:8fb2,2:446:9c9b,2:446:b633,2:446:c3bf,2:446:ea6d,2:446:eec9     
+
+===================================================
+group_concat( concat(nvl(a, -1), ':', b, ':', id))    
+4:996:9984,4:996:14984,4:996:19984,4:996:4984,4:997:19989,4:997:4989,4:998:9994,4:998:19994,4:999:9999,3:996:14983,3:996:19983,3:997:4988,3:998:9993,3:998:14993,3:998:4993,3:999:9998,2:996:4982,2:996:19982,2:997:9987,2:997:19987,2:998:14992,2:998:9992,2:999:4997,2:999:14997,1:996:4981,1:996:14981,1:996:19981,1:997:9986,1:997:14986,1:997:19986,1:998:9991,1:998:4991,1:998:14991,1:999:9996,1:999:19996,1:999:14996,1:999:4996,-1:996:19980,-1:996:9980,-1:997:14985,-1:997:19985,-1:997:9985,-1:998:9990,-1:999:14995     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_mix.i_mix_dbs) (key range: ([dba.t_mix].b> ?:? ), key filter: ([dba.t_mix].s> ?:? ), iss: true)
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_mix].a, [dba.t_mix].b, [dba.t_mix].id, [dba.t_mix].s from [dba.t_mix] [dba.t_mix] where ([dba.t_mix].b> ?:? ) and ([dba.t_mix].s> ?:? ) order by ? desc , ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select group_concat( concat( cast(nvl(x.a, -?) as varchar), ':',  cast(x.b as varchar), ':',  cast(x.id as varchar))) from (select /*+ NO_MERGE */ [dba.t_mix].a, [dba.t_mix].b, [dba.t_mix].id, [dba.t_mix].s from [dba.t_mix] [dba.t_mix] where ([dba.t_mix].b> ?:? ) and ([dba.t_mix].s> ?:? ) order by ? desc , ?, ?) x (a, b, id, ha_?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_mix.i_mix_dbs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+group_concat( concat(nvl(a, -1), ':', b, ':', id))    
+4:996:9984,4:996:14984,4:996:19984,4:996:4984,4:997:19989,4:997:4989,4:998:9994,4:998:19994,4:999:9999,3:996:14983,3:996:19983,3:997:4988,3:998:9993,3:998:14993,3:998:4993,3:999:9998,2:996:4982,2:996:19982,2:997:9987,2:997:19987,2:998:14992,2:998:9992,2:999:4997,2:999:14997,1:996:4981,1:996:14981,1:996:19981,1:997:9986,1:997:14986,1:997:19986,1:998:9991,1:998:4991,1:998:14991,1:999:9996,1:999:19996,1:999:14996,1:999:4996,-1:996:19980,-1:996:9980,-1:997:14985,-1:997:19985,-1:997:9985,-1:998:9990,-1:999:14995     
+
+===================================================
+group_concat( concat(nvl(a, -1), ':', b, ':', id))    
+-1:999:14995,-1:998:9990,-1:997:9985,-1:997:19985,-1:997:14985,-1:996:9980,-1:996:19980,1:999:4996,1:999:14996,1:999:19996,1:999:9996,1:998:14991,1:998:4991,1:998:9991,1:997:19986,1:997:14986,1:997:9986,1:996:19981,1:996:14981,1:996:4981,2:999:14997,2:999:4997,2:998:9992,2:998:14992,2:997:19987,2:997:9987,2:996:19982,2:996:4982,3:999:9998,3:998:4993,3:998:14993,3:998:9993,3:997:4988,3:996:19983,3:996:14983,4:999:9999,4:998:19994,4:998:9994,4:997:4989,4:997:19989,4:996:4984,4:996:19984,4:996:14984,4:996:9984     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_mix.i_mix_dbs) (key range: ([dba.t_mix].b> ?:? ), key filter: ([dba.t_mix].s> ?:? ), desc_index: true, iss: true)
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_mix].a, [dba.t_mix].b, [dba.t_mix].id, [dba.t_mix].s from [dba.t_mix] [dba.t_mix] where ([dba.t_mix].b> ?:? ) and ([dba.t_mix].s> ?:? ) order by ?, ? desc , ? desc )
+
+  TABLE SCAN (x)
+
+  rewritten query: select group_concat( concat( cast(nvl(x.a, -?) as varchar), ':',  cast(x.b as varchar), ':',  cast(x.id as varchar))) from (select /*+ NO_MERGE */ [dba.t_mix].a, [dba.t_mix].b, [dba.t_mix].id, [dba.t_mix].s from [dba.t_mix] [dba.t_mix] where ([dba.t_mix].b> ?:? ) and ([dba.t_mix].s> ?:? ) order by ?, ? desc , ? desc ) x (a, b, id, ha_?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_mix.i_mix_dbs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+group_concat( concat(nvl(a, -1), ':', b, ':', id))    
+-1:999:14995,-1:998:9990,-1:997:9985,-1:997:19985,-1:997:14985,-1:996:9980,-1:996:19980,1:999:4996,1:999:14996,1:999:19996,1:999:9996,1:998:14991,1:998:4991,1:998:9991,1:997:19986,1:997:14986,1:997:9986,1:996:19981,1:996:14981,1:996:4981,2:999:14997,2:999:4997,2:998:9992,2:998:14992,2:997:19987,2:997:9987,2:996:19982,2:996:4982,3:999:9998,3:998:4993,3:998:14993,3:998:9993,3:997:4988,3:996:19983,3:996:14983,4:999:9999,4:998:19994,4:998:9994,4:997:4989,4:997:19989,4:996:4984,4:996:19984,4:996:14984,4:996:9984     
+
+===================================================
+    
+Case 14: an index of mixed directions gives the key list in the order of ORDER BY and GROUP BY for each leading value     
+
+===================================================
+group_concat( concat(nvl(a, -1), ':', b, ':', k))    
+4:7:2a80,4:7:301c,4:7:6651,4:7:d67d,4:97:4d68,4:97:854d,4:97:b9f9,4:97:d902,3:7:0f6b,3:7:2b1c,3:7:335c,3:7:a577,3:97:56c3,3:97:79ec,3:97:a195,3:97:c3c5,2:7:4cce,2:7:8564,2:7:97af,2:7:a5bf,2:97:1390,2:97:9efa,2:97:a516,2:97:f168,1:7:07e8,1:7:19ca,1:7:7c12,1:7:c731,1:97:1f5f,1:97:7a4d,1:97:7d04,1:97:9271,-1:7:1c38,-1:7:329d,-1:7:aac9,-1:7:d16c,-1:97:218a,-1:97:ccdd,-1:97:d7b4,-1:97:e4f3     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_mix.i_mix_dbs) (key range: (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )), covered: true, iss: true)
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_mix].a, [dba.t_mix].b,  substr([dba.t_mix].s, ?, ?), [dba.t_mix].s from [dba.t_mix] [dba.t_mix] where (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )) order by ? desc , ?, ?)
+
+  TABLE SCAN (x)
+
+  rewritten query: select group_concat( concat( cast(nvl(x.a, -?) as varchar), ':',  cast(x.b as varchar), ':', x.k)) from (select /*+ NO_MERGE */ [dba.t_mix].a, [dba.t_mix].b,  substr([dba.t_mix].s, ?, ?) as [k], [dba.t_mix].s from [dba.t_mix] [dba.t_mix] where (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )) order by ? desc , ?, ?) x (a, b, k, ha_?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_mix.i_mix_dbs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+     
+
+===================================================
+group_concat( concat(nvl(a, -1), ':', b, ':', k))    
+4:7:2a80,4:7:301c,4:7:6651,4:7:d67d,4:97:4d68,4:97:854d,4:97:b9f9,4:97:d902,3:7:0f6b,3:7:2b1c,3:7:335c,3:7:a577,3:97:56c3,3:97:79ec,3:97:a195,3:97:c3c5,2:7:4cce,2:7:8564,2:7:97af,2:7:a5bf,2:97:1390,2:97:9efa,2:97:a516,2:97:f168,1:7:07e8,1:7:19ca,1:7:7c12,1:7:c731,1:97:1f5f,1:97:7a4d,1:97:7d04,1:97:9271,-1:7:1c38,-1:7:329d,-1:7:aac9,-1:7:d16c,-1:97:218a,-1:97:ccdd,-1:97:d7b4,-1:97:e4f3     
+
+===================================================
+group_concat( concat(nvl(a, -1), ':', b, ':', k))    
+-1:97:e4f3,-1:97:d7b4,-1:97:ccdd,-1:97:218a,-1:7:d16c,-1:7:aac9,-1:7:329d,-1:7:1c38,1:97:9271,1:97:7d04,1:97:7a4d,1:97:1f5f,1:7:c731,1:7:7c12,1:7:19ca,1:7:07e8,2:97:f168,2:97:a516,2:97:9efa,2:97:1390,2:7:a5bf,2:7:97af,2:7:8564,2:7:4cce,3:97:c3c5,3:97:a195,3:97:79ec,3:97:56c3,3:7:a577,3:7:335c,3:7:2b1c,3:7:0f6b,4:97:d902,4:97:b9f9,4:97:854d,4:97:4d68,4:7:d67d,4:7:6651,4:7:301c,4:7:2a80     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_mix.i_mix_dbs) (key range: (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )), covered: true, desc_index: true, iss: true)
+  skip order by: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_mix].a, [dba.t_mix].b,  substr([dba.t_mix].s, ?, ?), [dba.t_mix].s from [dba.t_mix] [dba.t_mix] where (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )) order by ?, ? desc , ? desc )
+
+  TABLE SCAN (x)
+
+  rewritten query: select group_concat( concat( cast(nvl(x.a, -?) as varchar), ':',  cast(x.b as varchar), ':', x.k)) from (select /*+ NO_MERGE */ [dba.t_mix].a, [dba.t_mix].b,  substr([dba.t_mix].s, ?, ?) as [k], [dba.t_mix].s from [dba.t_mix] [dba.t_mix] where (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )) order by ?, ? desc , ? desc ) x (a, b, k, ha_?)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_mix.i_mix_dbs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+     
+
+===================================================
+group_concat( concat(nvl(a, -1), ':', b, ':', k))    
+-1:97:e4f3,-1:97:d7b4,-1:97:ccdd,-1:97:218a,-1:7:d16c,-1:7:aac9,-1:7:329d,-1:7:1c38,1:97:9271,1:97:7d04,1:97:7a4d,1:97:1f5f,1:7:c731,1:7:7c12,1:7:19ca,1:7:07e8,2:97:f168,2:97:a516,2:97:9efa,2:97:1390,2:7:a5bf,2:7:97af,2:7:8564,2:7:4cce,3:97:c3c5,3:97:a195,3:97:79ec,3:97:56c3,3:7:a577,3:7:335c,3:7:2b1c,3:7:0f6b,4:97:d902,4:97:b9f9,4:97:854d,4:97:4d68,4:7:d67d,4:7:6651,4:7:301c,4:7:2a80     
+
+===================================================
+group_concat( concat(nvl(a, -1), ':', b, ':', n))    
+4:7:4,4:97:4,3:7:4,3:97:4,2:7:4,2:97:4,1:7:4,1:97:4,-1:7:4,-1:97:4     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_mix.i_mix_dbs) (key range: (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )), covered: true, iss: true)
+  group by nosort: true
+
+  rewritten query: (select /*+ NO_MERGE */ [dba.t_mix].a, [dba.t_mix].b, count(*) from [dba.t_mix] [dba.t_mix] where (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )) group by [dba.t_mix].a desc , [dba.t_mix].b)
+
+  TABLE SCAN (x)
+
+  rewritten query: select group_concat( concat( cast(nvl(x.a, -?) as varchar), ':',  cast(x.b as varchar), ':',  cast(x.n as varchar))) from (select /*+ NO_MERGE */ [dba.t_mix].a, [dba.t_mix].b, count(*) as [n] from [dba.t_mix] [dba.t_mix] where (([dba.t_mix].b= ?:? ) or ([dba.t_mix].b= ?:? )) group by [dba.t_mix].a desc , [dba.t_mix].b) x (a, b, n)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_mix.i_mix_dbs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+        GROUPBY (time: ?, hash: false, sort: false, readrows: ?, rows: ?)
+     
+
+===================================================
+group_concat( concat(nvl(a, -1), ':', b, ':', n))    
+4:7:4,4:97:4,3:7:4,3:97:4,2:7:4,2:97:4,1:7:4,1:97:4,-1:7:4,-1:97:4     
+
+===================================================
+    
+Case 15: of two indexes, the index skip scan takes the one that covers the query, or the one USING INDEX names     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    min(s)    max(s)    
+80     012a91467f210472fab4e11359bbfef6     faa1331e559d91ff392d9d6adc6adbc5     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_mix.i_mix_dbs) (key range: (([dba.t_mix].b>= ?:?  and [dba.t_mix].b<= ?:? ) or ([dba.t_mix].b>= ?:?  and [dba.t_mix].b<= ?:? )), covered: true, iss: true)
+
+  rewritten query: select count(*), min([dba.t_mix].s), max([dba.t_mix].s) from [dba.t_mix] [dba.t_mix] where (([dba.t_mix].b>= ?:?  and [dba.t_mix].b<= ?:? ) or ([dba.t_mix].b>= ?:?  and [dba.t_mix].b<= ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_mix.i_mix_dbs), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+     
+
+===================================================
+count(*)    min(s)    max(s)    
+80     012a91467f210472fab4e11359bbfef6     faa1331e559d91ff392d9d6adc6adbc5     
+
+===================================================
+count(*)    min(s)    max(s)    
+40     077ab52e20c26fc6bde433e9d0c13bf1     faa1331e559d91ff392d9d6adc6adbc5     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_mix.i_mix_bare) (key range: ([dba.t_mix].b>= ?:?  and [dba.t_mix].b<= ?:? ), iss: true)
+
+  rewritten query: select count(*), min([dba.t_mix].s), max([dba.t_mix].s) from [dba.t_mix] [dba.t_mix] where ([dba.t_mix].b>= ?:?  and [dba.t_mix].b<= ?:? ) using index [dba.t_mix].i_mix_bare
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_mix.i_mix_bare), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(*)    min(s)    max(s)    
+40     077ab52e20c26fc6bde433e9d0c13bf1     faa1331e559d91ff392d9d6adc6adbc5     
 
 ===================================================
 0
