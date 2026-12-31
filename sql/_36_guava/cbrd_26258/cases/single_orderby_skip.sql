@@ -123,7 +123,7 @@ evaluate 'Q012. When an index skip scan is used, skip ORDER BY can also be appli
 drop index i1_colc_cola on tbl_a;
 create index i1_cola_colc_colb on tbl_a (cola, colc, colb);
 with q as (
-  select /*+ materialize index_ss */ cola, colb, colc from tbl_a where colc = 1 order by cola, colb
+  select /*+ materialize index_ss */ cola, colb, colc from tbl_a where colc = 1 using index i1_cola_colc_colb(+) order by cola, colb
 )
 --@queryplan
 select /*+ recompile */ 'Q012', q.* from q limit 10;
