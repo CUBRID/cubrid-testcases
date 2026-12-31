@@ -1,0 +1,171 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+3
+===================================================
+    
+Case 1: LEFT OUTER JOIN, descending and ascending order; result = 2 2 twice, then 1 1 1 2 twice     
+
+===================================================
+c3    z    
+2     0     
+2     0     
+
+===================================================
+c3    z    
+2     0     
+2     0     
+
+===================================================
+c3    z    
+1     0     
+1     0     
+1     0     
+2     0     
+
+===================================================
+c3    z    
+1     0     
+1     0     
+1     0     
+2     0     
+
+===================================================
+    
+Case 2: a LIMIT with an offset; result = 2 2 1 twice     
+
+===================================================
+c3    z    
+2     0     
+2     0     
+1     0     
+
+===================================================
+c3    z    
+2     0     
+2     0     
+1     0     
+
+===================================================
+    
+Case 3: RIGHT OUTER JOIN; result = 2 2 1 twice     
+
+===================================================
+c3    z    
+2     0     
+2     0     
+1     0     
+
+===================================================
+c3    z    
+2     0     
+2     0     
+1     0     
+
+===================================================
+    
+Case 4: an ON clause that is only a constant, true and false; result = 2 2 twice, then null null twice     
+
+===================================================
+c3    z    
+2     0     
+2     0     
+
+===================================================
+c3    z    
+2     0     
+2     0     
+
+===================================================
+c3    z    
+null     0     
+null     0     
+
+===================================================
+c3    z    
+null     0     
+null     0     
+
+===================================================
+    
+Case 5: an ON clause that reads both tables, and an inner join by the foreign key; result = 2 2 and 1 1, then 20 2     
+
+===================================================
+c3    c0    
+2     2     
+1     1     
+
+===================================================
+c0    c0    
+20     2     
+
+===================================================
+    
+Case 6: the ordered table is on the kept side, with a sort limit under the join in both plans; result = 2 2 twice, then 2 2 2 twice     
+
+===================================================
+c3    z    
+2     0     
+2     0     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 outer: temp(sort limit)
+                            subplan: sscan
+                                         class: c node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: p node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select c.c?, p.c?*? from c c left outer join p p on c.c? like c.c? order by ? desc  for orderby_num()<= ?:? 
+===================================================
+c3    z    
+2     0     
+2     0     
+
+===================================================
+c3    z    
+2     0     
+2     0     
+2     0     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (left outer join)
+                 outer: temp(sort limit)
+                            subplan: sscan
+                                         class: c node[?]
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: p node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select c.c?, p.c?*? from p p right outer join c c on c.c? like c.c? order by ? desc  for orderby_num()<= ?:? 
+===================================================
+c3    z    
+2     0     
+2     0     
+2     0     
+
+===================================================
+0
