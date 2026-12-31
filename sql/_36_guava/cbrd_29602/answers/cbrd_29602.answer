@@ -26,7 +26,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_big)
 
-  rewritten query: select /*+ PARALLEL(?) */ sum([dba.t_big].added), count(*) from [dba.t_big] [dba.t_big] where ([dba.t_big].grp< ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_big].added), count(*) from [dba.t_big] [dba.t_big] where ([dba.t_big].grp< ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -43,7 +43,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_big_copy)
 
-  rewritten query: select /*+ PARALLEL(?) */ sum([dba.t_big_copy].added), count(*) from [dba.t_big_copy] [dba.t_big_copy] where ([dba.t_big_copy].grp< ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_big_copy].added), count(*) from [dba.t_big_copy] [dba.t_big_copy] where ([dba.t_big_copy].grp< ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -60,7 +60,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_big)
 
-  rewritten query: select /*+ PARALLEL(?) */ sum([dba.t_big].grp), sum([dba.t_big].id) from [dba.t_big] [dba.t_big] where [dba.t_big].added= ?:? 
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_big].grp), sum([dba.t_big].id) from [dba.t_big] [dba.t_big] where [dba.t_big].added= ?:? 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -77,7 +77,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_big_copy)
 
-  rewritten query: select /*+ PARALLEL(?) */ sum([dba.t_big_copy].grp), sum([dba.t_big_copy].id) from [dba.t_big_copy] [dba.t_big_copy] where [dba.t_big_copy].added= ?:? 
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_big_copy].grp), sum([dba.t_big_copy].id) from [dba.t_big_copy] [dba.t_big_copy] where [dba.t_big_copy].added= ?:? 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -104,7 +104,7 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.t_big)
 
-  rewritten query: select /*+ PARALLEL(?) */ [dba.t_big].grp, sum([dba.t_big].added), min([dba.t_big].added), max([dba.t_big].added) from [dba.t_big] [dba.t_big] group by [dba.t_big].grp
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_big].grp, sum([dba.t_big].added), min([dba.t_big].added), max([dba.t_big].added) from [dba.t_big] [dba.t_big] group by [dba.t_big].grp
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -132,7 +132,7 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.t_big_copy)
 
-  rewritten query: select /*+ PARALLEL(?) */ [dba.t_big_copy].grp, sum([dba.t_big_copy].added), min([dba.t_big_copy].added), max([dba.t_big_copy].added) from [dba.t_big_copy] [dba.t_big_copy] group by [dba.t_big_copy].grp
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_big_copy].grp, sum([dba.t_big_copy].added), min([dba.t_big_copy].added), max([dba.t_big_copy].added) from [dba.t_big_copy] [dba.t_big_copy] group by [dba.t_big_copy].grp
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -164,7 +164,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_null)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), count([dba.t_null].added), sum([dba.t_null].added) from [dba.t_null] [dba.t_null] where ([dba.t_null].grp< ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), count([dba.t_null].added), sum([dba.t_null].added) from [dba.t_null] [dba.t_null] where ([dba.t_null].grp< ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -181,7 +181,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_null_copy)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), count([dba.t_null_copy].added), sum([dba.t_null_copy].added) from [dba.t_null_copy] [dba.t_null_copy] where ([dba.t_null_copy].grp< ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), count([dba.t_null_copy].added), sum([dba.t_null_copy].added) from [dba.t_null_copy] [dba.t_null_copy] where ([dba.t_null_copy].grp< ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -198,7 +198,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_null)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_null].id) from [dba.t_null] [dba.t_null] where (([dba.t_null].added> ?:? ) or ([dba.t_null].txt< ?:? ))
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_null].id) from [dba.t_null] [dba.t_null] where (([dba.t_null].added> ?:? ) or ([dba.t_null].txt< ?:? ))
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -215,7 +215,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_null_copy)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_null_copy].id) from [dba.t_null_copy] [dba.t_null_copy] where (([dba.t_null_copy].added> ?:? ) or ([dba.t_null_copy].txt< ?:? ))
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_null_copy].id) from [dba.t_null_copy] [dba.t_null_copy] where (([dba.t_null_copy].added> ?:? ) or ([dba.t_null_copy].txt< ?:? ))
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -250,7 +250,7 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.t_dflt)
 
-  rewritten query: select /*+ PARALLEL(?) */ [dba.t_dflt].added, count(*), min([dba.t_dflt].id), max([dba.t_dflt].id) from [dba.t_dflt] [dba.t_dflt] group by [dba.t_dflt].added
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_dflt].added, count(*), min([dba.t_dflt].id), max([dba.t_dflt].id) from [dba.t_dflt] [dba.t_dflt] group by [dba.t_dflt].added
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -270,7 +270,7 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.t_dflt_copy)
 
-  rewritten query: select /*+ PARALLEL(?) */ [dba.t_dflt_copy].added, count(*), min([dba.t_dflt_copy].id), max([dba.t_dflt_copy].id) from [dba.t_dflt_copy] [dba.t_dflt_copy] group by [dba.t_dflt_copy].added
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_dflt_copy].added, count(*), min([dba.t_dflt_copy].id), max([dba.t_dflt_copy].id) from [dba.t_dflt_copy] [dba.t_dflt_copy] group by [dba.t_dflt_copy].added
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -304,7 +304,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_type)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_type].id) from [dba.t_type] [dba.t_type] where [dba.t_type].ci= ?:?  and [dba.t_type].ch= ?:?  and [dba.t_type].vc= ?:? 
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_type].id) from [dba.t_type] [dba.t_type] where [dba.t_type].ci= ?:?  and [dba.t_type].ch= ?:?  and [dba.t_type].vc= ?:? 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -321,7 +321,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_type_copy)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_type_copy].id) from [dba.t_type_copy] [dba.t_type_copy] where [dba.t_type_copy].ci= ?:?  and [dba.t_type_copy].ch= ?:?  and [dba.t_type_copy].vc= ?:? 
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_type_copy].id) from [dba.t_type_copy] [dba.t_type_copy] where [dba.t_type_copy].ci= ?:?  and [dba.t_type_copy].ch= ?:?  and [dba.t_type_copy].vc= ?:? 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -338,7 +338,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_type)
 
-  rewritten query: select /*+ PARALLEL(?) */ sum([dba.t_type].nu), min([dba.t_type].nu), max([dba.t_type].nu), min([dba.t_type].dt), max([dba.t_type].dt), sum([dba.t_type].db) from [dba.t_type] [dba.t_type] where ([dba.t_type].grp< ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_type].nu), min([dba.t_type].nu), max([dba.t_type].nu), min([dba.t_type].dt), max([dba.t_type].dt), sum([dba.t_type].db) from [dba.t_type] [dba.t_type] where ([dba.t_type].grp< ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -355,7 +355,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_type_copy)
 
-  rewritten query: select /*+ PARALLEL(?) */ sum([dba.t_type_copy].nu), min([dba.t_type_copy].nu), max([dba.t_type_copy].nu), min([dba.t_type_copy].dt), max([dba.t_type_copy].dt), sum([dba.t_type_copy].db) from [dba.t_type_copy] [dba.t_type_copy] where ([dba.t_type_copy].grp< ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_type_copy].nu), min([dba.t_type_copy].nu), max([dba.t_type_copy].nu), min([dba.t_type_copy].dt), max([dba.t_type_copy].dt), sum([dba.t_type_copy].db) from [dba.t_type_copy] [dba.t_type_copy] where ([dba.t_type_copy].grp< ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -372,7 +372,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_type)
 
-  rewritten query: select /*+ PARALLEL(?) */ min([dba.t_type].vc), max([dba.t_type].vc), min([dba.t_type].ch), max([dba.t_type].ch), min([dba.t_type].lo), max([dba.t_type].lo) from [dba.t_type] [dba.t_type] where ([dba.t_type].nu< ?:? ) and ([dba.t_type].dt>= ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ min([dba.t_type].vc), max([dba.t_type].vc), min([dba.t_type].ch), max([dba.t_type].ch), min([dba.t_type].lo), max([dba.t_type].lo) from [dba.t_type] [dba.t_type] where ([dba.t_type].nu< ?:? ) and ([dba.t_type].dt>= ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -389,7 +389,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_type_copy)
 
-  rewritten query: select /*+ PARALLEL(?) */ min([dba.t_type_copy].vc), max([dba.t_type_copy].vc), min([dba.t_type_copy].ch), max([dba.t_type_copy].ch), min([dba.t_type_copy].lo), max([dba.t_type_copy].lo) from [dba.t_type_copy] [dba.t_type_copy] where ([dba.t_type_copy].nu< ?:? ) and ([dba.t_type_copy].dt>= ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ min([dba.t_type_copy].vc), max([dba.t_type_copy].vc), min([dba.t_type_copy].ch), max([dba.t_type_copy].ch), min([dba.t_type_copy].lo), max([dba.t_type_copy].lo) from [dba.t_type_copy] [dba.t_type_copy] where ([dba.t_type_copy].nu< ?:? ) and ([dba.t_type_copy].dt>= ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -433,7 +433,7 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.t_many)
 
-  rewritten query: select /*+ PARALLEL(?) */ [dba.t_many].ca, [dba.t_many].cb, count(*), min([dba.t_many].id), max([dba.t_many].id) from [dba.t_many] [dba.t_many] group by [dba.t_many].ca, [dba.t_many].cb
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_many].ca, [dba.t_many].cb, count(*), min([dba.t_many].id), max([dba.t_many].id) from [dba.t_many] [dba.t_many] group by [dba.t_many].ca, [dba.t_many].cb
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -454,7 +454,7 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.t_many_copy)
 
-  rewritten query: select /*+ PARALLEL(?) */ [dba.t_many_copy].ca, [dba.t_many_copy].cb, count(*), min([dba.t_many_copy].id), max([dba.t_many_copy].id) from [dba.t_many_copy] [dba.t_many_copy] group by [dba.t_many_copy].ca, [dba.t_many_copy].cb
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_many_copy].ca, [dba.t_many_copy].cb, count(*), min([dba.t_many_copy].id), max([dba.t_many_copy].id) from [dba.t_many_copy] [dba.t_many_copy] group by [dba.t_many_copy].ca, [dba.t_many_copy].cb
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -485,7 +485,7 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.t_big)
 
-  rewritten query: select /*+ PARALLEL(?) */ [dba.t_big].added, count(*), sum([dba.t_big].grp) from [dba.t_big] [dba.t_big] group by [dba.t_big].added
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_big].added, count(*), sum([dba.t_big].grp) from [dba.t_big] [dba.t_big] group by [dba.t_big].added
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -512,7 +512,7 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.t_big_copy)
 
-  rewritten query: select /*+ PARALLEL(?) */ [dba.t_big_copy].added, count(*), sum([dba.t_big_copy].grp) from [dba.t_big_copy] [dba.t_big_copy] group by [dba.t_big_copy].added
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_big_copy].added, count(*), sum([dba.t_big_copy].grp) from [dba.t_big_copy] [dba.t_big_copy] group by [dba.t_big_copy].added
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -532,7 +532,7 @@ Query Plan:
     TABLE SCAN (d)
     TABLE SCAN (b)
 
-  rewritten query: select /*+ ORDERED USE_HASH PARALLEL(?) */ count(*), sum(b.id), sum(d.id) from [dba.t_dflt] d, [dba.t_big] b where b.added=d.added and (d.id> ?:? )
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(b.id), sum(d.id) from [dba.t_dflt] d, [dba.t_big] b where b.added=d.added and (d.id> ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -556,7 +556,7 @@ Query Plan:
     TABLE SCAN (d)
     TABLE SCAN (b)
 
-  rewritten query: select /*+ ORDERED USE_HASH PARALLEL(?) */ count(*), sum(b.id), sum(d.id) from [dba.t_dflt_copy] d, [dba.t_big_copy] b where b.added=d.added and (d.id> ?:? )
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(b.id), sum(d.id) from [dba.t_dflt_copy] d, [dba.t_big_copy] b where b.added=d.added and (d.id> ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -594,7 +594,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_part)
 
-  rewritten query: select /*+ PARALLEL(?) */ sum([dba.t_part].added), sum([dba.t_part].id), count(*) from [dba.t_part] [dba.t_part] where ([dba.t_part].grp< ?:? ) and ([dba.t_part].added> ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_part].added), sum([dba.t_part].id), count(*) from [dba.t_part] [dba.t_part] where ([dba.t_part].grp< ?:? ) and ([dba.t_part].added> ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -614,7 +614,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_part_copy)
 
-  rewritten query: select /*+ PARALLEL(?) */ sum([dba.t_part_copy].added), sum([dba.t_part_copy].id), count(*) from [dba.t_part_copy] [dba.t_part_copy] where ([dba.t_part_copy].grp< ?:? ) and ([dba.t_part_copy].added> ?:? )
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_part_copy].added), sum([dba.t_part_copy].id), count(*) from [dba.t_part_copy] [dba.t_part_copy] where ([dba.t_part_copy].grp< ?:? ) and ([dba.t_part_copy].added> ?:? )
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -644,7 +644,7 @@ trace
 Query Plan:
   TABLE SCAN (dba.t_wide)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), sum([dba.t_wide].id) from [dba.t_wide] [dba.t_wide] where [dba.t_wide].txt= ?:? 
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_wide].id) from [dba.t_wide] [dba.t_wide] where [dba.t_wide].txt= ?:? 
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
