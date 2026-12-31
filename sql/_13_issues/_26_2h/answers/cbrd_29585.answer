@@ -83,6 +83,33 @@ a
 2     
 3     
 
+Query plan:
+sscan
+    class: x node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t? x where (x.c>t?.c))
+Query plan:
+sscan
+    class: x node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from t? x where (x.c>t?.c) and inst_num()<= ?:? )
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_t? term[?] (covers)
+                 subqs: ? ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.a from t? t? where (t?.a> ?:? ) group by t?.a having sum( if( exists (select ? from t? x where (x.c>t?.c) and inst_num()<= ?:? ), ?, ?))>=? and min((select count(*) from t? x where (x.c>t?.c)))>? using index t?.i_t?(+) order by ?
+/* ---> skip GROUP BY */
 ===================================================
 a    
 2     

@@ -11,7 +11,7 @@
  *  Coverage:
  *    Case 1:  EXISTS, IN and a scalar subquery in the argument, with a last row for which the subquery gives a row
  *    Case 2:  the same data inserted in the other order, so that the subquery gives no row for the last row
- *    Case 3:  GROUP BY WITH ROLLUP, and a GROUP BY that reads an index in its order
+ *    Case 3:  GROUP BY WITH ROLLUP, and a GROUP BY that reads an index in its order, which the printed plan shows
  *    Case 4:  a subquery in the argument beside a subquery of HAVING outside an aggregate, in both orders
  *    Case 5:  a subquery of HAVING outside an aggregate runs once for each group, as before
  */
@@ -37,7 +37,8 @@ evaluate 'Case 3: ROLLUP, and a GROUP BY in the order of an index; result = null
 SELECT a FROM t1 GROUP BY a WITH ROLLUP HAVING SUM (IF (EXISTS (SELECT 1 FROM t1 x WHERE x.c > t1.c), 1, 0)) >= 1 ORDER BY a;
 SELECT a FROM (SELECT a, SUM (IF (EXISTS (SELECT 1 FROM t1 x WHERE x.c > t1.c), 1, 0)) m FROM t1 GROUP BY a WITH ROLLUP) d WHERE m >= 1 ORDER BY a;
 CREATE INDEX i_t1 ON t1 (a, c);
-SELECT a FROM t1 WHERE a > 0 GROUP BY a HAVING MIN ((SELECT COUNT(*) FROM t1 x WHERE x.c > t1.c)) > 1 AND SUM (IF (EXISTS (SELECT 1 FROM t1 x WHERE x.c > t1.c), 1, 0)) >= 1 USING INDEX i_t1(+);
+--@queryplan
+SELECT a FROM t1 WHERE a > 0 GROUP BY a HAVING MIN ((SELECT COUNT(*) FROM t1 x WHERE x.c > t1.c)) > 1 AND SUM (IF (EXISTS (SELECT 1 FROM t1 x WHERE x.c > t1.c), 1, 0)) >= 1 USING INDEX i_t1(+) ORDER BY a;
 SELECT a FROM (SELECT a, MIN ((SELECT COUNT(*) FROM t1 x WHERE x.c > t1.c)) m, SUM (IF (EXISTS (SELECT 1 FROM t1 x WHERE x.c > t1.c), 1, 0)) n FROM t1 WHERE a > 0 GROUP BY a) d WHERE m > 1 AND n >= 1 ORDER BY a;
 
 evaluate 'Case 4: beside a subquery outside an aggregate, in both orders; result = 1 2, four times';
