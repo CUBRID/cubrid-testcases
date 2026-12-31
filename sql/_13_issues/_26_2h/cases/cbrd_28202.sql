@@ -8,12 +8,15 @@ autocommit off;
  *  workspace when the trigger action starts. An UPDATE or DELETE in the action runs on the
  *  server and flushed only its own target class, so its foreign key checks missed those rows:
  *  an UPDATE that points a child at the new parent failed, and a DELETE of a parent that a new
- *  child refers to passed its check and left the child to fail when it was flushed.
+ *  child refers to passed its check and left the child to fail when it was flushed. A DELETE of
+ *  a parent that a child already left, by an UPDATE that moved it away or a DELETE of the child
+ *  itself, failed its own check wrongly, because the server still saw the old, unflushed child
+ *  row (Case 11, Case 14, Case 15).
  *  The fix flushes the workspace before a trigger action runs, and before a condition only when
  *  the condition calls a routine or reads a view. It does not flush while a client UPDATE of more
  *  than one row or of more than one class changes a unique key, because the UPDATE keeps its rows
- *  until the unique check at its end (Case 7, Case 12, Case 13, Case 16 and Case 17).
- *  Case 8 has a condition only, so it reaches no flush and stays as a regression case.
+ *  until the unique check at its end (Case 7, Case 12, Case 13, Case 16, Case 17 and Case 18).
+ *  The condition of Case 8 is false for every row, so no action runs and it reaches no flush.
  *
  *  An action that fails is reported as error -528 (error evaluating action), whatever its cause,
  *  so the cases that expect a failure show what the action left with a SELECT after it.
@@ -35,7 +38,9 @@ autocommit off;
  *    Case 14: a DELETE of a child fires an action that DELETEs the parent that the child referred to
  *    Case 15: an UPDATE of two tables, one row each; an action DELETEs the parent that the child left
  *    Case 16: UPDATE k = k + 1 of a class list whose second class only has the unique key, with a row trigger with an action on each class
- *    Case 17: UPDATE k = k + 1 of a class whose unique key is defined on its second superclass, with a row trigger with an action
+ *    Case 17: UPDATE k = k + 1 of a class whose only target is a subclass inheriting its unique key from a second superclass
+ *    Case 18: UPDATE k = k + 1 of a unique key on the second of two tables that one UPDATE joins, with a row trigger with an action
+ *    Case 19: an AFTER INSERT action condition reads a view of the table of the new row
  */
 
 
@@ -262,9 +267,9 @@ drop table t28202_ch, t28202_p, t28202_o;
 commit;
 
 
--- Case 16 and Case 17: like Case 7, the unique check must wait for the end of the statement, and the unique key
--- is on a class other than the first one that the UPDATE reaches; in Case 16 both classes have a trigger, so an
--- action runs while the rows of the second class hold a duplicate key, whichever class the UPDATE handles first
+-- Case 16: like Case 7, the unique check must wait for the end of the statement, and the unique key is on
+-- the second class of the list; both classes have a trigger, so an action runs while the second class holds
+-- a duplicate key, whichever class the UPDATE handles first
 evaluate 'Case 16: UPDATE k = k + 1 of a class list whose second class only has the unique key; result = keys 2 and 3 in both classes, four log rows';
 create table t28202_c1 (id int primary key, k int);
 create table t28202_c2 (id int primary key, k int unique);
@@ -284,6 +289,8 @@ drop table t28202_c1, t28202_c2, t28202_log;
 commit;
 
 
+-- Case 17: the UPDATE has one target class, which inherits its unique key from its second superclass, not from
+-- the first one as in Case 13, so an implementation that follows only the first superclass misses it
 evaluate 'Case 17: UPDATE k = k + 1 of a class whose unique key is defined on its second superclass; result = keys 2 and 3, two log rows';
 create table t28202_s1 (id int primary key);
 create table t28202_s2 (k int unique);
@@ -298,6 +305,42 @@ select id, k from t28202_log order by id;
 commit;
 drop trigger trg28202_m;
 drop table t28202_m, t28202_s1, t28202_s2, t28202_log;
+commit;
+
+
+-- Case 18: unlike Case 16's class list, a joined UPDATE of two separate tables keeps one cls_info entry
+-- per table, so an implementation that checks only the first entry misses a unique key on the second
+evaluate 'Case 18: UPDATE k = k + 1 of a unique key on the second of two joined tables, with a row trigger with an action; result = keys 2 and 3, two log rows';
+create table t28202_o (id int primary key, v int);
+create table t28202_t (id int primary key, k int unique);
+create table t28202_log (id int, k int);
+insert into t28202_o values (1, 0), (2, 0);
+insert into t28202_t values (1, 1), (2, 2);
+create trigger trg28202_t after update on t28202_t execute insert into t28202_log values (obj.id, obj.k);
+commit;
+update t28202_o o, t28202_t t set o.v = 1, t.k = t.k + 1 where o.id = t.id;
+select id, v from t28202_o order by id;
+select id, k from t28202_t order by id;
+select id, k from t28202_log order by id;
+commit;
+drop trigger trg28202_t;
+drop table t28202_o, t28202_t, t28202_log;
+commit;
+
+
+evaluate 'Case 19: an AFTER INSERT action condition reads a view of the table of the new row; result = parent 1, one log row';
+create table t28202_p (id int primary key);
+create view v28202_p as select id from t28202_p;
+create table t28202_log (id int, k int);
+create trigger trg28202_p after insert on t28202_p if (select count(*) from v28202_p) = 1 execute insert into t28202_log values (obj.id, 0);
+commit;
+insert into t28202_p values (1);
+select id from t28202_p order by id;
+select id, k from t28202_log order by id;
+commit;
+drop trigger trg28202_p;
+drop view v28202_p;
+drop table t28202_p, t28202_log;
 commit;
 
 autocommit on;
