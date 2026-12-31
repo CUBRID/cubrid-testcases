@@ -6,8 +6,11 @@
  *    - the plan of the LEFT JOIN does not depend on the removed table, so a prepared statement keeps the plan after the
  *      unique index is dropped and misses the duplicate rows.
  *    - the table is removed also when FOR UPDATE must lock its rows.
- *  The cases of the first group execute a prepared statement before and after the DDL. The cases of the second group
- *  print the plan, which shows whether the table is read.
+ *    - the first table of FROM is removed also when an expression in an argument of JSON_TABLE or TABLE reads it, and
+ *      the query fails with an error.
+ *    - UPDATE and DELETE ignore the NO_ELIMINATE_JOIN hint.
+ *  The cases of the first group execute a prepared statement before and after the DDL. The other cases print the rows,
+ *  or the plan, which shows whether the table is read.
  *
  *  Coverage:
  *    Case 1:   DROP INDEX, then duplicate rows
@@ -32,6 +35,17 @@
  *    Case 20:  FOR UPDATE keeps the LEFT JOIN inside a derived table
  *    Case 21:  FOR UPDATE keeps the join with the primary key inside a view that is not merged
  *    Case 22:  FOR UPDATE OF another table, and the LEFT JOIN inside the derived table is removed
+ *    Case 23:  an expression in the argument of JSON_TABLE keeps the join with the primary key
+ *    Case 24:  an expression in the argument of TABLE keeps the join with the primary key
+ *    Case 25:  an expression in a subquery of the argument keeps the join with the primary key
+ *    Case 26:  a CASE expression in the argument keeps the join with the primary key
+ *    Case 27:  an argument that reads the other table, and the join with the primary key is removed
+ *    Case 28:  UPDATE without the hint, and the join with the primary key is removed
+ *    Case 29:  UPDATE with NO_ELIMINATE_JOIN keeps the join with the primary key
+ *    Case 30:  UPDATE with NO_ELIMINATE_JOIN keeps the LEFT JOIN
+ *    Case 31:  DELETE without the hint, and the join with the primary key is removed
+ *    Case 32:  DELETE with NO_ELIMINATE_JOIN keeps the join with the primary key
+ *    Case 33:  DELETE with NO_ELIMINATE_JOIN keeps the LEFT JOIN
  */
 DROP VIEW IF EXISTS va, vb;
 DROP SYNONYM IF EXISTS sb;
@@ -178,6 +192,48 @@ SELECT /*+ RECOMPILE */ ca FROM vb ORDER BY 1 FOR UPDATE;
 evaluate 'Case 22: FOR UPDATE OF another table, and the LEFT JOIN inside the derived table is removed';
 --@queryplan
 SELECT /*+ RECOMPILE */ te.ca FROM te, (SELECT ta.ca FROM ta LEFT JOIN tc ON ta.ca = tc.ca LIMIT 10) x WHERE te.ca = x.ca ORDER BY 1 FOR UPDATE OF te;
+
+-- in Cases 23 to 27 the table with the primary key comes first in FROM, and only the argument reads its columns
+evaluate 'Case 23: an expression in the argument of JSON_TABLE keeps the join with the primary key; result = 2 rows';
+SELECT te.ca, jt.v FROM ta, te, JSON_TABLE(CONCAT('[', ta.cb, ']'), '$[*]' COLUMNS (v INT PATH '$')) jt WHERE te.cb = ta.ca ORDER BY 1, 2;
+
+evaluate 'Case 24: an expression in the argument of TABLE keeps the join with the primary key; result = 4 rows';
+SELECT te.ca, st.v FROM ta, te, TABLE({ta.cb + 1, ta.cb + 2}) st (v) WHERE te.cb = ta.ca ORDER BY 1, 2;
+
+evaluate 'Case 25: an expression in a subquery of the argument keeps the join with the primary key; result = 2 rows';
+SELECT te.ca, jt.v FROM ta, te, JSON_TABLE((SELECT CONCAT('[', MAX(tc.cb + ta.cb), ']') FROM tc), '$[*]' COLUMNS (v INT PATH '$')) jt WHERE te.cb = ta.ca ORDER BY 1, 2;
+
+evaluate 'Case 26: a CASE expression in the argument keeps the join with the primary key; result = 2 rows';
+SELECT te.ca, jt.v FROM ta, te, JSON_TABLE(CASE WHEN ta.cb > 10 THEN '[1]' ELSE '[0]' END, '$[*]' COLUMNS (v INT PATH '$')) jt WHERE te.cb = ta.ca ORDER BY 1, 2;
+
+evaluate 'Case 27: an argument that reads the other table, and the join with the primary key is removed';
+--@queryplan
+SELECT /*+ RECOMPILE */ te.ca, jt.v FROM ta, te, JSON_TABLE(CONCAT('[', te.cb, ']'), '$[*]' COLUMNS (v INT PATH '$')) jt WHERE te.cb = ta.ca ORDER BY 1, 2;
+
+-- the statements of Cases 28 to 33 change no row, so that each case reads the same rows
+evaluate 'Case 28: UPDATE without the hint, and the join with the primary key is removed';
+--@queryplan
+UPDATE te INNER JOIN ta ON te.cb = ta.ca SET te.cb = 1 WHERE te.ca > 10;
+
+evaluate 'Case 29: UPDATE with NO_ELIMINATE_JOIN keeps the join with the primary key';
+--@queryplan
+UPDATE /*+ NO_ELIMINATE_JOIN */ te INNER JOIN ta ON te.cb = ta.ca SET te.cb = 1 WHERE te.ca > 10;
+
+evaluate 'Case 30: UPDATE with NO_ELIMINATE_JOIN keeps the LEFT JOIN';
+--@queryplan
+UPDATE /*+ NO_ELIMINATE_JOIN */ te LEFT JOIN tc ON te.cb = tc.ca SET te.cb = 1 WHERE te.ca > 10;
+
+evaluate 'Case 31: DELETE without the hint, and the join with the primary key is removed';
+--@queryplan
+DELETE te FROM te INNER JOIN ta ON te.cb = ta.ca WHERE te.ca > 10;
+
+evaluate 'Case 32: DELETE with NO_ELIMINATE_JOIN keeps the join with the primary key';
+--@queryplan
+DELETE /*+ NO_ELIMINATE_JOIN */ te FROM te INNER JOIN ta ON te.cb = ta.ca WHERE te.ca > 10;
+
+evaluate 'Case 33: DELETE with NO_ELIMINATE_JOIN keeps the LEFT JOIN';
+--@queryplan
+DELETE /*+ NO_ELIMINATE_JOIN */ te FROM te LEFT JOIN tc ON te.cb = tc.ca WHERE te.ca > 10;
 
 DROP VIEW vb;
 DROP SYNONYM sb;

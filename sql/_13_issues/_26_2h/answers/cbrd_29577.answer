@@ -541,6 +541,183 @@ Query stmt:
 select te.ca from te te, (select ta.ca from ta ta where (inst_num()<= ?:? )) x (ca) where te.ca=x.ca for update of te order by ?
 /* ---> skip ORDER BY */
 ===================================================
+    
+Case 23: an expression in the argument of JSON_TABLE keeps the join with the primary key; result = 2 rows     
+
+===================================================
+ca    v    
+1     10     
+2     20     
+
+===================================================
+    
+Case 24: an expression in the argument of TABLE keeps the join with the primary key; result = 4 rows     
+
+===================================================
+ca    v    
+1     11     
+1     12     
+2     21     
+2     22     
+
+===================================================
+    
+Case 25: an expression in a subquery of the argument keeps the join with the primary key; result = 2 rows     
+
+===================================================
+ca    v    
+1     12     
+2     22     
+
+===================================================
+    
+Case 26: a CASE expression in the argument keeps the join with the primary key; result = 2 rows     
+
+===================================================
+ca    v    
+1     0     
+2     1     
+
+===================================================
+    
+Case 27: an argument that reads the other table, and the join with the primary key is removed     
+
+===================================================
+ca    v    
+1     1     
+2     2     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  table(?) -> jt node[?]
+                 outer: sscan
+                            class: te node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: jt node[?]
+                            sargs: table(?) -> jt node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select te.ca, jt.v from te te, (json_table ( concat('[',  cast(te.cb as varchar), ']'), '$[*]' columns (v integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as jt) where te.cb is not null  order by ?, ?
+===================================================
+    
+Case 28: UPDATE without the hint, and the join with the primary key is removed     
+
+===================================================
+0
+Query plan:
+temp(group by)
+    subplan: iscan
+                 class: te node[?]
+                 index: pk_te_ca term[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_HASH_AGGREGATE */ te,class te, ?:?  as [te.cb] from te te where (te.ca> ?:? ) and te.cb is not null  group by te
+===================================================
+    
+Case 29: UPDATE with NO_ELIMINATE_JOIN keeps the join with the primary key     
+
+===================================================
+0
+Query plan:
+temp(group by)
+    subplan: idx-join (inner join)
+                 outer: iscan
+                            class: te node[?]
+                            index: pk_te_ca term[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: ta node[?]
+                            index: pk_ta_ca term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_HASH_AGGREGATE NO_ELIMINATE_JOIN */ te,class te, ?:?  as [te.cb] from te te, ta ta where (te.ca> ?:? ) and te.cb=ta.ca group by te
+===================================================
+    
+Case 30: UPDATE with NO_ELIMINATE_JOIN keeps the LEFT JOIN     
+
+===================================================
+0
+Query plan:
+temp(group by)
+    subplan: idx-join (left outer join)
+                 outer: iscan
+                            class: te node[?]
+                            index: pk_te_ca term[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: tc node[?]
+                            index: i_tc_ca term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_HASH_AGGREGATE NO_ELIMINATE_JOIN */ te,class te, ?:?  as [te.cb] from te te left outer join tc tc on te.cb=tc.ca where (te.ca> ?:? ) group by te
+===================================================
+    
+Case 31: DELETE without the hint, and the join with the primary key is removed     
+
+===================================================
+0
+Query plan:
+iscan
+    class: te node[?]
+    index: pk_te_ca term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select te,class te from te te where (te.ca> ?:? ) and te.cb is not null 
+===================================================
+    
+Case 32: DELETE with NO_ELIMINATE_JOIN keeps the join with the primary key     
+
+===================================================
+0
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: te node[?]
+               index: pk_te_ca term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: ta node[?]
+               index: pk_ta_ca term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ te,class te from te te, ta ta where (te.ca> ?:? ) and te.cb=ta.ca
+===================================================
+    
+Case 33: DELETE with NO_ELIMINATE_JOIN keeps the LEFT JOIN     
+
+===================================================
+0
+Query plan:
+idx-join (left outer join)
+    outer: iscan
+               class: te node[?]
+               index: pk_te_ca term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: tc node[?]
+               index: i_tc_ca term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ te,class te from te te left outer join tc tc on te.cb=tc.ca where (te.ca> ?:? )
+===================================================
 0
 ===================================================
 0
