@@ -20,6 +20,7 @@
 
 drop table if exists t_big, t_big_copy, t_null, t_null_copy, t_dflt, t_dflt_copy, t_type, t_type_copy, t_many, t_many_copy, t_part, t_part_copy, t_wide;
 set trace on;
+-- every query has the hint parallel(0): a serial scan prints one SCAN line, and which worker met the old rows does not matter
 
 evaluate 'Case 1: a filter, an aggregate, and a GROUP BY that read the added column';
 -- 30,000 rows: about 65 heap pages, past the 32 pages after which a scan whose pages mostly fell back stops trying the batch
