@@ -19,16 +19,19 @@
  *  checks the view for a user without that authorization.
  *
  *  Coverage:
- *    Case 1:  x.r.a = 3 alone returns 2, y.a = 99 alone returns nothing, and
- *             their OR returns 2
- *    Case 2:  y.r.a IS NULL returns 1 and 3, the rows whose path value is NULL
- *    Case 3:  (x.r.a = 3 OR y.a = 99) AND COALESCE (y.a, 0) >= 0 returns 2
- *    Case 4:  an UPDATE with x.r.a = 3 OR y.a = 99 changes only row 2
- *    Case 5:  a DELETE with x.r.a = 3 OR y.a = 99 deletes only row 12
- *    Case 6:  (x.r.a = 3 OR y.a IS NULL) AND COALESCE (y.a, 0) >= 0 returns 1
- *             and 2, with the padded row 1
- *    Case 7:  (y.r.r.a = 6 OR y.a IS NULL) AND COALESCE (y.a, 0) >= 0 returns 1
- *             and 5, after both fetches of the path
+ *    Case 1:  x.r.a = 3 alone, y.a = 99 alone and their OR, the OR returns the
+ *             union of the rows of the two
+ *    Case 2:  y.r.a IS NULL returns the rows whose path value is NULL
+ *    Case 3:  (x.r.a = 3 OR y.a = 99) AND COALESCE (y.a, 0) >= 0 returns the
+ *             row whose path value is 3
+ *    Case 4:  an UPDATE with x.r.a = 3 OR y.a = 99 changes only the rows where
+ *             the OR is true
+ *    Case 5:  a DELETE with x.r.a = 3 OR y.a = 99 deletes only the rows where
+ *             the OR is true
+ *    Case 6:  (x.r.a = 3 OR y.a IS NULL) AND COALESCE (y.a, 0) >= 0 keeps the
+ *             row that the join pads with NULL
+ *    Case 7:  (y.r.r.a = 6 OR y.a IS NULL) AND COALESCE (y.a, 0) >= 0 is
+ *             evaluated after both fetches of the path
  *    Case 8:  db_trigger shows a trigger of the DBA to a user only while the
  *             user has the SELECT authorization on its target class, and shows
  *             the trigger that the user owns
