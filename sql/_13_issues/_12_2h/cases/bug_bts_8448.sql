@@ -51,7 +51,7 @@ SELECT a, b, max(a) over (partition by a ) c11 FROM z2 order by c11;
 
 SELECT a, b, max(100) over (partition by a ) c11 FROM z2 order by c11;
 
-SELECT a, b, max(a) over (partition by b ) c11 FROM z2 order by c11;
+SELECT a, b, max(a) over (partition by b ) c11 FROM z2 order by c11, a;
 
 prepare stmt from 'SELECT a, b, avg(a+?) over (partition by a order by b) c11 FROM z2 order by c11';
 execute stmt using 100;

@@ -90,6 +90,7 @@ idx-join (inner join)
     cost:  ? card ?
 Query stmt:
 select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_inner i where (i.id>= substr(o.id, ?, ?) and i.id< substr(o.id, ?, ?)|| cast('~' as varchar)) and (o.id<= ?:? ) group by o.id
+/* ---> skip GROUP BY */
 ===================================================
 id    count(*)    min(i.id)    max(i.id)    
 00100     100     00100     00199     
@@ -124,6 +125,7 @@ idx-join (inner join)
     cost:  ? card ?
 Query stmt:
 select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_inner i where (i.id>=o.lo and i.id<o.lo|| cast('~' as varchar)) and (o.id<= ?:? ) group by o.id
+/* ---> skip GROUP BY */
 ===================================================
 id    count(*)    min(i.id)    max(i.id)    
 00100     100     00100     00199     
@@ -229,6 +231,7 @@ idx-join (left outer join)
     cost:  ? card ?
 Query stmt:
 select /*+ ORDERED USE_NL */ o.id, count(i.id), min(i.id), max(i.id) from t_outer o left outer join t_inner i on (i.id>= substr(o.id, ?, ?)|| cast('?' as varchar) and i.id< substr(o.id, ?, ?)|| cast('?' as varchar)) where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) group by o.id
+/* ---> skip GROUP BY */
 ===================================================
 id    count(i.id)    min(i.id)    max(i.id)    
 00100     20     00150     00169     
@@ -269,6 +272,7 @@ idx-join (inner join)
     cost:  ? card ?
 Query stmt:
 select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_other x, t_inner i where x.id=o.id and (i.id>= substr(o.id, ?, ?)) and (i.id< substr(x.hi, ?, ?)) and (o.id<= ?:? ) group by o.id
+/* ---> skip GROUP BY */
 ===================================================
     
 Case 8: a bound reads the table of the column itself - the terms stay apart     
@@ -297,6 +301,7 @@ idx-join (inner join)
     cost:  ? card ?
 Query stmt:
 select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_inner i where (i.id>= substr(o.id, ?, ?)) and (i.id< substr(o.id, ?, ?)|| to_char(i.vote)) and (o.id<= ?:? ) group by o.id
+/* ---> skip GROUP BY */
 ===================================================
     
 Case 9: a bound is a subquery, or calls RANDOM - the terms stay apart     
@@ -333,6 +338,7 @@ idx-join (inner join)
     cost:  ? card ?
 Query stmt:
 select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_inner i where (i.id>= substr(o.id, ?, ?)) and (i.id<(select max(x.hi) from t_other x where x.id=o.id)) and (o.id<= ?:? ) group by o.id
+/* ---> skip GROUP BY */
 ===================================================
 id    count(*)    min(i.id)    max(i.id)    
 00100     100     00100     00199     
@@ -356,6 +362,7 @@ idx-join (inner join)
     cost:  ? card ?
 Query stmt:
 select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_inner i where (i.id>= substr(o.id, ?, ?)) and (i.id< substr(o.id, ?, ?)|| cast('~' as varchar)|| substr( to_char( random()), ?, ?)) and (o.id<= ?:? ) group by o.id
+/* ---> skip GROUP BY */
 ===================================================
     
 Case 10: the pairs that were already put together, constants and plain columns - one range as before     
@@ -399,5 +406,6 @@ idx-join (inner join)
     cost:  ? card ?
 Query stmt:
 select /*+ ORDERED USE_NL */ o.id, count(*), min(i.id), max(i.id) from t_outer o, t_other x, t_inner i where x.id=o.id and (i.id>=x.id and i.id<x.hi) and (o.id<= ?:? ) group by o.id
+/* ---> skip GROUP BY */
 ===================================================
 0

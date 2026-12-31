@@ -14,7 +14,7 @@ p1 VARCHAR, p2 VARCHAR(20),
 q STRING,
 r1 NCHAR, r2 NCHAR(30),
 s1 NCHAR VARYING(40),
-t1 BLOB, t2 CLOB
+t1 BFILE, t2 CFILE
 );  
 show columns from type_info;
 

@@ -6,7 +6,7 @@ create table p_cont_expression(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob
+	col5 cfile
 );
 
 
@@ -56,7 +56,7 @@ select col1, incr(col2), percentile_cont(0.8) within group (order by col1) over(
 
 --TEST: using multiple expressions in partition by clause
 select col3, col2, percentile_cont(0.1) within group (order by col1) over(partition by col3, col2) p_cont from p_cont_expression order by 1, 2, 3;
-select col4, col1, col2, clob_to_char(col5), percentile_cont(0.3) within group (order by col2) over(partition by col4, clob_to_char(col5)) p_cont from p_cont_expression order by 1, 2, 3, 4, 5;
+select col4, col1, col2, cfile_to_char(col5), percentile_cont(0.3) within group (order by col2) over(partition by col4, cfile_to_char(col5)) p_cont from p_cont_expression order by 1, 2, 3, 4, 5;
 select col3, col4, percentile_cont(0.7) within group (order by col1) over(partition by col3, col4) p_cont from p_cont_expression order by 1, 2, 3;
 select col3, col4, percentile_cont(0.9) within group (order by col2) over(partition by SYSDATE, round(col1, 0)) p_cont from p_cont_expression order by 1, 2, 3;
 select col2, col1-col2, col2-col1, percentile_cont(0.87) within group (order by col2) over(partition by col1-col2, col2-col1) p_cont, col1 from p_cont_expression order by 1, 2, 3, 4;
@@ -73,9 +73,9 @@ select col1, percentile_cont(decr(col2)) within group (order by col1) over(parti
 
 --TEST: using expressions in the second param
 select col1, col1*col2, percentile_cont(0.1) within group (order by col1*col2) over(partition by col4) p_cont from p_cont_expression order by 1, 2;
-select col2, round((col2/col1+col1), 0) aaa, percentile_cont(0.34) within group (order by round((col2/col1+col1), 0)) over(partition by clob_to_char(col5)) p_cont from p_cont_expression order by 1, 2;
+select col2, round((col2/col1+col1), 0) aaa, percentile_cont(0.34) within group (order by round((col2/col1+col1), 0)) over(partition by cfile_to_char(col5)) p_cont from p_cont_expression order by 1, 2;
 select col2, col4, last_day(col4), percentile_cont(0.5) within group (order by last_day(col4) desc) over(partition by col2) p_cont, col3 from p_cont_expression order by 1, 2, 3, 4, 5;
-select col1, col2, clob_to_char(col5), percentile_cont(0.7) within group (order by char_length(clob_to_char(col5))) over(partition by col4) p_cont from p_cont_expression order by 1, 2, 3, 4;
+select col1, col2, cfile_to_char(col5), percentile_cont(0.7) within group (order by char_length(cfile_to_char(col5))) over(partition by col4) p_cont from p_cont_expression order by 1, 2, 3, 4;
 
 
 

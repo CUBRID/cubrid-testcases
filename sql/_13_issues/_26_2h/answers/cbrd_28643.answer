@@ -103,6 +103,6 @@ nl-join (left outer join)
     after: term[?]
     cost:  ? card ?
 Query stmt:
-select count(*) from t_? y left outer join (select distinct t_?.b from t_? t_?) x (b) where (x.b is not null ) is false
+select count(*) from t_? y left outer join (select distinct t_?.b from t_? t_?) x (b) on ? <> ? where (x.b is not null ) is false
 ===================================================
 0

@@ -68,9 +68,9 @@ select * from coo order by 1;
 --change to the same type
 alter table coo change col17 qqq sequence;
 select * from coo order by 1;
-alter table coo change col18 rrr blob;
+alter table coo change col18 rrr bfile;
 select * from coo order by 1;
-alter table coo change col19 sss clob;
+alter table coo change col19 sss cfile;
 select * from coo order by 1;
 alter table coo change col20 ttt datetime;
 select * from coo order by 1;

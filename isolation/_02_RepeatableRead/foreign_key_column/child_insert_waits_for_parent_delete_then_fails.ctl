@@ -13,6 +13,7 @@ C2: SELECT COUNT(*) FROM t27463_parent;
 C1: DELETE FROM t27463_parent WHERE id = 8;
 C2: INSERT INTO t27463_child VALUES (21, 8, 0);
 C1: commit work;
+C2: SELECT COUNT(*) FROM t27463_parent WHERE id = 8;
 C2: rollback work;
 */
 
@@ -45,6 +46,9 @@ C2: INSERT INTO t27463_child VALUES (21, 8, 0);
 MC: wait until C2 blocked;
 C1: commit work;
 MC: wait until C1 ready;
+MC: wait until C2 ready;
+/* expect 1: the snapshot of C2 still sees parent 8 */
+C2: SELECT COUNT(*) FROM t27463_parent WHERE id = 8;
 MC: wait until C2 ready;
 C2: rollback work;
 MC: wait until C2 ready;

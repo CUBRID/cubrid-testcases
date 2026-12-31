@@ -1,0 +1,318 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+4
+===================================================
+0
+===================================================
+    
+Case 1: MATERIALIZE hint on the outer CTE; 1, 2, 3     
+
+===================================================
+0
+===================================================
+k    
+1     
+2     
+3     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select /*+ MATERIALIZE */ [dba.t_?].k from [dba.t_?] [dba.t_?]
+
+  TABLE SCAN (dba.c)
+
+  rewritten query: (select [dba.c].k from [dba.c] [dba.c])
+
+  TABLE SCAN (z)
+
+  rewritten query: (select z.k from (select [dba.c].k from [dba.c] [dba.c]) z (k))
+
+  SORT (order by)
+    TABLE SCAN (d)
+
+  rewritten query: with c(k) as (select /*+ MATERIALIZE */ [dba.t_?].k from [dba.t_?] [dba.t_?])select d.k from (select z.k from (select [dba.c].k from [dba.c] [dba.c]) z (k)) d (k) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 2: the outer CTE read twice by the inner WITH clause; 2, 3     
+
+===================================================
+k    
+2     
+3     
+
+===================================================
+    
+Case 3: the inner CTE is materialized by a hint, then by two references; 1, 2, 3 and 2, 3     
+
+===================================================
+0
+===================================================
+k    
+1     
+2     
+3     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select /*+ MATERIALIZE */ [dba.t_?].k from [dba.t_?] [dba.t_?]
+
+  TABLE SCAN (dba.c)
+
+  rewritten query: select /*+ MATERIALIZE */ [dba.c].k from [dba.c] [dba.c]
+
+  TABLE SCAN (dba.z)
+
+  rewritten query: (with z(k) as (select /*+ MATERIALIZE */ [dba.c].k from [dba.c] [dba.c])select [dba.z].k from [dba.z] [dba.z])
+
+  SORT (order by)
+    TABLE SCAN (d)
+
+  rewritten query: with c(k) as (select /*+ MATERIALIZE */ [dba.t_?].k from [dba.t_?] [dba.t_?])select d.k from (with z(k) as (select /*+ MATERIALIZE */ [dba.c].k from [dba.c] [dba.c])select [dba.z].k from [dba.z] [dba.z]) d (k) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      CTE (non_recursive_part)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+k    
+2     
+3     
+
+===================================================
+    
+Case 4: recursive outer CTE; 1, 2, 3     
+
+===================================================
+n    
+1     
+2     
+3     
+
+===================================================
+    
+Case 5: recursive outer CTE read by the main query too; 1, 2, 3 and then 9 rows     
+
+===================================================
+n    
+1     
+2     
+3     
+
+===================================================
+n    n    
+1     1     
+1     2     
+1     3     
+2     1     
+2     2     
+2     3     
+3     1     
+3     2     
+3     3     
+
+===================================================
+    
+Case 6: one serial value for both readers; same = 1     
+
+===================================================
+same    
+1     
+
+===================================================
+    
+Case 7: the last outer CTE is removed with an unread column; 1, 2, 3     
+
+===================================================
+0
+===================================================
+k    
+1     
+2     
+3     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_?)
+
+  rewritten query: select /*+ MATERIALIZE */ [dba.t_?].k from [dba.t_?] [dba.t_?]
+
+  TABLE SCAN (dba.z)
+
+  rewritten query: (with z(k) as (select /*+ MATERIALIZE */ [dba.t_?].k from [dba.t_?] [dba.t_?])select [dba.z].k from [dba.z] [dba.z])
+
+  SORT (order by)
+    TABLE SCAN (d)
+
+  rewritten query: select d.k from (with z(k) as (select /*+ MATERIALIZE */ [dba.t_?].k from [dba.t_?] [dba.t_?])select [dba.z].k from [dba.z] [dba.z]) d (k) order by ?
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+        SUBQUERY (uncorrelated)
+          CTE (non_recursive_part)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.t_?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no vectorizable filter term)
+     
+
+===================================================
+0
+===================================================
+    
+Case 8: two outer CTEs; (1, 3), (2, 3), (3, 3)     
+
+===================================================
+k    m    
+1     3     
+2     3     
+3     3     
+
+===================================================
+    
+Case 9: UPDATE and DELETE; ids 1, 2, 3 -> 10, 20, 30, then ids 2, 3 deleted     
+
+===================================================
+3
+===================================================
+id    v    
+1     10     
+2     20     
+3     30     
+4     0     
+
+===================================================
+2
+===================================================
+id    v    
+1     10     
+4     0     
+
+===================================================
+    
+Case 10: INSERT ... SELECT, CREATE TABLE ... AS SELECT and a view; 1, 2, 3 each     
+
+===================================================
+2
+===================================================
+3
+===================================================
+id    v    
+1     0     
+2     0     
+3     0     
+
+===================================================
+0
+===================================================
+k    
+1     
+2     
+3     
+
+===================================================
+0
+===================================================
+k    
+1     
+2     
+3     
+
+===================================================
+    
+Case 11: set operation; 1, 2, 3, 3. prepared SELECT executed twice; 2, 3 and 3     
+
+===================================================
+k    
+1     
+2     
+3     
+3     
+
+===================================================
+0
+===================================================
+k    
+2     
+3     
+
+===================================================
+k    
+3     
+
+===================================================
+0
+===================================================
+    
+Case 12: the outer CTE is inlined; 1, 2, 3     
+
+===================================================
+k    
+1     
+2     
+3     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0

@@ -27,7 +27,7 @@ C2: set transaction isolation level read committed;
 /* preparation */
 C1: drop table if exists t1; 
 C1: create table t1(id int primary key, col varchar(10)) partition by hash (id) partitions 2;
-C1: insert into t1 values(1,'abc'),(2,'def'),(3,'abc');
+C1: insert into t1 values(1,'abc'),(0,'def'),(3,'abc');
 C1: commit work;
 MC: wait until C1 ready;
 

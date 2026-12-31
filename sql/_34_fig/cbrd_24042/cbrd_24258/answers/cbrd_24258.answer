@@ -149,7 +149,7 @@ temp(order by)
     sort:  ? desc
     cost:  ? card ?
 Query stmt:
-(select t.ca, t.cb from t t order by ? desc )
+(select t.ca, t.cb from t t order by ? desc  for orderby_num()<= ?:? )
 Query plan:
 temp(order by)
     subplan: sscan
@@ -159,14 +159,14 @@ temp(order by)
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-(select (rownum), a.ca, a.cb from (select t.ca, t.cb from t t order by ? desc ) a (ca, cb) where (rownum< ?:? ) order by ?)
+(select (rownum), a.ca, a.cb from (select t.ca, t.cb from t t order by ? desc  for orderby_num()<= ?:? ) a (ca, cb) where (rownum< ?:? ) order by ?)
 Query plan:
 sscan
     class: __t? node[?]
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-select [__t?].rn, [__t?].ca, [__t?].cb from (select (rownum) as [rn], a.ca, a.cb from (select t.ca, t.cb from t t order by ? desc ) a (ca, cb) where (rownum< ?:? ) order by ?) [__t?] (rn, ca, cb) where ([__t?].rn>= ?:? )
+select [__t?].rn, [__t?].ca, [__t?].cb from (select (rownum) as [rn], a.ca, a.cb from (select t.ca, t.cb from t t order by ? desc  for orderby_num()<= ?:? ) a (ca, cb) where (rownum< ?:? ) order by ?) [__t?] (rn, ca, cb) where ([__t?].rn>= ?:? )
 ===================================================
 0
 ===================================================
@@ -183,7 +183,7 @@ temp(order by)
     sort:  ? desc
     cost:  ? card ?
 Query stmt:
-(select a.ca, a.cb from t a order by ? desc )
+(select a.ca, a.cb from t a order by ? desc  for orderby_num()<= ?:? )
 Query plan:
 temp(order by)
     subplan: sscan
@@ -193,14 +193,14 @@ temp(order by)
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-(select (rownum), a.ca, a.cb from (select a.ca, a.cb from t a order by ? desc ) a (ca, cb) where (rownum< ?:? ) order by ?)
+(select (rownum), a.ca, a.cb from (select a.ca, a.cb from t a order by ? desc  for orderby_num()<= ?:? ) a (ca, cb) where (rownum< ?:? ) order by ?)
 Query plan:
 sscan
     class: __t? node[?]
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-select [__t?].rn, [__t?].ca, [__t?].cb from (select (rownum) as [rn], a.ca, a.cb from (select a.ca, a.cb from t a order by ? desc ) a (ca, cb) where (rownum< ?:? ) order by ?) [__t?] (rn, ca, cb) where ([__t?].rn>= ?:? )
+select [__t?].rn, [__t?].ca, [__t?].cb from (select (rownum) as [rn], a.ca, a.cb from (select a.ca, a.cb from t a order by ? desc  for orderby_num()<= ?:? ) a (ca, cb) where (rownum< ?:? ) order by ?) [__t?] (rn, ca, cb) where ([__t?].rn>= ?:? )
 ===================================================
 rn    ca    cb    
 7     2     2     
@@ -302,7 +302,7 @@ sscan
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-select (rownum), [__t?].ca, [__t?].cb from ((select t.ca, t.cb from t t union all select t.ca, t.cb from t t) order by ? desc ) [__t?] (ca, cb) where ((rownum)>= ?:?  and (rownum)< ?:? )
+select (rownum), [__t?].ca, [__t?].cb from ((select t.ca, t.cb from t t union all select t.ca, t.cb from t t) order by ? desc  for orderby_num()<= ?:? ) [__t?] (ca, cb) where ((rownum)>= ?:?  and (rownum)< ?:? )
 ===================================================
 rn    ca    cb    
 7     2     2     
@@ -327,7 +327,7 @@ sscan
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-(select (rownum), a.ca, a.cb from ((select t.ca, t.cb from t t union all select t.ca, t.cb from t t) order by ? desc ) a (ca, cb) where (rownum< ?:? ))
+(select (rownum), a.ca, a.cb from ((select t.ca, t.cb from t t union all select t.ca, t.cb from t t) order by ? desc  for orderby_num()<= ?:? ) a (ca, cb) where (rownum< ?:? ))
 Query plan:
 temp(order by)
     subplan: sscan
@@ -337,7 +337,7 @@ temp(order by)
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-select [__t?].rn, [__t?].ca, [__t?].cb from (select (rownum) as [rn], a.ca, a.cb from ((select t.ca, t.cb from t t union all select t.ca, t.cb from t t) order by ? desc ) a (ca, cb) where (rownum< ?:? )) [__t?] (rn, ca, cb) where ([__t?].rn>= ?:? ) order by ?
+select [__t?].rn, [__t?].ca, [__t?].cb from (select (rownum) as [rn], a.ca, a.cb from ((select t.ca, t.cb from t t union all select t.ca, t.cb from t t) order by ? desc  for orderby_num()<= ?:? ) a (ca, cb) where (rownum< ?:? )) [__t?] (rn, ca, cb) where ([__t?].rn>= ?:? ) order by ?
 ===================================================
 rn    ca    cb    
 7     2     2     
@@ -362,7 +362,7 @@ sscan
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-select (rownum), [__t?].ca, [__t?].cb from ((select t.ca, t.cb from t t union all select t.ca, t.cb from t t) order by ? desc ) [__t?] (ca, cb) where ((rownum)>= ?:?  and (rownum)< ?:? )
+select (rownum), [__t?].ca, [__t?].cb from ((select t.ca, t.cb from t t union all select t.ca, t.cb from t t) order by ? desc  for orderby_num()<= ?:? ) [__t?] (ca, cb) where ((rownum)>= ?:?  and (rownum)< ?:? )
 ===================================================
 ca    cb    
 2     2     

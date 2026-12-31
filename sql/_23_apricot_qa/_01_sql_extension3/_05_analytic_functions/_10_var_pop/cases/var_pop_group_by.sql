@@ -6,7 +6,7 @@ create table var_pop_groupby(
 	col2 smallint,
 	col3 char(30) default 'abc',
 	col4 date default SYSDATE,
-	col5 clob,
+	col5 cfile,
 	col6 monetary
 );
 
@@ -56,7 +56,7 @@ select col3, var_pop(all col6) over(partition by col3) var_pop from var_pop_grou
 select col4, var_pop(col6) over(partition by col4) var_pop from var_pop_groupby group by col4;
 select 1 from (select col3, col4, var_pop(unique col6) over(partition by col4) var_pop from var_pop_groupby group by col4);
 select 1 from (select col3, col4, var_pop(distinct col6) over(partition by col3) var_pop from var_pop_groupby group by col3, col4);
-select 1 from (select col3, col4, clob_to_char(col5), var_pop(col6) over(partition by col4) var_pop from var_pop_groupby group by col3, col4);
+select 1 from (select col3, col4, cfile_to_char(col5), var_pop(col6) over(partition by col4) var_pop from var_pop_groupby group by col3, col4);
 
 
 --TEST: over(order by) clause + group by
@@ -72,13 +72,13 @@ select col3, var_pop(col6) over(partition by col3 order by col3) var_pop from va
 select col4, var_pop(all col2) over(partition by col4 order by col4) var_pop from var_pop_groupby group by col4;
 select 1 from (select col3, col4, var_pop(unique col2) over(partition by col4 order by col3) var_pop from var_pop_groupby group by col4);
 select 1 from (select col3, col4, var_pop(distinctrow col6) over(partition by col3 order by col4) var_pop from var_pop_groupby group by col3, col4);
-select 1 from (select col3, col4, clob_to_char(col5), var_pop(all col6) over(partition by col4 order by col3) var_pop from var_pop_groupby group by col3, col4);
+select 1 from (select col3, col4, cfile_to_char(col5), var_pop(all col6) over(partition by col4 order by col3) var_pop from var_pop_groupby group by col3, col4);
 
 
 --TEST: over(partition by.. order by ..) clause + group by ... having ...
 select col1, var_pop(col1) over(partition by col1 order by col1) var_pop from var_pop_groupby group by col1 having col1 > 500;
-select col4, var_pop(col2) over(partition by col4 order by col4) var_pop from var_pop_groupby group by col4 having right(clob_to_char(col5), 4) =  '.com';
-select col1, col2, col3, col4, clob_to_char(col5), var_pop(col6) over(partition by col3 order by col1) var_pop from var_pop_groupby group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right(clob_to_char(col5), 12) = '@domainname.com';
+select col4, var_pop(col2) over(partition by col4 order by col4) var_pop from var_pop_groupby group by col4 having right(cfile_to_char(col5), 4) =  '.com';
+select col1, col2, col3, col4, cfile_to_char(col5), var_pop(col6) over(partition by col3 order by col1) var_pop from var_pop_groupby group by col1, col2, col3, col4 having col2 in ('cubrid', 'mysql') and right(cfile_to_char(col5), 12) = '@domainname.com';
  
 
 

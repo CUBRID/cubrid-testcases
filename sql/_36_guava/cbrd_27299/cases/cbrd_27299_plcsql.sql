@@ -14,18 +14,22 @@
  *    Case 1:  pure body (arithmetic, IF, local function, handler, self call) compiles and runs
  *    Case 2:  server-evaluated builtins, including CAST, EXTRACT, TRIM and SYSDATE
  *    Case 3:  serial, cursor, FOR query loop, static SQL, OPEN FOR, CLOSE
- *    Case 4:  static SQL on a missing table vs a cursor on a missing table
+ *    Case 4:  static SQL and a cursor on a missing table: the PARALLEL_ENABLE check runs before the
+ *             check of the SQL, so both give the PARALLEL_ENABLE message, not an unknown class
  *    Case 5:  COMMIT, ROLLBACK, EXECUTE IMMEDIATE
  *    Case 6:  calls to global functions and procedures, with and without owner
  *    Case 7:  forbidden construct in an initializer, a dead branch, a handler, a local routine
- *    Case 8:  an undeclared identifier is refused as a possible server call
+ *    Case 8:  an undeclared identifier is reported as such, as without PARALLEL_ENABLE
  *    Case 9:  DBMS_OUTPUT calls give their own message
  *    Case 10: the first forbidden construct in the body decides the message
  *    Case 11: PARALLEL_ENABLE and duplicate options on a local routine
  *    Case 12: nothing refused was created, the undeclared bodies still compile and run
+ *    Case 13: CREATE OR REPLACE with PARALLEL_ENABLE over a forbidden body is refused and the
+ *             existing function keeps its declaration and body
  */
 
 drop table if exists t_one;
+drop serial if exists s_pe;
 
 -- static SQL and cursors in the bodies below need an existing table
 create table t_one (a int);
@@ -64,7 +68,7 @@ create function e_close(n int) return int parallel_enable as rc sys_refcursor; b
 --+ server-message off
 
 
-evaluate 'Case 4: static SQL on a missing table vs a cursor on a missing table';
+evaluate 'Case 4: static SQL and a cursor on a missing table -> the PARALLEL_ENABLE message for both, not an unknown class';
 --+ server-message on
 create function e_sqlnt(n int) return int parallel_enable as c int; begin select count(*) into c from no_such_tbl; return c + n; end;
 create function e_curnt(n int) return int parallel_enable as cursor c is select a from no_such_tbl; begin return n; end;
@@ -97,7 +101,7 @@ create function e_local(n int) return int parallel_enable as procedure lp is c i
 --+ server-message off
 
 
-evaluate 'Case 8: an undeclared identifier is refused as a possible server call';
+evaluate 'Case 8: an undeclared identifier is reported as such, as without PARALLEL_ENABLE';
 --+ server-message on
 create function e_typo(n int) return int parallel_enable as begin return n + no_such_var; end;
 create function u_typo(n int) return int as begin return n + no_such_var; end;
@@ -144,7 +148,20 @@ select u_commit(2);
 --+ server-message off
 select sp_name, is_parallel_enabled from db_stored_procedure where sp_name like 'k\_%' escape '\' or sp_name like 'u\_%' escape '\' order by 1;
 
-drop function k_pure, k_ok, k_rec, k_ldet, u_sql, u_commit, u_abs, u_dbo;
+
+evaluate 'Case 13: CREATE OR REPLACE with PARALLEL_ENABLE over a forbidden body is refused and the existing function keeps its declaration and body';
+-- r_sql is undeclared with static SQL, r_pure is declared with a pure body, and each refused
+-- body returns another value than the existing one (r_sql 14 for 4, r_pure 1 for 2)
+create function r_sql(n int) return int as c int; begin select count(*) into c from t_one; return c + n; end;
+create function r_pure(n int) return int parallel_enable as begin return n + 1; end;
+--+ server-message on
+create or replace function r_sql(n int) return int parallel_enable as c int; begin select count(*) into c from t_one; return c + n + 10; end;
+create or replace function r_pure(n int) return int parallel_enable as begin dbms_output.put_line('x'); return n; end;
+--+ server-message off
+select sp_name, is_parallel_enabled from db_stored_procedure where sp_name like 'r\_%' escape '\' order by 1;
+select r_sql(1), r_pure(1);
+
+drop function k_pure, k_ok, k_rec, k_ldet, u_sql, u_commit, u_abs, u_dbo, r_sql, r_pure;
 drop procedure e_proc;
 drop serial s_pe;
 drop table t_one;

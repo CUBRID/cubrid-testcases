@@ -58,6 +58,9 @@ MC: wait until C1 ready;
 /* expect 0 */
 C1: SELECT COUNT(*) FROM t27463_child c WHERE c.pid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM t27463_parent p WHERE p.id=c.pid);
 MC: wait until C1 ready;
+/* expect 10, NULL, y and 20, NULL, n: the UPDATE of the sibling stays */
+C1: SELECT cid, pid, note FROM t27463_child ORDER BY cid;
+MC: wait until C1 ready;
 /* clean up */
 C1: rollback work;
 MC: wait until C1 ready;

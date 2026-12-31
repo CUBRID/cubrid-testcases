@@ -1,10 +1,10 @@
 -- create normal table
-create table fbo_index (col1 int, col2 string, col3 char(10), col4 varchar(10), col6 blob, col7 clob);
-insert into fbo_index values (1,'string1','char1','varchar1',bit_to_blob(X'1aaabbbccc'),char_to_clob('1aaabbbccc'));
-insert into fbo_index values (2,'string2','char2','varchar2',bit_to_blob(X'2aaabbbccc'),char_to_clob('2aaabbbccc'));
-insert into fbo_index values (3,'string3','char3','varchar3',bit_to_blob(X'3aaabbbccc'),char_to_clob('3aaabbbccc'));
-insert into fbo_index values (4,'string4','char4','varchar4',bit_to_blob(X'4aaabbbccc'),char_to_clob('4aaabbbccc'));
-insert into fbo_index values (5,'string5','char5','varchar5',bit_to_blob(X'5aaabbbccc'),char_to_clob('5aaabbbccc'));
+create table fbo_index (col1 int, col2 string, col3 char(10), col4 varchar(10), col6 bfile, col7 cfile);
+insert into fbo_index values (1,'string1','char1','varchar1',bit_to_bfile(X'1aaabbbccc'),char_to_cfile('1aaabbbccc'));
+insert into fbo_index values (2,'string2','char2','varchar2',bit_to_bfile(X'2aaabbbccc'),char_to_cfile('2aaabbbccc'));
+insert into fbo_index values (3,'string3','char3','varchar3',bit_to_bfile(X'3aaabbbccc'),char_to_cfile('3aaabbbccc'));
+insert into fbo_index values (4,'string4','char4','varchar4',bit_to_bfile(X'4aaabbbccc'),char_to_cfile('4aaabbbccc'));
+insert into fbo_index values (5,'string5','char5','varchar5',bit_to_bfile(X'5aaabbbccc'),char_to_cfile('5aaabbbccc'));
 
 -- ok ; index ; unique index ; reverse index; reverse unique index;
 create index pre_fbo_index on fbo_index(col4(3));
