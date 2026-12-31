@@ -11,7 +11,8 @@
  *  join more than 27 tables too.
  *
  *  t_num joins to itself on its primary key, and t_one holds one row, so that every query has the rows of a1 whatever
- *  the number of tables is. Cases 1 and 4 are controls that the optimizer plans, and they ran before the fix too.
+ *  the number of tables is. Cases 1 and 4 are controls that the optimizer plans, and they ran before the fix too. So
+ *  did Case 7, because the join and the GROUP BY move into a derived table and the query that ranks reads one table.
  *  A chain of 27 joined tables is left out - the planner allocates 1 GB for it (see cbrd_27138.sql).
  *
  *  Coverage:
