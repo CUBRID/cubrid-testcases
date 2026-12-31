@@ -1,0 +1,310 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+6
+===================================================
+    
+Case 1: an assignment in HAVING runs once a group     
+
+===================================================
+0
+===================================================
+c_grp    
+1     
+2     
+
+===================================================
+@v_cnt    
+3     
+
+===================================================
+    
+Case 2: an assignment beside a term that is moved runs once a group     
+
+===================================================
+0
+===================================================
+c_grp    
+2     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_hav node[?]
+                 index: i_hav_grp term[?] (covers)
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_hav.c_grp from t_hav t_hav where (t_hav.c_grp>?) group by t_hav.c_grp having (@v_cnt := @v_cnt+?)<=? order by ?
+/* ---> skip GROUP BY */
+===================================================
+@v_cnt    
+2     
+
+===================================================
+    
+Case 3: a term that reads the variable beside the assignment reads the value of the group before     
+
+===================================================
+0
+===================================================
+c_grp    
+1     
+2     
+
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t_hav node[?]
+                 index: i_hav_grp term[?] (covers)
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_hav.c_grp from t_hav t_hav where (t_hav.c_grp>?) group by t_hav.c_grp having (@v_cnt := @v_cnt+?)>? and @v_cnt<? order by ?
+/* ---> skip GROUP BY */
+===================================================
+@v_cnt    
+2     
+
+===================================================
+    
+Case 4: an assignment under OR that is never reached does not run     
+
+===================================================
+0
+===================================================
+c_grp    
+1     
+2     
+3     
+
+===================================================
+@v_cnt    
+0     
+
+===================================================
+    
+Case 5: an assignment in HAVING of WITH ROLLUP runs for each group and for the total     
+
+===================================================
+0
+===================================================
+count(*)    
+2     
+
+===================================================
+@v_cnt    
+4     
+
+===================================================
+    
+Case 6: a term without a session variable is still moved to WHERE     
+
+===================================================
+c_grp    count(*)    
+2     2     
+
+Query plan:
+temp(group by)
+    subplan: iscan
+                 class: t_hav node[?]
+                 index: i_hav_grp term[?] (covers)
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_hav.c_grp, count(*) from t_hav t_hav where ?>? and t_hav.c_grp= ?:?  group by t_hav.c_grp
+===================================================
+    
+Case 7: a term that reads a variable is still moved to WHERE when the query assigns none     
+
+===================================================
+0
+===================================================
+c_grp    count(*)    
+2     2     
+
+Query plan:
+iscan
+    class: t_hav node[?]
+    index: i_hav_grp term[?] (covers)
+    filtr: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_hav.c_grp, count(*) from t_hav t_hav where t_hav.c_grp=@v_key and (t_hav.c_grp>?) group by t_hav.c_grp
+/* ---> skip GROUP BY */
+===================================================
+    
+Case 8: a term that reads a variable is still moved to WHERE when the select list assigns another one     
+
+===================================================
+0
+===================================================
+c_grp    count(*)    @v_cnt := @v_cnt+1    
+2     2     1     
+
+Query plan:
+iscan
+    class: t_hav node[?]
+    index: i_hav_grp term[?] (covers)
+    filtr: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_hav.c_grp, count(*), @v_cnt := @v_cnt+? from t_hav t_hav where t_hav.c_grp=@v_key and (t_hav.c_grp>?) group by t_hav.c_grp
+/* ---> skip GROUP BY */
+===================================================
+    
+Case 9: a term that reads a variable is still moved to WHERE when a derived table assigns another one     
+
+===================================================
+c_grp    count(*)    
+2     2     
+
+Query plan:
+sscan
+    class: dual node[?]
+    cost:  ? card ?
+Query stmt:
+(select @v_cnt := ? from dual dual)
+Query plan:
+temp(group by)
+    subplan: nl-join (cross join)
+                 outer: sscan
+                            class: t_init node[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: t_hav node[?]
+                            index: i_hav_grp term[?] (covers)
+                            filtr: term[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED */ t_hav.c_grp, count(*) from (select @v_cnt := ? as [c_zero] from dual dual) t_init (c_zero), t_hav t_hav where t_hav.c_grp=@v_key and (t_hav.c_grp>?) group by t_hav.c_grp
+===================================================
+    
+Case 10: a term of a subquery is still moved to WHERE when the outer select list assigns after it     
+
+===================================================
+0
+===================================================
+(select count(*) from t_hav where c_grp>0 group by c_grp having c_grp=@v_key)    @v_cnt := @v_cnt+1    
+2     1     
+
+Query plan:
+iscan
+    class: t_hav node[?]
+    index: i_hav_grp term[?] (covers)
+    filtr: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t_hav t_hav where t_hav.c_grp=@v_key and (t_hav.c_grp>?) group by t_hav.c_grp)
+/* ---> skip GROUP BY */
+Query plan:
+sscan
+    class: db_root node[?]
+    cost:  ? card ?
+Query stmt:
+select (select count(*) from t_hav t_hav where t_hav.c_grp=@v_key and (t_hav.c_grp>?) group by t_hav.c_grp), @v_cnt := @v_cnt+? from db_root db_root
+===================================================
+    
+Case 11: a term that reads a variable is still moved to WHERE when HAVING assigns another one     
+
+===================================================
+0
+===================================================
+c_grp    count(*)    
+2     2     
+
+Query plan:
+iscan
+    class: t_hav node[?]
+    index: i_hav_grp term[?] (covers)
+    filtr: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_hav.c_grp, count(*) from t_hav t_hav where t_hav.c_grp=@v_key and (t_hav.c_grp>?) group by t_hav.c_grp having (@v_cnt := @v_cnt+?)>?
+/* ---> skip GROUP BY */
+===================================================
+@v_cnt    
+1     
+
+===================================================
+    
+Case 12: a term that reads a variable that WHERE assigns; groups 2 and 3 with an index and without     
+
+===================================================
+0
+===================================================
+c_grp    
+2     
+3     
+
+===================================================
+0
+===================================================
+c_grp    
+2     
+3     
+
+===================================================
+    
+Case 13: a term that reads a variable that the select list assigns; groups 1 and 2 with an index and without     
+
+===================================================
+0
+===================================================
+c_grp    @v_cnt := @v_cnt+1    
+1     1     
+2     2     
+
+===================================================
+0
+===================================================
+c_grp    @v_cnt := @v_cnt+1    
+1     1     
+2     2     
+
+===================================================
+    
+Case 14: a term that reads a variable that ORDER BY assigns; groups 1 and 2 with an index and without     
+
+===================================================
+0
+===================================================
+c_grp    
+1     
+2     
+
+===================================================
+@v_cnt    
+2     
+
+===================================================
+0
+===================================================
+c_grp    
+1     
+2     
+
+===================================================
+@v_cnt    
+2     
+
+===================================================
+0
+===================================================
+0
