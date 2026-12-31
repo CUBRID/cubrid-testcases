@@ -125,7 +125,6 @@ select * from t1 where cast( MyEnum as string) != '!!' order by 1;
 
 select count(*),MyEnum from t1 where cast( MyEnum as string) != '!'  group by MyEnum limit 10;
 
---error occurs
 select * from t1 where cast( MyEnum as string) != '!!'  and rownum!=rownum  order by 1;
 
 select * from t1 where cast( MyEnum as string) != '!!'  or rownum=rownum  order by 1;
