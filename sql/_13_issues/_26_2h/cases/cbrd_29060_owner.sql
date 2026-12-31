@@ -9,8 +9,9 @@
  *  t29060_uvr belongs to u29060 and runs with the rights of its owner, so the CALL text in it names a
  *  procedure of u29060. Each call writes into dba.t29060_log, and a SELECT prints the rows. The last
  *  call of Case 2, 3 and 4 runs after a COMMIT, as the reference. The number in brackets is the case
- *  number of the test plan of the issue, U11 is the case of the self review of the engine PR, and the
- *  objects of a case carry it in their names. Case 4 creates the user u29060b as well.
+ *  number of the test plan of the issue, U11 is the case of the self review of the engine PR, G1 is the
+ *  case of the review of the GRANT path, and the objects of a case carry it in their names. Case 4
+ *  creates the user u29060b as well.
  *
  *  Coverage:
  *    Case 1:  [118] u29060 redefines its own procedure from IN to OUT - its second USING call is
@@ -23,6 +24,9 @@
  *             and compile the call for the IN one, and a duplicate key fails the INSERT and rolls the
  *             swap back to the system savepoint of the statement - the call after it is refused and
  *             does not run the OUT procedure
+ *    Case 5:  [G1] the CALL of an OUT procedure of dba fails for want of EXECUTE, and a GRANT of
+ *             EXECUTE in the same transaction comes before the call again - that call is refused and
+ *             does not run the procedure
  */
 
 drop table if exists t29060_log;
@@ -112,6 +116,20 @@ select tag, v, msg from t29060_log order by seq;
 delete from t29060_log;
 commit;
 
+evaluate 'Case 5: [G1] a GRANT of EXECUTE between two calls of an OUT procedure - the call after it is refused';
+create or replace procedure t29060_pg1 (a OUT int) as begin insert into dba.t29060_log (tag) values ('ran:out'); a := 7; end;
+commit;
+-- u29060 has no EXECUTE on t29060_pg1, so the first call fails on the authorization, and the GRANT makes the next call of the same text compiled again
+call u29060.t29060_uvr ('call dba.t29060_pg1(?)');
+grant execute on procedure t29060_pg1 to u29060;
+call u29060.t29060_uvr ('call dba.t29060_pg1(?)');
+commit;
+call u29060.t29060_uvr ('call dba.t29060_pg1(?)');
+commit;
+select tag, v, msg from t29060_log order by seq;
+delete from t29060_log;
+commit;
+
 autocommit on;
 
 drop trigger t29060_au11_1;
@@ -121,6 +139,7 @@ drop table t29060_tu11;
 drop procedure u29060.t29060_pu11;
 drop procedure u29060b.t29060_pu11;
 drop user u29060b;
+drop procedure t29060_pg1;
 drop procedure u29060.t29060_p118;
 drop procedure u29060.t29060_p119;
 drop procedure u29060.t29060_p120;
