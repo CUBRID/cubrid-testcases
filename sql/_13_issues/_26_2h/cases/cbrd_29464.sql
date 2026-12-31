@@ -33,8 +33,14 @@
  *    Case 17: a bound of ROWNUM that reads ROWNUM in CASE
  *    Case 18: a long OR with ROWNUM and an AND
  *    Case 19: (+) beside or inside an OR with ROWNUM and an AND, with CONNECT BY and without it
+ *    Case 20: as Case 11, with the analytic function only in ORDER BY (CBRD-29609)
+ *    Case 21: as Case 11, in a hierarchical query, also with LEVEL beside ROWNUM (CBRD-29609)
+ *    Case 22: an analytic function beside an aggregate keeps the condition, which filters the rows of the groups
+ *    Case 23: as Case 11, in an UPDATE with an analytic function in SET or in ORDER BY (CBRD-29609)
+ *    Case 24: ROWNUM alone in IS NULL, IS NOT NULL and IFNULL, where IS NULL stopped the server (CBRD-29609)
  */
-drop table if exists c_one, c_many, c_sub, c_key, c_doc, c_num, c_ref;
+drop table if exists c_one, c_many, c_sub, c_key, c_doc, c_num, c_ref, c_upd, c_new;
+drop view if exists v_num;
 
 create table c_one (nu int);
 insert into c_one values (1);
@@ -280,4 +286,66 @@ select /*+ recompile ordered use_nl */ n.id, r.v from c_num n, c_ref r where n.b
 select /*+ recompile ordered use_nl */ n.id, r.v from c_num n, c_ref r where n.id <= 6 and (n.b = r.a (+) and (n.id = 3 or (r.v (+) = 9 and if (rownum = 2, 1, 0) = 1))) using index n.none order by n.id;
 
 
-drop table c_one, c_many, c_sub, c_key, c_doc, c_num, c_ref;
+evaluate 'Case 20: a mixed condition with an analytic function only in ORDER BY is refused; result = twelve errors, then 1, 2, 3, 5 twice, then 3 rows';
+select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by row_number () over (order by id);
+select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by 0 - row_number () over (order by id);
+select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by case when rank () over (order by id) > 3 then 0 else 1 end, id;
+select id, row_number () over (order by id) r from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by r;
+select id, row_number () over (order by id) r from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by 2;
+select id from c_num where id <= 6 and rownum <= (select count (*) from c_ref r where r.a <= c_num.id) order by count (*) over (partition by b), id;
+select count (*) from (select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by row_number () over (order by id)) v;
+(select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by row_number () over (order by id)) union all (select a from c_ref);
+prepare q_order from 'select id from c_num where id <= ? and (mod (rownum, 2) = 1 or id = 2) order by row_number () over (order by id)';
+create view v_num as select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by row_number () over (order by id);
+create table c_new as select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by row_number () over (order by id);
+insert into c_one select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) order by row_number () over (order by id);
+-- the number is given in a derived table, then in a query whose only analytic function is in a subquery of ORDER BY
+select id from (select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) using index none) v order by row_number () over (order by id);
+select id from c_num where id <= 6 and (mod (rownum, 2) = 1 or id = 2) using index none order by (select max (x) from (select row_number () over (order by a) x from c_ref) q), id;
+-- ROWNUM without a column is still permitted
+select count (*) from (select /*+ no_merge */ id from c_num where rownum <= 3 order by row_number () over (order by id)) v;
+
+
+evaluate 'Case 21: a mixed condition in a hierarchical query with an analytic function is refused; result = seven errors, then 1, 2, 3, 5 with 1 to 4, then 2 and 3';
+select id, row_number () over (order by id) r from c_num where mod (rownum, 2) = 1 or id = 2 start with id = 1 connect by prior id = id - 1 and id <= 6;
+select id from c_num where mod (rownum, 2) = 1 or id = 2 start with id = 1 connect by prior id = id - 1 and id <= 6 order by row_number () over (order by id);
+select id, count (*) over () c from c_num where case when id = 2 then 1 else mod (rownum, 2) end = 1 start with id = 1 connect by prior id = id - 1 and id <= 6;
+select id, count (*) over () c from c_num where rownum <= 3 or level = 5 start with id = 1 connect by prior id = id - 1 and id <= 6;
+select id, count (*) over () c from c_num where mod (rownum, 2) = 1 or connect_by_isleaf = 1 start with id = 1 connect by prior id = id - 1 and id <= 6;
+select id, count (*) over () c from c_num where rownum <= length (sys_connect_by_path (id, '/')) - 3 start with id = 1 connect by prior id = id - 1 and id <= 6;
+select id, count (*) over () c from c_num where mod (rownum, 2) = 1 or prior id = 1 start with id = 1 connect by prior id = id - 1 and id <= 6;
+select id, row_number () over (order by id) r from (select id from c_num where mod (rownum, 2) = 1 or id = 2 start with id = 1 connect by prior id = id - 1 and id <= 6) v order by id;
+-- ROWNUM and LEVEL in two conditions are still permitted
+select id, count (*) over () c from c_num where rownum <= 2 and level > 1 start with id = 1 connect by prior id = id - 1 and id <= 6 order by id;
+
+
+evaluate 'Case 22: an aggregate beside an analytic function; result = each statement gives the rows of the next one';
+select b, count (*) c, row_number () over (order by b) r from c_num where id <= 20 and (mod (rownum, 2) = 1 or id = 2) group by b using index none order by b;
+select b, count (*) c, row_number () over (order by b) r from (select id, b, rownum rn from c_num where id <= 20 using index none) v where mod (rn, 2) = 1 or id = 2 group by b order by b;
+select b, count (*) c from c_num where id <= 20 and (mod (rownum, 2) = 1 or id = 2) group by b using index none order by row_number () over (order by b desc);
+select b, count (*) c from (select id, b, rownum rn from c_num where id <= 20 using index none) v where mod (rn, 2) = 1 or id = 2 group by b order by b desc;
+select b, count (*) c, row_number () over (order by b) r from c_num where case when level = 2 then 1 else mod (rownum, 2) end = 1 start with id = 1 connect by prior id = id - 1 and id <= 20 group by b order by b;
+select b, count (*) c, row_number () over (order by b) r from (select b, l, rownum rn from (select b, level l from c_num start with id = 1 connect by prior id = id - 1 and id <= 20) d) v where case when l = 2 then 1 else mod (rn, 2) end = 1 group by b order by b;
+
+
+evaluate 'Case 23: a mixed condition in an UPDATE with an analytic function is refused; result = two errors and unchanged rows, then the rows 1, 2, 3, 5 with 0';
+create table c_upd (id int primary key, v int);
+insert into c_upd select id, id from c_num where id <= 6;
+update c_upd set v = 10 * count (*) over () where mod (rownum, 2) = 1 or id = 2;
+update c_upd set v = 0 where mod (rownum, 2) = 1 or id = 2 order by row_number () over (order by id);
+select id, v from c_upd order by id;
+update c_upd set v = 0 where mod (rownum, 2) = 1 or id = 2 using index none;
+select id, v from c_upd order by id;
+
+
+evaluate 'Case 24: ROWNUM alone in IS NULL, IS NOT NULL and IFNULL; result = no row five times, then 1, 2, 3 twice';
+select id from c_num where rownum is null;
+select id, count (*) over () c from c_num where inst_num () is null;
+select id from c_num where rownum is null start with id = 1 connect by prior id = id - 1 and id <= 6;
+delete from c_upd where rownum is null;
+select o.id from c_num o where o.id <= 6 and exists (select 1 from c_ref r where r.a = o.id and rownum is null);
+select id from c_num where id <= 3 and rownum is not null order by id;
+select id from c_num where ifnull (rownum, 0) <= 3 using index none order by id;
+
+
+drop table c_one, c_many, c_sub, c_key, c_doc, c_num, c_ref, c_upd;
