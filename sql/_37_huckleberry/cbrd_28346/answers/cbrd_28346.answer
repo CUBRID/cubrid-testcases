@@ -214,7 +214,7 @@ count(*)    sum(c)    sum(sv)    sum( cast( substr(ms, 2) as integer))    sum( c
 
 ===================================================
     
-Case 6: more groups than the hash table holds - it evicts groups the batch has indexed, a stretch at a time     
+Case 6: many groups in stretches of 400 - the groups of a stretch take no more rows once it is over     
 
 ===================================================
 0
@@ -324,7 +324,7 @@ count(*)    sum(c)    sum(sv)    sum( cast( crc32( concat_ws(':',  lower(kci), c
 
 ===================================================
     
-Case 8: long keys of more groups than the batch index holds - the index starts over and the batch goes on     
+Case 8: 5,000 groups of a key of 126 characters - long keys stay in batches     
 
 ===================================================
 0

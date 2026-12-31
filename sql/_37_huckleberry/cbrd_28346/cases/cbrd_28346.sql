@@ -3,8 +3,9 @@
  *  takes the row-at-a-time path
  *
  *  The batch GROUP BY over a serial heap scan looked keys up in a cache of 512 groups and turned itself off for the
- *  rest of the scan when the groups did not fit. Now it keeps an index over the whole hash table, so the rows of
+ *  rest of the scan when the groups did not fit. Now it finds the groups of the whole hash table, so the rows of
  *  more groups than the cache held stay in batches: a chunk numbers its groups and adds each row to its own group.
+ *  (CBRD-28346 kept an index beside the hash table for this, CBRD-29293 has the batch look into the table itself.)
  *
  *  The change is a speed-up: the results must stay the same. Each batch query is followed by its twin over an index
  *  scan, which never uses the batch, and the two results must match row by row. Each GROUP BY prints a few groups,
@@ -17,9 +18,9 @@
  *    Case 3: VARCHAR keys of up to 16 bytes and longer ones, and a key of two columns
  *    Case 4: NULL keys and NULL values
  *    Case 5: keys that grow with the row order, so that every chunk makes new groups
- *    Case 6: more groups than the hash table holds - it evicts groups the batch has indexed, a stretch at a time
+ *    Case 6: many groups in stretches of 400 - the groups of a stretch take no more rows once it is over
  *    Case 7: a case-insensitive key spelled two ways - one group, its rows under either spelling
- *    Case 8: long keys of more groups than the batch index holds - the index starts over and the batch goes on
+ *    Case 8: 5,000 groups of a key of 126 characters - long keys stay in batches
  */
 
 drop table if exists t_gby, t_evict, t_ci, t_long;
@@ -79,10 +80,10 @@ select kseq, count(*), sum(v), avg(v), max(s) from t_gby force index (i_gby_id) 
 select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)), sum(cast(crc32(concat_ws(':', kseq, c, sv, ms)) as bigint)) from (select /*+ no_parallel_scan */ kseq, count(*) c, sum(v) sv, max(s) ms from t_gby group by kseq) t;
 select count(*), sum(c), sum(sv), sum(cast(substr(ms, 2) as int)), sum(cast(crc32(concat_ws(':', kseq, c, sv, ms)) as bigint)) from (select kseq, count(*) c, sum(v) sv, max(s) ms from t_gby force index (i_gby_id) where id > 0 group by kseq) t;
 
-evaluate 'Case 6: more groups than the hash table holds - it evicts groups the batch has indexed, a stretch at a time';
--- 100,000 rows in about 250 heap pages: 10,000 groups of SUM over an INT key do not fit max_agg_hash_size (2M by
--- default), so the table evicts; each 4,000-row stretch holds its own 400 groups, which the LRU keeps while older
--- stretches go
+evaluate 'Case 6: many groups in stretches of 400 - the groups of a stretch take no more rows once it is over';
+-- 100,000 rows in about 250 heap pages: 10,000 groups of COUNT, SUM, MIN and MAX over an INT key do not fit
+-- max_agg_hash_size (2M by default), so the table evicts; each 4,000-row stretch holds its own 400 groups, which took a
+-- row lately and stay while older ones go
 create table t_evict (id int, k int, v int);
 insert into t_evict
   select n, mod(n * 7919, 400) + 400 * floor(n / 4000), mod(n, 997) - 300
@@ -109,9 +110,8 @@ select lower(kci), min(cast(kci as varchar(20) collate utf8_bin)), count(*), sum
 select count(*), sum(c), sum(sv), sum(cast(crc32(concat_ws(':', lower(kci), c, sv)) as bigint)) from (select /*+ no_parallel_scan */ kci, count(*) c, sum(v) sv from t_ci group by kci) t;
 select count(*), sum(c), sum(sv), sum(cast(crc32(concat_ws(':', lower(kci), c, sv)) as bigint)) from (select kci, count(*) c, sum(v) sv from t_ci force index (i_ci_id) where id > 0 group by kci) t;
 
-evaluate 'Case 8: long keys of more groups than the batch index holds - the index starts over and the batch goes on';
--- 15,000 rows in about 160 heap pages: 5,000 keys of 126 characters, each on three rows in a row; the index keeps such
--- keys within half of max_agg_hash_size (2M by default), about 4,000 of them, and then starts over with the keys to come
+evaluate 'Case 8: 5,000 groups of a key of 126 characters - long keys stay in batches';
+-- 15,000 rows in about 160 heap pages: 5,000 keys of 126 characters, each on three rows in a row
 create table t_long (kl varchar(140) collate utf8_bin, v int);
 insert into t_long
   select lpad(cast(floor((n - 1) / 3) as varchar), 126, 'k'), mod(n, 997) - 300
