@@ -1238,7 +1238,7 @@ Trace Statistics:
 0
 ===================================================
 count(*)    sum(d.c)    
-300     9674150     
+300     58544800     
 
 ===================================================
 trace    
@@ -1246,13 +1246,13 @@ trace
 Query Plan:
   TABLE SCAN (h)
 
-  rewritten query: (select sum(h.n) from [dba.t_heap] h where (h.v>o.k) and (h.n> ?:? ))
+  rewritten query: (select sum(h.v) from [dba.t_heap] h where (h.v>o.k) and (h.s> ?:? ))
 
   NESTED LOOPS (inner join)
     INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
     TABLE SCAN (d)
 
-  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.c) from [dba.t_drv] o, (select sum(h.n) from [dba.t_heap] h where (h.v>o.k) and (h.n> ?:? )) d (c) where (o.k<= ?:? ) using index o.i_drv_ks(+)
+  rewritten query: select /*+ PARALLEL(?) */ count(*), sum(d.c) from [dba.t_drv] o, (select sum(h.v) from [dba.t_heap] h where (h.v>o.k) and (h.s> ?:? )) d (c) where (o.k<= ?:? ) using index o.i_drv_ks(+)
 
 
 Trace Statistics:
@@ -1267,7 +1267,7 @@ Trace Statistics:
 
 ===================================================
 count(*)    sum(d.c)    
-300     9674150     
+300     58544800     
 
 ===================================================
 trace    
@@ -1275,13 +1275,13 @@ trace
 Query Plan:
   TABLE SCAN (h)
 
-  rewritten query: (select sum(h.n) from [dba.t_heap] h where (h.v>o.k) and (h.n> ?:? ))
+  rewritten query: (select sum(h.v) from [dba.t_heap] h where (h.v>o.k) and (h.s> ?:? ))
 
   NESTED LOOPS (inner join)
     INDEX SCAN (o.i_drv_ks) (key range: (o.k<= ?:? ), covered: true)
     TABLE SCAN (d)
 
-  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.c) from [dba.t_drv] o, (select sum(h.n) from [dba.t_heap] h where (h.v>o.k) and (h.n> ?:? )) d (c) where (o.k<= ?:? ) using index o.i_drv_ks(+)
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum(d.c) from [dba.t_drv] o, (select sum(h.v) from [dba.t_heap] h where (h.v>o.k) and (h.s> ?:? )) d (c) where (o.k<= ?:? ) using index o.i_drv_ks(+)
 
 
 Trace Statistics:

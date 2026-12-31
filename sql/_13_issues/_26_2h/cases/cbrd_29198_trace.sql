@@ -25,7 +25,7 @@
  *    Case 14: a heap scan the page batch declines, and one that hands pages back - batch skipped, last
  *    Case 15: GROUP BY fed by the page batch - the batch item of the GROUPBY line
  *    Case 16: only one partition of the outer table is scanned in parallel, so the main thread runs the block before
- *             the workers do, with no repeated key - the MEMOIZE line of the workers' runs
+ *             the workers do, with no repeated key - the MEMOIZE line of the runs of the workers
  */
 
 drop table if exists t_drv, t_iap, t_tbp, t_in, t_heap, t_part, t_rep;
@@ -158,13 +158,13 @@ select /*+ recompile parallel(4) */ count(*), sum(d.c) from t_drv o, (select /*+
 show trace;
 select /*+ recompile no_parallel_scan */ count(*), sum(d.c) from t_drv o, (select /*+ no_merge */ h.v c from t_heap h where h.v + 1 > o.k and rownum <= 5) d where o.k <= 300 using index i_drv_ks(+);
 show trace;
--- the rows stored before the new column belong to a representation the batch hands back to the row path
-alter table t_heap add column n int default 5;
-insert into t_heap select level, mod(level, 7), level, lpad('z', 200, 'z'), level from db_root connect by level <= 300;
+-- the rows stored before s was widened belong to a representation the batch hands back to the row path
+alter table t_heap modify column s varchar(250);
+insert into t_heap select level, mod(level, 7), level, lpad('z', 200, 'z') from db_root connect by level <= 300;
 update statistics on t_heap with fullscan;
-select /*+ recompile parallel(4) */ count(*), sum(d.c) from t_drv o, (select sum(h.n) c from t_heap h where h.v > o.k and h.n > 0) d where o.k <= 300 using index i_drv_ks(+);
+select /*+ recompile parallel(4) */ count(*), sum(d.c) from t_drv o, (select sum(h.v) c from t_heap h where h.v > o.k and h.s > 'a') d where o.k <= 300 using index i_drv_ks(+);
 show trace;
-select /*+ recompile no_parallel_scan */ count(*), sum(d.c) from t_drv o, (select sum(h.n) c from t_heap h where h.v > o.k and h.n > 0) d where o.k <= 300 using index i_drv_ks(+);
+select /*+ recompile no_parallel_scan */ count(*), sum(d.c) from t_drv o, (select sum(h.v) c from t_heap h where h.v > o.k and h.s > 'a') d where o.k <= 300 using index i_drv_ks(+);
 show trace;
 
 evaluate 'Case 15: GROUP BY fed by the page batch - the batch item of the GROUPBY line';
