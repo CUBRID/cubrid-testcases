@@ -9,6 +9,9 @@
  *    - the first table of FROM is removed also when an expression in an argument of JSON_TABLE or TABLE reads it, and
  *      the query fails with an error.
  *    - UPDATE and DELETE ignore the NO_ELIMINATE_JOIN hint.
+ *    - UPDATE, DELETE and MERGE remove the table also when an IN subquery inside another subquery reads it, and fail with
+ *      an error.
+ *    - UPDATE and DELETE put the constant of the ON of a LEFT JOIN into that IN subquery, and miss rows without a match.
  *  The cases of the first group execute a prepared statement before and after the DDL. The other cases print the rows,
  *  or the plan, which shows whether the table is read.
  *
@@ -46,6 +49,11 @@
  *    Case 31:  DELETE without the hint, and the join with the primary key is removed
  *    Case 32:  DELETE with NO_ELIMINATE_JOIN keeps the join with the primary key
  *    Case 33:  DELETE with NO_ELIMINATE_JOIN keeps the LEFT JOIN
+ *    Case 34:  UPDATE where only a subquery of an argument reads the table with the primary key
+ *    Case 35:  MERGE where only a subquery of the source reads the right table of the LEFT JOIN
+ *    Case 36:  DELETE where only a subquery of WHERE reads the right table of the LEFT JOIN
+ *    Case 37:  DELETE with a constant for the right table in ON, and a subquery of WHERE that reads the same column
+ *    Case 38:  UPDATE with the conditions of Case 37
  */
 DROP VIEW IF EXISTS va, vb;
 DROP SYNONYM IF EXISTS sb;
@@ -234,6 +242,37 @@ DELETE /*+ NO_ELIMINATE_JOIN */ te FROM te INNER JOIN ta ON te.cb = ta.ca WHERE 
 evaluate 'Case 33: DELETE with NO_ELIMINATE_JOIN keeps the LEFT JOIN';
 --@queryplan
 DELETE /*+ NO_ELIMINATE_JOIN */ te FROM te LEFT JOIN tc ON te.cb = tc.ca WHERE te.ca > 10;
+
+-- in Cases 34 to 38 the IN subquery becomes a SEMI JOIN before the outer join is rewritten, and its tables have no unique
+-- key, so that it stays one; each case is rolled back
+autocommit off;
+
+evaluate 'Case 34: UPDATE where a subquery of an argument reads the table with the primary key; result = te.cb is 3 for ca = 1 and 2';
+UPDATE te INNER JOIN ta ON te.cb = ta.ca INNER JOIN JSON_TABLE((SELECT CONCAT('[', COUNT(*), ']') FROM tc WHERE tc.ca * 0 + ta.cb IN (SELECT tf.cb * 10 FROM tf)), '$[*]' COLUMNS (v INT PATH '$')) jt ON 1 = 1 SET te.cb = jt.v + 1;
+SELECT ca, cb FROM te ORDER BY 1;
+ROLLBACK;
+
+evaluate 'Case 35: MERGE where a subquery of the source reads the right table; result = 2 rows with cb = 4';
+MERGE INTO tb USING (SELECT te.ca, (SELECT COUNT(*) FROM tf WHERE tf.ca * 0 + tc.cb IN (SELECT td.ca FROM td)) cc FROM te LEFT JOIN tc ON te.cb = tc.ca) s ON (tb.ca = s.ca) WHEN MATCHED THEN UPDATE SET tb.cb = s.cc;
+SELECT ca, cb FROM tb ORDER BY 1, 2;
+ROLLBACK;
+
+evaluate 'Case 36: DELETE where a subquery of WHERE reads the right table; result = ca = 1 and 2 are left';
+DELETE te FROM te LEFT JOIN tc ON te.cb = tc.ca WHERE NOT EXISTS (SELECT 1 FROM tf WHERE tf.ca = te.ca AND tc.cb IN (SELECT td.ca FROM td WHERE td.cb = tf.cb));
+SELECT ca, cb FROM te ORDER BY 1;
+ROLLBACK;
+
+evaluate 'Case 37: DELETE with a constant in ON, and a subquery reads the same column; result = ca = 1 is left';
+DELETE te FROM te LEFT JOIN tc ON te.cb = tc.ca AND tc.cb = 1 WHERE NOT EXISTS (SELECT 1 FROM tf WHERE tf.ca = te.ca AND tc.cb IN (SELECT td.ca FROM td WHERE td.cb >= tf.cb));
+SELECT ca, cb FROM te ORDER BY 1;
+ROLLBACK;
+
+evaluate 'Case 38: UPDATE with the conditions of Case 37; result = te.cb is 3 for ca = 2 and 3';
+UPDATE te LEFT JOIN tc ON te.cb = tc.ca AND tc.cb = 1 SET te.cb = 3 WHERE NOT EXISTS (SELECT 1 FROM tf WHERE tf.ca = te.ca AND tc.cb IN (SELECT td.ca FROM td WHERE td.cb >= tf.cb));
+SELECT ca, cb FROM te ORDER BY 1;
+ROLLBACK;
+
+autocommit on;
 
 DROP VIEW vb;
 DROP SYNONYM sb;
