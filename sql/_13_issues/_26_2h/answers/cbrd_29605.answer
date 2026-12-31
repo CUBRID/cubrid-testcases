@@ -1,0 +1,173 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+2
+===================================================
+    
+Case 1: a longer third argument of VARCHAR and CHAR columns is returned whole     
+
+===================================================
+id    var_col    var_const    chr_col    
+1     abcdefghij     a long constant     12345678     
+2     xy     xy     xyz          
+
+===================================================
+    
+Case 2: a longer third argument of BIT and BIT VARYING columns is returned whole     
+
+===================================================
+id    bit_col    var_col    
+1     abcd     01234567     
+2     a000     a0     
+
+===================================================
+    
+Case 3: a longer third argument is returned whole when every argument is a constant     
+
+===================================================
+var_const    chr_const    bit_const    
+abcdefghij     12345678     abcd     
+
+===================================================
+    
+Case 4: a third argument of another type is returned whole when the first two are short strings     
+
+===================================================
+id    int_text    dec_text    chr_text    
+1     1000001     1234567890.12345     12345678     
+2     xy     xyz     xy     
+
+===================================================
+    
+Case 5: the lowest INTEGER and BIGINT are returned whole when the other arguments make the result a string     
+
+===================================================
+id    int_first    big_first    int_both    big_both    
+1     abcdefghij     abcdefghij     null     null     
+2     -2147483648     -9223372036854775808     -2147483648     -9223372036854775808     
+
+===================================================
+    
+Case 6: a prepared query returns a longer third bind value whole     
+
+===================================================
+0
+===================================================
+c    
+abcdefghij     
+
+===================================================
+c    
+xy     
+
+===================================================
+0
+===================================================
+0
+===================================================
+id    c    
+1     abcdefghij     
+2     xy     
+
+===================================================
+0
+===================================================
+    
+Case 7: arguments with a collation of their own return a longer third argument whole     
+
+===================================================
+id    c    coll    
+1     abcdefghij     utf8_en_ci     
+2     xy     utf8_en_ci     
+
+===================================================
+    
+Case 8: a search condition and an outer join read a longer third argument whole     
+
+===================================================
+id    
+1     
+
+===================================================
+id    c    
+1     xy     
+2     abcdefghij     
+
+===================================================
+    
+Case 9: INSERT SELECT and UPDATE store a longer third argument whole     
+
+===================================================
+0
+===================================================
+2
+===================================================
+id    val    
+1     abcdefghij     
+2     xy     
+
+===================================================
+2
+===================================================
+2
+===================================================
+id    val    
+1     abcdefghij     
+2     xy     
+
+===================================================
+    
+Case 10: a view and CREATE TABLE AS SELECT take the length of the longer of the second and the third argument     
+
+===================================================
+0
+===================================================
+0
+===================================================
+class_name    attr_name    data_type    prec    
+t_len     first_long     STRING     5     
+t_len     second_long     STRING     20     
+t_len     third_long     STRING     20     
+v_len     first_long     STRING     5     
+v_len     second_long     STRING     20     
+v_len     third_long     STRING     20     
+
+===================================================
+id    third_long    second_long    first_long    
+1     abcdefghij     null     null     
+2     xy     abcdefghij     xy     
+
+===================================================
+id    third_long    second_long    first_long    
+1     abcdefghij     null     null     
+2     xy     abcdefghij     xy     
+
+===================================================
+    
+Case 11: a PL/CSQL function returns a longer third argument whole     
+
+===================================================
+0
+===================================================
+id    c    
+1     abcdefghij     
+2     xy     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
