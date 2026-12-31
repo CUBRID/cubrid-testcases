@@ -15,6 +15,7 @@
  *    Case 7:  JSON pointer paths exclude the trailing NUL of an object key
  *    Case 8:  Regular expressions over 400000 characters with both engines (a debug server stopped with cppstd)
  *    Case 9:  A JSON column with a schema takes the valid rows and refuses the others
+ *    Case 10: A session variable that is assigned for each row keeps its value and its type
  */
 
 DROP VIEW IF EXISTS v_rt_3, v_rt_2, v_rt_1;
@@ -223,6 +224,38 @@ INSERT INTO t_rt_json VALUES (16, '{"name": "n16", "tags": []}');
 -- a row that is valid again after the refused ones
 INSERT INTO t_rt_json VALUES (17, '{"name": "n17", "tags": ["c"], "v": 17}');
 SELECT id, JSON_EXTRACT(j, '$.name'), JSON_EXTRACT(j, '$.tags'), JSON_EXTRACT(j, '$.v') FROM t_rt_json ORDER BY id;
+
+evaluate 'Case 10: A session variable that is assigned for each row keeps its value and its type';
+SELECT COUNT(@n := id), SUM(@n) FROM t_rt_main;
+SELECT @n, TYPEOF(@n);
+SELECT COUNT(@d := CAST(id AS NUMERIC(20, 5)) / 8) FROM t_rt_main;
+SELECT @d, TYPEOF(@d);
+-- longer and shorter strings one after the other
+SELECT COUNT(@s := REPEAT('x', MOD(id * 7, 50) + 1)), SUM(CHAR_LENGTH(@s)) FROM t_rt_main;
+SET @s = 'abcdefgh';
+SET @s = SUBSTR(@s, 3);
+SELECT @s, CHAR_LENGTH(@s);
+SET @s = CONCAT(@s, @s);
+SET @s = @s;
+SELECT @s, CHAR_LENGTH(@s);
+-- a long value, then a short one, then a long one
+SET @s = REPEAT('long', 5000);
+SET @s = 'b';
+SELECT @s, CHAR_LENGTH(@s);
+SET @s = REPEAT('long', 5000);
+SELECT CHAR_LENGTH(@s), RIGHT(@s, 4);
+-- NULL keeps the type; a number and a string take the place of each other
+SET @s = NULL;
+SELECT @s, TYPEOF(@s);
+SET @s = 5;
+SELECT @s, TYPEOF(@s);
+SET @s = 'five';
+SELECT @s, TYPEOF(@s);
+SET @s = DATE '2027-01-01';
+SELECT @s, TYPEOF(@s);
+SET @s = '';
+SELECT CHAR_LENGTH(@s);
+DEALLOCATE VARIABLE @n, @d, @s;
 
 -- Cleanup
 DROP TABLE t_rt_json, t_rt_text;
