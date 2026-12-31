@@ -78,7 +78,7 @@ select x.a from t_chain x left join t_chain y on y.a = x.a - 1 where (y.r.r.a = 
 
 drop table t_ref, t_chain;
 
-drop table if exists t_27616_trg;
+drop table if exists t_27616_trg, u_27616.t_27616_own;
 create user u_27616;
 create table t_27616_trg (a int);
 create trigger trg_27616 before insert on t_27616_trg execute print 'trg_27616';
