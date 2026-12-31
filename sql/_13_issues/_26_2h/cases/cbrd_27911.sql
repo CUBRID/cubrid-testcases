@@ -98,8 +98,9 @@ select i, (select count (*) from (select y.i as k from t_27911 y group by k havi
 select i, (select count (*) from t_27911 y group by y.i having y.i = k and k > 1) c from (select i, i k from t_27911) x order by 1, 2;
 
 evaluate 'Case 7: a subquery in HAVING cannot see an alias of the outer select list - an error, the column works';
-select c as k, count (*) from (select i c from t_27911) d group by k having exists (select 1 from t_27911 y where y.i = k);
-select c as k, count (*) from (select i c from t_27911) d group by k having exists (select 1 from t_27911 y where y.i = c) order by 1;
+-- an unresolved name is also looked for among the session variables, and other testcases leave a variable k, so the alias has a name of its own
+select c as k_27911, count (*) from (select i c from t_27911) d group by k_27911 having exists (select 1 from t_27911 y where y.i = k_27911);
+select c as k_27911, count (*) from (select i c from t_27911) d group by k_27911 having exists (select 1 from t_27911 y where y.i = c) order by 1;
 
 evaluate 'Case 8: PL/CSQL static SQL - a variable named as the outer column does not change the result';
 create or replace function f_27911_dt (k int) return varchar as
