@@ -13,9 +13,9 @@
  *  That check missed a stored function call, so Case 12, whose function is true for odd
  *  numbers only, returned the first row alone until the fix set the flag for it too.
  *
- *  A number OR a column in one condition is refused (pt_instnum_compatibility), but that check
+ *  A number OR a column in one condition was refused (pt_instnum_compatibility), but that check
  *  did not look into the arguments of a stored function, so Case 13 ran and returned wrong rows
- *  until the fix looked there too.
+ *  until the fix looked there too. In WHERE such a condition gives the right rows since CBRD-29464.
  *
  *  Each case prints ROWNUM itself, or a plain expression over it, next to the stored function
  *  calls, so the values that the functions return show which row number they got.
@@ -37,9 +37,9 @@
  *             of a plain ROWNUM there, and the rows stay unchanged
  *    Case 12: a numbering predicate whose stored function is true for odd numbers only keeps
  *             the rows of the same plain condition, in WHERE, the FOR clause and HAVING
- *    Case 13: a stored function of a number OR a condition on a column is refused with the
- *             error of the same plain condition, in WHERE, the FOR clause and HAVING, and so
- *             is a stored function of a column OR a ROWNUM condition
+ *    Case 13: a stored function of a number OR a condition on a column gives the rows of the
+ *             same plain condition in WHERE, as does a stored function of a column OR a ROWNUM
+ *             condition, and is refused with its error in the FOR clause and HAVING
  *    Case 14: UPDATE and DELETE with a WHERE that a stored function true for odd numbers
  *             only decides change as many rows as the same plain condition
  */
@@ -124,7 +124,7 @@ select a from t_25824 group by a having pl_25824_odd (groupby_num ()) = 1 order 
 select a from t_25824 group by a having mod (groupby_num (), 2) = 1 order by a;
 
 
-evaluate 'Case 13: a stored function of a number OR a column fails with the error of the same plain condition';
+evaluate 'Case 13: a stored function of a number OR a column gives the rows of the same plain condition in WHERE, and fails with its error in FOR and HAVING';
 select a from t_25824 where pl_25824_odd (rownum) = 1 or a = 20 order by a;
 select a from t_25824 where mod (rownum, 2) = 1 or a = 20 order by a;
 select a from t_25824 where pl_25824_odd (rownum) + a = 21 order by a;
