@@ -30,8 +30,9 @@
  *    Case 9:  ORDER BY ... LIMIT in the START WITH index order
  *    Case 10: sequential scan after dropping the START WITH index
  *    Case 11: ORDER BY ... LIMIT in the START WITH index order with a join, with an
- *             IN list of two roots, with an offset and in descending order, each
- *             followed by the same query without LIMIT
+ *             IN list of two roots, with an offset and in descending order. The join,
+ *             two-root and descending queries are each followed by the same query
+ *             without LIMIT, the offset query reads the expansion of Case 1
  */
 
 drop table if exists tree_t;
