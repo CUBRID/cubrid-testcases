@@ -96,6 +96,7 @@ commit;
 evaluate 'Case 4: [U11] a failed INSERT rolls back change_sp_owner of its trigger actions - the call after it is refused';
 create user u29060b;
 grant insert on t29060_log to u29060b;
+drop table if exists t29060_tu11;
 create table t29060_tu11 (id int primary key);
 insert into t29060_tu11 values (1);
 create or replace procedure u29060.t29060_pu11 (a OUT int) as begin insert into dba.t29060_log (tag) values ('ran:out'); a := 7; end;
