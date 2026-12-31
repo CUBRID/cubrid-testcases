@@ -1,0 +1,778 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+40
+===================================================
+20
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: an IN list returns the highest keys; result = 25, 11, 7     
+
+===================================================
+id    val    
+25     null     
+11     110     
+7     70     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_id term[?] (covers) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.id, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+id    val    
+25     null     
+11     110     
+7     70     
+
+===================================================
+    
+Case 2: ranges joined by OR return the highest keys; result = 32, 31, 30, 5     
+
+===================================================
+id    val    
+32     null     
+31     null     
+30     null     
+5     50     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_id term[?] (covers) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.id, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.id>= ?:?  and o.id<= ?:? ) or (o.id>= ?:?  and o.id<= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+id    val    
+32     null     
+31     null     
+30     null     
+5     50     
+
+===================================================
+    
+Case 3: an IN list on the second index column returns the highest keys; result = 31, 15     
+
+===================================================
+seq    val    
+31     null     
+15     150     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_grp_seq term[?] AND term[?] (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.seq, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? )) and o.grp= ?:?  order by ? desc  for orderby_num()<= ?:? 
+===================================================
+seq    val    
+31     null     
+15     150     
+
+===================================================
+    
+Case 4: an IN list on a descending index returns the highest keys; result = 125, 111     
+
+===================================================
+code    val    
+125     null     
+111     110     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_code_desc term[?]
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.code, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.code= ?:? ) or (o.code= ?:? ) or (o.code= ?:? ) or (o.code= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+code    val    
+125     null     
+111     110     
+
+===================================================
+    
+Case 5: LIMIT with an offset skips the highest key; result = 11, 7     
+
+===================================================
+id    val    
+11     110     
+7     70     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_id term[?] (covers) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.id, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? desc  for orderby_num()> ?:?  and orderby_num()<= ?:? 
+===================================================
+id    val    
+11     110     
+7     70     
+
+===================================================
+    
+Case 6: a LIMIT above the number of rows keeps the descending order; result = 25, 11, 7, 3     
+
+===================================================
+id    val    
+25     null     
+11     110     
+7     70     
+3     30     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_id term[?] (covers) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.id, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+id    val    
+25     null     
+11     110     
+7     70     
+3     30     
+
+===================================================
+    
+Case 7: an IN list of host variables returns the highest keys; result = 25, 11, then 40, 9     
+
+===================================================
+0
+===================================================
+id    val    
+25     null     
+11     110     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_id term[?] (covers) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.id, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+id    val    
+40     null     
+9     90     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_id term[?] (covers) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.id, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+0
+===================================================
+id    val    
+25     null     
+11     110     
+
+===================================================
+id    val    
+40     null     
+9     90     
+
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 8: an ascending ORDER BY returns the lowest keys; result = 3, 7     
+
+===================================================
+id    val    
+3     30     
+7     70     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_id term[?] (covers)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select o.id, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? for orderby_num()<= ?:? 
+===================================================
+id    val    
+3     30     
+7     70     
+
+===================================================
+    
+Case 9: an IN list under an index skip scan returns the first rows for a descending second ORDER BY column; result = (0, 8), (0, 4), (1, 21)     
+
+===================================================
+grp    seq    val    
+0     8     80     
+0     4     40     
+1     21     null     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_grp_desc_seq term[?] (index skip scan) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? asc, ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_SS(o) */ o.grp, o.seq, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? )) using index o.i_outer_grp_desc_seq(+) order by ?, ? desc  for orderby_num()<= ?:? 
+===================================================
+grp    seq    val    
+0     8     80     
+0     4     40     
+1     21     null     
+
+===================================================
+    
+Case 10: an IN list under an index skip scan returns the first rows for an ascending second ORDER BY column; result = (1, 17), (1, 21), (0, 4)     
+
+===================================================
+grp    seq    val    
+1     17     170     
+1     21     null     
+0     4     40     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_grp_desc_seq term[?] (index skip scan)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_SS(o) */ o.grp, o.seq, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? )) using index o.i_outer_grp_desc_seq(+) order by ? desc , ? for orderby_num()<= ?:? 
+===================================================
+grp    seq    val    
+1     17     170     
+1     21     null     
+0     4     40     
+
+===================================================
+    
+Case 11: OR ranges under an index skip scan return the first rows for a descending second ORDER BY column; result = (0, 20), (0, 8), (0, 4)     
+
+===================================================
+grp    seq    val    
+0     20     200     
+0     8     80     
+0     4     40     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_grp_desc_seq term[?] (index skip scan) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? asc, ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_SS(o) */ o.grp, o.seq, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.seq>= ?:?  and o.seq<= ?:? ) or (o.seq>= ?:?  and o.seq<= ?:? )) using index o.i_outer_grp_desc_seq(+) order by ?, ? desc  for orderby_num()<= ?:? 
+===================================================
+grp    seq    val    
+0     20     200     
+0     8     80     
+0     4     40     
+
+===================================================
+    
+Case 12: an index skip scan skips the sort when both ORDER BY columns are descending; result = (1, 21), (1, 17), (0, 8)     
+
+===================================================
+0
+===================================================
+grp    seq    val    
+1     21     null     
+1     17     170     
+0     8     80     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_grp_seq term[?] (index skip scan) (desc_index)
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc, ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_SS(o) */ o.grp, o.seq, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? )) using index o.i_outer_grp_seq(+) order by ? desc , ? desc  for orderby_num()<= ?:? 
+===================================================
+trace    
+
+Query Plan:
+  NESTED LOOPS (left outer join)
+    SORT (limit)
+      INDEX SCAN (o.i_outer_grp_seq) (key range: ((o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? )), desc_index: true, iss: true)
+    TABLE SCAN (i)
+
+  rewritten query: select /*+ INDEX_SS(o) */ o.grp, o.seq, i.val from [dba.t_outer] o left outer join [dba.t_inner] i on o.id=i.id where ((o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? ) or (o.seq= ?:? )) using index o.i_outer_grp_seq(+) order by ? desc , ? desc  for orderby_num()<= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      SCAN (table: dba.t_inner), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_outer.i_outer_grp_seq), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, iss: true, skips: ?) (lookup time: ?, rows: ?)
+        ORDERBY (time: ?, skipsort: true)
+     
+
+===================================================
+0
+===================================================
+grp    seq    val    
+1     21     null     
+1     17     170     
+0     8     80     
+
+===================================================
+    
+Case 13: one range under a merge join written as RIGHT JOIN returns the highest keys; result = 30, 29, 28     
+
+===================================================
+id    val    
+30     null     
+29     null     
+28     null     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: id[?]
+                 subplan: m-join (right outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: id[?]
+                                         subplan: sscan
+                                                      class: i node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: id[?]
+                                         subplan: temp(sort limit)
+                                                      subplan: iscan
+                                                                   class: o node[?]
+                                                                   index: i_outer_id term[?] (covers) (desc_index)
+                                                                   cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ o.id, i.val from t_inner i right outer join t_outer o on o.id=i.id where (o.id>= ?:?  and o.id<= ?:? ) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+id    val    
+30     null     
+29     null     
+28     null     
+
+===================================================
+    
+Case 14: an IN list under a merge join written as RIGHT JOIN returns the highest keys; result = 25, 11, 7     
+
+===================================================
+id    val    
+25     null     
+11     110     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: id[?]
+                 subplan: m-join (right outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: id[?]
+                                         subplan: sscan
+                                                      class: i node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: id[?]
+                                         subplan: temp(sort limit)
+                                                      subplan: iscan
+                                                                   class: o node[?]
+                                                                   index: i_outer_id term[?] (covers) (desc_index)
+                                                                   cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ o.id, i.val from t_inner i right outer join t_outer o on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+id    val    
+25     null     
+11     110     
+7     70     
+
+===================================================
+    
+Case 15: an ascending ORDER BY under a merge join written as RIGHT JOIN returns the lowest keys; result = 3, 7, 11     
+
+===================================================
+id    val    
+3     30     
+7     70     
+11     110     
+
+Query plan:
+temp(order by)
+    subplan: temp
+                 order: id[?]
+                 subplan: m-join (right outer join)
+                              edge:  term[?]
+                              outer: temp
+                                         order: id[?]
+                                         subplan: sscan
+                                                      class: i node[?]
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              inner: temp
+                                         order: id[?]
+                                         subplan: temp(sort limit)
+                                                      subplan: iscan
+                                                                   class: o node[?]
+                                                                   index: i_outer_id term[?] (covers)
+                                                                   cost:  ? card ?
+                                                      cost:  ? card ?
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_MERGE */ o.id, i.val from t_inner i right outer join t_outer o on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? for orderby_num()<= ?:? 
+===================================================
+id    val    
+3     30     
+7     70     
+11     110     
+
+===================================================
+    
+Case 16: an IN list under a hash join returns the highest keys; result = 25, 11, 7     
+
+===================================================
+id    val    
+25     null     
+11     110     
+7     70     
+
+Query plan:
+temp(order by)
+    subplan: hash-join (left outer join)
+                 edge:  term[?]
+                 outer: temp(sort limit)
+                            subplan: iscan
+                                         class: o node[?]
+                                         index: i_outer_id term[?] (covers) (desc_index)
+                                         cost:  ? card ?
+                            cost:  ? card ?
+                 inner: sscan
+                            class: i node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select /*+ USE_HASH */ o.id, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? ) or (o.id= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+id    val    
+25     null     
+11     110     
+7     70     
+
+===================================================
+0
+===================================================
+    
+Case 17: one range with index_scan_in_oid_order=yes returns the highest keys in ORDER BY order; result = 140, 139, 138     
+
+===================================================
+code    val    
+140     null     
+139     null     
+138     null     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_code_desc term[?]
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.code, i.val from t_outer o left outer join t_inner i on o.id=i.id where (o.code> ?:? ) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+code    val    
+140     null     
+139     null     
+138     null     
+
+===================================================
+    
+Case 18: LIMIT with an offset and index_scan_in_oid_order=yes skips the highest key; result = 139, 138     
+
+===================================================
+code    val    
+139     null     
+138     null     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_code_desc term[?]
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.code, i.val from t_outer o left outer join t_inner i on o.id=i.id where (o.code> ?:? ) order by ? desc  for orderby_num()> ?:?  and orderby_num()<= ?:? 
+===================================================
+code    val    
+139     null     
+138     null     
+
+===================================================
+    
+Case 19: ranges joined by OR with index_scan_in_oid_order=yes return the highest keys in ORDER BY order; result = 112, 111, 110     
+
+===================================================
+code    val    
+112     120     
+111     110     
+110     100     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_code_desc term[?]
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+select o.code, i.val from t_outer o left outer join t_inner i on o.id=i.id where ((o.code>= ?:?  and o.code<= ?:? ) or (o.code>= ?:?  and o.code<= ?:? )) order by ? desc  for orderby_num()<= ?:? 
+===================================================
+code    val    
+112     120     
+111     110     
+110     100     
+
+===================================================
+    
+Case 20: an inline view with index_scan_in_oid_order=yes returns the highest keys in ORDER BY order; result = 140, 139, 138     
+
+===================================================
+rownum    code    val    
+1     140     null     
+2     139     null     
+3     138     null     
+
+Query plan:
+nl-join (left outer join)
+    edge:  term[?]
+    outer: temp(sort limit)
+               subplan: iscan
+                            class: o node[?]
+                            index: i_outer_code_desc term[?]
+                            cost:  ? card ?
+               cost:  ? card ?
+    inner: sscan
+               class: i node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? desc
+    cost:  ? card ?
+Query stmt:
+(select o.code, i.val from t_outer o left outer join t_inner i on o.id=i.id where (o.code> ?:? ) order by ? desc  for orderby_num()<= ?:? )
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: x node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select rownum, x.code, x.val from (select o.code, i.val from t_outer o left outer join t_inner i on o.id=i.id where (o.code> ?:? ) order by ? desc  for orderby_num()<= ?:? ) x (code, val) order by ?
+===================================================
+rownum    code    val    
+1     140     null     
+2     139     null     
+3     138     null     
+
+===================================================
+0
+===================================================
+0

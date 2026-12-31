@@ -1,4 +1,4 @@
---[er]Test rownum with subquery
+--Test rownum with a correlated subquery
 
 create class t1(col1 integer, col2 varchar(20));
 create class t2(col1 integer, col2 varchar(20));
