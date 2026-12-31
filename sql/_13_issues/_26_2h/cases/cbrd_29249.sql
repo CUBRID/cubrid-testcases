@@ -9,9 +9,10 @@
  *  fix the row is written with the values of the first evaluation.
  *
  *  In the trace, sort: false marks a skipped sort and stopkey marks the LIMIT optimization. A query
- *  that skips the sort is followed by the same query with USING INDEX NONE, which sorts, and the two
- *  results must match row by row. The queries have no ORDER BY, because it would keep the sort from
- *  being skipped: their rows come in the order of the forced index on (ca, cb).
+ *  that skips the sort is followed by the same query with USING INDEX NONE, whose trace shows
+ *  sort: true, and the two results must match row by row. Cases 2, 8 and 9 have no such query, for
+ *  the reason written above each of them. The queries have no ORDER BY, because it would keep the
+ *  sort from being skipped: their rows come in the order of the forced index on (ca, cb).
  *
  *  Coverage:
  *    Case 1:  NEXT_VALUE is taken once per row when the sort is skipped
@@ -47,6 +48,7 @@ select sa.current_value as cv from db_root;
 drop serial sa;
 create serial sa;
 select row_number () over (partition by ca order by cb) as rn, sa.next_value as nv, ca, cb from ta where ca > 0 using index none;
+show trace;
 
 
 -- no query that sorts here: a sort by ca alone does not fix the order of the rows of one partition
@@ -66,6 +68,7 @@ select sa.current_value as cv from db_root;
 drop serial sa;
 create serial sa;
 select row_number () over (partition by ca order by cb) as rn, f_next (cb) as fv, ca, cb from ta where ca > 0 using index none;
+show trace;
 
 
 evaluate 'Case 4: a stored function that is the argument of an analytic function is called once per row';
@@ -76,6 +79,7 @@ show trace;
 drop serial sa;
 create serial sa;
 select sum (f_next (cb)) over (partition by ca order by cb) as sf, ca, cb from ta where ca > 0 using index none;
+show trace;
 
 
 evaluate 'Case 5: a session variable is assigned once per row';
@@ -84,6 +88,7 @@ select row_number () over (partition by ca order by cb) as rn, (@v := @v + 1) as
 show trace;
 set @v = 0;
 select row_number () over (partition by ca order by cb) as rn, (@v := @v + 1) as v, ca, cb from ta where ca > 0 using index none;
+show trace;
 drop variable @v;
 
 
@@ -95,12 +100,17 @@ show trace;
 drop serial sa;
 create serial sa;
 select row_number () over (partition by ca order by cb) as rn, sa.next_value as nv, ca, cb from ta where ca > 0 using index none limit 1, 3;
+show trace;
 
 
 evaluate 'Case 7: NEXT_VALUE as the argument of a function is taken once per row';
 drop serial sa;
 create serial sa;
 select row_number () over (partition by ca order by cb) as rn, elt (sa.next_value, 'a', 'b', 'c', 'd', 'e') as ev, ca, cb from ta where ca > 0 using index ta_idx(+);
+show trace;
+drop serial sa;
+create serial sa;
+select row_number () over (partition by ca order by cb) as rn, elt (sa.next_value, 'a', 'b', 'c', 'd', 'e') as ev, ca, cb from ta where ca > 0 using index none;
 show trace;
 
 
@@ -110,6 +120,7 @@ create table t_heap (ca int, pad char (200));
 insert into t_heap select rownum, 'x' from db_class a, db_class b, db_class c limit 10000;
 
 
+-- no query that sorts here: an empty OVER clause has nothing to sort, with or without an index
 evaluate 'Case 8: an empty OVER clause under LIMIT - NEXT_VALUE is taken once per row and the heap scan stays serial';
 select row_number () over () as rn from t_heap limit 3;
 show trace;
@@ -119,6 +130,7 @@ select row_number () over () as rn, sa.next_value as nv from t_heap limit 3;
 show trace;
 
 
+-- no query that sorts here: INCR changes the row, so a second query would read another value
 evaluate 'Case 9: INCR next to an analytic function still adds one';
 select row_number () over (order by ca) as rn, incr (cb) as cnt from ta where ca = 3 using index ta_idx(+);
 show trace;
