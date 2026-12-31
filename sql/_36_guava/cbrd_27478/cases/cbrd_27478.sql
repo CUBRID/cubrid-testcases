@@ -45,7 +45,7 @@
 drop table if exists t_27478_c;
 drop table if exists t_27478_f;
 drop table if exists t_27478_g;
-drop table if exists t_27478_x;
+drop table if exists t_27478_x, t_27478_z, t_27478_w;
 create table t_27478_c (id int primary key, name varchar(20));
 create table t_27478_f (c_id int, k int);
 create table t_27478_g (k int, v int, pad char(100));
