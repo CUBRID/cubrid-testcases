@@ -57,7 +57,7 @@ sscan
     sargs: term[?]
     cost:  ? card ?
 Query stmt:
-select  if(oper.t<>?=?,  cast('ok' as varchar),  cast('nok' as varchar)) from oper oper where oper.t is not null 
+select  if((oper.t<>?)=?,  cast('ok' as varchar),  cast('nok' as varchar)) from oper oper where oper.t is not null 
 ===================================================
 if((t&null) is null , 'ok', 'nok')    
 ok     
