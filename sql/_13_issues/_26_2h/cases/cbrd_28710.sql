@@ -9,14 +9,15 @@
  *  rows in the order of the view. Where nothing orders the list, as for a UNION ALL of plain table scans, such a SELECT
  *  scans it in parallel.
  *  A branch of a UNION ALL that sorts by an expression its select list does not have is read by a block that drops the
- *  sort column. Where the rows of the UNION ALL go to the client, that block scans the sorted list serially.
+ *  sort column. Where the rows of the UNION ALL go to the client, or to a block with ROWNUM or LIMIT, that block scans
+ *  the sorted list serially.
  *  Any other block, such as an INSERT SELECT, COUNT and SUM, or a view that only forwards the rows, scans the list in
  *  parallel, and its row order is not fixed.
  *  An analytic function OVER () has no sort key, and a parallel sort of its rows loses their order. It sorts serially
  *  only in a block with ROWNUM or LIMIT, which number the rows after that sort, or with CONNECT BY, whose rows come
  *  back in the order of the hierarchy.
  *
- *  Cases 1 to 9, 24, 25 and 27 print the row count and an order-sensitive value, the sum of ROWNUM times a or id, or
+ *  Cases 1 to 9, 24, 25, 27 and 35 print the row count and an order-sensitive value, the sum of ROWNUM times a or id, or
  *  the sum of the ids that ROWNUM or LIMIT takes. Column a and id make the sort order unique. The same value from a
  *  PARALLEL(1) twin follows.
  *  Cases 28, 29, 32 and 33 print a few rows from the whole range of an ordered list with no ORDER BY of their own, because
@@ -59,6 +60,8 @@
  *    Case 32: a top-level SELECT over the UNION ALL of Case 31 with an ORDER BY in one branch returns the rows of the branch in that order, and scans its list serially
  *    Case 33: a UNION ALL branch that sorts by an expression missing from its select list, read as a derived table and as a CTE, returns its rows in that order, and the block that drops the sort column scans the sorted list serially
  *    Case 34: INSERT SELECT from the UNION ALL of Case 33 scans the sorted list in parallel and stores the same rows
+ *    Case 35: ROWNUM and LIMIT over a UNION ALL view whose branches sort by an expression missing from their select list take the rows in the order of the branches, and the blocks that drop the sort column scan the sorted lists serially
+ *    Case 36: a top-level SELECT over a CTE whose condition is always false returns no row, also through a UNION ALL, another CTE and a recursive CTE
  */
 
 drop table if exists px_ord, px_res, px_key, px_drv, px_dkey;
@@ -396,6 +399,27 @@ truncate table px_res;
 insert into px_res (a, b) select /*+ NO_PARALLEL_SCAN */ x.a, x.b from ((select a, id, b from px_ord order by a + 0, id) union all select a, id + 100000, b from px_ord) x;
 select count(*), count(distinct k), sum(cast(a as bigint)), count(b) from px_res;
 
+evaluate 'Case 35: ROWNUM and LIMIT over a UNION ALL view whose branches sort by an expression missing from their select list take the rows in the order of the branches, and the blocks that drop the sort column scan the sorted lists serially';
+create view px_vhid (a, id, b) as (select a, id, b from px_ord order by a + 0, id) union all (select a, id + 100000, b from px_ord order by a + 0, id);
+set trace on;
+select /*+ recompile */ count(*), sum(cast(y.rn as bigint) * y.id), count(y.b) from (select rownum rn, x.id, x.b from px_vhid x) y;
+show trace;
+set trace off;
+-- the same values from one ORDER BY over both branches
+select count(*), sum(cast(y.rn as bigint) * y.id), count(y.b) from (select rownum rn, x.id, x.b from (select 1 k, a, id, b from px_ord union all select 2, a, id + 100000, b from px_ord order by 1, 2, 3) x) y;
+select count(*), sum(y.id), count(y.b) from (select id, b from px_vhid limit 1000) y;
+select count(*), sum(y.id), count(y.b) from (select x.id, x.b from (select a, id, b from px_ord order by a, id) x limit 1000) y;
+
+-- ROW_COUNT() and LAST_INSERT_ID() keep the statement out of the plan cache
+evaluate 'Case 36: a top-level SELECT over a CTE whose condition is always false returns no row, also through a UNION ALL, another CTE and a recursive CTE';
+with c as (select id, a from px_ord where 1 = 0) select c.a, last_insert_id() from c;
+with c as (select id, a from px_ord where 1 = 0) select c.a, row_count() from c;
+with c as (select id, a from px_ord where 1 = 0 union all select id, a from px_ord where 1 = 0) select c.a, row_count() from c;
+with d as (select id, a from px_ord where 1 = 0), c as (select id, a from d union all select id, a from d) select c.a, row_count() from c;
+with recursive c (id, a) as (select id, a from px_ord where 1 = 0 union all select id + 1, a from c where id < 3) select c.a, row_count() from c;
+with c as (select id, a from px_ord where 1 = 0) select x.a, row_count() from c x union all select y.a, row_count() from c y;
+with c as (select id, a from px_ord where 1 = 0) select c.a, last_insert_id() from c limit 3;
+
 drop variable @s, @n;
-drop view px_vord;
+drop view px_vord, px_vhid;
 drop table px_res, px_key, px_ord;

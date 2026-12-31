@@ -2055,6 +2055,107 @@ count(*)    count(distinct k)    sum( cast(a as bigint))    count(b)
 40000     40000     2000010098     40000     
 
 ===================================================
+    
+Case 35: ROWNUM and LIMIT over a UNION ALL view whose branches sort by an expression missing from their select list take the rows in the order of the branches, and the blocks that drop the sort column scan the sorted lists serially     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum( cast(y.rn as bigint)*y.id)    count(y.b)    
+40000     68001379915068     40000     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    TABLE SCAN (x)
+
+  rewritten query: (select x.id, x.b, x.a, x.a+? from [dba.px_ord] x order by ?, ?)
+
+  TABLE SCAN (d?)
+
+  rewritten query: select d?.a_?, d?.a_?, d?.a_? from (select x.id, x.b, x.a, x.a+? from [dba.px_ord] x order by ?, ?) d? (a_?, a_?, a_?, a_?)
+
+  SORT (order by)
+    TABLE SCAN (x)
+
+  rewritten query: (select (x.id+?), x.b, x.a, x.a+?, x.id from [dba.px_ord] x order by ?, ?)
+
+  TABLE SCAN (d?)
+
+  rewritten query: select d?.a_?, d?.a_?, d?.a_? from (select (x.id+?), x.b, x.a, x.a+?, x.id from [dba.px_ord] x order by ?, ?) d? (a_?, a_?, a_?, a_?, a_?)
+
+  TABLE SCAN (y)
+
+  rewritten query: select count(*), sum( cast((rownum) as bigint)* cast(y.id as bigint)), count(y.b) from (select d?.a_?, d?.a_?, d?.a_? from (select x.id, x.b, x.a, x.a+? from [dba.px_ord] x order by ?, ?) d? (a_?, a_?, a_?, a_?) union all select d?.a_?, d?.a_?, d?.a_? from (select (x.id+?), x.b, x.a, x.a+?, x.id from [dba.px_ord] x order by ?, ?) d? (a_?, a_?, a_?, a_?, a_?)) y (id, b, a)
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+      UNION (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+            (parallel workers: ?, time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                      (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+        SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+          SCAN (temp time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+          SUBQUERY (uncorrelated)
+            SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+              SCAN (table: dba.px_ord), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+                   (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: mergeable list) (batch pages: ?..? (row path: ?..?))
+              ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+                      (parallel workers: ?, time: ?..?, page: ?..?, ioread: ?..?)
+     
+
+===================================================
+0
+===================================================
+count(*)    sum( cast(y.rn as bigint)*y.id)    count(y.b)    
+40000     68001379915068     40000     
+
+===================================================
+count(*)    sum(y.id)    count(y.b)    
+1000     10017134     1000     
+
+===================================================
+count(*)    sum(y.id)    count(y.b)    
+1000     10017134     1000     
+
+===================================================
+    
+Case 36: a top-level SELECT over a CTE whose condition is always false returns no row, also through a UNION ALL, another CTE and a recursive CTE     
+
+===================================================
+a    last_insert_id()    
+
+===================================================
+a    row_count()    
+
+===================================================
+a    row_count()    
+
+===================================================
+a    row_count()    
+
+===================================================
+a    row_count()    
+
+===================================================
+a    row_count()    
+
+===================================================
+a    last_insert_id()    
+
+===================================================
 0
 ===================================================
 0
