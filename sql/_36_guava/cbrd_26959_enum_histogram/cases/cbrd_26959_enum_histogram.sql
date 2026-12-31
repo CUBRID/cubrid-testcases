@@ -14,9 +14,10 @@
  *  (0.99) takes the sequential scan. Without a histogram the uniform 1/NDV guess (1/3)
  *  takes the index scan for red too, so the red probe tells whether a histogram is
  *  used. Every probe reads col_b so that no probe is index-covered (a covering count(*)
- *  would take the index scan regardless of selectivity), the probes of one case use
- *  different aliases so auto-parameterization cannot fold them onto one cached plan,
- *  and the probes after Case 2 are hinted RECOMPILE. Each query also returns its count,
+ *  would take the index scan regardless of selectivity), Cases 1 and 2 use different
+ *  aliases so auto-parameterization cannot fold them onto one cached plan, and the
+ *  probes after Case 2 are hinted RECOMPILE, so a probe that repeats an earlier one,
+ *  as the two probes of Case 4 do, is planned again. Each query also returns its count,
  *  so the answer stays self-checking.
  *
  *  The tables are small enough that the single-scan reservoir keeps every row, so
