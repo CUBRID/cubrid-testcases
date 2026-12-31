@@ -3,8 +3,8 @@
  *
  *  Before the fix, CREATE OR REPLACE dropped the existing stored procedure and created a new one, so the
  *  rows of _db_auth on it were deleted. After the fix, the row of _db_stored_procedure is overwritten in place.
- *  Its argument rows and its PL/CSQL code row are deleted and created again, and its created_time is kept.
- *  Case 1 to Case 7 replace the function sp1 of dba, on which u1 has EXECUTE, and check the privilege,
+ *  Its argument rows and its PL/CSQL code row are deleted and created again.
+ *  Case 1 to Case 6 replace the function sp1 of dba, on which u1 has EXECUTE, and check the privilege,
  *  the catalog rows, and a call by u1 after each replace. Case 8 to Case 12 do the same for a procedure,
  *  for more grantees, for a function of another owner, inside a transaction, and for a Java function.
  *
@@ -15,7 +15,7 @@
  *    Case 4:  Java to PL/CSQL - one code row is created, privilege kept
  *    Case 5:  a replace that fails - wrong type or compile error - leaves the body and the privilege
  *    Case 6:  a grantee that is not the owner can not replace it - the body and the privilege stay
- *    Case 7:  created_time is the one of the first CREATE
+ *    Case 7:  not in 11.4 - it checks created_time, which _db_stored_procedure does not have in 11.4
  *    Case 8:  a procedure whose default argument changes - privilege kept, a call without arguments uses the new default
  *    Case 9:  two grantees and a member of a grantee - both can still call it, and a later REVOKE removes only the row of that grantee
  *    Case 10: a function of u1 replaced by dba and then by u1 - the owner and the grantor stay u1
@@ -24,13 +24,11 @@
  */
 --+ server-message on
 
-drop table if exists t_sp1, t_code;
+drop table if exists t_code;
 create user u1;
 
 create or replace function sp1() return varchar as begin return 'v1'; end;
 grant execute on procedure sp1 to u1;
--- Case 7 compares created_time with this row
-create table t_sp1 as select sp_name, created_time from _db_stored_procedure where sp_name = 'sp1';
 
 
 evaluate 'Case 1: more arguments and another return type; privilege kept, u1 gets 4';
@@ -95,10 +93,6 @@ select dba.sp1();
 call login('dba','') on class db_user;
 select owner.name, sp_type, lang from _db_stored_procedure where sp_name = 'sp1';
 select grantor.name, grantee.name, object_type, auth_type, is_grantable from _db_auth where grantee.name = 'U1';
-
-
-evaluate 'Case 7: created_time is kept; result = 1 1';
-select p.created_time = t.created_time, p.updated_time >= p.created_time from _db_stored_procedure p, t_sp1 t where p.sp_name = t.sp_name;
 
 
 --+ server-message off
@@ -208,9 +202,9 @@ call login('dba','') on class db_user;
 drop procedure sp2;
 drop function u1.sp3;
 drop function sp4;
--- the statements below are the cleanup of Case 1 to Case 7, which ran with the server messages shown
+-- the statements below are the cleanup of Case 1 to Case 6, which ran with the server messages shown
 --+ server-message on
-drop table t_sp1, t_code;
+drop table t_code;
 drop function sp1;
 select grantor.name, grantee.name, object_type, auth_type, is_grantable from _db_auth where grantee.name = 'U1';
 select grantor_name, grantee_name, object_type, object_name, owner_name, auth_type from db_auth where grantee_name in ('U1', 'U2', 'U3') order by grantee_name, object_name;
