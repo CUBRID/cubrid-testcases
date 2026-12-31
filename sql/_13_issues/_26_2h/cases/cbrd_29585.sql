@@ -14,8 +14,12 @@
  *    Case 3:  GROUP BY WITH ROLLUP, and a GROUP BY that reads an index in its order, which the printed plan shows
  *    Case 4:  a subquery in the argument beside a subquery of HAVING outside an aggregate, in both orders
  *    Case 5:  a subquery of HAVING outside an aggregate runs once for each group, as before
+ *    Case 6:  the subquery reads a table that is the inner of a hash join or an input of a merge join, which the
+ *             printed plans show. The scan of that table ends before the aggregate reads the joined rows, so the
+ *             subquery has to run again for each joined row. The same query with a nested loop join gives the same rows
+ *    Case 7:  the joins of Case 6 with two subqueries in aggregate arguments, and with a subquery outside an aggregate
  */
-DROP TABLE IF EXISTS t1, t2;
+DROP TABLE IF EXISTS t1, t2, t3, t4;
 CREATE TABLE t1 (a INT, b INT, c INT);
 INSERT INTO t1 VALUES (1, 10, 5), (1, 11, 6), (3, 30, 3), (2, 20, 1), (2, 21, 2);
 CREATE TABLE t2 (a INT, b INT, c INT);
@@ -51,4 +55,24 @@ evaluate 'Case 5: a subquery outside an aggregate runs once for each group; resu
 SELECT a FROM t1 GROUP BY a HAVING EXISTS (SELECT 1 FROM t1 y WHERE y.a > t1.a) ORDER BY a;
 SELECT a FROM t1 GROUP BY a HAVING (SELECT MAX (y.c) FROM t1 y WHERE y.a = t1.a) > 2 ORDER BY a;
 
-DROP TABLE t1, t2;
+CREATE TABLE t3 (b INT, d INT);
+INSERT INTO t3 VALUES (10, 1), (11, 2), (20, 3), (21, 4), (30, 5);
+CREATE TABLE t4 (d INT, e INT);
+INSERT INTO t4 VALUES (1, 100), (2, 110), (3, 200), (4, 210), (5, 300);
+
+evaluate 'Case 6: the subquery reads an input of a hash join, then of a merge join; result = 2 3 three times, then 1 three times';
+--@queryplan
+SELECT /*+ RECOMPILE ORDERED USE_HASH */ t1.a FROM t1 INNER JOIN t3 ON t3.b = t1.b GROUP BY t1.a HAVING MAX ((SELECT t4.e FROM t4 WHERE t4.d = t3.d)) >= 200 ORDER BY t1.a;
+--@queryplan
+SELECT /*+ RECOMPILE ORDERED USE_MERGE */ t1.a FROM t1 INNER JOIN t3 ON t3.b = t1.b GROUP BY t1.a HAVING MAX ((SELECT t4.e FROM t4 WHERE t4.d = t3.d)) >= 200 ORDER BY t1.a;
+SELECT /*+ RECOMPILE ORDERED USE_NL */ t1.a FROM t1 INNER JOIN t3 ON t3.b = t1.b GROUP BY t1.a HAVING MAX ((SELECT t4.e FROM t4 WHERE t4.d = t3.d)) >= 200 ORDER BY t1.a;
+SELECT /*+ RECOMPILE ORDERED USE_HASH */ t1.a FROM t1 INNER JOIN t3 ON t3.b = t1.b GROUP BY t1.a HAVING MIN ((SELECT t4.e FROM t4 WHERE t4.d = t3.d)) = 100 ORDER BY t1.a;
+SELECT /*+ RECOMPILE ORDERED USE_MERGE */ t1.a FROM t1 INNER JOIN t3 ON t3.b = t1.b GROUP BY t1.a HAVING MIN ((SELECT t4.e FROM t4 WHERE t4.d = t3.d)) = 100 ORDER BY t1.a;
+SELECT /*+ RECOMPILE ORDERED USE_NL */ t1.a FROM t1 INNER JOIN t3 ON t3.b = t1.b GROUP BY t1.a HAVING MIN ((SELECT t4.e FROM t4 WHERE t4.d = t3.d)) = 100 ORDER BY t1.a;
+
+evaluate 'Case 7: two subqueries in a hash join; result = 1 2 with both in aggregate arguments, then 2 twice with one outside an aggregate, in both orders';
+SELECT /*+ RECOMPILE ORDERED USE_HASH */ t1.a FROM t1 INNER JOIN t3 ON t3.b = t1.b GROUP BY t1.a HAVING SUM ((SELECT t4.e FROM t4 WHERE t4.d = t3.d)) > 200 AND MAX ((SELECT t4.e FROM t4 WHERE t4.d = t1.a)) < 200 ORDER BY t1.a;
+SELECT /*+ RECOMPILE ORDERED USE_HASH */ t1.a FROM t1 INNER JOIN t3 ON t3.b = t1.b GROUP BY t1.a HAVING SUM (IF (EXISTS (SELECT 1 FROM t4 WHERE t4.d = t3.d AND t4.e > 200), 1, 0)) = 1 AND EXISTS (SELECT 1 FROM t4 WHERE t4.d > t1.a + 2) ORDER BY t1.a;
+SELECT /*+ RECOMPILE ORDERED USE_HASH */ t1.a FROM t1 INNER JOIN t3 ON t3.b = t1.b GROUP BY t1.a HAVING EXISTS (SELECT 1 FROM t4 WHERE t4.d > t1.a + 2) AND SUM (IF (EXISTS (SELECT 1 FROM t4 WHERE t4.d = t3.d AND t4.e > 200), 1, 0)) = 1 ORDER BY t1.a;
+
+DROP TABLE t1, t2, t3, t4;
