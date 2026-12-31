@@ -1,0 +1,218 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+3
+===================================================
+3
+===================================================
+3
+===================================================
+0
+===================================================
+    
+Case 1: ANTI JOIN with an ON term on an index column after the sort column does not use multi_range_opt; result = (1, 0), (3, null)     
+
+===================================================
+cb    cc    
+1     0     
+3     null     
+
+Query plan:
+nl-join (anti join)
+    outer: iscan
+               class: t_drv node[?]
+               index: i_drv term[?] (covers)
+               cost:  ? card ?
+    inner: sscan
+               class: t_inner node[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    during:term[?]
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_drv.cb, t_drv.cc from t_drv t_drv anti join t_inner t_inner on t_inner.ca=t_drv.ca and t_drv.cc= ?:?  and t_inner.ca= ?:?  where t_drv.ca= ?:?  order by ? for orderby_num()<= ?:? 
+/* ---> skip ORDER BY */
+===================================================
+cb    cc    
+1     0     
+3     null     
+
+Query plan:
+nl-join (anti join)
+    outer: iscan
+               class: t_drv node[?]
+               index: i_drv term[?] (covers)
+               cost:  ? card ?
+    inner: sscan
+               class: t_inner node[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    during:term[?]
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t_drv.cb, t_drv.cc from t_drv t_drv anti join t_inner t_inner on t_inner.ca=t_drv.ca and t_drv.cc= ?:?  and t_inner.ca= ?:?  where t_drv.ca= ?:?  order by ? for orderby_num()<= ?:? 
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 2: ANTI JOIN with an ON term on the column of the IN condition does not use multi_range_opt; result = (2, 2), (2, 3)     
+
+===================================================
+cb    cc    
+2     2     
+2     3     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (anti join)
+                 outer: iscan
+                            class: t_drv node[?]
+                            index: i_drv term[?] AND term[?] (covers)
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_inner node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_drv.cb, t_drv.cc from t_drv t_drv anti join t_inner t_inner on t_inner.ca=t_drv.ca and t_drv.cb= ?:?  and t_inner.ca= ?:?  where ((t_drv.cb= ?:? ) or (t_drv.cb= ?:? )) and t_drv.ca= ?:?  order by ? for orderby_num()<= ?:? 
+===================================================
+cb    cc    
+2     2     
+2     3     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (anti join)
+                 outer: iscan
+                            class: t_drv node[?]
+                            index: i_drv term[?] AND term[?] (covers)
+                            cost:  ? card ?
+                 inner: sscan
+                            class: t_inner node[?]
+                            sargs: term[?] AND term[?]
+                            cost:  ? card ?
+                 during:term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t_drv.cb, t_drv.cc from t_drv t_drv anti join t_inner t_inner on t_inner.ca=t_drv.ca and t_drv.cb= ?:?  and t_inner.ca= ?:?  where ((t_drv.cb= ?:? ) or (t_drv.cb= ?:? )) and t_drv.ca= ?:?  order by ? for orderby_num()<= ?:? 
+===================================================
+    
+Case 3: control, ANTI JOIN with an ON term on a column that has one value in the index scan keeps multi_range_opt; result = (1, 0), (2, 0)     
+
+===================================================
+cb    cc    
+1     0     
+2     0     
+
+Query plan:
+sscan
+    class: t_inner node[?]
+    cost:  ? card ?
+Query stmt:
+(select max(t_inner.ca) from t_inner t_inner)
+Query plan:
+nl-join (anti join)
+    edge:  term[?]
+    outer: iscan
+               class: t_drv node[?]
+               index: i_drv term[?] (covers) (multi_range_opt)
+               cost:  ? card ?
+    inner: sscan
+               class: t_inner node[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    during:term[?]
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select t_drv.cb, t_drv.cc from t_drv t_drv anti join t_inner t_inner on (t_drv.ca< ?:? ) and t_inner.ca=t_drv.ca where t_drv.ca=(select max(t_inner.ca) from t_inner t_inner) order by ? for orderby_num()<= ?:? 
+===================================================
+cb    cc    
+1     0     
+2     0     
+
+Query plan:
+sscan
+    class: t_inner node[?]
+    cost:  ? card ?
+Query stmt:
+(select max(t_inner.ca) from t_inner t_inner)
+Query plan:
+nl-join (anti join)
+    edge:  term[?]
+    outer: iscan
+               class: t_drv node[?]
+               index: i_drv term[?] (covers)
+               cost:  ? card ?
+    inner: sscan
+               class: t_inner node[?]
+               sargs: term[?] AND term[?]
+               cost:  ? card ?
+    during:term[?]
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t_drv.cb, t_drv.cc from t_drv t_drv anti join t_inner t_inner on (t_drv.ca< ?:? ) and t_inner.ca=t_drv.ca where t_drv.ca=(select max(t_inner.ca) from t_inner t_inner) order by ? for orderby_num()<= ?:? 
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 4: control, SEMI JOIN with the ON term of Case 1 keeps multi_range_opt; result = (2, 1), (4, 1)     
+
+===================================================
+cb    cc    
+2     1     
+4     1     
+
+Query plan:
+nl-join (semi join)
+    outer: iscan
+               class: t_drv node[?]
+               index: i_drv term[?] (covers) (multi_range_opt)
+               filtr: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: t_inner node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t_drv.cb, t_drv.cc from t_drv t_drv semi join t_inner t_inner on t_inner.ca=t_drv.ca and t_inner.ca= ?:?  and t_drv.cc= ?:?  where t_drv.ca= ?:?  order by ? for orderby_num()<= ?:? 
+===================================================
+cb    cc    
+2     1     
+4     1     
+
+Query plan:
+nl-join (semi join)
+    outer: iscan
+               class: t_drv node[?]
+               index: i_drv term[?] (covers)
+               filtr: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: t_inner node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_MULTI_RANGE_OPT */ t_drv.cb, t_drv.cc from t_drv t_drv semi join t_inner t_inner on t_inner.ca=t_drv.ca and t_inner.ca= ?:?  and t_drv.cc= ?:?  where t_drv.ca= ?:?  order by ? for orderby_num()<= ?:? 
+/* ---> skip ORDER BY */
+===================================================
+0
