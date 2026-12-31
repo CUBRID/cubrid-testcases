@@ -4,6 +4,9 @@
  *  That an action fails to compile after a rename or an owner change, whether
  *  or not it fired before, is checked by rename2-3 and change_owner2-3 in
  *  sql/_33_elderberry/cbrd_23844/cbrd_24195.
+ *  The sessions of the repro of the issue, which one session cannot hold, are
+ *  checked by the shell TC shell/_06_issues/_26_2h/cbrd_27618 of
+ *  cubrid-testcases-private-ex.
  *
  *  When the condition or the action fails to compile, the statement that fired
  *  the trigger ends with the error, and the changes of that statement and of
