@@ -635,7 +635,7 @@ Query Plan:
   SORT (order by)
     TABLE SCAN (dba.u)
 
-  rewritten query: select [dba.u].a, [dba.u].b from [dba.u] [dba.u] where ([dba.u].a>?) is null order by ?, ?
+  rewritten query: select [dba.u].a, [dba.u].b from [dba.u] [dba.u] where ([dba.u].a>?) is unknown order by ?, ?
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
@@ -667,7 +667,7 @@ Query Plan:
   SORT (group by)
     TABLE SCAN (dba.u)
 
-  rewritten query: select [dba.u].a, count(*) from [dba.u] [dba.u] where ([dba.u].a>?) is null group by [dba.u].a
+  rewritten query: select [dba.u].a, count(*) from [dba.u] [dba.u] where ([dba.u].a>?) is unknown group by [dba.u].a
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
