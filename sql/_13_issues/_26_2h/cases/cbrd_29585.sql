@@ -18,8 +18,11 @@
  *             printed plans show. The scan of that table ends before the aggregate reads the joined rows, so the
  *             subquery has to run again for each joined row. The same query with a nested loop join gives the same rows
  *    Case 7:  the joins of Case 6 with two subqueries in aggregate arguments, and with a subquery outside an aggregate
+ *    Case 8:  two subqueries in aggregate arguments, one on the outer table of a join and one on the tables of its inner,
+ *             without and with GROUP BY, in both orders. Each was on two lists of the plan, and linking it to the second
+ *             list put the subquery on the outer table into the list of the inner. A debug server stopped
  */
-DROP TABLE IF EXISTS t1, t2, t3, t4;
+DROP TABLE IF EXISTS t1, t2, t3, t4, t5;
 CREATE TABLE t1 (a INT, b INT, c INT);
 INSERT INTO t1 VALUES (1, 10, 5), (1, 11, 6), (3, 30, 3), (2, 20, 1), (2, 21, 2);
 CREATE TABLE t2 (a INT, b INT, c INT);
@@ -75,4 +78,13 @@ SELECT /*+ RECOMPILE ORDERED USE_HASH */ t1.a FROM t1 INNER JOIN t3 ON t3.b = t1
 SELECT /*+ RECOMPILE ORDERED USE_HASH */ t1.a FROM t1 INNER JOIN t3 ON t3.b = t1.b GROUP BY t1.a HAVING SUM (IF (EXISTS (SELECT 1 FROM t4 WHERE t4.d = t3.d AND t4.e > 200), 1, 0)) = 1 AND EXISTS (SELECT 1 FROM t4 WHERE t4.d > t1.a + 2) ORDER BY t1.a;
 SELECT /*+ RECOMPILE ORDERED USE_HASH */ t1.a FROM t1 INNER JOIN t3 ON t3.b = t1.b GROUP BY t1.a HAVING EXISTS (SELECT 1 FROM t4 WHERE t4.d > t1.a + 2) AND SUM (IF (EXISTS (SELECT 1 FROM t4 WHERE t4.d = t3.d AND t4.e > 200), 1, 0)) = 1 ORDER BY t1.a;
 
-DROP TABLE t1, t2, t3, t4;
+CREATE TABLE t5 (a INT, b INT);
+INSERT INTO t5 VALUES (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 7), (8, 8);
+
+evaluate 'Case 8: one subquery on the outer table and one on the inner of a join; result = 448 twice, then 1 to 8 with 56 twice';
+SELECT /*+ RECOMPILE */ COUNT (*) FROM t5 o, t5 i, t5 j WHERE i.b <> j.b HAVING MIN (IF (EXISTS (SELECT 1 FROM t5 x WHERE x.a = o.a), 1, 2)) = 1 AND MIN (IF (EXISTS (SELECT 1 FROM t5 y WHERE y.a = i.a + j.a), 3, 4)) = 3;
+SELECT /*+ RECOMPILE */ COUNT (*) FROM t5 o, t5 i, t5 j WHERE i.b <> j.b HAVING MIN (IF (EXISTS (SELECT 1 FROM t5 y WHERE y.a = i.a + j.a), 3, 4)) = 3 AND MIN (IF (EXISTS (SELECT 1 FROM t5 x WHERE x.a = o.a), 1, 2)) = 1;
+SELECT /*+ RECOMPILE */ o.a, COUNT (*) FROM t5 o, t5 i, t5 j WHERE i.b <> j.b GROUP BY o.a HAVING MIN (IF (EXISTS (SELECT 1 FROM t5 x WHERE x.a = o.a), 1, 2)) = 1 AND MIN (IF (EXISTS (SELECT 1 FROM t5 y WHERE y.a = i.a + j.a), 3, 4)) = 3 ORDER BY o.a;
+SELECT /*+ RECOMPILE */ o.a, COUNT (*) FROM t5 o, t5 i, t5 j WHERE i.b <> j.b GROUP BY o.a HAVING MIN (IF (EXISTS (SELECT 1 FROM t5 y WHERE y.a = i.a + j.a), 3, 4)) = 3 AND MIN (IF (EXISTS (SELECT 1 FROM t5 x WHERE x.a = o.a), 1, 2)) = 1 ORDER BY o.a;
+
+DROP TABLE t1, t2, t3, t4, t5;

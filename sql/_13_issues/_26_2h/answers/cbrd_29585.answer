@@ -102,7 +102,6 @@ temp(order by)
     subplan: iscan
                  class: t? node[?]
                  index: i_t? term[?] (covers)
-                 subqs: ? ?
                  sort:  ? asc
                  cost:  ? card ?
     sort:  ? asc
@@ -187,7 +186,6 @@ temp(order by)
                                          cost:  ? card ?
                               inner: sscan
                                          class: t? node[?]
-                                         subqs: ?
                                          cost:  ? card ?
                               cost:  ? card ?
                  sort:  ? asc
@@ -225,7 +223,6 @@ temp(order by)
                                                       order: b[?]
                                                       subplan: sscan
                                                                    class: t? node[?]
-                                                                   subqs: ?
                                                                    cost:  ? card ?
                                                       cost:  ? card ?
                                            cost:  ? card ?
@@ -269,6 +266,44 @@ a
 ===================================================
 a    
 2     
+
+===================================================
+0
+===================================================
+8
+===================================================
+    
+Case 8: one subquery on the outer table and one on the inner of a join; result = 448 twice, then 1 to 8 with 56 twice     
+
+===================================================
+count(*)    
+448     
+
+===================================================
+count(*)    
+448     
+
+===================================================
+a    count(*)    
+1     56     
+2     56     
+3     56     
+4     56     
+5     56     
+6     56     
+7     56     
+8     56     
+
+===================================================
+a    count(*)    
+1     56     
+2     56     
+3     56     
+4     56     
+5     56     
+6     56     
+7     56     
+8     56     
 
 ===================================================
 0
