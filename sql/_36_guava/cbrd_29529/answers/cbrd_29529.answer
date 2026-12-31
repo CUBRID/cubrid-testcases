@@ -1,0 +1,565 @@
+===================================================
+0
+===================================================
+0
+===================================================
+40000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: two predicates; result = index of status, index of kind, table scan, index of status     
+
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+null     0     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_keep.i_status) (key range: [dba.t_keep].[status]= ?:? )
+
+  rewritten query: select sum([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].kind= ?:?  and [dba.t_keep].[status]= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+758     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_keep.i_kind) (key range: [dba.t_keep].kind= ?:? )
+
+  rewritten query: select sum([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].kind= ?:?  and [dba.t_keep].[status]= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_kind), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+639992000     32000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_keep)
+
+  rewritten query: select sum([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].kind= ?:?  and [dba.t_keep].[status]= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_keep), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+sum(amt)    count(*)    
+null     0     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 2: a NULL value between two executions; result = index scan, no row, table scan, index scan     
+
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+759     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_keep.i_status) (key range: [dba.t_keep].[status]= ?:? )
+
+  rewritten query: select sum([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].[status]= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+null     0     
+
+===================================================
+sum(amt)    count(*)    
+720004000     36000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_keep)
+
+  rewritten query: select sum([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].[status]= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_keep), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+sum(amt)    count(*)    
+769     1     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 3: predicates in a subquery and in a derived table; the scans of t_keep follow the values     
+
+===================================================
+0
+===================================================
+count(*)    (select sum(b.amt) from t_keep b where b.kind= ?:0 )    
+1     1517     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (b.i_kind) (key range: b.kind= ?:? )
+
+  rewritten query: (select sum(b.amt) from [dba.t_keep] b where b.kind= ?:? )
+
+  INDEX SCAN (d.i_status) (key range: (d.[status]= ?:? ), covered: true)
+
+  rewritten query: select count(*), (select sum(b.amt) from [dba.t_keep] b where b.kind= ?:? ) from [dba.t_keep] d where (inst_num()<= ?:? ) and (d.[status]= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_keep.i_kind), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+count(*)    (select sum(b.amt) from t_keep b where b.kind= ?:0 )    
+1     639992000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (b)
+
+  rewritten query: (select sum(b.amt) from [dba.t_keep] b where b.kind= ?:? )
+
+  INDEX SCAN (d.i_status) (key range: (d.[status]= ?:? ), covered: true)
+
+  rewritten query: select count(*), (select sum(b.amt) from [dba.t_keep] b where b.kind= ?:? ) from [dba.t_keep] d where (inst_num()<= ?:? ) and (d.[status]= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (table: dba.t_keep), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+             (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+count(*)    (select sum(b.amt) from t_keep b where b.kind= ?:0 )    
+36000     1517     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (b.i_kind) (key range: b.kind= ?:? )
+
+  rewritten query: (select sum(b.amt) from [dba.t_keep] b where b.kind= ?:? )
+
+  INDEX SCAN (d.i_status) (key range: (d.[status]= ?:? ), covered: true)
+
+  rewritten query: select count(*), (select sum(b.amt) from [dba.t_keep] b where b.kind= ?:? ) from [dba.t_keep] d where (inst_num()<= ?:? ) and (d.[status]= ?:? )
+
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, count_only: true)
+    SUBQUERY (uncorrelated)
+      SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+        SCAN (index: dba.t_keep.i_kind), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 4: new statistics swap the common value and the rare value; result = index scan, table scan, table scan, index scan     
+
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+759     1     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+720004000     36000     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_keep), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+0
+===================================================
+40000
+===================================================
+0
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+720004000     36000     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_keep), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+sum(amt)    count(*)    
+759     1     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 5: the index dropped and created again; result = index scan, table scan, table scan, index scan     
+
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+1517     2     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_keep.i_kind) (key range: [dba.t_keep].kind= ?:? )
+
+  rewritten query: select sum([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].kind= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_kind), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+639992000     32000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_keep)
+
+  rewritten query: select sum([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].kind= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_keep), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+1517     2     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_keep)
+
+  rewritten query: select sum([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].kind= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_keep), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+1517     2     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_keep.i_kind) (key range: [dba.t_keep].kind= ?:? )
+
+  rewritten query: select sum([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].kind= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_kind), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+    
+Case 6: a column added to the table; result = index scan, table scan, index scan, table scan     
+
+===================================================
+0
+===================================================
+max(amt)    count(*)    
+759     2     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_keep.i_kind) (key range: [dba.t_keep].kind= ?:? )
+
+  rewritten query: select max([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].kind= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_kind), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+max(amt)    count(*)    
+40000     32000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_keep)
+
+  rewritten query: select max([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].kind= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_keep), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+0
+===================================================
+max(amt)    count(*)    
+769     2     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_keep.i_kind) (key range: [dba.t_keep].kind= ?:? )
+
+  rewritten query: select max([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].kind= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_keep.i_kind), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+max(amt)    count(*)    
+40000     32000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_keep)
+
+  rewritten query: select max([dba.t_keep].amt), count(*) from [dba.t_keep] [dba.t_keep] where [dba.t_keep].kind= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_keep), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+0
+===================================================
+    
+Case 7: a partitioned table; result = index scan, table scan, index scan, table scan     
+
+===================================================
+0
+===================================================
+40000
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+sum(amt)    count(*)    
+759     1     
+
+===================================================
+trace    
+
+Query Plan:
+  INDEX SCAN (dba.t_part.i_part_status) (key range: [dba.t_part].[status]= ?:? )
+
+  rewritten query: select sum([dba.t_part].amt), count(*) from [dba.t_part] [dba.t_part] where [dba.t_part].[status]= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_part.i_part_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+           PARTITION (index: dba.t_part__p__p?.i_part_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+           PARTITION (index: dba.t_part__p__p?.i_part_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+           PARTITION (index: dba.t_part__p__p?.i_part_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+720004000     36000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_part)
+
+  rewritten query: select sum([dba.t_part].amt), count(*) from [dba.t_part] [dba.t_part] where [dba.t_part].[status]= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_part), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+769     1     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_part.i_part_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+           PARTITION (index: dba.t_part__p__p?.i_part_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+           PARTITION (index: dba.t_part__p__p?.i_part_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+           PARTITION (index: dba.t_part__p__p?.i_part_status), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+     
+
+===================================================
+sum(amt)    count(*)    
+720004000     36000     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_part), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
