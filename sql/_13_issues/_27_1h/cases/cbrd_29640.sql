@@ -13,7 +13,8 @@
  *    Case 3:  the left side is a function that folds to NULL, and no row matches
  *    Case 4:  the column is CHAR, DATE or DATETIME, and no row matches
  *    Case 5:  the left side is not NULL, so the comparison with the bind decides which rows match
- *    Case 6:  DECODE and CASE of a NULL constant and an expression over a bind give their default value
+ *    Case 6:  DECODE and CASE of a NULL constant and an expression over a bind give their default value, and so does
+ *             DECODE of the literal NA, which is a NULL too
  *    Case 7:  the column is DOUBLE and the subquery has DECODE, and no row matches
  *    Case 8:  UPDATE and DELETE with the condition of Case 1 change no row, and with a left side that is not NULL
  *             they change the matching rows
@@ -70,7 +71,7 @@ DEALLOCATE PREPARE q1;
 $varchar, $a
 SELECT o.x FROM t_out o WHERE 'a' IN (SELECT i.vc FROM t_in i WHERE o.x <> DECODE (i.vc, ?, 3, 4)) ORDER BY o.x;
 
-evaluate 'Case 6: a NULL constant compared with an expression over a bind; result = 5 for each row, four times';
+evaluate 'Case 6: a NULL constant compared with an expression over a bind; result = 5 for each row, six times';
 PREPARE q1 FROM 'SELECT x, DECODE (NULL, ? + 1, 1, 5) FROM t_out ORDER BY x';
 EXECUTE q1 USING 1;
 EXECUTE q1 USING 0.5e0;
@@ -79,6 +80,11 @@ $int, $1
 SELECT x, DECODE (NULL, ? + 1, 1, 5) FROM t_out ORDER BY x;
 $int, $1
 SELECT x, CASE NULL WHEN ? + 1 THEN 1 ELSE 5 END FROM t_out ORDER BY x;
+PREPARE q1 FROM 'SELECT x, DECODE (NA, ? + 1, 1, 5) FROM t_out ORDER BY x';
+EXECUTE q1 USING 1;
+DEALLOCATE PREPARE q1;
+$int, $1
+SELECT x, DECODE (NA, ? + 1, 1, 5) FROM t_out ORDER BY x;
 
 evaluate 'Case 7: NULL IN a subquery that has DECODE over a DOUBLE column; result = 0 twice';
 PREPARE q1 FROM 'SELECT COUNT (*) FROM t_out o WHERE NULL IN (SELECT i.d FROM t_in i WHERE o.x <> DECODE (i.d, ?, 3, 4))';
