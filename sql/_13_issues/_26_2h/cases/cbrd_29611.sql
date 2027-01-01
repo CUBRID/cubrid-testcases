@@ -17,7 +17,9 @@
  *    Case 9: EXISTS over such a query, which returns one row for no input row - CREATE VIEW removed the aggregate function
  *            from the select list or the ORDER BY of the subquery, and the stored one returned no row
  *    Case 10: the same subqueries without a view - a query with the aggregate function and one without it used the plan
- *             of each other, so the one that ran later returned the rows of the first
+ *             of each other, so the one that ran later returned the rows of the first. It needs the plan cache, which
+ *             sql.conf turns on.
+ *    Case 11: an item after an aggregate function is not computed in EXISTS, as before
  */
 
 drop view if exists v_on1, v_on2, v_on3, v_on4, v_on5, v_on6, v_on7, v_on8, v_on9, v_on10, v_on11, v_on12, v_on13, v_on14, v_on15, v_on16, v_on17, v_on18, v_on19, v_on20, v_on21, v_on22, v_on23, v_on24;
@@ -116,6 +118,11 @@ select a from t_on o where exists (select 1, count (*) from t_on where a > 9) or
 select a from t_on o where exists (select 1 from t_on where a > 9) order by a;
 select a from t_on o where exists (select 2 from t_on where a > 9) order by a;
 select a from t_on o where exists (select 2, count (*) from t_on where a > 9) order by a;
+
+
+evaluate 'Case 11: EXISTS whose first item is an aggregate function; result = 1 2 2 twice, without an error of the second item';
+select a from t_on o where exists (select count (*), sum (1 / (a - 1)) from t_on) order by a;
+select a from t_on o where exists (select count (*), (select a from t_on) from t_on) order by a;
 
 
 drop view if exists v_on1, v_on2, v_on3, v_on4, v_on5, v_on6, v_on7, v_on8, v_on9, v_on10, v_on11, v_on12, v_on13, v_on14, v_on15, v_on16, v_on17, v_on18, v_on19, v_on20, v_on21, v_on22, v_on23, v_on24;
