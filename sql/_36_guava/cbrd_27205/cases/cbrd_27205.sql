@@ -423,14 +423,15 @@ select /*+ recompile no_parallel_scan */ count(*), sum(d.v)
 -- the first query of Case 24 is the control, an ORDER BY that the index ix_i27205_k2 does not give, so the derived table sorts
 -- the second follows the index, so the plan skips the sort (skip order by), and the third adds LIMIT 2, which the index scan
 -- reads with multi-range optimization (mro) and a key limit
+-- no_merge keeps an ORDER BY that the outer COUNT and SUM do not need, which is dropped otherwise
 evaluate 'Case 24: ORDER BY in index order inside the derived table keeps the query serial, without and with LIMIT; parallel = serial';
 set trace on;
 select /*+ recompile parallel(4) */ count(*), sum(d.v), min(d.v), max(d.v)
-  from o27205 o, (select i.v from i27205 i where i.k2 = o.k order by i.v, i.g) d
+  from o27205 o, (select /*+ no_merge */ i.v from i27205 i where i.k2 = o.k order by i.v, i.g) d
  where o.k <= 300 using index ix_o27205(+);
 show trace;
 select /*+ recompile parallel(4) */ count(*), sum(d.v), min(d.v), max(d.v)
-  from o27205 o, (select i.v from i27205 i where i.k2 = o.k order by i.g, i.v) d
+  from o27205 o, (select /*+ no_merge */ i.v from i27205 i where i.k2 = o.k order by i.g, i.v) d
  where o.k <= 300 using index ix_o27205(+);
 show trace;
 select /*+ recompile parallel(4) */ count(*), sum(d.v), min(d.v), max(d.v)
@@ -439,7 +440,7 @@ select /*+ recompile parallel(4) */ count(*), sum(d.v), min(d.v), max(d.v)
 show trace;
 set trace off;
 select /*+ recompile no_parallel_scan */ count(*), sum(d.v), min(d.v), max(d.v)
-  from o27205 o, (select i.v from i27205 i where i.k2 = o.k order by i.g, i.v) d
+  from o27205 o, (select /*+ no_merge */ i.v from i27205 i where i.k2 = o.k order by i.g, i.v) d
  where o.k <= 300 using index ix_o27205(+);
 select /*+ recompile no_parallel_scan */ count(*), sum(d.v), min(d.v), max(d.v)
   from o27205 o, (select i.v from i27205 i where i.k2 = o.k order by i.g, i.v limit 2) d
@@ -495,17 +496,18 @@ select /*+ recompile no_parallel_scan */ count(*), sum(d.v)
 -- its no_parallel_scan keeps only the index scan serial, because the 26 pages of ix_i27205_k2 are close to the parallel scan threshold of 32 pages
 -- the workers do not hand the statistics of an ORDER BY sort to the trace, so the trace of a parallel outer scan has no ORDERBY line
 -- for the derived table, and the twin prints its trace too, where that line has no parallel workers
+-- no_merge keeps the ORDER BY of the correlated derived tables, as in Case 24
 evaluate 'Case 28: a large sort inside the derived table is planned serial, and the outer scan runs in parallel; parallel = serial';
 set trace on;
 select /*+ recompile parallel(4) */ count(*), sum(d.v), min(d.v), max(d.v)
   from (select /*+ no_merge no_parallel_scan parallel(4) */ i.v from i27205 i where i.k2 >= 1 order by i.v, i.g) d;
 show trace;
 select /*+ recompile parallel(4) */ count(*), sum(d.v), min(d.v), max(d.v)
-  from o27205 o, (select /*+ parallel(4) */ i.v from i27205 i where i.k2 >= o.k order by i.v, i.g) d
+  from o27205 o, (select /*+ no_merge parallel(4) */ i.v from i27205 i where i.k2 >= o.k order by i.v, i.g) d
  where o.k <= 8 using index ix_o27205(+);
 show trace;
 select /*+ recompile no_parallel_scan */ count(*), sum(d.v), min(d.v), max(d.v)
-  from o27205 o, (select /*+ parallel(4) */ i.v from i27205 i where i.k2 >= o.k order by i.v, i.g) d
+  from o27205 o, (select /*+ no_merge parallel(4) */ i.v from i27205 i where i.k2 >= o.k order by i.v, i.g) d
  where o.k <= 8 using index ix_o27205(+);
 show trace;
 set trace off;
