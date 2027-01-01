@@ -11,7 +11,9 @@
  *    Case 3: the view in a derived table, a join, a view of the view, a subquery, and a UNION ALL inside a view
  *    Case 4: ALTER VIEW, CREATE OR REPLACE VIEW and CREATE TABLE AS SELECT from the view
  *    Case 5: aggregate views without ORDERBY_NUM () return what they returned
- *    Case 6: the errors of CREATE VIEW are those of the query - a position out of range, ORDERBY_NUM () without ORDER BY
+ *    Case 6: the errors of CREATE VIEW are those of the query - a position out of range, ORDERBY_NUM () without ORDER BY,
+ *            and HAVING with LIMIT, which leaves the view that CREATE OR REPLACE VIEW would replace. The last error is
+ *            CBRD-27912: when it is fixed, the statement replaces the view and its answer changes to 0
  *    Case 7: the stored query is the one that was written
  *    Case 8: a view with GROUP BY is not changed
  *    Case 9: EXISTS over such a query, which returns one row for no input row - CREATE VIEW removed the aggregate function
@@ -19,11 +21,13 @@
  *    Case 10: the same subqueries without a view - a query with the aggregate function and one without it used the plan
  *             of each other, so the one that ran later returned the rows of the first. It needs the plan cache, which
  *             sql.conf turns on.
- *    Case 11: an item after an aggregate function is not computed in EXISTS, as before
+ *    Case 11: EXISTS computes one item with an aggregate function and not the others, as before
  *    Case 12: views whose IN subquery is such a query - the ORDER BY of an IN subquery was removed from the stored query
+ *    Case 13: views of a UNION ALL with an operand that is always empty - the ORDER BY of the UNION ALL replaced that of
+ *             the other operand
  */
 
-drop view if exists v_on1, v_on2, v_on3, v_on4, v_on5, v_on6, v_on7, v_on8, v_on9, v_on10, v_on11, v_on12, v_on13, v_on14, v_on15, v_on16, v_on17, v_on18, v_on19, v_on20, v_on21, v_on22, v_on23, v_on24, v_on25, v_on26, v_on27;
+drop view if exists v_on1, v_on2, v_on3, v_on4, v_on5, v_on6, v_on7, v_on8, v_on9, v_on10, v_on11, v_on12, v_on13, v_on14, v_on15, v_on16, v_on17, v_on18, v_on19, v_on20, v_on21, v_on22, v_on23, v_on24, v_on25, v_on26, v_on27, v_on28, v_on29;
 drop table if exists t_on, t_on_ctas;
 create table t_on (a int, b int);
 insert into t_on values (1, 10), (2, 20), (2, 30);
@@ -84,11 +88,15 @@ create view v_on16 as select count (*) n from t_on having sum (b) > 10 order by 
 select n from v_on16;
 
 
-evaluate 'Case 6: errors at CREATE VIEW; result = three errors, no view';
+evaluate 'Case 6: errors at CREATE VIEW; result = three errors, no view, 3, an error, 3';
 create view v_on17 as select count (*) n from t_on order by 2;
 create view v_on17 as select count (*) n from t_on order by 2 limit 1;
 create view v_on17 (n, rn) as select count (*) n, orderby_num () rn from t_on limit 1;
 select count (*) from db_vclass where vclass_name = 'v_on17';
+create view v_on17 as select count (*) n from t_on having count (*) is not null limit 1;
+select n from v_on17;
+create or replace view v_on17 as select count (*) n from t_on having count (*) > 0 limit 1;
+select n from v_on17;
 
 
 evaluate 'Case 7: the stored queries; result = ORDER BY, ORDERBY_NUM () and LIMIT as written';
@@ -122,9 +130,11 @@ select a from t_on o where exists (select 2 from t_on where a > 9) order by a;
 select a from t_on o where exists (select 2, count (*) from t_on where a > 9) order by a;
 
 
-evaluate 'Case 11: EXISTS whose first item is an aggregate function; result = 1 2 2 twice, without an error of the second item';
+evaluate 'Case 11: EXISTS computes one aggregate item; result = 1 2 2 four times, without an error of another item';
 select a from t_on o where exists (select count (*), sum (1 / (a - 1)) from t_on) order by a;
 select a from t_on o where exists (select count (*), (select a from t_on) from t_on) order by a;
+select a from t_on o where exists (select 1, count (*), sum (1 / (a - 1)) from t_on) order by a;
+select a from t_on o where exists (select (select a from t_on), count (*) from t_on) order by a;
 
 
 evaluate 'Case 12: IN over an aggregate query; result = no row, 1, 1';
@@ -136,5 +146,12 @@ create view v_on27 as select a from t_on where a in (select 1 from t_on where a 
 select a from v_on27 order by a;
 
 
-drop view if exists v_on1, v_on2, v_on3, v_on4, v_on5, v_on6, v_on7, v_on8, v_on9, v_on10, v_on11, v_on12, v_on13, v_on14, v_on15, v_on16, v_on17, v_on18, v_on19, v_on20, v_on21, v_on22, v_on23, v_on24, v_on25, v_on26, v_on27;
+evaluate 'Case 13: a UNION ALL that is folded to an aggregate query with an ORDER BY; result = 1, 1';
+create view v_on28 as (select 1 x from t_on where a > 9 order by count (*)) union all (select 2 from t_on where 1 = 0) order by 1;
+select x from v_on28;
+create view v_on29 as (select orderby_num () x from t_on order by count (*)) union all (select 2 from t_on where 1 = 0) order by 1;
+select x from v_on29;
+
+
+drop view if exists v_on1, v_on2, v_on3, v_on4, v_on5, v_on6, v_on7, v_on8, v_on9, v_on10, v_on11, v_on12, v_on13, v_on14, v_on15, v_on16, v_on17, v_on18, v_on19, v_on20, v_on21, v_on22, v_on23, v_on24, v_on25, v_on26, v_on27, v_on28, v_on29;
 drop table if exists t_on, t_on_ctas;
