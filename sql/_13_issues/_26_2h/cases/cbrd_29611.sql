@@ -20,9 +20,10 @@
  *             of each other, so the one that ran later returned the rows of the first. It needs the plan cache, which
  *             sql.conf turns on.
  *    Case 11: an item after an aggregate function is not computed in EXISTS, as before
+ *    Case 12: views whose IN subquery is such a query - the ORDER BY of an IN subquery was removed from the stored query
  */
 
-drop view if exists v_on1, v_on2, v_on3, v_on4, v_on5, v_on6, v_on7, v_on8, v_on9, v_on10, v_on11, v_on12, v_on13, v_on14, v_on15, v_on16, v_on17, v_on18, v_on19, v_on20, v_on21, v_on22, v_on23, v_on24;
+drop view if exists v_on1, v_on2, v_on3, v_on4, v_on5, v_on6, v_on7, v_on8, v_on9, v_on10, v_on11, v_on12, v_on13, v_on14, v_on15, v_on16, v_on17, v_on18, v_on19, v_on20, v_on21, v_on22, v_on23, v_on24, v_on25, v_on26, v_on27;
 drop table if exists t_on, t_on_ctas;
 create table t_on (a int, b int);
 insert into t_on values (1, 10), (2, 20), (2, 30);
@@ -83,10 +84,11 @@ create view v_on16 as select count (*) n from t_on having sum (b) > 10 order by 
 select n from v_on16;
 
 
-evaluate 'Case 6: errors at CREATE VIEW; result = three errors';
+evaluate 'Case 6: errors at CREATE VIEW; result = three errors, no view';
 create view v_on17 as select count (*) n from t_on order by 2;
 create view v_on17 as select count (*) n from t_on order by 2 limit 1;
 create view v_on17 (n, rn) as select count (*) n, orderby_num () rn from t_on limit 1;
+select count (*) from db_vclass where vclass_name = 'v_on17';
 
 
 evaluate 'Case 7: the stored queries; result = ORDER BY, ORDERBY_NUM () and LIMIT as written';
@@ -125,5 +127,14 @@ select a from t_on o where exists (select count (*), sum (1 / (a - 1)) from t_on
 select a from t_on o where exists (select count (*), (select a from t_on) from t_on) order by a;
 
 
-drop view if exists v_on1, v_on2, v_on3, v_on4, v_on5, v_on6, v_on7, v_on8, v_on9, v_on10, v_on11, v_on12, v_on13, v_on14, v_on15, v_on16, v_on17, v_on18, v_on19, v_on20, v_on21, v_on22, v_on23, v_on24;
+evaluate 'Case 12: IN over an aggregate query; result = no row, 1, 1';
+create view v_on25 as select a from t_on where a in (select count (*) + orderby_num () from t_on order by a);
+select a from v_on25 order by a;
+create view v_on26 as select a from t_on where a in (select orderby_num () + count (*) - 3 from t_on order by sum (b));
+select a from v_on26 order by a;
+create view v_on27 as select a from t_on where a in (select 1 from t_on where a > 9 order by count (*));
+select a from v_on27 order by a;
+
+
+drop view if exists v_on1, v_on2, v_on3, v_on4, v_on5, v_on6, v_on7, v_on8, v_on9, v_on10, v_on11, v_on12, v_on13, v_on14, v_on15, v_on16, v_on17, v_on18, v_on19, v_on20, v_on21, v_on22, v_on23, v_on24, v_on25, v_on26, v_on27;
 drop table if exists t_on, t_on_ctas;
