@@ -45,6 +45,12 @@ DELETE FROM t_parent WHERE i = 3;
 ALTER TABLE t_child ADD CONSTRAINT fk_child FOREIGN KEY (i, n) REFERENCES t_parent (i, n);
 SELECT COUNT (*) FROM db_index WHERE class_name = 't_child' AND is_foreign_key = 'YES';
 SELECT i, n FROM t_child ORDER BY i, n;
+-- the deleted parent is now the first key that the check searches
+DELETE FROM t_child WHERE i = 1;
+ALTER TABLE t_child ADD CONSTRAINT fk_child FOREIGN KEY (i, n) REFERENCES t_parent (i, n);
+SELECT COUNT (*) FROM db_index WHERE class_name = 't_child' AND is_foreign_key = 'YES';
+SELECT i, n FROM t_child ORDER BY i, n;
+INSERT INTO t_child VALUES (1, 1.5);
 
 evaluate 'Case 3: the child has an index, a unique constraint, and a primary key on the columns; each ALTER fails with error -922, and the count of foreign keys = 0';
 -- Case 3 uses the tables of Case 2: the parent holds (1, 1.5), and the child holds (1, 1.5) and (3, 3.5)
