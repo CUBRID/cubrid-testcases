@@ -1,0 +1,218 @@
+===================================================
+0
+===================================================
+0
+===================================================
+8
+===================================================
+    
+Case 1: the function is the first key column, DISTINCT - loose index scan, same rows with and without the hint     
+
+===================================================
+0
+===================================================
+b    
+1     
+2     
+3     
+
+Query plan:
+temp(distinct)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func (covers) (loose index scan on prefix ?)
+                 filtr: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_func.b from t_func t_func where (t_func.b> ?:? ) order by ?
+===================================================
+b    
+1     
+2     
+3     
+
+===================================================
+0
+===================================================
+    
+Case 2: the function is the last key column, GROUP BY with COUNT(DISTINCT) - loose index scan, same rows with and without the hint     
+
+===================================================
+0
+===================================================
+b    count(distinct a)    
+1     2     
+2     2     
+3     1     
+
+Query plan:
+iscan
+    class: t_func node[?]
+    index: i_func term[?] (covers) (loose index scan on prefix ?)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ t_func.b, count(distinct t_func.a) from t_func t_func where (t_func.b> ?:? ) group by t_func.b
+/* ---> skip GROUP BY */
+===================================================
+b    count(distinct a)    
+1     2     
+2     2     
+3     1     
+
+===================================================
+0
+===================================================
+    
+Case 3: the function is between two key columns, DISTINCT - loose index scan, same rows with and without the hint     
+
+===================================================
+0
+===================================================
+b    
+1     
+2     
+3     
+
+Query plan:
+temp(distinct)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func term[?] (covers) (loose index scan on prefix ?)
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_func.b from t_func t_func where (t_func.b> ?:? ) order by ?
+===================================================
+b    
+1     
+2     
+3     
+
+===================================================
+0
+===================================================
+    
+Case 4: the function has two arguments, both key columns, GROUP BY with MAX - loose index scan, same rows with and without the hint     
+
+===================================================
+0
+===================================================
+b    max(b)    
+1     1     
+2     2     
+3     3     
+
+Query plan:
+iscan
+    class: t_func node[?]
+    index: i_func term[?] (covers) (loose index scan on prefix ?)
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ t_func.b, max(t_func.b) from t_func t_func where (t_func.b> ?:? ) group by t_func.b
+/* ---> skip GROUP BY */
+===================================================
+b    max(b)    
+1     1     
+2     2     
+3     3     
+
+===================================================
+0
+===================================================
+    
+Case 5: the argument of the function is a BIT column outside the key - loose index scan, same rows with and without the hint     
+
+===================================================
+0
+===================================================
+b    
+1     
+2     
+3     
+
+Query plan:
+temp(distinct)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func (covers) (loose index scan on prefix ?)
+                 filtr: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_func.b from t_func t_func where (t_func.b> ?:? ) order by ?
+===================================================
+b    
+1     
+2     
+3     
+
+===================================================
+0
+===================================================
+    
+Case 6: a key column is BIT - no loose index scan, same rows with and without the hint     
+
+===================================================
+0
+===================================================
+b    
+1     
+2     
+3     
+
+Query plan:
+temp(distinct)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func (covers)
+                 filtr: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_func.b from t_func t_func where (t_func.b> ?:? ) order by ?
+===================================================
+b    
+1     
+2     
+3     
+
+===================================================
+0
+===================================================
+    
+Case 7: the result of the function is BIT - no loose index scan, same rows with and without the hint     
+
+===================================================
+0
+===================================================
+b    
+1     
+2     
+3     
+
+Query plan:
+temp(distinct)
+    subplan: iscan
+                 class: t_func node[?]
+                 index: i_func (covers)
+                 filtr: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ INDEX_LS */ distinct t_func.b from t_func t_func where (t_func.b> ?:? ) order by ?
+===================================================
+b    
+1     
+2     
+3     
+
+===================================================
+0
