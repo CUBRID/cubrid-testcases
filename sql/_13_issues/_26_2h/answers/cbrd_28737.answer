@@ -1,0 +1,107 @@
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+4
+===================================================
+    
+Case 1: FROM LAST counts back from the current row: n = 1, 2, 3 in partitions of 3 and 2 rows, with the analytic sort skipped by an index scan and with the sort     
+
+===================================================
+0
+===================================================
+c1    c2    l1    l2    l3    
+1     10     10     null     null     
+1     20     20     10     null     
+1     30     30     20     10     
+2     40     40     null     null     
+2     50     50     40     null     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    INDEX SCAN (dba.t_part.t_part_idx) (key range: ([dba.t_part].c?> ?:? ), covered: true)
+
+  rewritten query: select [dba.t_part].c?, [dba.t_part].c?, nth_value([dba.t_part].c?, ?) from last  over (partition by ? order by ?), nth_value([dba.t_part].c?, ?) from last  over (partition by ? order by ?), nth_value([dba.t_part].c?, ?) from last  over (partition by ? order by ?) from [dba.t_part] [dba.t_part] where ([dba.t_part].c?> ?:? ) using index [dba.t_part].t_part_idx order by ?, ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_part.t_part_idx), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
+    ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+c1    c2    l1    l2    l3    
+1     10     10     null     null     
+1     20     20     10     null     
+1     30     30     20     10     
+2     40     40     null     null     
+2     50     50     40     null     
+
+===================================================
+    
+Case 2: rows of the same ORDER BY value share the end of the window: n = 3 FROM LAST and FROM FIRST, with the analytic sort skipped by an index scan and with the sort     
+
+===================================================
+0
+===================================================
+id    c1    c2    l3    f3    
+1     1     10     null     null     
+2     2     20     10     20     
+3     2     20     10     20     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (order by)
+    INDEX SCAN (dba.t_peer.t_peer_idx) (key range: ([dba.t_peer].c?> ?:? ))
+
+  rewritten query: select [dba.t_peer].id, [dba.t_peer].c?, [dba.t_peer].c?, nth_value([dba.t_peer].c?, ?) from last  over (order by ?), nth_value([dba.t_peer].c?, ?) over (order by ?) from [dba.t_peer] [dba.t_peer] where ([dba.t_peer].c?> ?:? ) using index [dba.t_peer].t_peer_idx order by ?
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (index: dba.t_peer.t_peer_idx), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?) (lookup time: ?, rows: ?)
+    ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?)
+    ORDERBY (time: ?, sort: true, page: ?, ioread: ?)
+     
+
+===================================================
+0
+===================================================
+id    c1    c2    l3    f3    
+1     1     10     null     null     
+2     2     20     10     20     
+3     2     20     10     20     
+
+===================================================
+    
+Case 3: IGNORE NULLS counts the non-NULL values up to the end of the window: n = 1 FROM LAST and n = 2 FROM FIRST     
+
+===================================================
+c1    c2    l1    f2    
+1     null     5     null     
+1     5     5     null     
+2     null     7     7     
+2     7     7     7     
+
+===================================================
+0
