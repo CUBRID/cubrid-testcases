@@ -6,7 +6,7 @@
  *  for a SEMI inner joined by equalities on plain columns, a DISTINCT form that may come
  *  first and probe the outer by index, or be an input of a merge join; rewrites the SEMI
  *  JOIN to an INNER JOIN when the equalities cover the
- *  inner's PRIMARY KEY or a NOT NULL UNIQUE key; unnests a NOT IN whose operands the WHERE
+ *  PRIMARY KEY or a NOT NULL UNIQUE key of the inner; unnests a NOT IN whose operands the WHERE
  *  keeps non-NULL; rewrites an uncorrelated IN to a SEMI JOIN before the derived-table
  *  rewrite; lets the DISTINCT form come ahead of its dependency only when every outer join
  *  node is already placed; and turns an outer join into an inner join when a SEMI JOIN ON
@@ -39,6 +39,10 @@
  *    Case 11: NOT IN -> ANTI JOIN on a column the WHERE keeps non-NULL, also beside a NOT IN
  *             on a LIMIT subquery that stays nested; no rewrite when the WHERE (<> ALL on a
  *             set column) excludes no NULL
+ *    Case 12: NOT EXISTS over a PRIMARY KEY and over a NOT NULL UNIQUE key stays an ANTI JOIN,
+ *             the rewrite to an INNER JOIN is for a SEMI JOIN only
+ *    Case 13: no rewrite to an INNER JOIN on a UNIQUE key that allows NULL
+ *    Case 14: once the NOT NULL UNIQUE constraint is dropped, the same query is a SEMI JOIN again
  */
 
 drop table if exists t_o, t_i;
@@ -270,3 +274,44 @@ show trace;
 set trace off;
 
 drop table t_n, t_nn, t_ne, t_ns;
+
+-- t_k 600 rows, id 1..600; t_kp: PRIMARY KEY id (2..200 step 2), NOT NULL UNIQUE u (1..100);
+-- t_kn: UNIQUE u that allows NULL, 1..100 with every tenth value NULL
+drop table if exists t_k, t_kp, t_kn;
+create table t_k (id int primary key, k int not null);
+insert into t_k select rownum, mod(rownum, 20) + 1 from db_class a, db_class b limit 600;
+create table t_kp (id int primary key, u int not null unique);
+insert into t_kp select rownum * 2, rownum from db_class a, db_class b limit 100;
+create table t_kn (id int primary key, u int unique);
+insert into t_kn select rownum * 2, case when mod(rownum, 10) = 0 then null else rownum end from db_class a, db_class b limit 100;
+update statistics on t_k, t_kp, t_kn with fullscan;
+set trace on;
+
+evaluate 'Case 12: NOT EXISTS over a PRIMARY KEY and over a NOT NULL UNIQUE key stays an ANTI JOIN; result = 500, 170200, 5300 on the PRIMARY KEY and 500, 175250, 5250 on the UNIQUE key, as the twins';
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where not exists (select 1 from t_kp where t_kp.id = t_k.id);
+show trace;
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where not exists (select /*+ NO_UNNEST */ 1 from t_kp where t_kp.id = t_k.id);
+show trace;
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where not exists (select 1 from t_kp where t_kp.u = t_k.id);
+show trace;
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where not exists (select /*+ NO_UNNEST */ 1 from t_kp where t_kp.u = t_k.id);
+show trace;
+
+evaluate 'Case 13: no INNER JOIN on a UNIQUE key that allows NULL, the SEMI JOIN stays; result = 90, 4500, 990, as the twin';
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where exists (select 1 from t_kn where t_kn.u = t_k.id);
+show trace;
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where exists (select /*+ NO_UNNEST */ 1 from t_kn where t_kn.u = t_k.id);
+show trace;
+
+evaluate 'Case 14: an INNER JOIN on the NOT NULL UNIQUE key, then a SEMI JOIN once the constraint is dropped; result = 100, 5050, 1050 each, as the twin';
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where exists (select 1 from t_kp where t_kp.u = t_k.id);
+show trace;
+alter table t_kp drop constraint u_t_kp_u;
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where exists (select 1 from t_kp where t_kp.u = t_k.id);
+show trace;
+select /*+ recompile parallel(0) */ count(*), sum(t_k.id), sum(t_k.k) from t_k where exists (select /*+ NO_UNNEST */ 1 from t_kp where t_kp.u = t_k.id);
+show trace;
+
+set trace off;
+
+drop table t_k, t_kp, t_kn;
