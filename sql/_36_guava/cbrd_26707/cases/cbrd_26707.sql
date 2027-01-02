@@ -134,10 +134,11 @@ show trace;
 
 
 evaluate 'Case 9: NOT IN + subquery -> parallel heap scan (buildvalue)';
-select /*+ recompile */ count(*) from ta a where a.id not in (select b.id from tb b where b.colb = '00000000000000000001');
+-- NO_UNNEST keeps the subquery a filter: a NOT IN over nullable columns is otherwise an anti join (CBRD-28636)
+select /*+ recompile */ count(*) from ta a where a.id not in (select /*+ no_unnest */ b.id from tb b where b.colb = '00000000000000000001');
 show trace;
 -- serial reference
-select /*+ recompile no_parallel_scan */ count(*) from ta a where a.id not in (select b.id from tb b where b.colb = '00000000000000000001');
+select /*+ recompile no_parallel_scan */ count(*) from ta a where a.id not in (select /*+ no_unnest */ b.id from tb b where b.colb = '00000000000000000001');
 show trace;
 
 

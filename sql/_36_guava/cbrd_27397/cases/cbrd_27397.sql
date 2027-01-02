@@ -37,8 +37,8 @@
  *    Case 10: SEMI ON reads only the preserved side: an outer join in the query does not take the
  *             DISTINCT form away, it is still the merge input after its dependency
  *    Case 11: NOT IN -> ANTI JOIN on a column the WHERE keeps non-NULL, also beside a NOT IN
- *             on a LIMIT subquery that stays nested; no rewrite when the WHERE (<> ALL on a
- *             set column) excludes no NULL
+ *             on a LIMIT subquery that stays nested; NULL guards (CBRD-28636) when the WHERE
+ *             (<> ALL on a set column) excludes no NULL
  */
 
 drop table if exists t_o, t_i;
@@ -241,7 +241,7 @@ show trace;
 drop table t_o, t_p, t_q, t_s, t_u;
 
 
-evaluate 'Case 11: NOT IN -> ANTI JOIN on a column the WHERE keeps non-NULL; no rewrite when the NULL exclusion would not hold';
+evaluate 'Case 11: NOT IN -> ANTI JOIN on a column the WHERE keeps non-NULL; NULL guards when the NULL exclusion would not hold';
 -- t_n (null, 1, 2); t_nn NOT NULL (5); t_ne empty; t_ns (null, {}), (1, {}), (2, {9})
 drop table if exists t_n, t_nn, t_ne, t_ns;
 create table t_n (a int);

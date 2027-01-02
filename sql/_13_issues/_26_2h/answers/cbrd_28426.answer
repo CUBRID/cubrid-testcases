@@ -108,23 +108,36 @@ a    b
 3     10     
 
 Query plan:
-temp(distinct)
-    subplan: sscan
-                 class: t_key node[?]
-                 sargs: term[?]
-                 cost:  ? card ?
+sscan
+    class: t_key node[?]
+    sargs: term[?] AND term[?] AND term[?]
     cost:  ? card ?
 Query stmt:
-(select distinct t_key.b from t_key t_key where t_key.c= ?:? )
+(select t_key.b from t_key t_key where t_key.b is null  and (t_key.c= ?:? ) and inst_num()<= ?:? )
 Query plan:
-iscan
+sscan
     class: t_key node[?]
-    index: i_key term[?] (covers)
-    filtr: term[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select t_key.b from t_key t_key where (t_key.c= ?:? ) and inst_num()<= ?:? )
+Query plan:
+nl-join (anti join)
+    edge:  term[?]
+    outer: iscan
+               class: t_key node[?]
+               index: i_key term[?] (covers)
+               filtr: term[?]
+               cost:  ? card ?
+    inner: sscan
+               class: t_key_? node[?]
+               sargs: term[?] AND term[?] AND term[?]
+               cost:  ? card ?
+    sargs: term[?]
     sort:  ? asc, ? asc
     cost:  ? card ?
 Query stmt:
-select t_key.a, t_key.b from t_key t_key where (t_key.a>= ?:? ) and t_key.b not in (select distinct t_key.b from t_key t_key where t_key.c= ?:? ) order by ?, ?
+select t_key.a, t_key.b from t_key t_key anti join t_key t_key_? on t_key_?.c= ?:?  and t_key.b=t_key_?.b where (t_key.a>= ?:? ) and  not  exists (select t_key.b from t_key t_key where t_key.b is null  and (t_key.c= ?:? ) and inst_num()<= ?:? ) and (t_key.b is not null  or  not  exists (select t_key.b from t_key t_key where (t_key.c= ?:? ) and inst_num()<= ?:? )) order by ?, ?
 /* ---> skip ORDER BY */
 ===================================================
 a    b    
@@ -789,31 +802,45 @@ a    b    b
 3     10     3     
 
 Query plan:
-temp(distinct)
-    subplan: sscan
-                 class: t_key node[?]
-                 sargs: term[?]
-                 cost:  ? card ?
+sscan
+    class: t_key node[?]
+    sargs: term[?] AND term[?] AND term[?]
     cost:  ? card ?
 Query stmt:
-(select distinct t_key.b from t_key t_key where t_key.c= ?:? )
+(select t_key.b from t_key t_key where t_key.b is null  and (t_key.c= ?:? ) and inst_num()<= ?:? )
+Query plan:
+sscan
+    class: t_key node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select t_key.b from t_key t_key where (t_key.c= ?:? ) and inst_num()<= ?:? )
 Query plan:
 temp(order by)
-    subplan: hash-join (left outer join)
+    subplan: hash-join (anti join)
                  edge:  term[?]
-                 outer: iscan
-                            class: k node[?]
-                            index: i_key term[?] (covers)
-                            filtr: term[?]
+                 outer: hash-join (left outer join)
+                            edge:  term[?]
+                            outer: iscan
+                                       class: k node[?]
+                                       index: i_key term[?] (covers)
+                                       filtr: term[?]
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: r node[?]
+                                       cost:  ? card ?
                             cost:  ? card ?
                  inner: sscan
-                            class: r node[?]
+                            class: t_key node[?]
+                            sargs: term[?]
                             cost:  ? card ?
+                 after: term[?]
+                 sargs: term[?]
                  cost:  ? card ?
     sort:  ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
-select /*+ ORDERED USE_HASH */ k.a, k.b, r.b from t_key k left outer join t_right r on k.a=r.a where (k.a>= ?:? ) and k.b not in (select distinct t_key.b from t_key t_key where t_key.c= ?:? ) order by ?, ?, ?
+select /*+ ORDERED USE_HASH */ k.a, k.b, r.b from t_key k left outer join t_right r on k.a=r.a anti join t_key t_key on t_key.c= ?:?  and k.b=t_key.b where (k.a>= ?:? ) and  not  exists (select t_key.b from t_key t_key where t_key.b is null  and (t_key.c= ?:? ) and inst_num()<= ?:? ) and (k.b is not null  or  not  exists (select t_key.b from t_key t_key where (t_key.c= ?:? ) and inst_num()<= ?:? )) order by ?, ?, ?
 ===================================================
 a    b    b    
 2     2     2     
@@ -911,14 +938,19 @@ a    b    b
 3     10     3     
 
 Query plan:
-temp(distinct)
-    subplan: sscan
-                 class: t_key node[?]
-                 sargs: term[?]
-                 cost:  ? card ?
+sscan
+    class: t_key node[?]
+    sargs: term[?] AND term[?] AND term[?]
     cost:  ? card ?
 Query stmt:
-(select distinct t_key.b from t_key t_key where t_key.c= ?:? )
+(select t_key.b from t_key t_key where t_key.b is null  and (t_key.c= ?:? ) and inst_num()<= ?:? )
+Query plan:
+sscan
+    class: t_key node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select t_key.b from t_key t_key where (t_key.c= ?:? ) and inst_num()<= ?:? )
 Query plan:
 temp(order by)
     subplan: temp
@@ -927,10 +959,18 @@ temp(order by)
                               edge:  term[?]
                               outer: temp
                                          order: a[?]
-                                         subplan: iscan
-                                                      class: k node[?]
-                                                      index: i_key term[?] (covers)
-                                                      filtr: term[?]
+                                         subplan: nl-join (anti join)
+                                                      edge:  term[?]
+                                                      outer: iscan
+                                                                 class: k node[?]
+                                                                 index: i_key term[?] (covers)
+                                                                 filtr: term[?]
+                                                                 cost:  ? card ?
+                                                      inner: sscan
+                                                                 class: t_key node[?]
+                                                                 sargs: term[?] AND term[?] AND term[?]
+                                                                 cost:  ? card ?
+                                                      sargs: term[?]
                                                       cost:  ? card ?
                                          cost:  ? card ?
                               inner: temp
@@ -939,12 +979,13 @@ temp(order by)
                                                       class: r node[?]
                                                       cost:  ? card ?
                                          cost:  ? card ?
+                              sargs: term[?]
                               cost:  ? card ?
                  cost:  ? card ?
     sort:  ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
-select /*+ ORDERED USE_MERGE */ k.a, k.b, r.b from t_key k, t_right r where k.a=r.a and (k.a>= ?:? ) and k.b not in (select distinct t_key.b from t_key t_key where t_key.c= ?:? ) order by ?, ?, ?
+select /*+ ORDERED USE_MERGE */ k.a, k.b, r.b from t_key k anti join t_key t_key on t_key.c= ?:?  and k.b=t_key.b, t_right r where k.a=r.a and (k.a>= ?:? ) and  not  exists (select t_key.b from t_key t_key where t_key.b is null  and (t_key.c= ?:? ) and inst_num()<= ?:? ) and (k.b is not null  or  not  exists (select t_key.b from t_key t_key where (t_key.c= ?:? ) and inst_num()<= ?:? )) order by ?, ?, ?
 ===================================================
 a    b    b    
 2     2     2     

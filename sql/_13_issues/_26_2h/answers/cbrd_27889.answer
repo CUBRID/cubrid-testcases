@@ -245,7 +245,7 @@ Query stmt:
 select /*+ USE_NL */ nl_drv.id, oj.mark from nl_drv nl_drv left outer join oj oj on oj.ref_id=nl_drv.id anti join nl_sub nl_sub on (nl_sub.sid> ?:? ) and nl_drv.id=nl_sub.sid where (nl_drv.id> ?:? ) and ((oj.mark= ?:? ) or nl_drv.val is null ) order by ?
 ===================================================
     
-Case 13: NOT IN over nullable columns stays a nested subquery (control); only the nl_drv rows with no nl_sub match and a true condition stay     
+Case 13: NOT IN over nullable columns runs as the ANTI JOIN with NULL guards (control); only the nl_drv rows with no nl_sub match and a true condition stay     
 
 ===================================================
 drv_id    oj_mark    
@@ -253,31 +253,45 @@ drv_id    oj_mark
 5     null     
 
 Query plan:
-temp(distinct)
-    subplan: sscan
-                 class: nl_sub node[?]
-                 cost:  ? card ?
+sscan
+    class: nl_sub node[?]
+    sargs: term[?] AND term[?]
     cost:  ? card ?
 Query stmt:
-(select distinct nl_sub.sid from nl_sub nl_sub)
+(select nl_sub.sid from nl_sub nl_sub where (nl_sub.sid is null ) and inst_num()<= ?:? )
+Query plan:
+sscan
+    class: nl_sub node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select nl_sub.sid from nl_sub nl_sub where inst_num()<=?)
 Query plan:
 temp(order by)
-    subplan: nl-join (left outer join)
+    subplan: nl-join (anti join)
                  edge:  term[?]
-                 outer: sscan
-                            class: nl_drv node[?]
-                            sargs: term[?]
+                 outer: nl-join (left outer join)
+                            edge:  term[?]
+                            outer: sscan
+                                       class: nl_drv node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
+                            inner: sscan
+                                       class: oj node[?]
+                                       sargs: term[?]
+                                       cost:  ? card ?
                             cost:  ? card ?
                  inner: sscan
-                            class: oj node[?]
-                            sargs: term[?] AND term[?]
+                            class: nl_sub node[?]
+                            sargs: term[?] AND term[?] AND term[?]
                             cost:  ? card ?
-                 after: term[?]
+                 after: term[?] AND term[?]
+                 sargs: term[?]
                  cost:  ? card ?
     sort:  ? asc
     cost:  ? card ?
 Query stmt:
-select /*+ USE_NL */ nl_drv.id, oj.mark from nl_drv nl_drv left outer join oj oj on oj.ref_id=nl_drv.id where nl_drv.id not in (select distinct nl_sub.sid from nl_sub nl_sub) and ((oj.mark= ?:? ) or nl_drv.val is null ) order by ?
+select /*+ USE_NL */ nl_drv.id, oj.mark from nl_drv nl_drv left outer join oj oj on oj.ref_id=nl_drv.id anti join nl_sub nl_sub on nl_drv.id=nl_sub.sid where ((oj.mark= ?:? ) or nl_drv.val is null ) and  not  exists (select nl_sub.sid from nl_sub nl_sub where (nl_sub.sid is null ) and inst_num()<= ?:? ) and (nl_drv.id is not null  or  not  exists (select nl_sub.sid from nl_sub nl_sub where inst_num()<=?)) order by ?
 ===================================================
     
 Case 14: the NOT IN of case 10 on the PRIMARY KEY of pk_sub runs as an index ANTI JOIN; only the nn_drv rows with no pk_sub match and a true condition stay     
