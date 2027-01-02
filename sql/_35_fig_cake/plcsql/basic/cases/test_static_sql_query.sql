@@ -119,7 +119,23 @@ begin
 end;
 
 select test_query_cursor_simple_nocond ();
+-- '03.15' is not an INT value, so it is compared with the INT column as a NUMERIC and no row matches (CBRD-28465)
 select test_query_cursor_simple ();
+
+-- '03.00' is an INT value, so it is compared as the column type and rows of score 3 match
+create or replace function test_query_cursor_simple_exact() return int as
+i int;
+begin
+    i := 0;
+    for r in (select event_code, name from history where unit = 'time' and score = '03.00') loop
+        i := r.event_code;
+        EXIT;
+    end loop;
+
+    return i;
+end;
+
+select test_query_cursor_simple_exact ();
 
 create or replace function test_query_cursor_hostvar() return varchar as
     g char(4) := 'time';
@@ -150,8 +166,9 @@ select test_query_cursor_hostvar ();
 DROP TABLE history;
 DROP FUNCTION 
 test_query_cursor_hostvar, 
-test_query_cursor_simple, 
-test_query_cursor_simple_nocond, 
+test_query_cursor_simple,
+test_query_cursor_simple_exact,
+test_query_cursor_simple_nocond,
 test_query_single_row, 
 test_query_single_row_const;
 

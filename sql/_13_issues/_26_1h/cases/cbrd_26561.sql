@@ -13,7 +13,7 @@
  * 6 - NUMERIC column values cast to INT and BIGINT
  * 7 - implicit conversion - store zero-integer-part NUMERIC into SHORT/INT/BIGINT columns
  * 8 - implicit conversion via UPDATE ... SET bigint_col = zero-integer-part NUMERIC
- * 9 - implicit conversion in predicate - fractional string compared to BIGINT column
+ * 9 - predicate - fractional string compared to BIGINT column (no rounding, no match), and the string cast to BIGINT (rounded)
  */
 
 drop table if exists cbrd_26561_tbl;
@@ -91,10 +91,13 @@ evaluate 'Case 9: implicit conversion in predicate - fractional string compared 
 drop table if exists cbrd_26561_pred;
 create table cbrd_26561_pred (b_val bigint);
 insert into cbrd_26561_pred values (-1), (0), (1);
--- Comparing a BIGINT column against a zero-integer-part fractional literal:
--- the literal is coerced to the column domain. Confirm the coerced/compared
--- value rounds (matches -1) rather than truncating (matching 0).
--- Expected: match_rounded = 1 (the row b_val = -1 matches '-0.5' -> -1)
+-- Comparing a BIGINT column against a zero-integer-part fractional string: the string is not a BIGINT value, so
+-- it is compared with the column as the NUMERIC -0.5 and no row matches (CBRD-28465). The column is not rounded to
+-- the string's value, so the comparison does not depend on the rounding that CBRD-26561 fixed.
+-- Expected: match_rounded = 0
 select count(*) as match_rounded from cbrd_26561_pred where b_val = '-0.5';
+-- The explicit cast rounds -0.5 to BIGINT as the cases above do, so the row b_val = -1 matches.
+-- Expected: match_cast_rounded = 1
+select count(*) as match_cast_rounded from cbrd_26561_pred where b_val = cast('-0.5' as bigint);
 
 drop table cbrd_26561_pred;
