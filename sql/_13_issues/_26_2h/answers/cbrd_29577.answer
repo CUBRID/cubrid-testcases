@@ -1,0 +1,791 @@
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+3
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Before the DDL: every statement gives one row for each row of ta     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+===================================================
+ca    (select count(*) from ta left outer join tb on ta.ca=tb.ca where ta.ca=te.ca)    
+1     1     
+2     1     
+3     1     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+2
+===================================================
+0
+===================================================
+2
+===================================================
+    
+Case 1: DROP INDEX, then duplicate rows; result = 5 rows, 3 of them with ca = 1     
+
+===================================================
+ca    cb    
+1     10     
+1     10     
+1     10     
+2     20     
+3     30     
+
+===================================================
+    
+Case 2: the NO_ELIMINATE_JOIN twin gives the rows of Case 1     
+
+===================================================
+ca    cb    
+1     10     
+1     10     
+1     10     
+2     20     
+3     30     
+
+===================================================
+    
+Case 3: two removed tables, the index of the second one is dropped; result = 5 rows     
+
+===================================================
+ca    cb    
+1     10     
+1     10     
+1     10     
+2     20     
+3     30     
+
+===================================================
+    
+Case 4: one table removed twice; result = 5 rows     
+
+===================================================
+ca    cb    
+1     10     
+1     10     
+1     10     
+2     20     
+3     30     
+
+===================================================
+    
+Case 5: a partitioned table; result = 5 rows     
+
+===================================================
+ca    cb    
+1     10     
+1     10     
+1     10     
+2     20     
+3     30     
+
+===================================================
+    
+Case 6: a primary key, dropped with ALTER TABLE; result = 5 rows     
+
+===================================================
+ca    cb    
+1     10     
+1     10     
+1     10     
+2     20     
+3     30     
+
+===================================================
+    
+Case 7: the join in a view; result = 5 rows     
+
+===================================================
+ca    cb    
+1     10     
+1     10     
+1     10     
+2     20     
+3     30     
+
+===================================================
+    
+Case 8: the join in a scalar subquery; result = 3 for ca = 1     
+
+===================================================
+ca    (select count(*) from ta left outer join tb on ta.ca=tb.ca where ta.ca=te.ca)    
+1     3     
+2     1     
+3     1     
+
+===================================================
+    
+Case 9: the join in a CTE; result = 5 rows     
+
+===================================================
+ca    cb    
+1     10     
+1     10     
+1     10     
+2     20     
+3     30     
+
+===================================================
+    
+Case 10: a synonym of the removed table; result = 5 rows     
+
+===================================================
+ca    cb    
+1     10     
+1     10     
+1     10     
+2     20     
+3     30     
+
+===================================================
+    
+Case 11: the removed table is dropped, and the statement fails with an error     
+
+===================================================
+0
+===================================================
+0
+===================================================
+Error:-493
+===================================================
+    
+Case 12: the removed table is created again without the index; result = 4 rows, 2 of them with ca = 2     
+
+===================================================
+0
+===================================================
+2
+===================================================
+ca    cb    
+1     10     
+2     20     
+2     20     
+3     30     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 13: without FOR UPDATE the LEFT JOIN is removed     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+Query plan:
+iscan
+    class: ta node[?]
+    index: pk_ta_ca 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca, ta.cb from ta ta order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 14: FOR UPDATE keeps the LEFT JOIN     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+Query plan:
+idx-join (left outer join)
+    outer: iscan
+               class: ta node[?]
+               index: pk_ta_ca 
+               cost:  ? card ?
+    inner: iscan
+               class: tc node[?]
+               index: i_tc_ca term[?] (covers)
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca, ta.cb from ta ta left outer join tc tc on ta.ca=tc.ca for update of ta, tc order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 15: FOR UPDATE OF the right table keeps the LEFT JOIN     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+Query plan:
+idx-join (left outer join)
+    outer: iscan
+               class: ta node[?]
+               index: pk_ta_ca 
+               cost:  ? card ?
+    inner: iscan
+               class: tc node[?]
+               index: i_tc_ca term[?] (covers)
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca, ta.cb from ta ta left outer join tc tc on ta.ca=tc.ca for update of tc order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 16: FOR UPDATE OF the left table only, and the LEFT JOIN is removed     
+
+===================================================
+ca    cb    
+1     10     
+2     20     
+3     30     
+
+Query plan:
+iscan
+    class: ta node[?]
+    index: pk_ta_ca 
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select ta.ca, ta.cb from ta ta for update of ta order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 17: without FOR UPDATE the join with the primary key is removed     
+
+===================================================
+ca    cb    
+1     1     
+2     2     
+
+Query plan:
+iscan
+    class: te node[?]
+    index: pk_te_ca 
+    sargs: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select te.ca, te.cb from te te where te.cb is not null  order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 18: FOR UPDATE keeps the join with the primary key     
+
+===================================================
+ca    cb    
+1     1     
+2     2     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: te node[?]
+               index: pk_te_ca 
+               cost:  ? card ?
+    inner: iscan
+               class: ta node[?]
+               index: pk_ta_ca term[?] (covers)
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select te.ca, te.cb from te te, ta ta where te.cb=ta.ca for update of te, ta order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 19: FOR UPDATE OF the table with the foreign key only, and the join is removed     
+
+===================================================
+ca    cb    
+1     1     
+2     2     
+
+Query plan:
+iscan
+    class: te node[?]
+    index: pk_te_ca 
+    sargs: term[?]
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select te.ca, te.cb from te te where te.cb is not null  for update of te order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 20: FOR UPDATE keeps the LEFT JOIN inside a derived table     
+
+===================================================
+ca    
+1     
+2     
+3     
+
+Query plan:
+idx-join (left outer join)
+    outer: iscan
+               class: x node[?]
+               index: pk_ta_ca (covers)
+               cost:  ? card ?
+    inner: iscan
+               class: tc node[?]
+               index: i_tc_ca term[?] (covers)
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select x.ca from ta x left outer join tc tc on x.ca=tc.ca for update of x, tc order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 21: FOR UPDATE keeps the join with the primary key inside a view that is not merged     
+
+===================================================
+ca    
+1     
+2     
+
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: vb node[?]
+               index: pk_te_ca 
+               cost:  ? card ?
+    inner: iscan
+               class: ta node[?]
+               index: pk_ta_ca term[?] (covers)
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+(select vb.ca from te vb, ta ta where vb.cb=ta.ca order by ? for orderby_num()<= ?:? )
+/* ---> skip ORDER BY */
+Query plan:
+temp(order by)
+    subplan: sscan
+                 class: vb node[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select vb.ca from (select vb.ca from te vb, ta ta where vb.cb=ta.ca order by ? for orderby_num()<= ?:? ) vb (ca) for update of vb order by ?
+===================================================
+    
+Case 22: FOR UPDATE OF another table, and the LEFT JOIN inside the derived table is removed     
+
+===================================================
+ca    
+1     
+2     
+3     
+
+Query plan:
+sscan
+    class: ta node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select ta.ca from ta ta where (inst_num()<= ?:? ))
+Query plan:
+nl-join (inner join)
+    edge:  term[?]
+    outer: iscan
+               class: te node[?]
+               index: pk_te_ca (covers)
+               cost:  ? card ?
+    inner: sscan
+               class: x node[?]
+               sargs: term[?]
+               cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select te.ca from te te, (select ta.ca from ta ta where (inst_num()<= ?:? )) x (ca) where te.ca=x.ca for update of te order by ?
+/* ---> skip ORDER BY */
+===================================================
+    
+Case 23: an expression in the argument of JSON_TABLE keeps the join with the primary key; result = 2 rows     
+
+===================================================
+ca    v    
+1     10     
+2     20     
+
+===================================================
+    
+Case 24: an expression in the argument of TABLE keeps the join with the primary key; result = 4 rows     
+
+===================================================
+ca    v    
+1     11     
+1     12     
+2     21     
+2     22     
+
+===================================================
+    
+Case 25: an expression in a subquery of the argument keeps the join with the primary key; result = 2 rows     
+
+===================================================
+ca    v    
+1     12     
+2     22     
+
+===================================================
+    
+Case 26: a CASE expression in the argument keeps the join with the primary key; result = 2 rows     
+
+===================================================
+ca    v    
+1     0     
+2     1     
+
+===================================================
+    
+Case 27: an argument that reads the other table, and the join with the primary key is removed     
+
+===================================================
+ca    v    
+1     1     
+2     2     
+
+Query plan:
+temp(order by)
+    subplan: nl-join (inner join)
+                 edge:  table(?) -> jt node[?]
+                 outer: sscan
+                            class: te node[?]
+                            sargs: term[?]
+                            cost:  ? card ?
+                 inner: sscan
+                            class: jt node[?]
+                            sargs: table(?) -> jt node[?]
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc, ? asc
+    cost:  ? card ?
+Query stmt:
+select te.ca, jt.v from te te, (json_table ( concat('[',  cast(te.cb as varchar), ']'), '$[*]' columns (v integer PATH '$' NULL ON EMPTY NULL ON ERROR )) as jt) where te.cb is not null  order by ?, ?
+===================================================
+    
+Case 28: UPDATE without the hint, and the join with the primary key is removed     
+
+===================================================
+0
+Query plan:
+temp(group by)
+    subplan: iscan
+                 class: te node[?]
+                 index: pk_te_ca term[?]
+                 sargs: term[?]
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_HASH_AGGREGATE */ te,class te, ?:?  as [te.cb] from te te where (te.ca> ?:? ) and te.cb is not null  group by te
+===================================================
+    
+Case 29: UPDATE with NO_ELIMINATE_JOIN keeps the join with the primary key     
+
+===================================================
+0
+Query plan:
+temp(group by)
+    subplan: idx-join (inner join)
+                 outer: iscan
+                            class: te node[?]
+                            index: pk_te_ca term[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: ta node[?]
+                            index: pk_ta_ca term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_HASH_AGGREGATE NO_ELIMINATE_JOIN */ te,class te, ?:?  as [te.cb] from te te, ta ta where (te.ca> ?:? ) and te.cb=ta.ca group by te
+===================================================
+    
+Case 30: UPDATE with NO_ELIMINATE_JOIN keeps the LEFT JOIN     
+
+===================================================
+0
+Query plan:
+temp(group by)
+    subplan: idx-join (left outer join)
+                 outer: iscan
+                            class: te node[?]
+                            index: pk_te_ca term[?]
+                            cost:  ? card ?
+                 inner: iscan
+                            class: tc node[?]
+                            index: i_tc_ca term[?] (covers)
+                            cost:  ? card ?
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_HASH_AGGREGATE NO_ELIMINATE_JOIN */ te,class te, ?:?  as [te.cb] from te te left outer join tc tc on te.cb=tc.ca where (te.ca> ?:? ) group by te
+===================================================
+    
+Case 31: DELETE without the hint, and the join with the primary key is removed     
+
+===================================================
+0
+Query plan:
+iscan
+    class: te node[?]
+    index: pk_te_ca term[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+select te,class te from te te where (te.ca> ?:? ) and te.cb is not null 
+===================================================
+    
+Case 32: DELETE with NO_ELIMINATE_JOIN keeps the join with the primary key     
+
+===================================================
+0
+Query plan:
+idx-join (inner join)
+    outer: iscan
+               class: te node[?]
+               index: pk_te_ca term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: ta node[?]
+               index: pk_ta_ca term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ te,class te from te te, ta ta where (te.ca> ?:? ) and te.cb=ta.ca
+===================================================
+    
+Case 33: DELETE with NO_ELIMINATE_JOIN keeps the LEFT JOIN     
+
+===================================================
+0
+Query plan:
+idx-join (left outer join)
+    outer: iscan
+               class: te node[?]
+               index: pk_te_ca term[?]
+               cost:  ? card ?
+    inner: iscan
+               class: tc node[?]
+               index: i_tc_ca term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ NO_ELIMINATE_JOIN */ te,class te from te te left outer join tc tc on te.cb=tc.ca where (te.ca> ?:? )
+===================================================
+    
+Case 34: UPDATE where a subquery of an argument reads the table with the primary key; result = te.cb is 3 for ca = 1 and 2     
+
+===================================================
+2
+===================================================
+ca    cb    
+1     3     
+2     3     
+3     null     
+
+===================================================
+0
+===================================================
+    
+Case 35: MERGE where a subquery of the source reads the right table; result = 2 rows with cb = 4     
+
+===================================================
+2
+===================================================
+ca    cb    
+2     4     
+2     4     
+
+===================================================
+0
+===================================================
+    
+Case 36: DELETE where a subquery of WHERE reads the right table; result = ca = 1 and 2 are left     
+
+===================================================
+1
+===================================================
+ca    cb    
+1     1     
+2     2     
+
+===================================================
+0
+===================================================
+    
+Case 37: DELETE with a constant in ON, and a subquery reads the same column; result = ca = 1 is left     
+
+===================================================
+2
+===================================================
+ca    cb    
+1     1     
+
+===================================================
+0
+===================================================
+    
+Case 38: UPDATE with the conditions of Case 37; result = te.cb is 3 for ca = 2 and 3     
+
+===================================================
+2
+===================================================
+ca    cb    
+1     1     
+2     3     
+3     3     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+0
