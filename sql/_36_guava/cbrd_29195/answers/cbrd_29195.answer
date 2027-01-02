@@ -427,6 +427,49 @@ count(*)    sum(id)
 ===================================================
 0
 ===================================================
+0
+===================================================
+count(*)    sum(id)    
+5920     6197200     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+5920     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ PARALLEL(?) */ count(*) from [dba.t_big] [dba.t_big] where ([dba.t_big].i> ?:? +?)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?)
+         (parallel workers: ?, heap time: ?..?, readrows: ?..?, rows: ?..?, gather: buildvalue) (batch pages: ?..? (row path: ?..?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
 count(*)    sum(id)    
 35440     36375160     
 
@@ -447,9 +490,26 @@ count(*)    sum(id)
 ===================================================
 0
 ===================================================
+0
+===================================================
 count(*)    sum(id)    
 35440     36375160     
 
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_big].id) from [dba.t_big] [dba.t_big] where ([dba.t_big].i> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
 ===================================================
 count(*)    sum(id)    
 5920     6197200     
@@ -838,5 +898,462 @@ count(*)    sum(id)
 
 ===================================================
 0
+===================================================
+    
+Case 16: a scan whose one term compares a column with an operand of host variables runs on the page batch     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+886     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*) from [dba.t_fixed] [dba.t_fixed] where ([dba.t_fixed].i> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+886     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*) from [dba.t_fixed] [dba.t_fixed] where ([dba.t_fixed].i> ?:? +?)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+868     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*) from [dba.t_fixed] [dba.t_fixed] where ([dba.t_fixed].i> ?:? +?)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+904     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*) from [dba.t_fixed] [dba.t_fixed] where ([dba.t_fixed].i> ?:? *?)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+886     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+904     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+560     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+780     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+780     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*) from [dba.t_fixed] [dba.t_fixed] where ([dba.t_fixed].n> ?:? *?.?)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+1460     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*) from [dba.t_fixed] [dba.t_fixed] where ([dba.t_fixed].n> ?:? /?.?)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+2000     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+0     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_null)
+
+  rewritten query: select count(*) from [dba.t_null] [dba.t_null] where ([dba.t_null].i>?/ ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_null), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+1047     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*) from [dba.t_fixed] [dba.t_fixed] where (([dba.t_fixed].k= ?:? ) or ([dba.t_fixed].i> ?:? +?))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+2000     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*) from [dba.t_fixed] [dba.t_fixed] where (([dba.t_fixed].k>= ?:? ) or ([dba.t_fixed].i>?/ ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+886     
+
+===================================================
+count(*)    
+868     
+
+===================================================
+count(*)    
+904     
+
+===================================================
+count(*)    
+904     
+
+===================================================
+count(*)    
+560     
+
+===================================================
+count(*)    
+780     
+
+===================================================
+count(*)    
+780     
+
+===================================================
+count(*)    
+1460     
+
+===================================================
+count(*)    
+2000     
+
+===================================================
+count(*)    
+1047     
+
+===================================================
+count(*)    
+2000     
+
+===================================================
+    
+Case 17: a NUMERIC operand of 39 or 40 digits hands no page back to the row path     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(id)    
+1460     1478980     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*), sum([dba.t_fixed].id) from [dba.t_fixed] [dba.t_fixed] where ([dba.t_fixed].n> ?:? /?.?)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(id)    
+1180     1203600     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*), sum([dba.t_fixed].id) from [dba.t_fixed] [dba.t_fixed] where ([dba.t_fixed].n> ?:? *(?.?/ cast(? as numeric)))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    sum(id)    
+1460     1478980     
+
+===================================================
+count(*)    sum(id)    
+1180     1203600     
+
+===================================================
+    
+Case 18: a column on each side, a VARCHAR column with nested casts and an operand that takes a lock stay off the page batch     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+941     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*) from [dba.t_fixed] [dba.t_fixed] where ([dba.t_fixed].i>?+ ?:? -[dba.t_fixed].k)
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: no column to decode)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+20     
+
+===================================================
+trace    
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: unsupported shared value type)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+1847     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_fixed)
+
+  rewritten query: select count(*) from [dba.t_fixed] [dba.t_fixed] where ([dba.t_fixed].i> index_cardinality('dba.t_fixed', 'pk_t_fixed_id', ?)- ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_fixed), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch skipped: filter term runs a subquery or takes a lock)
+     
+
+===================================================
+0
+===================================================
+0
+===================================================
+count(*)    
+941     
+
+===================================================
+count(*)    
+20     
+
+===================================================
+count(*)    
+1847     
+
 ===================================================
 0
