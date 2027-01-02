@@ -9,6 +9,8 @@
 ===================================================
 0
 ===================================================
+0
+===================================================
     
 null     
 
@@ -34,11 +36,23 @@ null     u2.t1     t1     U2
 null     u2.t2     t2     U2     
 
 ===================================================
+    
+Case 1: the owner of a serial of AUTO_INCREMENT cannot be changed     
+
+===================================================
 unique_name    name    owner.name    
 dba.t1_ai_c1     t1_ai_c1     DBA     
 
 ===================================================
 Error:-1342
+===================================================
+unique_name    name    owner.name    
+dba.t1_ai_c1     t1_ai_c1     DBA     
+
+===================================================
+    
+Case 2: a renamed trigger runs     
+
 ===================================================
 unique_name    name    owner.name    target_class    action_definition    
 dba.trig1     trig1     DBA     null     insert into [dba.t2] values (obj.c1)     
@@ -59,8 +73,14 @@ c1
 
 ===================================================
     
+Case 3: a trigger runs with the privileges of its new owner     
+
+===================================================
+    
 null     
 
+===================================================
+0
 ===================================================
 unique_name    name    owner.name    target_class    action_definition    
 u1.trig2     trig2     U1     null     insert into [dba.t2] values (obj.c1)     
@@ -72,6 +92,10 @@ u2.trig2     trig2     U2     null     insert into [u2.t2] values (obj.c1)
 c1    
 1     
 2     
+
+===================================================
+    
+Case 4: the owner of a trigger cannot be changed to a user who has a trigger of the same name     
 
 ===================================================
 Error:-505
