@@ -1,0 +1,309 @@
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+5
+===================================================
+    
+Case 1: the subquery gives a row for the last row read; result = 1 2 3, then 1, then 2 3, each twice     
+
+===================================================
+a    
+1     
+2     
+3     
+
+===================================================
+a    
+1     
+2     
+3     
+
+===================================================
+a    
+1     
+
+===================================================
+a    
+1     
+
+===================================================
+a    
+2     
+3     
+
+===================================================
+a    
+2     
+3     
+
+===================================================
+    
+Case 2: the subquery gives no row for the last row read; result = 1 2 3 twice     
+
+===================================================
+a    
+1     
+2     
+3     
+
+===================================================
+a    
+1     
+2     
+3     
+
+===================================================
+    
+Case 3: ROLLUP, and a GROUP BY in the order of an index; result = null 1 2 3 twice, then 2 3 twice     
+
+===================================================
+a    
+null     
+1     
+2     
+3     
+
+===================================================
+a    
+null     
+1     
+2     
+3     
+
+===================================================
+0
+===================================================
+a    
+2     
+3     
+
+Query plan:
+sscan
+    class: x node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select count(*) from t? x where (x.c>t?.c))
+Query plan:
+sscan
+    class: x node[?]
+    sargs: term[?] AND term[?]
+    cost:  ? card ?
+Query stmt:
+(select ? from t? x where (x.c>t?.c) and inst_num()<= ?:? )
+Query plan:
+temp(order by)
+    subplan: iscan
+                 class: t? node[?]
+                 index: i_t? term[?] (covers)
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select t?.a from t? t? where (t?.a> ?:? ) group by t?.a having sum( if( exists (select ? from t? x where (x.c>t?.c) and inst_num()<= ?:? ), ?, ?))>=? and min((select count(*) from t? x where (x.c>t?.c)))>? using index t?.i_t?(+) order by ?
+/* ---> skip GROUP BY */
+===================================================
+a    
+2     
+3     
+
+===================================================
+    
+Case 4: beside a subquery outside an aggregate, in both orders; result = 1 2, four times     
+
+===================================================
+a    
+1     
+2     
+
+===================================================
+a    
+1     
+2     
+
+===================================================
+a    
+1     
+2     
+
+===================================================
+a    
+1     
+2     
+
+===================================================
+    
+Case 5: a subquery outside an aggregate runs once for each group; result = 1 2, then 1 3     
+
+===================================================
+a    
+1     
+2     
+
+===================================================
+a    
+1     
+3     
+
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+5
+===================================================
+    
+Case 6: the subquery reads an input of a hash join, then of a merge join; result = 2 3 three times, then 1 three times     
+
+===================================================
+a    
+2     
+3     
+
+Query plan:
+sscan
+    class: t? node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select t?.e from t? t? where t?.d=t?.d)
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: hash-join (inner join)
+                              edge:  term[?]
+                              outer: sscan
+                                         class: t? node[?]
+                                         cost:  ? card ?
+                              inner: sscan
+                                         class: t? node[?]
+                                         cost:  ? card ?
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_HASH */ t?.a from t? t? inner join t? t? on t?.b=t?.b group by t?.a having max((select t?.e from t? t? where t?.d=t?.d))>=? order by ?
+===================================================
+a    
+2     
+3     
+
+Query plan:
+sscan
+    class: t? node[?]
+    sargs: term[?]
+    cost:  ? card ?
+Query stmt:
+(select t?.e from t? t? where t?.d=t?.d)
+Query plan:
+temp(order by)
+    subplan: temp(group by)
+                 subplan: temp
+                              order: UNORDERED
+                              subplan: m-join (inner join)
+                                           edge:  term[?]
+                                           outer: temp
+                                                      order: b[?]
+                                                      subplan: sscan
+                                                                   class: t? node[?]
+                                                                   cost:  ? card ?
+                                                      cost:  ? card ?
+                                           inner: temp
+                                                      order: b[?]
+                                                      subplan: sscan
+                                                                   class: t? node[?]
+                                                                   cost:  ? card ?
+                                                      cost:  ? card ?
+                                           cost:  ? card ?
+                              cost:  ? card ?
+                 sort:  ? asc
+                 cost:  ? card ?
+    sort:  ? asc
+    cost:  ? card ?
+Query stmt:
+select /*+ ORDERED USE_MERGE */ t?.a from t? t? inner join t? t? on t?.b=t?.b group by t?.a having max((select t?.e from t? t? where t?.d=t?.d))>=? order by ?
+===================================================
+a    
+2     
+3     
+
+===================================================
+a    
+1     
+
+===================================================
+a    
+1     
+
+===================================================
+a    
+1     
+
+===================================================
+    
+Case 7: two subqueries in a hash join; result = 1 2 with both in aggregate arguments, then 2 twice with one outside an aggregate, in both orders     
+
+===================================================
+a    
+1     
+2     
+
+===================================================
+a    
+2     
+
+===================================================
+a    
+2     
+
+===================================================
+0
+===================================================
+8
+===================================================
+    
+Case 8: one subquery on the outer table and one on the inner of a join; result = 448 twice, then 1 to 8 with 56 twice     
+
+===================================================
+count(*)    
+448     
+
+===================================================
+count(*)    
+448     
+
+===================================================
+a    count(*)    
+1     56     
+2     56     
+3     56     
+4     56     
+5     56     
+6     56     
+7     56     
+8     56     
+
+===================================================
+a    count(*)    
+1     56     
+2     56     
+3     56     
+4     56     
+5     56     
+6     56     
+7     56     
+8     56     
+
+===================================================
+0
