@@ -114,3 +114,128 @@ DBA
 INFORMATION_SCHEMA     
 PUBLIC     
 
+===================================================
+    
+Case 9: only check_authorization declares arguments in its signature, two of them     
+
+===================================================
+class_name    meth_name    meth_type    arg_count    
+_db_authorization     check_authorization     1     2     
+_db_user     add_member     0     0     
+_db_user     drop_member     0     0     
+_db_user     print_authorizations     0     0     
+_db_user     set_password     0     0     
+_db_user     set_password_encoded     0     0     
+_db_user     set_password_encoded_sha1     0     0     
+_db_user     add_user     1     0     
+_db_user     drop_user     1     0     
+_db_user     find_user     1     0     
+_db_user     login     1     0     
+db_root     add_user     1     0     
+db_root     change_owner     1     0     
+db_root     change_sp_owner     1     0     
+db_root     change_trigger_owner     1     0     
+db_root     drop_user     1     0     
+db_root     find_user     1     0     
+db_root     get_owner     1     0     
+db_root     info     1     0     
+db_root     print_authorizations     1     0     
+
+===================================================
+    
+Case 10: check_authorization accepts a string access type that converts to INTEGER, refuses a non-integer one, NULL for no class     
+
+===================================================
+    
+1     
+
+===================================================
+    
+1     
+
+===================================================
+Error:-229
+===================================================
+    
+null     
+
+===================================================
+    
+Case 11: check_authorization runs as an INTEGER expression, and get_owner with no return domain only as a CALL     
+
+===================================================
+auth    auth_type    
+1     integer     
+
+===================================================
+Error:-494
+===================================================
+    
+_db_user     
+
+===================================================
+    
+Case 12: a user with only the PUBLIC grants reads db_root and runs its find_user, and is refused on the others     
+
+===================================================
+0
+===================================================
+    
+null     
+
+===================================================
+count(*)    
+1     
+
+===================================================
+    
+_db_user     
+
+===================================================
+Error:-163
+===================================================
+Error:-163
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+Error:-494
+===================================================
+    
+null     
+
+===================================================
+    
+Case 13: DBA runs the statements of Case 12 with no refusal     
+
+===================================================
+count(*)    
+1     
+
+===================================================
+    
+_db_user     
+
+===================================================
+    
+_db_user     
+
+===================================================
+    
+1     
+
+===================================================
+count(*)    
+1     
+
+===================================================
+count(*)    
+1     
+
+===================================================
+count(*)    
+0     
+
+===================================================
+0
