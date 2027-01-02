@@ -13,11 +13,16 @@
  *  t1 (c1) = (1), t2 (c1) = (1), t3 (c1) = (1), (2), t4 (c1) = (1)
  *
  *  Coverage:
- *  1    the RIGHT OUTER JOIN right behind the SEMI JOIN
- *  2    an INNER JOIN between the SEMI JOIN and the RIGHT OUTER JOIN, so the RIGHT OUTER
- *       JOIN is not the join right behind the SEMI JOIN
- *  3    the SEMI JOIN reads the inner side t4 of a LEFT OUTER JOIN, so the rewrite would
- *       also turn that LEFT OUTER JOIN into an inner join and move its ON into WHERE
+ *    Case 1: the RIGHT OUTER JOIN right behind the SEMI JOIN
+ *    Case 2: an INNER JOIN between the SEMI JOIN and the RIGHT OUTER JOIN, so the RIGHT OUTER
+ *            JOIN is not the join right behind the SEMI JOIN
+ *    Case 3: the SEMI JOIN reads the inner side t4 of a LEFT OUTER JOIN, so the rewrite would
+ *            also turn that LEFT OUTER JOIN into an inner join and move its ON into WHERE
+ *    Case 4: the SEMI JOIN behind the RIGHT OUTER JOIN, whose ON rejects the rows filled with
+ *            NULL, so only the t3 row that matches a t1 row is returned
+ *    Case 5: COUNT (*) over the queries of Cases 1 and 3, and over the same joins with the
+ *            SEMI JOIN side materialized first in a derived table with LIMIT, which count the
+ *            same rows
  */
 
 drop table if exists t1, t2, t3, t4;
@@ -41,5 +46,16 @@ select /*+ recompile */ t3.c1 as t3_c1, t1.c1 as t1_c1 from t1 semi join t2 on t
 
 evaluate 'Case 3: the SEMI JOIN reads the inner side t4 of a LEFT OUTER JOIN, then a RIGHT OUTER JOIN on t4; the t3 row that matches no t4 row stays';
 select /*+ recompile */ t3.c1 as t3_c1, t4.c1 as t4_c1 from t1 left outer join t4 on t4.c1 = t1.c1 semi join t2 on t2.c1 = t4.c1 right outer join t3 on t3.c1 = t4.c1 order by 1;
+
+
+evaluate 'Case 4: the SEMI JOIN behind the RIGHT OUTER JOIN rejects the rows filled with NULL; only the t3 row that matches a t1 row is returned';
+select /*+ recompile */ t3.c1 as t3_c1, t1.c1 as t1_c1 from t1 right outer join t3 on t3.c1 = t1.c1 semi join t2 on t2.c1 = t1.c1 order by 1;
+
+
+evaluate 'Case 5: COUNT (*) over the queries of Cases 1 and 3 counts the rows of the same joins with the SEMI JOIN side materialized first';
+select /*+ recompile */ count(*) from t1 semi join t2 on t2.c1 = t1.c1 right outer join t3 on t3.c1 = t1.c1;
+select /*+ recompile */ count(*) from (select * from t1 where exists (select 1 from t2 where t2.c1 = t1.c1) limit 100) s right outer join t3 on t3.c1 = s.c1;
+select /*+ recompile */ count(*) from t1 left outer join t4 on t4.c1 = t1.c1 semi join t2 on t2.c1 = t4.c1 right outer join t3 on t3.c1 = t4.c1;
+select /*+ recompile */ count(*) from (select t4.c1 from t1 left outer join t4 on t4.c1 = t1.c1 where exists (select 1 from t2 where t2.c1 = t4.c1) limit 100) s right outer join t3 on t3.c1 = s.c1;
 
 drop table t1, t2, t3, t4;
