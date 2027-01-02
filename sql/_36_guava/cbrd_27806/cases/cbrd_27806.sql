@@ -1,4 +1,4 @@
-/*
+/**
  * CBRD-27806: GREATEST, LEAST, COALESCE, CASE and DECODE whose argument fails the type check
  * after constant folding replaced it.
  *
@@ -15,6 +15,8 @@
  *   Case 2: LEAST, COALESCE, DECODE and a nested GREATEST in a CASE branch
  *   Case 3: the same expression in WHERE, ORDER BY, HAVING, a subquery, UPDATE, INSERT and CREATE VIEW
  *   Case 4: the same expressions with branches of a compatible type return their values
+ *   Case 5: the second reported query, COALESCE with the ENUM column first, and a CASE whose constant condition
+ *           compares a string with a number
  */
 drop view if exists v_27806;
 drop table if exists t_27806;
@@ -52,6 +54,12 @@ select i, greatest(e, case when 1 = 1 then s else 'z' end) from t_27806 order by
 select i, coalesce(case when 1 = 1 then dtm else datetime'2000-01-01 00:00:00' end, datetime'1999-12-31 00:00:00') from t_27806 order by i;
 select i, decode(i, 1, e, case when 1 = 1 then s else 'z' end) from t_27806 order by i;
 select i, case when i = 1 then e else greatest(s, case when 1 = 0 then 'z' else s end) end from t_27806 order by i;
+
+
+evaluate 'Case 5: COALESCE with the ENUM column first and a condition that compares a string with a number fail with the coercion error';
+select coalesce(e, case when 1 = 1 then dtm else 2 end) from t_27806 order by i;
+select coalesce(e, case when 0 = 1 then 2 else dtm end) from t_27806 order by i;
+select greatest(e, case when '12' = 1 then dtm else 2 end) from t_27806 order by i;
 
 
 drop view if exists v_27806;
