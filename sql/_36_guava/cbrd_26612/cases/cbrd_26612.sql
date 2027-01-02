@@ -29,6 +29,19 @@
  *             and the estimates for u_est.t_est
  *    Case 16: information_schema.partitions shows the estimates of each partition
  *    Case 17: the four estimate functions return BIGINT
+ *    Case 18: the same query text run by u_est and by the DBA reads the
+ *             t_est_same of each user, so a cached plan is not shared
+ *    Case 19: a column value is not qualified and gives NULL, a column value
+ *             with the owner gives the estimates
+ *    Case 20: a table of many pages gives its rows and a length of whole pages
+ *    Case 21: a system view name gives NULL from each estimate function
+ *    Case 22: in a PL/CSQL function a constant name in static SQL is
+ *             qualified, and a parameter is not qualified
+ *    Case 23: in a PL/CSQL function a constant name in a return expression is
+ *             not qualified and gives NULL, because PL/CSQL runs the call as SQL
+ *             with the name as a host variable
+ *    Case 24: INDEX_CARDINALITY uses a system class name as it is, for the DBA
+ *             and for u_est
  */
 
 create user u_est;
@@ -127,6 +140,71 @@ drop table if exists t_est_type;
 create table t_est_type as select estimated_table_rows ('u_est.t_est') as rows_est, estimated_avg_row_length ('u_est.t_est') as avg_est, estimated_data_length ('u_est.t_est') as length_est, estimated_data_free ('u_est.t_est') as free_est;
 select attr_name, data_type from db_attribute where class_name = 't_est_type' and owner_name = 'DBA' order by attr_name;
 
+-- for Case 18 to Case 24: the DBA and u_est each own a t_est_same, with a different number of rows
+drop table if exists t_est_same;
+create table t_est_same (a int);
+insert into t_est_same values (1), (2);
+drop table if exists t_est_big;
+-- 20,000 rows of about 230 bytes: about 330 heap pages, more than one page,
+-- so that Case 20 checks a data_length of many whole pages of 16344 bytes
+create table t_est_big (a int primary key, v varchar(200));
+insert into t_est_big select rownum, lpad ('x', 200, 'x') from db_class a, db_class b, db_class c limit 20000;
+update statistics on t_est_big;
+
+--+ holdcas on;
+call login('u_est', '') on class db_user;
+drop table if exists t_est_same;
+create table t_est_same (a int);
+insert into t_est_same values (1);
+
+-- the DBA runs the same text after u_est, so a cached plan that kept u_est.t_est_same would show the rows of u_est
+evaluate 'Case 18: the same query text run by u_est and by the DBA reads the t_est_same of each user; result = 1, then 2';
+select estimated_table_rows ('t_est_same');
+call login('dba', '') on class db_user;
+select estimated_table_rows ('t_est_same');
+--+ holdcas off;
+
+evaluate 'Case 19: a column value is not qualified and gives NULL, a column value with the owner gives the estimates';
+select owner_name, estimated_table_rows (class_name), estimated_table_rows (lower (owner_name) || '.' || class_name) from db_class where class_name = 't_est_same' order by owner_name;
+
+-- 16344 is the usable size of a 16K page, and the number of pages depends on the
+-- record layout, so the length is checked by page and not by a fixed value
+evaluate 'Case 20: a table of many pages gives its rows and a length of whole pages; result = 20000 1 1 1';
+select estimated_table_rows ('t_est_big'), estimated_data_length ('t_est_big') > 16344, mod (estimated_data_length ('t_est_big'), 16344) = 0, estimated_data_free ('t_est_big') < estimated_data_length ('t_est_big');
+
+evaluate 'Case 21: a system view name gives NULL from each estimate function';
+select estimated_table_rows ('db_class'), estimated_avg_row_length ('db_class'), estimated_data_length ('db_class'), estimated_data_free ('db_class');
+
+create or replace function f_est_static return bigint as r bigint; begin select estimated_table_rows ('t_est_big') into r from db_root; return r; end;
+create or replace function f_est_param (n varchar) return bigint as r bigint; begin select estimated_table_rows (n) into r from db_root; return r; end;
+evaluate 'Case 22: in a PL/CSQL function a constant name in static SQL is qualified, and a parameter is not qualified; result = 20000 null 20000';
+select f_est_static (), f_est_param ('t_est_big'), f_est_param ('dba.t_est_big');
+
+-- PL/CSQL runs a built-in function call of a return expression as SQL with its arguments as
+-- host variables, so the name is not qualified, as a bound name is not in Case 3
+create or replace function f_est_return return bigint as begin return estimated_table_rows ('t_est_big'); end;
+create or replace function f_est_return_owner return bigint as begin return estimated_table_rows ('dba.t_est_big'); end;
+create or replace function f_ic_return return int as begin return index_cardinality ('t_est_big', 'pk_t_est_big_a', 0); end;
+evaluate 'Case 23: in a PL/CSQL function a constant name in a return expression is not qualified and gives NULL; result = null 20000 null 20000';
+select f_est_return (), f_est_return_owner (), f_ic_return (), estimated_table_rows ('t_est_big');
+
+-- _db_class holds a row for every class, so its index cardinality is not fixed.
+-- dba._db_class is not a class: it is the name that a _db_class qualified with
+-- the current schema would look up, so the third column is the control
+--+ holdcas on;
+evaluate 'Case 24: INDEX_CARDINALITY uses a system class name as it is, for the DBA and for u_est; result = 1 1 null, then 1 1';
+select index_cardinality ('_db_class', 'i__db_class_unique_name', 0) > 0, index_cardinality ('_DB_CLASS', 'i__db_class_unique_name', 0) > 0, index_cardinality ('dba._db_class', 'i__db_class_unique_name', 0);
+call login('u_est', '') on class db_user;
+select index_cardinality ('_db_class', 'i__db_class_unique_name', 0) > 0, index_cardinality ('_DB_CLASS', 'i__db_class_unique_name', 0) > 0;
+call login('dba', '') on class db_user;
+--+ holdcas off;
+
+drop function f_est_static;
+drop function f_est_param;
+drop function f_est_return;
+drop function f_est_return_owner;
+drop function f_ic_return;
+drop table t_est_same, t_est_big, u_est.t_est_same;
 drop table t_est_type;
 drop view u_est.v_est;
 drop synonym u_est.s_est;
