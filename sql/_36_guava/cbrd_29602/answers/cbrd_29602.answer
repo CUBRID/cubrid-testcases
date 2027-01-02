@@ -1,0 +1,657 @@
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 1: a filter, an aggregate, and a GROUP BY that read the added column     
+
+===================================================
+0
+===================================================
+30000
+===================================================
+0
+===================================================
+900
+===================================================
+0
+===================================================
+sum(added)    count(*)    
+106800     15450     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_big].added), count(*) from [dba.t_big] [dba.t_big] where ([dba.t_big].grp< ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+sum(added)    count(*)    
+106800     15450     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_big_copy)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_big_copy].added), count(*) from [dba.t_big_copy] [dba.t_big_copy] where ([dba.t_big_copy].grp< ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+sum(grp)    sum(id)    
+135450     453060250     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_big].grp), sum([dba.t_big].id) from [dba.t_big] [dba.t_big] where [dba.t_big].added= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+sum(grp)    sum(id)    
+135450     453060250     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_big_copy)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_big_copy].grp), sum([dba.t_big_copy].id) from [dba.t_big_copy] [dba.t_big_copy] where [dba.t_big_copy].added= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+grp    sum(added)    min(added)    max(added)    
+0     21360     0     8     
+1     21360     0     8     
+2     21360     0     8     
+3     21360     0     8     
+4     21360     0     8     
+5     21360     0     8     
+6     21360     0     8     
+7     21360     0     8     
+8     21360     0     8     
+9     21360     0     8     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_big].grp, sum([dba.t_big].added), min([dba.t_big].added), max([dba.t_big].added) from [dba.t_big] [dba.t_big] group by [dba.t_big].grp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
+     
+
+===================================================
+grp    sum(added)    min(added)    max(added)    
+0     21360     0     8     
+1     21360     0     8     
+2     21360     0     8     
+3     21360     0     8     
+4     21360     0     8     
+5     21360     0     8     
+6     21360     0     8     
+7     21360     0     8     
+8     21360     0     8     
+9     21360     0     8     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_big_copy)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_big_copy].grp, sum([dba.t_big_copy].added), min([dba.t_big_copy].added), max([dba.t_big_copy].added) from [dba.t_big_copy] [dba.t_big_copy] group by [dba.t_big_copy].grp
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 2: a column added with no default reads NULL     
+
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+count(*)    count(added)    sum(added)    
+550     50     2450     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_null)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), count([dba.t_null].added), sum([dba.t_null].added) from [dba.t_null] [dba.t_null] where ([dba.t_null].grp< ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_null), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+count(*)    count(added)    sum(added)    
+550     50     2450     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_null_copy)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), count([dba.t_null_copy].added), sum([dba.t_null_copy].added) from [dba.t_null_copy] [dba.t_null_copy] where ([dba.t_null_copy].grp< ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_null_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+count(*)    sum(id)    
+95     100015     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_null)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_null].id) from [dba.t_null] [dba.t_null] where (([dba.t_null].added> ?:? ) or ([dba.t_null].txt< ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_null), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+count(*)    sum(id)    
+95     100015     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_null_copy)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_null_copy].id) from [dba.t_null_copy] [dba.t_null_copy] where (([dba.t_null_copy].added> ?:? ) or ([dba.t_null_copy].txt< ?:? ))
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_null_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+    
+Case 3: the default changed after the column was added; result = 5 for the old rows, 6 for the new ones     
+
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+added    count(*)    min(id)    max(id)    
+5     1000     1     1000     
+6     100     1001     1100     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_dflt)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_dflt].added, count(*), min([dba.t_dflt].id), max([dba.t_dflt].id) from [dba.t_dflt] [dba.t_dflt] group by [dba.t_dflt].added
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_dflt), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
+     
+
+===================================================
+added    count(*)    min(id)    max(id)    
+5     1000     1     1000     
+6     100     1001     1100     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_dflt_copy)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_dflt_copy].added, count(*), min([dba.t_dflt_copy].id), max([dba.t_dflt_copy].id) from [dba.t_dflt_copy] [dba.t_dflt_copy] group by [dba.t_dflt_copy].added
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_dflt_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 4: added columns of string, NUMERIC, date, and floating-point types     
+
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+count(*)    sum(id)    
+1000     500500     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_type)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_type].id) from [dba.t_type] [dba.t_type] where [dba.t_type].ci= ?:?  and [dba.t_type].ch= ?:?  and [dba.t_type].vc= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_type), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+count(*)    sum(id)    
+1000     500500     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_type_copy)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_type_copy].id) from [dba.t_type_copy] [dba.t_type_copy] where [dba.t_type_copy].ci= ?:?  and [dba.t_type_copy].ch= ?:?  and [dba.t_type_copy].vc= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_type_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+sum(nu)    min(nu)    max(nu)    min(dt)    max(dt)    sum(db)    
+-6172839448167.2500     -12345678901.2345     100.0000     2020-02-29     2020-03-01     -512.5     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_type)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_type].nu), min([dba.t_type].nu), max([dba.t_type].nu), min([dba.t_type].dt), max([dba.t_type].dt), sum([dba.t_type].db) from [dba.t_type] [dba.t_type] where ([dba.t_type].grp< ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_type), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+sum(nu)    min(nu)    max(nu)    min(dt)    max(dt)    sum(db)    
+-6172839448167.2500     -12345678901.2345     100.0000     2020-02-29     2020-03-01     -512.5     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_type_copy)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_type_copy].nu), min([dba.t_type_copy].nu), max([dba.t_type_copy].nu), min([dba.t_type_copy].dt), max([dba.t_type_copy].dt), sum([dba.t_type_copy].db) from [dba.t_type_copy] [dba.t_type_copy] where ([dba.t_type_copy].grp< ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_type_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+min(vc)    max(vc)    min(ch)    max(ch)    min(lo)    max(lo)    
+ab0     abc     ab0            abc            abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijabcdefghijklmnopqrstuvwxyz     y     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_type)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ min([dba.t_type].vc), max([dba.t_type].vc), min([dba.t_type].ch), max([dba.t_type].ch), min([dba.t_type].lo), max([dba.t_type].lo) from [dba.t_type] [dba.t_type] where ([dba.t_type].nu< ?:? ) and ([dba.t_type].dt>= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_type), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+min(vc)    max(vc)    min(ch)    max(ch)    min(lo)    max(lo)    
+ab0     abc     ab0            abc            abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijabcdefghijklmnopqrstuvwxyz     y     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_type_copy)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ min([dba.t_type_copy].vc), max([dba.t_type_copy].vc), min([dba.t_type_copy].ch), max([dba.t_type_copy].ch), min([dba.t_type_copy].lo), max([dba.t_type_copy].lo) from [dba.t_type_copy] [dba.t_type_copy] where ([dba.t_type_copy].nu< ?:? ) and ([dba.t_type_copy].dt>= ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_type_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+    
+Case 5: several columns added, one of them dropped and added again, with rows stored in between     
+
+===================================================
+0
+===================================================
+300
+===================================================
+0
+===================================================
+300
+===================================================
+0
+===================================================
+300
+===================================================
+0
+===================================================
+0
+===================================================
+300
+===================================================
+0
+===================================================
+ca    cb    count(*)    min(id)    max(id)    
+3     2     600     1     600     
+3     20     300     601     900     
+31     21     300     901     1200     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_many)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_many].ca, [dba.t_many].cb, count(*), min([dba.t_many].id), max([dba.t_many].id) from [dba.t_many] [dba.t_many] group by [dba.t_many].ca, [dba.t_many].cb
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_many), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
+     
+
+===================================================
+ca    cb    count(*)    min(id)    max(id)    
+3     2     600     1     600     
+3     20     300     601     900     
+31     21     300     901     1200     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_many_copy)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_many_copy].ca, [dba.t_many_copy].cb, count(*), min([dba.t_many_copy].id), max([dba.t_many_copy].id) from [dba.t_many_copy] [dba.t_many_copy] group by [dba.t_many_copy].ca, [dba.t_many_copy].cb
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_many_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
+     
+
+===================================================
+    
+Case 6: the added column as a GROUP BY key and as a join key     
+
+===================================================
+added    count(*)    sum(grp)    
+0     100     450     
+1     100     450     
+2     100     450     
+3     100     450     
+4     100     450     
+5     100     450     
+6     100     450     
+7     30100     135450     
+8     100     450     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_big)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_big].added, count(*), sum([dba.t_big].grp) from [dba.t_big] [dba.t_big] group by [dba.t_big].added
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
+     
+
+===================================================
+added    count(*)    sum(grp)    
+0     100     450     
+1     100     450     
+2     100     450     
+3     100     450     
+4     100     450     
+5     100     450     
+6     100     450     
+7     30100     135450     
+8     100     450     
+
+===================================================
+trace    
+
+Query Plan:
+  SORT (group by)
+    TABLE SCAN (dba.t_big_copy)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ [dba.t_big_copy].added, count(*), sum([dba.t_big_copy].grp) from [dba.t_big_copy] [dba.t_big_copy] group by [dba.t_big_copy].added
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_big_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+    GROUPBY (time: ?, hash: true, sort: true, page: ?, ioread: ?, hash merge: no (no leftovers), batch: rows ? (cached ?, row path ?), groups ?, flushes ?, clears ?, time ?, readrows: ?, rows: ?)
+     
+
+===================================================
+count(*)    sum(b.id)    sum(d.id)    
+11000     334965500     11500500     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (d)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(b.id), sum(d.id) from [dba.t_dflt] d, [dba.t_big] b where b.added=d.added and (d.id> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_dflt), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_big), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+count(*)    sum(b.id)    sum(d.id)    
+11000     334965500     11500500     
+
+===================================================
+trace    
+
+Query Plan:
+  HASH JOIN (inner join)
+    TABLE SCAN (d)
+    TABLE SCAN (b)
+
+  rewritten query: select /*+ ORDERED USE_HASH NO_PARALLEL_SCAN NO_PARALLEL_HASH_JOIN */ count(*), sum(b.id), sum(d.id) from [dba.t_dflt_copy] d, [dba.t_big_copy] b where b.added=d.added and (d.id> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_dflt_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+      SCAN (hash_probe: #?), (time: ?, readrows: ?, readkeys: ?, rows: ?)
+      SUBQUERY (uncorrelated)
+        HASH BUILD #? (time: ?, fetch: ?, fetch_time: ?, ioread: ?, rows: ?, method: memory)
+          RUNTIME FILTER (keys: ?, rows: ?, dropped: ?)
+          SCAN (table: dba.t_big_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+    
+Case 7: a partitioned table     
+
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+100
+===================================================
+0
+===================================================
+1100
+===================================================
+sum(added)    sum(id)    count(*)    
+3654     276644     526     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_part)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_part].added), sum([dba.t_part].id), count(*) from [dba.t_part] [dba.t_part] where ([dba.t_part].grp< ?:? ) and ([dba.t_part].added> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_part), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+           PARTITION (table: dba.t_part__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+sum(added)    sum(id)    count(*)    
+3654     276644     526     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_part_copy)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ sum([dba.t_part_copy].added), sum([dba.t_part_copy].id), count(*) from [dba.t_part_copy] [dba.t_part_copy] where ([dba.t_part_copy].grp< ?:? ) and ([dba.t_part_copy].added> ?:? )
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_part_copy), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+           PARTITION (table: dba.t_part_copy__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+           PARTITION (table: dba.t_part_copy__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+           PARTITION (table: dba.t_part_copy__p__p?), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?))
+     
+
+===================================================
+    
+Case 8: a column widened by MODIFY still goes to the row path; result = unsupported record representation in the trace     
+
+===================================================
+0
+===================================================
+1000
+===================================================
+0
+===================================================
+count(*)    sum(id)    
+100     49800     
+
+===================================================
+trace    
+
+Query Plan:
+  TABLE SCAN (dba.t_wide)
+
+  rewritten query: select /*+ NO_PARALLEL_SCAN */ count(*), sum([dba.t_wide].id) from [dba.t_wide] [dba.t_wide] where [dba.t_wide].txt= ?:? 
+
+Trace Statistics:
+  SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
+    SCAN (table: dba.t_wide), (heap time: ?, fetch: ?, ioread: ?, readrows: ?, rows: ?) (batch pages: ? (row path: ?, last: unsupported record representation))
+     
+
+===================================================
+0
+===================================================
+0
