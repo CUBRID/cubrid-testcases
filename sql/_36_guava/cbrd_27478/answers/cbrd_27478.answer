@@ -119,7 +119,7 @@ Query stmt:
 select count(*) from t_?_c c, t_?_f f, t_?_g g where f.c_id=c.id and g.k=f.k and c.[name]= ?:? 
 ===================================================
     
-Case 3b: no recompile -- a statement differing in its literal only shares the plan compiled for the first one (common first: both run the hash join)     
+Case 4: no recompile, a statement differing in its literal only shares the plan compiled for the first one (common first: both run the hash join)     
 
 ===================================================
 0
@@ -178,7 +178,7 @@ Trace Statistics:
 0
 ===================================================
     
-Case 3c: the same in the other order (rare first: both run the index nested loop)     
+Case 5: the same in the other order (rare first: both run the index nested loop)     
 
 ===================================================
 0
@@ -223,7 +223,7 @@ Trace Statistics:
 0
 ===================================================
     
-Case 4: an IN list of rare codes is read too     
+Case 6: an IN list of rare codes is read too     
 
 ===================================================
 count(*)    
@@ -250,7 +250,7 @@ Query stmt:
 select count(*) from t_?_c c, t_?_f f, t_?_g g where ((c.[name]= ?:? ) or (c.[name]= ?:? )) and f.c_id=c.id and g.k=f.k
 ===================================================
     
-Case 5: a code the table does not hold keeps the histogram estimate (nested loop, no rows)     
+Case 7: a code the table does not hold keeps the histogram estimate (nested loop, no rows)     
 
 ===================================================
 count(*)    
@@ -277,7 +277,7 @@ Query stmt:
 select count(*) from t_?_c c, t_?_f f, t_?_g g where f.c_id=c.id and g.k=f.k and c.[name]= ?:? 
 ===================================================
     
-Case 6: a LIKE filter is not read: the histogram estimate stays (nested loop)     
+Case 8: a LIKE filter is not read: the histogram estimate stays (nested loop)     
 
 ===================================================
 count(*)    
@@ -304,7 +304,7 @@ Query stmt:
 select count(*) from t_?_c c, t_?_f f, t_?_g g where (c.[name]>= ?:?  and c.[name]< ?:? ) and f.c_id=c.id and g.k=f.k
 ===================================================
     
-Case 7: no index on the filter column: the table is not read (nested loop)     
+Case 9: no index on the filter column: the table is not read (nested loop)     
 
 ===================================================
 count(*)    
@@ -331,7 +331,7 @@ Query stmt:
 select count(*) from t_?_x c, t_?_f f, t_?_g g where f.c_id=c.id and g.k=f.k and c.[name]= ?:? 
 ===================================================
     
-Case 8: a filter that selects more than row_snapshot_max_rows rows keeps the histogram estimate     
+Case 10: a filter that selects more than row_snapshot_max_rows rows keeps the histogram estimate     
 
 ===================================================
 0
@@ -385,7 +385,7 @@ Query stmt:
 select count(*) from t_?_c c, t_?_f f, t_?_g g where ((c.[name]= ?:? ) or (c.[name]= ?:? )) and f.c_id=c.id and g.k=f.k
 ===================================================
     
-Case 9: the rows are read as they are now: a code renamed after UPDATE STATISTICS is found (hash join)     
+Case 11: the rows are read as they are now: a code renamed after UPDATE STATISTICS is found (hash join)     
 
 ===================================================
 1
@@ -416,7 +416,7 @@ select count(*) from t_?_c c, t_?_f f, t_?_g g where f.c_id=c.id and g.k=f.k and
 1
 ===================================================
     
-Case 10: the NO_ROW_SNAPSHOT hint turns the reading off for the statement (nested loop)     
+Case 12: the NO_ROW_SNAPSHOT hint turns the reading off for the statement (nested loop)     
 
 ===================================================
 count(*)    
@@ -443,7 +443,7 @@ Query stmt:
 select /*+ NO_ROW_SNAPSHOT */ count(*) from t_?_c c, t_?_f f, t_?_g g where f.c_id=c.id and g.k=f.k and c.[name]= ?:? 
 ===================================================
     
-Case 11: the ROW_SNAPSHOT hint reads the rows even with row_snapshot_max_rows=0 (hash join)     
+Case 13: the ROW_SNAPSHOT hint reads the rows even with row_snapshot_max_rows=0 (hash join)     
 
 ===================================================
 0
@@ -474,7 +474,7 @@ select /*+ ROW_SNAPSHOT */ count(*) from t_?_c c, t_?_f f, t_?_g g where f.c_id=
 0
 ===================================================
     
-Case 12: nothing is stored with the statistics     
+Case 14: nothing is stored with the statistics     
 
 ===================================================
 class_name    attr_name    
@@ -490,7 +490,7 @@ t_27478_x     name
 
 ===================================================
     
-Case 13: hinted ROW_SNAPSHOT, a table the statistics count as small is read without an index (hash join)     
+Case 15: hinted ROW_SNAPSHOT, a table the statistics count as small is read without an index (hash join)     
 
 ===================================================
 count(*)    
@@ -517,7 +517,7 @@ Query stmt:
 select /*+ ROW_SNAPSHOT */ count(*) from t_?_x c, t_?_f f, t_?_g g where f.c_id=c.id and g.k=f.k and c.[name]= ?:? 
 ===================================================
     
-Case 14: hinted ROW_SNAPSHOT, a table the statistics count past 1000 rows is not read without an index (nested loop)     
+Case 16: hinted ROW_SNAPSHOT, a table the statistics count past 1000 rows is not read without an index (nested loop)     
 
 ===================================================
 0
@@ -552,7 +552,7 @@ select /*+ ROW_SNAPSHOT */ count(*) from t_?_y c, t_?_f f, t_?_g g where f.c_id=
 0
 ===================================================
     
-Case 15: the plan cached for a statement whose join is read while planning still references the table of its subquery: dropping that table recompiles the statement     
+Case 17: the plan cached for a statement whose join is read while planning still references the table of its subquery: dropping that table recompiles the statement     
 
 ===================================================
 0
@@ -600,7 +600,7 @@ id    (select max(c) from t_27478_s)
 0
 ===================================================
     
-Case 16: a trigger action is compiled at every firing and reads no rows; LAST_INSERT_ID stays the order id for every item     
+Case 18: a trigger action is compiled at every firing and reads no rows; LAST_INSERT_ID stays the order id for every item     
 
 ===================================================
 0
@@ -656,7 +656,7 @@ count(*)
 0
 ===================================================
     
-Case 17: UPDATE and DELETE hand both hints to the SELECT they plan (NO_ROW_SNAPSHOT: nested loop, ROW_SNAPSHOT with the parameter at 0: hash join)     
+Case 19: UPDATE and DELETE hand both hints to the SELECT they plan (NO_ROW_SNAPSHOT: nested loop, ROW_SNAPSHOT with the parameter at 0: hash join)     
 
 ===================================================
 39000
@@ -713,7 +713,7 @@ select /*+ ROW_SNAPSHOT */ g,class g from t_?_c c, t_?_f f, t_?_g g where f.c_id
 0
 ===================================================
     
-Case 18: the hints of a trigger action UPDATE / DELETE are kept apart from the hint before them in the stored action     
+Case 20: the hints of a trigger action UPDATE / DELETE are kept apart from the hint before them in the stored action     
 
 ===================================================
 0
@@ -736,10 +736,182 @@ t_27478_thu     update /*+ bind_sensitive no_row_snapshot */ [dba.t_27478_x] set
 0
 ===================================================
     
-Case 19: under REPEATABLE READ the rows are not read: the common code is priced at 1/NDV (nested loop, as in Case 2)     
+Case 21: under REPEATABLE READ the rows are not read: the common code is priced at 1/NDV (nested loop, as in Case 2)     
 
 ===================================================
 0
+===================================================
+count(*)    
+39000     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: iscan
+                          class: c node[?]
+                          index: i_?_c_name term[?]
+                          cost:  ? card ?
+               inner: iscan
+                          class: f node[?]
+                          index: i_?_f_c term[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: g node[?]
+               index: i_?_g_k term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_?_c c, t_?_f f, t_?_g g where f.c_id=c.id and g.k=f.k and c.[name]= ?:? 
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+0
+===================================================
+5
+===================================================
+0
+===================================================
+0
+===================================================
+0
+===================================================
+    
+Case 22: ROW_SNAPSHOT with NO_ROW_SNAPSHOT, in either order, does not read the rows (nested loop each)     
+
+===================================================
+count(*)    
+39000     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: iscan
+                          class: c node[?]
+                          index: i_?_c_name term[?]
+                          cost:  ? card ?
+               inner: iscan
+                          class: f node[?]
+                          index: i_?_f_c term[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: g node[?]
+               index: i_?_g_k term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ ROW_SNAPSHOT NO_ROW_SNAPSHOT */ count(*) from t_?_c c, t_?_f f, t_?_g g where f.c_id=c.id and g.k=f.k and c.[name]= ?:? 
+===================================================
+count(*)    
+39000     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: iscan
+                          class: c node[?]
+                          index: i_?_c_name term[?]
+                          cost:  ? card ?
+               inner: iscan
+                          class: f node[?]
+                          index: i_?_f_c term[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: g node[?]
+               index: i_?_g_k term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select /*+ ROW_SNAPSHOT NO_ROW_SNAPSHOT */ count(*) from t_?_c c, t_?_f f, t_?_g g where f.c_id=c.id and g.k=f.k and c.[name]= ?:? 
+===================================================
+    
+Case 23: a reverse index and a function index on the filter column do not read the rows (nested loop each)     
+
+===================================================
+count(*)    
+39000     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: iscan
+                          class: c node[?]
+                          index: i_?_z_name term[?]
+                          cost:  ? card ?
+               inner: iscan
+                          class: f node[?]
+                          index: i_?_f_c term[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: g node[?]
+               index: i_?_g_k term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_?_z c, t_?_f f, t_?_g g where f.c_id=c.id and g.k=f.k and c.[name]= ?:? 
+===================================================
+count(*)    
+39000     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: iscan
+                          class: c node[?]
+                          index: i_?_w_name term[?]
+                          cost:  ? card ?
+               inner: iscan
+                          class: f node[?]
+                          index: i_?_f_c term[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: g node[?]
+               index: i_?_g_k term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_?_w c, t_?_f f, t_?_g g where  lower(c.[name])= ?:?  and f.c_id=c.id and g.k=f.k
+===================================================
+    
+Case 24: ROW_SNAPSHOT is ignored with the hints that name a table the query does not have (nested loop each, as in Case 2)     
+
+===================================================
+0
+===================================================
+count(*)    
+39000     
+
+Query plan:
+idx-join (inner join)
+    outer: idx-join (inner join)
+               outer: iscan
+                          class: c node[?]
+                          index: i_?_c_name term[?]
+                          cost:  ? card ?
+               inner: iscan
+                          class: f node[?]
+                          index: i_?_f_c term[?]
+                          cost:  ? card ?
+               cost:  ? card ?
+    inner: iscan
+               class: g node[?]
+               index: i_?_g_k term[?] (covers)
+               cost:  ? card ?
+    cost:  ? card ?
+Query stmt:
+select count(*) from t_?_c c, t_?_f f, t_?_g g where f.c_id=c.id and g.k=f.k and c.[name]= ?:? 
 ===================================================
 count(*)    
 39000     
