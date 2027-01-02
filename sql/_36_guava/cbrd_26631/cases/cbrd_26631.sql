@@ -25,6 +25,16 @@
  *    Case 14: a PL/CSQL function that calls COLLECTION_TO_STRING compiles
  *    Case 15: a CHAR element prints in quotes with its trailing blanks
  *    Case 16: an empty string element prints as two quotes
+ *    Case 17: numeric elements print without quotes, and NUMERIC keeps its scale
+ *    Case 18: date and time elements print without quotes in the default format
+ *    Case 19: a quote in a string element is doubled, and a comma or a brace in
+ *             it stays inside its quotes
+ *    Case 20: a nested collection prints in nested braces, and MONETARY and BIT
+ *             elements print as their literals
+ *    Case 21: RANGE partitions on a DATE and on a VARCHAR column, and a LIST
+ *             partition with a NULL value
+ *    Case 22: after REORGANIZE PARTITION each partition prints its new bounds
+ *    Case 23: COLLECTION_TO_STRING of a column works in WHERE and in GROUP BY
  */
 
 evaluate 'Case 1: a SET of integers prints in braces with comma and space';
@@ -105,5 +115,43 @@ evaluate 'Case 16: an empty string element prints as two quotes';
 select collection_to_string(sequence{'', 'a'});
 select collection_to_string(v) from t_coll_str;
 
+evaluate 'Case 17: numeric elements print without quotes, and NUMERIC keeps its scale';
+select collection_to_string(sequence{1.50, cast(2.5 as double), cast(3 as bigint), cast(1.25 as float)});
+
+-- only CHAR and VARCHAR elements are quoted
+evaluate 'Case 18: date and time elements print without quotes in the default format';
+select collection_to_string(sequence{date '2026-01-02', time '03:04:05', timestamp '2026-01-02 03:04:05', datetime '2026-01-02 03:04:05.123'});
+
+-- the comparison with a literal and char_length show the doubled quote, which the
+-- csql output does not tell from a single one
+evaluate 'Case 19: a quote in a string element is doubled, and a comma or a brace stays inside its quotes';
+select char_length(collection_to_string(sequence{'O''Brien'})), collection_to_string(sequence{'O''Brien'}) = '{''O''''Brien''}';
+select collection_to_string(sequence{'a,b', '{x}'});
+
+evaluate 'Case 20: a nested collection prints in nested braces, and MONETARY and BIT elements print as their literals';
+select collection_to_string(sequence{set{1, 2}, sequence{'a'}});
+select collection_to_string(sequence{cast(12.5 as monetary), x'0a1b'});
+
+drop table if exists t_pdate, t_pstr, t_plnull;
+create table t_pdate (d date) partition by range (d) (partition p_old values less than ('2020-01-01'), partition p_new values less than maxvalue);
+create table t_pstr (s varchar(10)) partition by range (s) (partition p_am values less than ('m'), partition p_nz values less than maxvalue);
+create table t_plnull (a int) partition by list (a) (partition p_odd values in (1, null, 3), partition p_even values in (2));
+
+evaluate 'Case 21: RANGE partitions on a DATE and on a VARCHAR column, and a LIST partition with a NULL value';
+select table_name, partition_name, partition_description from information_schema.partitions where table_schema = 'DBA' and table_name in ('t_pdate', 't_pstr', 't_plnull') order by table_name, partition_name;
+
+evaluate 'Case 22: after REORGANIZE PARTITION each partition prints its new bounds';
+alter table t_pstr reorganize partition p_am into (partition p_af values less than ('f'), partition p_am values less than ('m'));
+select table_name, partition_name, partition_description from information_schema.partitions where table_schema = 'DBA' and table_name = 't_pstr' order by partition_name;
+
+drop table if exists t_coll_grp;
+create table t_coll_grp (id int, q sequence(int));
+insert into t_coll_grp values (1, {1, 2}), (2, {1, 2}), (3, {2, 1});
+
+evaluate 'Case 23: COLLECTION_TO_STRING of a column works in WHERE and in GROUP BY';
+select id from t_coll_grp where collection_to_string(q) = '{1, 2}' order by id;
+select collection_to_string(q), count(*) from t_coll_grp group by collection_to_string(q) order by 1;
+
 drop function f_coll_to_string;
 drop table t_coll, t_coll_type, t_range, t_list, t_hash, t_coll_str;
+drop table t_pdate, t_pstr, t_plnull, t_coll_grp;
