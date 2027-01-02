@@ -54,7 +54,8 @@ null     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: i_a_i_j_k term[?] (covers) (index skip scan)
+    index: i_a_i_j_k (covers)
+    filtr: term[?]
     sort:  ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
@@ -70,7 +71,8 @@ null     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: i_a_i_j_k term[?] (covers) (index skip scan) (desc_index)
+    index: i_a_i_j_k (covers) (desc_index)
+    filtr: term[?]
     sort:  ? desc, ? desc, ? desc
     cost:  ? card ?
 Query stmt:
@@ -86,7 +88,8 @@ null     1024     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: i_a_i_j_k term[?] (index skip scan)
+    index: i_a_i_j_k 
+    filtr: term[?]
     sort:  ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
@@ -102,7 +105,8 @@ null     1024     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: i_a_i_j_k term[?] (index skip scan) (desc_index)
+    index: i_a_i_j_k  (desc_index)
+    filtr: term[?]
     sort:  ? desc, ? desc, ? desc
     cost:  ? card ?
 Query stmt:
@@ -118,8 +122,8 @@ null     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: i_a_i_j_k term[?] (covers) (index skip scan)
-    filtr: term[?]
+    index: i_a_i_j_k (covers)
+    filtr: term[?] AND term[?]
     sort:  ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
@@ -135,8 +139,8 @@ null     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: i_a_i_j_k term[?] (covers) (index skip scan) (desc_index)
-    filtr: term[?]
+    index: i_a_i_j_k (covers) (desc_index)
+    filtr: term[?] AND term[?]
     sort:  ? desc, ? desc, ? desc
     cost:  ? card ?
 Query stmt:
@@ -152,8 +156,8 @@ null     1024     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: i_a_i_j_k term[?] (index skip scan)
-    filtr: term[?]
+    index: i_a_i_j_k 
+    filtr: term[?] AND term[?]
     sort:  ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
@@ -169,8 +173,8 @@ null     1024     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: i_a_i_j_k term[?] (index skip scan) (desc_index)
-    filtr: term[?]
+    index: i_a_i_j_k  (desc_index)
+    filtr: term[?] AND term[?]
     sort:  ? desc, ? desc, ? desc
     cost:  ? card ?
 Query stmt:
@@ -192,7 +196,8 @@ null     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: idx? term[?] (covers) (index skip scan) (desc_index)
+    index: idx? (covers) (desc_index)
+    filtr: term[?]
     sort:  ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
@@ -208,7 +213,8 @@ null     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: idx? term[?] (covers) (index skip scan)
+    index: idx? (covers)
+    filtr: term[?]
     sort:  ? desc, ? desc, ? desc
     cost:  ? card ?
 Query stmt:
@@ -224,7 +230,8 @@ null     1024     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: idx? term[?] (index skip scan) (desc_index)
+    index: idx?  (desc_index)
+    filtr: term[?]
     sort:  ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
@@ -240,7 +247,8 @@ null     1024     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: idx? term[?] (index skip scan)
+    index: idx? 
+    filtr: term[?]
     sort:  ? desc, ? desc, ? desc
     cost:  ? card ?
 Query stmt:
@@ -256,8 +264,8 @@ null     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: idx? term[?] (covers) (index skip scan) (desc_index)
-    filtr: term[?]
+    index: idx? (covers) (desc_index)
+    filtr: term[?] AND term[?]
     sort:  ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
@@ -273,8 +281,8 @@ null     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: idx? term[?] (covers) (index skip scan)
-    filtr: term[?]
+    index: idx? (covers)
+    filtr: term[?] AND term[?]
     sort:  ? desc, ? desc, ? desc
     cost:  ? card ?
 Query stmt:
@@ -290,8 +298,8 @@ null     1024     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: idx? term[?] (index skip scan) (desc_index)
-    filtr: term[?]
+    index: idx?  (desc_index)
+    filtr: term[?] AND term[?]
     sort:  ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
@@ -307,8 +315,8 @@ null     1024     1024     1024
 Query plan:
 iscan
     class: a node[?]
-    index: idx? term[?] (index skip scan)
-    filtr: term[?]
+    index: idx? 
+    filtr: term[?] AND term[?]
     sort:  ? desc, ? desc, ? desc
     cost:  ? card ?
 Query stmt:

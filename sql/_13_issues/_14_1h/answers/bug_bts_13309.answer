@@ -14,8 +14,8 @@ a    b    c    d    e
 Query plan:
 iscan
     class: t node[?]
-    index: i_t_abc term[?] (index skip scan)
-    filtr: term[?]
+    index: i_t_abc 
+    filtr: term[?] AND term[?]
     sort:  ? asc, ? asc, ? asc
     cost:  ? card ?
 Query stmt:
@@ -159,7 +159,8 @@ i    j
 Query plan:
 iscan
     class: t__p__p? node[?]
-    index: idx term[?] (covers) (index skip scan)
+    index: idx (covers)
+    filtr: term[?]
     sort:  ? asc, ? asc
     cost:  ? card ?
 Query stmt:

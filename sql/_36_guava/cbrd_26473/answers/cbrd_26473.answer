@@ -5724,13 +5724,13 @@ null     30
 trace    
 
 Query Plan:
-  INDEX SCAN (dba.test_table_null.nidx_?) (key range: ([dba.test_table_null].id>= ?:? ), covered: true, iss: true)
+  INDEX SCAN (dba.test_table_null.nidx_?) (key filter: ([dba.test_table_null].id>= ?:? ), covered: true)
 
   rewritten query: select /*+ INDEX_SS */ [dba.test_table_null].val, row_number() over (order by ? nulls first ) from [dba.test_table_null] [dba.test_table_null] where ([dba.test_table_null].id>= ?:? ) and (inst_num()<= ?:? ) using index [dba.test_table_null].nidx_?(+)
 
 Trace Statistics:
   SELECT (time: ?, fetch: ?, fetch_time: ?, ioread: ?)
-    SCAN (index: dba.test_table_null.nidx_?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true, iss: true, skips: ?)
+    SCAN (index: dba.test_table_null.nidx_?), (btree time: ?, fetch: ?, ioread: ?, readkeys: ?, filteredkeys: ?, rows: ?, covered: true)
     ANALYTIC #? (time: ?, sort: false, page: ?, ioread: ?, rows: ?) (stopkey)
      
 
